@@ -107,7 +107,11 @@ function needReady(){
 $("bcpu").onclick=()=>{if(needReady())startCpu()};
 $("bmk").onclick=()=>{if(needReady())enterRoom(String(1000+Math.floor(Math.random()*9000)))};
 $("bjoin").onclick=()=>{const c=$("rcode").value.trim();if(!/^\d{4}$/.test(c)){toast("4桁の部屋番号を入れてね");return}if(needReady())enterRoom(c)};
-$("bedit").onclick=()=>{show("editor");edNew();renderMy()};
+// 試合の間に開いたときは、新しいカードを作るだけ（今あるカードの編集や削除はできない）
+let edSwap=false;
+function edMode(on){edSwap=on;$("edmine").classList.toggle("hide",on);$("enew").classList.toggle("hide",on)}
+function edDone(){edMode(false);show("swap");renderSwap()}
+$("bedit").onclick=()=>{edMode(false);show("editor");edNew();renderMy()};
 $("bdeck").onclick=()=>{show("deck");renderDeck()};
 
 // ---- カード作成 ----
@@ -174,6 +178,7 @@ $("esave").onclick=()=>{
   if(ed.id){c.id=ed.id;const i=myCards.findIndex(x=>x.id===ed.id);if(i>=0)myCards[i]=c;else myCards.push(c)}
   else{c.id="u"+Date.now().toString(36)+Math.floor(Math.random()*1e4);myCards.push(c)}
   saveCards();renderMy();toast(was?"「"+c.name+"」を上書きした":"「"+c.name+"」を保存した");
+  if(edSwap){edDone();toast("「"+c.name+"」を控えに入れた。デッキのカードと入れ替えてね");return}
   edNew(); // 保存したら次の新しいカードへ。続けて保存しても上書きにならない
 };
 $("enew").onclick=edNew;
@@ -181,7 +186,7 @@ $("eimgbtn").onclick=()=>$("eimg").click();
 $("eimg").onchange=async()=>{const f=$("eimg").files[0];$("eimg").value="";if(!f)return;
   try{const u=await shrink(f);const k=imgKey(u);IMG[k]=u;ed.img=k;$("eimgdel").classList.remove("hide");edPrev()}catch(e){toast(String(e))}};
 $("eimgdel").onclick=()=>{ed.img="";$("eimgdel").classList.add("hide");edPrev()};
-$("edback").onclick=()=>{show("home");homeStat()};
+$("edback").onclick=()=>{if(edSwap){edDone();return}show("home");homeStat()};
 function renderMy(){
   const L=$("mylist");L.innerHTML="";
   if(!myCards.length){L.innerHTML='<div class="sub">まだありません</div>';return}
@@ -427,6 +432,7 @@ function renderSwap(){
     B.appendChild(r)});
 }
 $("swgo").onclick=()=>{match.g++;saveMatch();if(mode==="cpu")startCpu(true);else enterRoom(match.base+match.g)};
+$("swnew").onclick=()=>{edMode(true);show("editor");edNew()};
 $("swquit").onclick=()=>{leave();show("home");homeStat()};
 
 function act(a){
