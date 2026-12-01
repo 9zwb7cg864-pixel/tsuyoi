@@ -85,16 +85,16 @@ function playCards(){const ids=match&&match.ids.length===CG.DECK&&match.ids.ever
 function score(){const v=Object.values(match?match.res:{});return [v.filter(x=>x==="w").length,v.filter(x=>x==="l").length]}
 function matchDone(){const s=score();return s[0]>=2||s[1]>=2}
 
-const TYPE={waza:"技",dev:"装置",fuse:"伏せ"};
-const HUE={waza:350,dev:205,fuse:42}; // 種類ごとの色
+const TYPE={waza:"技",dev:"装置",fuse:"伏せ",curse:"呪い"};
+const HUE={waza:350,dev:205,fuse:42,curse:285}; // 種類ごとの色
 const gem=(k,v,cls="")=>`<div class="gemw ${k}"><div class="gem ${cls}">${v}</div></div>`;
 function cardEl(c,cls=""){
   const d=document.createElement("div");d.className="card "+(c.type==="waza"?"spell ":"")+cls;
   d.style.setProperty("--h",HUE[c.type]);d.style.setProperty("--s","38%");
-  const fx=(c.fx||[]).map(f=>`<div>${esc(CG.fxLine(f))}</div>`).join("");
+  const fx=CG.cardText(c).map((t,i)=>`<div${i===0&&(c.kw||c.type==="curse")?' class="kw"':""}>${esc(t)}</div>`).join("");
   const u=imgUrl(c);
   d.innerHTML=gem("c",CG.cost(c))+`<div class="art${u?" pic":""}"${u?` style="background-image:url(${u})"`:""}></div><div class="nm">${esc(c.name)}</div>`+
-    `<div class="rb"><span>${TYPE[c.type]}</span></div><div class="tx">${fx}</div>`;
+    `<div class="rb"><span>${TYPE[c.type]}${c.ghost?"（分身）":""}</span></div><div class="tx">${fx}</div>`;
   return d;
 }
 
@@ -119,7 +119,7 @@ $("bdeck").onclick=()=>{show("deck");renderDeck()};
 
 // ---- カード作成 ----
 let ed;
-function edNew(){ed={id:"",name:"",img:"",type:"waza",fx:[{tr:"cast",cd:"",cn:0,k:"dmg",n:2,t:"",v:""}]};edLoad()}
+function edNew(){ed={id:"",name:"",img:"",type:"waza",kw:"",fx:[{tr:"cast",cd:"",cn:0,k:"dmg",n:2,t:"",v:""}]};edLoad()}
 function edLoad(){
   $("esave").textContent=ed.id?"上書き保存":"保存";$("emode").textContent=ed.id?"「"+ed.name+"」を編集中":"新しいカード";
   $("ename").value=ed.name;ed.img=ed.img||"";$("eimgdel").classList.toggle("hide",!ed.img);
@@ -132,12 +132,15 @@ $("etype").onclick=e=>{const v=e.target.dataset.v;if(!v||v===ed.type)return;ed.t
 $("ename").oninput=()=>{ed.name=$("ename").value;edPrev()};
 $("eaddfx").onclick=()=>{if(ed.fx.length>=2)return;const f={tr:TR0[ed.type],cd:"",cn:0,k:"",n:1,t:"",v:""};ed.fx.push(f);f.k=kindList(f)[0];edRender()};
 function kindList(f){const used=ed.fx.slice(0,ed.fx.indexOf(f)).filter(o=>o.tr===f.tr).map(o=>o.k); // 上の効果を優先して、下の効果のほうを変える
-  return Object.keys(CG.KINDS).filter(k=>!used.includes(k)&&(k==="negate"?f.tr==="xw"||f.tr==="xd":k==="reflect"?f.tr==="xh":k==="dmg"?ed.type!=="fuse":true))}
+  return Object.keys(CG.KINDS).filter(k=>!used.includes(k)&&(k==="negate"?f.tr==="xw"||f.tr==="xd":k==="reflect"?f.tr==="xh":k==="dmg"?ed.type!=="fuse":k==="copy"?ed.type==="waza":k==="sac"?ed.type!=="fuse":true))}
+// 名前を指定するところで選べるカード（自分のカードと、はじめからあるカード）
+function nameList(){const me=(ed.name||"").trim();return [...new Set(allCards().map(c=>c.name))].filter(n=>n&&n!==me)}
 function fixFx(f){
   if(!trList().includes(f.tr))f.tr=TR0[ed.type];
   if(!kindList(f).includes(f.k))f.k=kindList(f)[0];
   const K=CG.KINDS[f.k];
-  if(f.k==="break"){const ok=f.tr==="cast"||f.tr==="set";if(f.t!=="pick"&&f.t!=="rand")f.t=ok?"pick":"rand";if(!ok)f.t="rand"}else f.t="";
+  if(K.tg){const ok=f.tr==="cast"||f.tr==="set";if(f.t!=="pick"&&f.t!=="rand")f.t=ok?"pick":"rand";if(!ok)f.t="rand"}else f.t="";
+  if(f.k==="call"){if(!f.ref||!nameList().includes(f.ref))f.ref=nameList()[0]||""}else delete f.ref;
   if(!K.v)f.v="";
   if(K.n){if(!f.v)f.n=Math.max(K.n[0],Math.min(K.n[1],f.n||K.n[0]))}else f.n=0;
 }
@@ -151,7 +154,7 @@ function edRender(){
     const cdCur=f.cd?f.cd+":"+f.cn:"";
     const cdSel=`<select data-f="cd"><option value="">条件なし</option>${Object.entries(CG.COND).map(([k,o])=>o.ns.map(n=>opt(k+":"+n,o.label(n)+"なら",cdCur)).join("")).join("")}</select>`;
     const kSel=`<select data-f="k">${kindList(f).map(v=>opt(v,CG.KINDS[v].label,f.k)).join("")}</select>`;
-    const tSel=f.k==="break"&&(f.tr==="cast"||f.tr==="set")?`<select data-f="t">${opt("pick","選んだ装置",f.t)}${opt("rand","ランダムな装置",f.t)}</select>`:"";
+    const tSel=K.tg&&(f.tr==="cast"||f.tr==="set")?`<select data-f="t">${opt("pick","選んだ装置",f.t)}${opt("rand","ランダムな装置",f.t)}</select>`:f.k==="call"?`<select data-f="ref">${nameList().map(n=>opt(n,"「"+n+"」",f.ref)).join("")}</select>`:"";
     const vSel=K.v?`<select data-f="v"><option value="">数を決める</option>${Object.entries(CG.VARS).map(([k,o])=>opt(k,"X＝"+o.label,f.v)).join("")}</select>`:"";
     const nStep=K.n&&!f.v?`<div class="step"><button data-n="-1">−</button><span>${f.n}</span><button data-n="1">＋</button></div>`:"";
     r.innerHTML=`<div class="row">${trSel}<button data-del style="margin-left:auto;padding:6px 10px">消す</button></div><div class="row">${cdSel}</div><div class="row">${kSel}${tSel}</div><div class="row">${vSel}${nStep}</div><div class="sub">${esc(CG.fxLine(f))}</div>`;
@@ -164,9 +167,39 @@ function edRender(){
     box.appendChild(r);
   });
   $("eaddfx").classList.toggle("hide",ed.fx.length>=2);
+  kwRender();
   edPrev();
 }
-function edCard(){return {id:ed.id,name:ed.name.trim()||"（名前）",img:ed.img||"",type:ed.type,fx:ed.fx.map(f=>Object.assign({},f))}}
+// 特性（1枚に1つ）
+const KWHELP={seal:"ドキンダム型。強い効果を、封印が外れるまで眠らせる",grow:"働くたびに数が増えていく",innate:"最初の手札に必ず来る",ether:"すぐ使わないと消える代わりに安い",exhaust:"1回きりの代わりに安い",
+  counter:"相手のターンに殴られたら手札から飛び出す",free:"条件を満たすとタダ",delay:"遅れて効く代わりに安い",part:"3つ揃えば勝ち",evo:"自分の装置の上に重ねて、効果を足す",combine:"指定したカードと一緒に出る"};
+function fixKw(){
+  if(ed.kw&&!(CG.KW[ed.kw]&&CG.KW[ed.kw].types.includes(ed.type)))ed.kw="";
+  const k=ed.kw;
+  if(k==="seal"){if(![1,2,3,4].includes(ed.kn))ed.kn=2;if(!CG.SEAL_TR[ed.kt])ed.kt="waza";ed.kl=ed.kl?1:0}
+  else if(k==="delay"){if(![1,2,3].includes(ed.kn))ed.kn=1}
+  else if(k==="free"){if(!CG.COND[ed.kc]||!CG.COND[ed.kc].ns.includes(ed.kn)){ed.kc="combo";ed.kn=3}}
+  else if(k==="combine"){if(!ed.kr||!nameList().includes(ed.kr))ed.kr=nameList()[0]||""}
+}
+function kwRender(){
+  fixKw();const B=$("ekw"),k=ed.kw;
+  const kSel=`<select data-k="kw"><option value="">特性なし</option>${Object.entries(CG.KW).filter(([,o])=>o.types.includes(ed.type)).map(([v,o])=>opt(v,o.label+"："+KWHELP[v],k)).join("")}</select>`;
+  let more="";
+  if(k==="seal")more=`<div class="row"><span class="sub">封印の数</span><div class="step"><button data-kn="-1">−</button><span>${ed.kn}</span><button data-kn="1">＋</button></div></div>`+
+    `<div class="row"><select data-k="kt">${Object.entries(CG.SEAL_TR).map(([v,l])=>opt(v,l+"に1つ外れる",ed.kt)).join("")}</select></div>`+
+    `<label class="row" style="gap:6px"><input type="checkbox" data-k="kl"${ed.kl?" checked":""}> 場を離れたら自分の負け（その分安くなる）</label>`;
+  if(k==="delay")more=`<div class="row"><span class="sub">何ターン後</span><div class="step"><button data-kn="-1">−</button><span>${ed.kn}</span><button data-kn="1">＋</button></div></div>`;
+  if(k==="free")more=`<div class="row"><select data-k="kc">${Object.entries(CG.COND).map(([c,o])=>o.ns.map(n=>opt(c+":"+n,o.label(n)+"ならコスト0",ed.kc+":"+ed.kn)).join("")).join("")}</select></div>`;
+  if(k==="combine")more=`<div class="row"><select data-k="kr">${nameList().map(n=>opt(n,"「"+n+"」と合体",ed.kr)).join("")}</select></div>`;
+  B.innerHTML=`<div><b>特性</b> <span class="sub">1枚に1つまで。つけなくてもいい</span></div><div class="row">${kSel}</div>${more}${k?`<div class="sub">${esc(CG.kwText(edCard()))}</div>`:""}`;
+  B.querySelectorAll("select").forEach(s=>s.onchange=()=>{const v=s.value;
+    if(s.dataset.k==="kc"){const [c,n]=v.split(":");ed.kc=c;ed.kn=+n}else ed[s.dataset.k]=v;
+    if(s.dataset.k==="kw"){ed.kn=undefined}
+    edRender()});
+  B.querySelectorAll("[data-kn]").forEach(b=>b.onclick=()=>{const mx=k==="seal"?4:3;ed.kn=Math.max(1,Math.min(mx,ed.kn+ +b.dataset.kn));edRender()});
+  const cb=B.querySelector('[data-k="kl"]');if(cb)cb.onchange=()=>{ed.kl=cb.checked?1:0;edRender()};
+}
+function edCard(){return Object.assign({id:ed.id,name:ed.name.trim()||"（名前）",img:ed.img||"",type:ed.type,fx:ed.fx.map(f=>Object.assign({},f))},ed.kw?{kw:ed.kw,kn:ed.kn,kt:ed.kt,kl:ed.kl,kc:ed.kc,kr:ed.kr}:{})}
 function edPrev(){
   const c=edCard();$("eprev").innerHTML="";$("eprev").appendChild(cardEl(c,"big"));
   const k=c.fx.length?CG.cost(c):0;
@@ -272,7 +305,7 @@ function render(){
     const pr=CG.progress(p);
     return `<div class="ldr"><div class="lp${d<0?" hit":""}"><b>${p.life}</b><i>LP</i>${d?`<span class="float${d>0?" up":""}">${d>0?"+":""}${d}</span>`:""}</div><div class="pn">${esc(p.name)}</div></div>`+
       `<div class="midc"><div class="ppr"><span class="l">力</span><span><b>${p.energy}</b></span><span class="pips">${pips}</span></div>`+
-      `<div class="st2"><span class="sh">盾<b>${p.shield}</b></span><span class="mk">印<b>${p.marks}</b></span><span>技<b>${p.wazaTotal}</b></span><span class="nowc${p.played>=CG.MAXPLAY?" full":""}" data-who="${i}">今<b>${p.played}</b>/${CG.MAXPLAY}</span><span>山<b>${p.deck.length}</b></span><span>捨<b>${p.disc.length}</b></span>${p.echo?'<span style="color:#bfe0ff">反響中</span>':""}</div>`+
+      `<div class="st2"><span class="sh">盾<b>${p.shield}</b></span><span class="mk">印<b>${p.marks}</b></span><span>技<b>${p.wazaTotal}</b></span><span class="nowc${p.played>=CG.MAXPLAY?" full":""}" data-who="${i}">今<b>${p.played}</b>/${CG.MAXPLAY}</span><span>山<b>${p.deck.length}</b></span><span>捨<b>${p.disc.length}</b></span>${p.echo?'<span style="color:#bfe0ff">反響中</span>':""}${p.wait&&p.wait.length?`<span style="color:#ffd27a">時限${p.wait.map(w=>w.left).join("・")}</span>`:""}${p.sap?`<span style="color:#ff8a8a">次の力-${p.sap}</span>`:""}</div>`+
       `<div class="wc${pr&&pr[0]>=pr[1]?" near":""}">勝利条件：${esc(CG.winText(p.wc))}${pr?`　<b>${pr[0]}</b>/${pr[1]}`:""}</div></div>`+(mine?"":`<div class="backs">${backs}</div>`);
   };
   $("ohead").innerHTML=head(O,1-me,false);$("mhead").innerHTML=head(P,me,true);
@@ -286,7 +319,9 @@ function render(){
     const u=imgUrl(d.card);if(u){e.classList.add("pic");e.style.backgroundImage=`linear-gradient(#07090d55,#07090de6 70%),url(${u})`}
     e.style.setProperty("--h",HUE.dev);e.style.setProperty("--s","38%");
     if(prev.devs[d.uid])e.style.animation="none";
-    e.innerHTML=`<div class="ft">${d.fx.map(f=>esc(CG.fxLine(f))).join("<br>")}</div><div class="nm">${esc(d.name)}</div>`;
+    const tags=(d.seal?`<b>封印${d.seal}</b>`:"")+(d.off?`<b class="f">停止中</b>`:"")+(d.under&&d.under.length?`<b>進化</b>`:"")+(d.card.kw==="part"?`<b>部品</b>`:"")+(d.card.kw==="grow"&&d.card.g?`<b>+${d.card.g}</b>`:"");
+    if(d.seal||d.off)e.style.filter="grayscale(.7) brightness(.8)";
+    e.innerHTML=`<div class="ft">${d.fx.map(f=>esc(CG.fxLine(f))).join("<br>")}</div>${tags?`<div class="kws" style="top:-9px">${tags}</div>`:""}<div class="nm">${esc(d.name)}</div>`;
     e.addEventListener("click",ev=>{ev.stopPropagation();tapDev(d,mine,isT)});
     return e;
   };
@@ -323,7 +358,7 @@ function render(){
       if(matchDone())$("ovt").textContent=sc[0]>=2?"勝負に勝った！":"勝負に負けた…"}
     else{$("ovm").textContent="";$("ovagain").textContent="もう一局"}
     $("ovopp").classList.toggle("hide",!(match&&match.opp)||mode==="watch");
-    $("ovs").textContent=S.winBy==="cond"?`勝利条件「${CG.winText(S.p[S.win].wc)}」を達成`:S.winBy==="time"?"60ターンで決着がつかなかった":S.win<0?"":"ライフが0になった";
+    $("ovs").textContent=S.winBy==="parts"?"部品が3つ揃った":S.winBy==="seal"?"封印のカードが場を離れた":S.winBy==="cond"?`勝利条件「${CG.winText(S.p[S.win].wc)}」を達成`:S.winBy==="time"?"60ターンで決着がつかなかった":S.win<0?"":"ライフが0になった";
     $("over").classList.remove("hide")},700)}
 }
 // ---- 動き：ルールが残した出来事を1つずつ見せる ----
@@ -352,7 +387,7 @@ async function step(e){
   VIEW=V;render();
   switch(e.t){
     case "play":await stage(e.card,e.fuse&&e.who!==me,e.who,e.who===me?430:900);if(e.fuse)$("stage").innerHTML="";break;
-    case "trap":{const c=cardEl(e.card,"big");$("stage").appendChild(c);c.classList.add(e.broken?"dead":"flip");const s=document.createElement("div");s.className="stamp small";s.textContent=e.broken?"伏せカード破壊":"伏せカード発動";$("stage").appendChild(s)}await wait(950);break;
+    case "trap":{const c=cardEl(e.card,"big");$("stage").appendChild(c);c.classList.add(e.broken?"dead":"flip");const s=document.createElement("div");s.className="stamp small";s.textContent=e.broken?"伏せカード破壊":e.card.kw==="counter"?"迎撃":"伏せカード発動";$("stage").appendChild(s)}await wait(950);break;
     case "stamp":await stamp(e.text);break;
     case "dev":{const el=uidEl(e.uid);if(el){el.classList.add("pulse")}await wait(240);break}
     case "dmg":if(!e.n)label(e.to,"防いだ");await wait(300);break;
