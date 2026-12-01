@@ -15,11 +15,48 @@ if(!CG.validWin(deckWin))deckWin=null;
 // 画像：鍵→小さく縮めた画像。自分の画像は保存し、相手の画像はその対戦の間だけ持つ
 let IMG={};try{IMG=JSON.parse(store.get("cg3-img")||"{}")||{}}catch(e){IMG={}}
 function saveImg(){const used=new Set(myCards.map(c=>c.img).filter(Boolean));try{if(ed&&ed.img)used.add(ed.img)}catch(e){}const o={};for(const k of used)if(IMG[k])o[k]=IMG[k];store.set("cg3-img",JSON.stringify(o))}
-const IMGOK=u=>typeof u==="string"&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<24000;
+const IMGOK=u=>typeof u==="string"&&/^data:image\/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+$/.test(u)&&u.length<(u.startsWith("data:image/gif")?90000:24000); // 動くGIFだけ大きめまで許す
 const imgKey=u=>CG.hash(u).toString(36);
 function imgUrl(c){return c&&c.img&&IMG[c.img]?IMG[c.img]:""}
 // 選んだ写真を、真ん中を切り抜いて小さくする
-function shrink(file){return new Promise((ok,ng)=>{
+// 動くGIF：コマを読み取って重ね合わせ、真ん中を切り抜いて小さな動くGIFに作り直す。大きすぎたら、小さく・コマを減らしてやり直す
+const b64=u8=>{let s="";for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
+async function shrinkGif(file){
+  if(typeof GIFKIT==="undefined")return null;
+  const gif=GIFKIT.parseGIF(await file.arrayBuffer());const fr=GIFKIT.decompressFrames(gif,true).slice(0,400);
+  if(fr.length<2)return null;
+  const W0=gif.lsd.width,H0=gif.lsd.height,BW=160,BH=120;
+  const full=document.createElement("canvas");full.width=W0;full.height=H0;const fg=full.getContext("2d");
+  const pc=document.createElement("canvas"),pg=pc.getContext("2d");
+  const sc=Math.max(BW/W0,BH/H0),dw=W0*sc,dh=H0*sc;
+  const snaps=[];let prev=null;
+  for(const f of fr){
+    if(prev&&prev.disposalType===2)fg.clearRect(prev.dims.left,prev.dims.top,prev.dims.width,prev.dims.height);
+    pc.width=f.dims.width;pc.height=f.dims.height;pg.putImageData(new ImageData(new Uint8ClampedArray(f.patch),f.dims.width,f.dims.height),0,0);
+    fg.drawImage(pc,f.dims.left,f.dims.top);
+    const s=document.createElement("canvas");s.width=BW;s.height=BH;const g=s.getContext("2d");
+    g.fillStyle="#0d1119";g.fillRect(0,0,BW,BH);g.drawImage(full,(BW-dw)/2,(BH-dh)/2,dw,dh);
+    snaps.push({c:s,d:f.delay>=20?f.delay:100});prev=f;
+  }
+  for(const t of [{W:160,H:120,max:30,col:64},{W:128,H:96,max:20,col:48},{W:96,H:72,max:14,col:32},{W:80,H:60,max:10,col:24}]){
+    const step=Math.ceil(snaps.length/t.max),enc=GIFKIT.GIFEncoder();
+    const cv=document.createElement("canvas");cv.width=t.W;cv.height=t.H;const g=cv.getContext("2d");
+    for(let i=0;i<snaps.length;i+=step){
+      let d=0;for(let k=i;k<Math.min(i+step,snaps.length);k++)d+=snaps[k].d;
+      g.drawImage(snaps[i].c,0,0,t.W,t.H);const px=g.getImageData(0,0,t.W,t.H).data;
+      const pal=GIFKIT.quantize(px,t.col),idx=GIFKIT.applyPalette(px,pal);
+      enc.writeFrame(idx,t.W,t.H,{palette:pal,delay:d});
+    }
+    enc.finish();const u="data:image/gif;base64,"+b64(enc.bytes());
+    if(IMGOK(u))return u;
+  }
+  return null;
+}
+function shrink(file){
+  if(file.type==="image/gif")return shrinkGif(file).catch(()=>null).then(u=>u||shrinkStill(file));
+  return shrinkStill(file);
+}
+function shrinkStill(file){return new Promise((ok,ng)=>{
   const r=new FileReader();r.onerror=()=>ng("読めませんでした");
   r.onload=()=>{const im=new Image();im.onerror=()=>ng("画像として読めませんでした");im.onload=()=>{
     const W=200,H=150,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
@@ -370,7 +407,7 @@ async function sendImgs(){
 let parts={}; // 届いた画像のかけら
 function onImg(m){
   const k=String(m.k||"");if(!/^[0-9a-z]{1,12}$/.test(k)||IMG[k])return;
-  if(!(Number.isInteger(m.n)&&m.n>=1&&m.n<=10&&Number.isInteger(m.i)&&m.i>=0&&m.i<m.n&&typeof m.d==="string"))return;
+  if(!(Number.isInteger(m.n)&&m.n>=1&&m.n<=40&&Number.isInteger(m.i)&&m.i>=0&&m.i<m.n&&typeof m.d==="string"))return;
   const p=parts[k]=parts[k]||{n:m.n,a:[]};p.a[m.i]=m.d;
   for(let i=0;i<p.n;i++)if(p.a[i]==null)return;
   const u=p.a.join("");delete parts[k];
