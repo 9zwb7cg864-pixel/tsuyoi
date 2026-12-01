@@ -432,6 +432,33 @@ function rematch(){const c=String(1000+Math.floor(Math.random()*9000));send({t:"
 $("wcopy").onclick=()=>{const u=location.origin+location.pathname+"?room="+room;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("コピーした"),()=>toast(u))};
 $("wback").onclick=()=>{leave();show("home");homeStat()};
 
+// ---- 引っ越し：claude.aiのページで作ったカードとデッキを、公開版に持っていく ----
+const PUBLIC_URL="https://9zwb7cg864-pixel.github.io/tsuyoi/card/";
+const ON_PUBLIC=location.hostname.endsWith("github.io");
+function exportCode(){
+  const keys=new Set(myCards.map(c=>c.img).filter(k=>k&&IMG[k]));const imgs={};for(const k of keys)imgs[k]=IMG[k];
+  return encodeURIComponent(JSON.stringify({v:1,cards:myCards,deck:{ids:deckIds,win:deckWin},imgs}));
+}
+function importCode(code){
+  let d;try{d=JSON.parse(decodeURIComponent(String(code).trim().replace(/^.*#import=/,"")))}catch(e){toast("コードが読めませんでした");return false}
+  if(!d||d.v!==1||!Array.isArray(d.cards)){toast("コードが読めませんでした");return false}
+  const imgs=d.imgs&&typeof d.imgs==="object"?d.imgs:{};
+  for(const k in imgs)if(IMGOK(imgs[k])&&imgKey(imgs[k])===k)IMG[k]=imgs[k];
+  let n=0;
+  for(const raw of d.cards.slice(0,300)){
+    if(!raw||!/^u[0-9a-z]{1,20}$/.test(String(raw.id||""))||CG.validate(raw))continue;
+    const c=CG.clean(raw);c.id=raw.id;const i=myCards.findIndex(x=>x.id===c.id);if(i>=0)myCards[i]=c;else myCards.push(c);n++;
+  }
+  saveCards();
+  if(d.deck&&Array.isArray(d.deck.ids)){deckIds=d.deck.ids.map(String);deckWin=CG.validWin(d.deck.win)?(d.deck.win?{k:d.deck.win.k,n:d.deck.win.n}:null):null;saveDeck()}
+  homeStat();toast(`カード${n}枚とデッキを読み込んだ`);return true;
+}
+$("bexport").addEventListener("click",()=>{$("bexport").href=PUBLIC_URL+"#import="+exportCode()}); // 押した瞬間の中身で開く
+$("bcopy").onclick=()=>{const c=exportCode();(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast("コピーした。公開版で「コードを貼って読み込む」に貼り付けてね"),()=>{$("xcode").classList.remove("hide");$("xcode").value=c;$("xcode").select();toast("自動でコピーできなかった。表示されたコードを手でコピーしてね")})};
+$("bpaste").onclick=()=>{const t=$("xcode");if(t.classList.contains("hide")||!t.value.trim()){t.value="";t.classList.remove("hide");t.focus();return}if(importCode(t.value)){t.value="";t.classList.add("hide")}};
+if(ON_PUBLIC){$("bexport").classList.add("hide");$("xnote").textContent="claude.aiのページで作ったカードは、向こうの「公開版に持っていく」で入る。コードでも読み込める"}
+if(location.hash.startsWith("#import=")){importCode(location.hash.slice(8));history.replaceState(null,"",location.pathname+location.search)}
+
 // ---- はじめ ----
 homeStat();
 const qr=new URLSearchParams(location.search).get("room");
