@@ -7,7 +7,7 @@ function show(id){["home","editor","deck","wait","battle","swap"].forEach(x=>$(x
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 // ---- 保存しているカード・デッキ・勝利条件 ----
-let myCards=[];try{myCards=JSON.parse(store.get("cg3-cards")||"[]").filter(c=>!CG.validate(c))}catch(e){myCards=[]}
+let myCards=[],oldCards=[];try{const all=JSON.parse(store.get("cg3-cards")||"[]");myCards=all.filter(c=>!CG.validate(c));oldCards=all.filter(c=>CG.validate(c))}catch(e){myCards=[]} // ルールが変わって作れなくなったカードは消さずに残す（使えないだけ）
 let deckIds,deckWin;
 try{const d=JSON.parse(store.get("cg3-deck")||"null");deckIds=d.ids;deckWin=d.win}catch(e){}
 if(!Array.isArray(deckIds)){deckIds=CG.PRESETS[0].ids.slice();deckWin=CG.PRESETS[0].win}
@@ -15,6 +15,9 @@ if(!Array.isArray(deckIds)){deckIds=CG.PRESETS[0].ids.slice();deckWin=CG.PRESETS
 if(store.get("cg3-wv")!=="2"){const OLD={waza:[10,13,16],marks:[9,12,15]};
   if(deckWin&&OLD[deckWin.k]){const t=OLD[deckWin.k].indexOf(deckWin.n);if(t>=0)deckWin={k:deckWin.k,n:CG.WINS[deckWin.k].ns[t]}}
   store.set("cg3-wv","2")}
+if(store.get("cg3-wv")!=="3"){const OLD={broke:[2,3,4]};
+  if(deckWin&&OLD[deckWin.k]){const t=OLD[deckWin.k].indexOf(deckWin.n);if(t>=0)deckWin={k:deckWin.k,n:CG.WINS[deckWin.k].ns[t]}}
+  store.set("cg3-wv","3")}
 if(!CG.validWin(deckWin))deckWin=null;
 // 画像：鍵→小さく縮めた画像。自分の画像は保存し、相手の画像はその対戦の間だけ持つ
 let IMG={};try{IMG=JSON.parse(store.get("cg3-img")||"{}")||{}}catch(e){IMG={}}
@@ -70,7 +73,7 @@ function shrinkStill(file){return new Promise((ok,ng)=>{
   r.readAsDataURL(file)})}
 function allCards(){return CG.STARTER.concat(myCards)}
 function cardById(id){return allCards().find(c=>c.id===id)}
-function saveCards(){store.set("cg3-cards",JSON.stringify(myCards));saveImg()}
+function saveCards(){oldCards=oldCards.filter(o=>!myCards.some(c=>c.id===o.id));store.set("cg3-cards",JSON.stringify(myCards.concat(oldCards)));saveImg()}
 function saveDeck(){const seen=new Set();let fz=0;deckIds=[...new Set(deckIds)].filter(id=>{const c=cardById(id);if(!c)return false;const k=CG.abilityKey(c);if(seen.has(k))return false;if(c.type==="fuse"&&++fz>CG.FUSE_DECK)return false;seen.add(k);return true});store.set("cg3-deck",JSON.stringify({ids:deckIds,win:deckWin}))}
 saveDeck();
 function deckCards(){return deckIds.map(cardById).filter(Boolean)}

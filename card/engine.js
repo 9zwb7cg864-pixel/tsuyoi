@@ -8,6 +8,7 @@
     xw: "相手が技を使ったとき", xd: "相手が装置を置いたとき", xh: "相手からダメージを受けたとき",
   };
   const TM = { cast: 1, set: 1, ts: 2.6, te: 2.6, waza: 2.6, owaza: 1.6, hurt: 1.6, dev: 0.9, broken: 0.6, xw: 0.8, xd: 0.8, xh: 0.8 };
+  const REPEAT_TR = ["ts", "te", "waza", "owaza", "hurt", "dev"];
   const DEV_TR = ["set", "ts", "te", "waza", "owaza", "hurt", "dev", "broken"];
   const FUSE_TR = ["xw", "xd", "xh"]; // 伏せカードは相手のターン中に1回だけ発動する
   const COND = {
@@ -46,7 +47,7 @@
     marks:  { label: n => `印が${n}個以上`, ns: [15, 18, 21] },
     waza:   { label: n => `この対戦で技を${n}回使った`, ns: [18, 22, 26] },
     shield: { label: n => `シールドが${n}以上`, ns: [8, 11, 14] },
-    broke:  { label: n => `相手の装置を合計${n}個壊した`, ns: [2, 3, 4] },
+    broke:  { label: n => `相手の装置を合計${n}個壊した`, ns: [3, 4, 5] },
     devs:   { label: n => `装置3つを保ったまま、自分のターンを${n}回続けて迎える`, ns: [4, 5, 6] },
   };
   const TIER_LIFE = [16, 18, 20], NOWIN_LIFE = 20;
@@ -60,6 +61,7 @@
     if (f.k === "break") p = K.tg[f.t]; else if (!K.n) p = K.w;
     else p = K.w * (f.v ? Math.min(VARS[f.v].ev, K.n[1]) : f.n);
     p *= TM[f.tr];
+    if (REPEAT_TR.includes(f.tr) && (f.k === "break" || f.k === "discard")) p *= 2; // 何度も相手の邪魔をする効果は倍の値段
     if (f.cd) p *= COND[f.cd].m[COND[f.cd].ns.indexOf(f.cn)];
     return p;
   }
@@ -409,10 +411,10 @@
       D("upc2", "吸収壁", "罰", [F("owaza", "shield", 2)]),
       T("upc3", "強奪", "罰", [F("cast", "discard", 2)]),
     ] },
-    { name: "解体屋デッキ", ids: ["upe1", "upe2", "upe3", "s24", "s10", "s02", "s09", "upe4"], win: { k: "broke", n: 3 }, cards: [
+    { name: "解体屋デッキ", ids: ["upe1", "upe2", "upe3", "s24", "s10", "s02", "s09", "upe4"], win: { k: "broke", n: 5 }, cards: [
       D("upe1", "解体屋", "", [F("owaza", "break", 0, { t: "rand" })]),
       D("upe2", "手癖", "", [F("owaza", "discard", 1)]),
-      D("upe3", "大手癖", "", [F("owaza", "discard", 2)]),
+      D("upe3", "茨の城", "", [F("owaza", "dmg", 2)]),
       T("upe4", "手札崩し", "", [F("cast", "discard", 2)]),
     ] },
   ];
