@@ -11,6 +11,10 @@ let myCards=[];try{myCards=JSON.parse(store.get("cg3-cards")||"[]").filter(c=>!C
 let deckIds,deckWin;
 try{const d=JSON.parse(store.get("cg3-deck")||"null");deckIds=d.ids;deckWin=d.win}catch(e){}
 if(!Array.isArray(deckIds)){deckIds=CG.PRESETS[0].ids.slice();deckWin=CG.PRESETS[0].win}
+// 勝利条件の数を変えたとき：前の版で選んでいた「やさしい／ふつう／むずかしい」をそのまま引き継ぐ
+if(store.get("cg3-wv")!=="2"){const OLD={waza:[10,13,16],marks:[9,12,15]};
+  if(deckWin&&OLD[deckWin.k]){const t=OLD[deckWin.k].indexOf(deckWin.n);if(t>=0)deckWin={k:deckWin.k,n:CG.WINS[deckWin.k].ns[t]}}
+  store.set("cg3-wv","2")}
 if(!CG.validWin(deckWin))deckWin=null;
 // 画像：鍵→小さく縮めた画像。自分の画像は保存し、相手の画像はその対戦の間だけ持つ
 let IMG={};try{IMG=JSON.parse(store.get("cg3-img")||"{}")||{}}catch(e){IMG={}}
@@ -253,10 +257,11 @@ function render(){
     const pr=CG.progress(p);
     return `<div class="ldr"><div class="lp${d<0?" hit":""}"><b>${p.life}</b><i>LP</i>${d?`<span class="float${d>0?" up":""}">${d>0?"+":""}${d}</span>`:""}</div><div class="pn">${esc(p.name)}</div></div>`+
       `<div class="midc"><div class="ppr"><span class="l">力</span><span><b>${p.energy}</b></span><span class="pips">${pips}</span></div>`+
-      `<div class="st2"><span class="sh">盾<b>${p.shield}</b></span><span class="mk">印<b>${p.marks}</b></span><span>技<b>${p.wazaTotal}</b></span><span>山<b>${p.deck.length}</b></span><span>捨<b>${p.disc.length}</b></span>${p.echo?'<span style="color:#bfe0ff">反響中</span>':""}</div>`+
+      `<div class="st2"><span class="sh">盾<b>${p.shield}</b></span><span class="mk">印<b>${p.marks}</b></span><span>技<b>${p.wazaTotal}</b></span><span class="nowc${p.played>=CG.MAXPLAY?" full":""}" data-who="${i}">今<b>${p.played}</b>/${CG.MAXPLAY}</span><span>山<b>${p.deck.length}</b></span><span>捨<b>${p.disc.length}</b></span>${p.echo?'<span style="color:#bfe0ff">反響中</span>':""}</div>`+
       `<div class="wc${pr&&pr[0]>=pr[1]?" near":""}">勝利条件：${esc(CG.winText(p.wc))}${pr?`　<b>${pr[0]}</b>/${pr[1]}`:""}</div></div>`+(mine?"":`<div class="backs">${backs}</div>`);
   };
   $("ohead").innerHTML=head(O,1-me,false);$("mhead").innerHTML=head(P,me,true);
+  document.querySelectorAll("#battle .nowc").forEach(e=>e.addEventListener("click",ev=>{ev.stopPropagation();showUsed(+e.dataset.who)}));
   const be=$("bend");be.disabled=!my;be.className=my?"pri":"";be.innerHTML=my?"<span>ターン<br>終了</span>":Z.cur===me?"<span>…</span>":"<span>相手の<br>ターン</span>";
   const seen={};
   const dv=(d,mine)=>{
@@ -344,6 +349,13 @@ async function run(){
 }
 function enqueue(evs){for(const e of evs)q.push(e);run()}
 let shown=null; // 今大きく出しているカード
+// このターンに使ったカードの一覧（相手の伏せは中身を隠す）
+function showUsed(i){
+  const Z=VIEW||S,p=Z.p[i],mine=i===me;
+  const L=(p.used||[]).map((u,k)=>`${k+1}. ${u.t==="fuse"&&!mine?"伏せカード":esc(u.n)}<span class="sub">（${TYPE[u.t]}）</span>`);
+  $("logfull").innerHTML=`<b>${mine?"自分":"相手"}が${Z.cur===i?"このターン":"前のターン"}に使ったカード ${p.played}/${CG.MAXPLAY}</b><br><span class="sub">1ターンに使えるのは${CG.MAXPLAY}枚まで</span><br><br>`+(L.length?L.join("<br>"):"まだ使っていない")+'<br><br><span class="sub">タップで閉じる</span>';
+  $("logfull").classList.remove("hide");
+}
 function detail(x,key){const D=$("detail");D.innerHTML="";shown=null;if(!x)return;D.appendChild(cardEl(x,"big"));shown=key||null}
 function tapHand(c,h){
   const key="h"+JSON.stringify(c);
@@ -355,7 +367,7 @@ function playHand(c){
   if(busy){after=()=>playHand(c);return}
   const p=S.p[me],k=JSON.stringify(c),h=p.hand.findIndex(x=>JSON.stringify(x)===k);
   if(h<0){render();return}
-  if(!CG.canPlay(S,me,c)){toast(CG.cost(c)>p.energy?"エネルギーが足りない":c.type==="dev"&&p.devs.length>=CG.SLOTS?"装置は3つまで":c.type==="fuse"&&p.fuse.length>=CG.FUSE?"伏せカードは2枚まで":"このターンはもう使えない");sel=null;render();return}
+  if(!CG.canPlay(S,me,c)){toast(CG.cost(c)>p.energy?"エネルギーが足りない":c.type==="dev"&&p.devs.length>=CG.SLOTS?"装置は3つまで":c.type==="fuse"&&p.fuse.length>=CG.FUSE?"伏せカードは1枚まで":p.played>=CG.MAXPLAY?`1ターンに使えるのは${CG.MAXPLAY}枚まで`:"今は使えない");sel=null;render();return}
   const T=CG.targets(S,me,c);
   if(T.length){sel={h};detail(c,"h"+k);toast("壊す装置を選んで");render();return}
   sel=null;detail(null);act({a:"play",h,tg:null});

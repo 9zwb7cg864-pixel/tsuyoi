@@ -1,7 +1,7 @@
 // ゲームのルール部分（画面とは切り離してある。両方の端末で同じ手順を再生すれば同じ結果になる）
 // 第2版：攻撃力・体力なし。カードは「技」と「装置」だけ。勝利条件も自分で作る。
 (function (G) {
-  const HAND = 4, MAXHAND = 7, ENERGY = 3, SLOTS = 3, FUSE = 2, FUSE_DECK = 1, DECK = 8, MAXLIFE = 35, MAXPLAY = 12, MAXTURN = 60;
+  const HAND = 4, MAXHAND = 7, ENERGY = 3, SLOTS = 3, FUSE = 1, FUSE_DECK = 1, DECK = 8, MAXLIFE = 35, MAXPLAY = 12, MAXTURN = 60;
   const TRIG = {
     cast: "", set: "置いたとき", ts: "自分のターン開始時", te: "自分のターン終了時", waza: "自分が技を使うたび",
     owaza: "相手が技を使うたび", hurt: "自分がダメージを受けるたび", dev: "自分が他の装置を置くたび", broken: "壊されたとき",
@@ -43,8 +43,8 @@
   // 勝利条件：自分のターン開始時に満たしていれば勝ち。ns は やさしい→むずかしい
   const WINS = {
     life:   { label: n => `自分のライフが${n}以上`, ns: [27, 30, 33] },
-    marks:  { label: n => `印が${n}個以上`, ns: [9, 12, 15] },
-    waza:   { label: n => `この対戦で技を${n}回使った`, ns: [10, 13, 16] },
+    marks:  { label: n => `印が${n}個以上`, ns: [15, 18, 21] },
+    waza:   { label: n => `この対戦で技を${n}回使った`, ns: [18, 22, 26] },
     shield: { label: n => `シールドが${n}以上`, ns: [8, 11, 14] },
     broke:  { label: n => `相手の装置を合計${n}個壊した`, ns: [2, 3, 4] },
     devs:   { label: n => `装置3つを保ったまま、自分のターンを${n}回続けて迎える`, ns: [4, 5, 6] },
@@ -147,7 +147,7 @@
     for (let i = 0; i < 2; i++) {
       const deck = decks[i].map(c => clean(c)); shuffle(s, deck);
       const w = wins && wins[i] ? { k: wins[i].k, n: wins[i].n } : null;
-      s.p.push({ name: names[i], life: startLife(w), shield: 0, energy: 0, deck, hand: [], disc: [], devs: [], fuse: [], marks: 0, wazaTotal: 0, brokeTotal: 0, played: 0, echo: 0, tn: 0, hold: 0, wc: w });
+      s.p.push({ name: names[i], life: startLife(w), shield: 0, energy: 0, deck, hand: [], disc: [], devs: [], fuse: [], marks: 0, wazaTotal: 0, brokeTotal: 0, played: 0, used: [], echo: 0, tn: 0, hold: 0, wc: w });
     }
     s.cur = rnd(s) < 0.5 ? 0 : 1;
     draw(s, s.cur, HAND); draw(s, 1 - s.cur, HAND + 1);
@@ -248,7 +248,7 @@
         const d = f.t === "pick" ? en.devs.find(x => x.uid === ctx.tg) : en.devs[ri(s, en.devs.length || 1)];
         if (d) breakDev(s, 1 - i, d, i); break;
       }
-      case "mark": me.marks = Math.min(20, me.marks + n); log(s, `${me.name}が印を${n}個得た`); num(i, "印+" + n); break;
+      case "mark": me.marks = Math.min(25, me.marks + n); log(s, `${me.name}が印を${n}個得た`); num(i, "印+" + n); break;
       case "unmark": en.marks = Math.max(0, en.marks - n); log(s, `${en.name}の印が${n}個消えた`); num(1 - i, "印-" + n); break;
       case "pain": dmgP(s, i, n); break;
       case "echo": me.echo = 1; log(s, `${me.name}の次の技は2回発動`); num(i, "反響"); break;
@@ -268,7 +268,7 @@
     if (s.turn > MAXTURN) { s.win = -1; s.winBy = "time"; log(s, "決着がつかず引き分け"); return; }
     p.hold = p.devs.length >= SLOTS ? p.hold + 1 : 0; // 装置3つを保ったまま迎えたターンの数（崩れたら0に戻る）
     if (p.wc && p.tn > 1 && metric(p, p.wc.k) >= p.wc.n) { s.win = s.cur; s.winBy = "cond"; log(s, `${p.name}が勝利条件「${winText(p.wc)}」を達成！`); return; }
-    p.shield = 0; p.played = 0; p.echo = 0;
+    p.shield = 0; p.played = 0; p.used = []; p.echo = 0;
     p.energy = Math.max(ENERGY, p.energy); // 力が4以上残っていれば、そのまま持ち越す。3以下なら3に戻る
     if (p.tn > 1) draw(s, s.cur, Math.max(0, HAND - p.hand.length));
     ev(s, { t: "turn", who: s.cur });
@@ -287,7 +287,7 @@
       const c = p.hand[a.h]; if (!c || !canPlay(s, who, c)) return false;
       const list = targets(s, who, c); let tg = null;
       if (list.length) { if (!list.includes(a.tg)) return false; tg = a.tg; }
-      p.energy -= cost(c); p.hand.splice(a.h, 1); p.played++;
+      p.energy -= cost(c); p.hand.splice(a.h, 1); p.played++; p.used.push({ n: c.name, t: c.type }); // このターンに使ったカード（画面で見せる）
       if (c.type === "fuse") {
         p.fuse.push({ uid: s.uid++, name: c.name, fx: c.fx.map(f => Object.assign({}, f)), card: c });
         log(s, `${p.name}がカードを1枚伏せた`); ev(s, { t: "play", who, card: c, fuse: true });
@@ -384,22 +384,22 @@
   ];
   const PRESETS = [
     { name: "基本デッキ", ids: ["s01", "s02", "s03", "s16", "s19", "s10", "s07", "s24"], win: null },
-    { name: "印デッキ", ids: ["s20", "s12", "s13", "s07", "s04", "s05", "s17", "s21"], win: { k: "marks", n: 12 } },
+    { name: "印デッキ", ids: ["s20", "s12", "s13", "s07", "s04", "s05", "s17", "s21"], win: { k: "marks", n: 15 } },
     { name: "要塞デッキ", ids: ["s06", "s05", "s17", "s04", "s21", "s22", "s24", "s10"], win: { k: "life", n: 30 } },
-    { name: "痛みデッキ", ids: ["s14", "upa1", "upa2", "s21", "upa3", "upa4", "s13", "upa5"], win: { k: "marks", n: 12 }, cards: [
+    { name: "痛みデッキ", ids: ["s14", "upa1", "upa2", "s21", "upa3", "upa4", "s13", "upa5"], win: { k: "marks", n: 15 }, cards: [
       T("upa1", "自傷の刃", "痛", [F("cast", "pain", 2), F("cast", "dmg", 4)]),
       T("upa2", "瀬戸際", "痛", [F("cast", "dmg", 6, { cd: "low", cn: 7 })]),
       D("upa3", "怒りの炉", "痛", [F("hurt", "mark", 1)]),
       D("upa4", "痛みの泉", "痛", [F("hurt", "heal", 1)]),
       T("upa5", "血の儀式", "痛", [F("cast", "pain", 1), F("cast", "mark", 1)]),
     ] },
-    { name: "連鎖デッキ", ids: ["upb1", "s19", "s01", "s03", "upb2", "s08", "upb3", "upb4"], win: { k: "waza", n: 16 }, cards: [
+    { name: "連鎖デッキ", ids: ["upb1", "s19", "s01", "s03", "upb2", "s08", "upb3", "upb4"], win: { k: "waza", n: 22 }, cards: [
       D("upb1", "共鳴炉", "鎖", [F("waza", "energy", 1, { cd: "combo", cn: 3 })]),
       T("upb2", "連鎖反応", "鎖", [F("cast", "draw", 2, { cd: "combo", cn: 3 })]),
       T("upb3", "速読", "鎖", [F("cast", "draw", 1, { cd: "combo", cn: 2 })]),
       T("upb4", "再利用", "鎖", [F("cast", "recall", 0), F("cast", "energy", 1)]),
     ] },
-    { name: "待ち伏せデッキ", ids: ["upd1", "upd2", "upd3", "s13", "s04", "s12", "s17", "s05"], win: { k: "marks", n: 12 }, cards: [
+    { name: "待ち伏せデッキ", ids: ["upd1", "upd2", "upd3", "s13", "s04", "s12", "s17", "s05"], win: { k: "marks", n: 15 }, cards: [
       Z("upd1", "印の罠", "罠", [F("xw", "mark", 3)]),
       D("upd2", "監視者", "罠", [F("owaza", "mark", 1)]),
       D("upd3", "棘の壁", "罠", [F("owaza", "dmg", 1)]),
@@ -411,7 +411,7 @@
     ] },
   ];
 
-  G.CG = { abilityKey, HAND, ENERGY, SLOTS, FUSE, FUSE_DECK, DECK, TRIG, DEV_TR, FUSE_TR, COND, KINDS, VARS, WINS, winTier, startLife, winText, validWin, cost, fxText, fxLine, cardText, needPick, validate, clean,
+  G.CG = { MAXPLAY, abilityKey, HAND, ENERGY, SLOTS, FUSE, FUSE_DECK, DECK, TRIG, DEV_TR, FUSE_TR, COND, KINDS, VARS, WINS, winTier, startLife, winText, validWin, cost, fxText, fxLine, cardText, needPick, validate, clean,
     newGame, apply, targets, canPlay, progress, metric, cpuMove, hash, STARTER, PRESETS };
   if (typeof module !== "undefined") module.exports = G.CG;
 })(typeof window !== "undefined" ? window : globalThis);
