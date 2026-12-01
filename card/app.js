@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const RELAY="https://bocch.9zwb7cg864.workers.dev/";
 let tt;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1700)}
-function show(id){["home","editor","deck","wait","battle"].forEach(x=>$(x).classList.toggle("hide",x!==id));$("over").classList.add("hide");window.scrollTo(0,0)}
+function show(id){["home","editor","deck","wait","battle","swap"].forEach(x=>$(x).classList.toggle("hide",x!==id));$("over").classList.add("hide");window.scrollTo(0,0)}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 // ---- 保存しているカード・デッキ・勝利条件 ----
@@ -74,6 +74,13 @@ function saveCards(){store.set("cg3-cards",JSON.stringify(myCards));saveImg()}
 function saveDeck(){const seen=new Set();let fz=0;deckIds=[...new Set(deckIds)].filter(id=>{const c=cardById(id);if(!c)return false;const k=CG.abilityKey(c);if(seen.has(k))return false;if(c.type==="fuse"&&++fz>CG.FUSE_DECK)return false;seen.add(k);return true});store.set("cg3-deck",JSON.stringify({ids:deckIds,win:deckWin}))}
 saveDeck();
 function deckCards(){return deckIds.map(cardById).filter(Boolean)}
+// 勝負（2本先取）：ids は この勝負で使うデッキ。試合の間に2枚まで入れ替えられる（保存したデッキは変えない）
+let match=null;
+function saveMatch(){store.set("cg-match",JSON.stringify({base:match.base,g:match.g,res:match.res,ids:match.ids}))}
+function newMatch(base){match={base,g:1,res:{},ids:deckIds.slice()};saveMatch()}
+function playCards(){const ids=match&&match.ids.length===CG.DECK&&match.ids.every(cardById)?match.ids:deckIds;return ids.map(cardById).filter(Boolean)}
+function score(){const v=Object.values(match?match.res:{});return [v.filter(x=>x==="w").length,v.filter(x=>x==="l").length]}
+function matchDone(){const s=score();return s[0]>=2||s[1]>=2}
 
 const TYPE={waza:"技",dev:"装置",fuse:"伏せ"};
 const HUE={waza:350,dev:205,fuse:42}; // 種類ごとの色
@@ -303,6 +310,11 @@ function render(){
   prev={life:[Z.p[0].life,Z.p[1].life],cur:Z.cur,hand:n,devs:seen};
   if(!VIEW&&!busy&&S.win!=null&&!overShown){overShown=true;setTimeout(()=>{
     $("ovt").textContent=S.win<0?"引き分け":mode==="watch"?S.p[S.win].name+"の勝ち":S.win===me?"勝ち！":"負け…";
+    if(match&&mode!=="watch"){match.res[match.g]=S.win<0?"d":S.win===me?"w":"l";saveMatch();const sc=score();
+      $("ovm").textContent=sc[0]+" - "+sc[1];$("ovagain").textContent=matchDone()?"もう一勝負（最初から）":"次の試合へ";
+      if(matchDone())$("ovt").textContent=sc[0]>=2?"勝負に勝った！":"勝負に負けた…"}
+    else{$("ovm").textContent="";$("ovagain").textContent="もう一局"}
+    $("ovopp").classList.toggle("hide",!(match&&match.opp)||mode==="watch");
     $("ovs").textContent=S.winBy==="cond"?`勝利条件「${CG.winText(S.p[S.win].wc)}」を達成`:S.winBy==="time"?"60ターンで決着がつかなかった":S.win<0?"":"ライフが0になった";
     $("over").classList.remove("hide")},700)}
 }
@@ -383,7 +395,39 @@ $("battle").onclick=()=>{detail(null);if(sel){sel=null;render()}};
 $("blog").onclick=e=>{e.stopPropagation();$("logfull").innerHTML=S.log.map(esc).join("<br>")+'<br><br><span class="sub">タップで閉じる</span>';$("logfull").classList.remove("hide")};
 $("logfull").onclick=()=>$("logfull").classList.add("hide");
 $("ovhome").onclick=()=>{leave();show("home");homeStat()};
-$("ovagain").onclick=()=>{$("over").classList.add("hide");if(mode==="cpu")startCpu();else if(mode==="online")rematch();else{leave();show("home")}};
+$("ovagain").onclick=()=>{$("over").classList.add("hide");
+  if(match&&!matchDone()&&(mode==="cpu"||mode==="online")){openSwap();return}
+  if(mode==="cpu")startCpu();else if(mode==="online")rematch();else{leave();show("home")}};
+const rowHtml=c=>{const u=imgUrl(c);return `<span class="pill">${CG.cost(c)}</span>${u?`<span class="th" style="background-image:url(${u})"></span>`:""}<div class="info"><b>${esc(c.name)}</b> <span class="sub">${TYPE[c.type]}</span><div class="sub">${CG.cardText(c).map(esc).join(" / ")}</div></div>`};
+function oppList(el){el.innerHTML="";match.opp.cards.forEach(c=>{const r=document.createElement("div");r.className="dk";r.innerHTML=rowHtml(c);el.appendChild(r)})}
+$("ovopp").onclick=()=>{const L=$("logfull");L.innerHTML=`<h2>${esc(match.opp.name)}のデッキ</h2><div class="sub">勝利条件：${esc(CG.winText(match.opp.win))}</div><div class="col" id="ovlist" style="margin-top:10px"></div><br><span class="sub">タップで閉じる</span>`;oppList($("ovlist"));L.classList.remove("hide")};
+// ---- 試合の間：相手のデッキを見て、2枚まで入れ替える ----
+let swFrom=null,swStart=[];
+const MAXSWAP=2;
+function openSwap(){swStart=match.ids.slice();swFrom=null;show("swap");renderSwap()}
+function renderSwap(){
+  const sc=score();$("swsc").textContent=sc[0]+" - "+sc[1];
+  $("swow").textContent=match.opp?"勝利条件："+CG.winText(match.opp.win):"";
+  if(match.opp)oppList($("swopp"));else $("swopp").innerHTML="";
+  const used=match.ids.filter(id=>!swStart.includes(id)).length;
+  $("swn").textContent=`入れ替え ${used}/${MAXSWAP}枚`;
+  const M=$("swmine");M.innerHTML="";
+  match.ids.map(cardById).forEach(c=>{const r=document.createElement("div");r.className="dk";const on=swFrom===c.id;if(on)r.style.borderColor="var(--gold)";else if(!swStart.includes(c.id))r.style.borderColor="var(--ice)";
+    r.innerHTML=rowHtml(c)+`<button class="${on?"pri":""}">${on?"やめる":"替える"}</button>`;
+    r.querySelector("button").onclick=()=>{swFrom=on?null:c.id;renderSwap()};M.appendChild(r)});
+  const B=$("swbench");B.innerHTML="";
+  const bench=allCards().filter(c=>!match.ids.includes(c.id)).sort((a,b)=>swStart.includes(b.id)-swStart.includes(a.id)||(b.id[0]==="u")-(a.id[0]==="u")||CG.cost(a)-CG.cost(b));
+  bench.forEach(c=>{const r=document.createElement("div");r.className="dk";r.innerHTML=rowHtml(c)+`<button${swFrom?"":" disabled"}>入れる</button>`;
+    r.querySelector("button").onclick=()=>{
+      const ids=match.ids.map(id=>id===swFrom?c.id:id),cs=ids.map(cardById);
+      if(ids.filter(id=>!swStart.includes(id)).length>MAXSWAP){toast("入れ替えは2枚まで");return}
+      if(new Set(cs.map(x=>CG.abilityKey(x))).size!==CG.DECK){toast("同じ能力のカードは1枚まで");return}
+      if(cs.filter(x=>x.type==="fuse").length>CG.FUSE_DECK){toast("伏せカードはデッキに1枚まで");return}
+      match.ids=ids;swFrom=null;saveMatch();renderSwap()};
+    B.appendChild(r)});
+}
+$("swgo").onclick=()=>{match.g++;saveMatch();if(mode==="cpu")startCpu(true);else enterRoom(match.base+match.g)};
+$("swquit").onclick=()=>{leave();show("home");homeStat()};
 
 function act(a){
   if(!myTurn())return;
@@ -395,10 +439,12 @@ const HINT="カードは上に引っ張って使う。タップで内容を見�
 
 // ---- CPU練習 ----
 let cpuTimer=null;
-function startCpu(){
+function startCpu(keep){
   leave();mode="cpu";me=0;overShown=false;sel=null;resetPrev();
-  const P=CG.PRESETS[Math.floor(Math.random()*CG.PRESETS.length)];
-  S=CG.newGame(Math.floor(Math.random()*4e9),[$("nm").value.trim(),"CPU"],[deckCards(),P.ids.map(id=>CG.STARTER.concat(P.cards||[]).find(c=>c.id===id))],[deckWin,P.win]);
+  if(!(keep&&match&&match.base==="cpu")){newMatch("cpu");match.cpu=Math.floor(Math.random()*CG.PRESETS.length)}
+  const P=CG.PRESETS[match.cpu],oc=P.ids.map(id=>CG.clean(CG.STARTER.concat(P.cards||[]).find(c=>c.id===id)));
+  match.opp={name:"CPU（"+P.name+"）",cards:oc,win:P.win};
+  S=CG.newGame(Math.floor(Math.random()*4e9),[$("nm").value.trim(),"CPU"],[playCards(),oc],[deckWin,P.win]);
   show("battle");detail(null);toast(HINT);render();enqueue(S.ev);
 }
 function cpuTurn(){
@@ -410,10 +456,10 @@ function cpuTurn(){
 // ---- オンライン（部屋番号で2人をつなぐ。お互いに同じ手を再生する） ----
 let myId=store.get("cg-id");if(!myId){myId=Math.random().toString(36).slice(2,10);store.set("cg-id",myId)}
 let room=null,ws=null,retry=0,joins=[],pend=[],left=true;
-function pack(){const cards=deckCards().map(c=>{const o=CG.clean(c);o.id="";if(!(o.img&&IMG[o.img]))o.img="";return o});return {cards,win:deckWin}}
+function pack(){const cards=playCards().map(c=>{const o=CG.clean(c);o.id="";if(!(o.img&&IMG[o.img]))o.img="";return o});return {cards,win:deckWin}}
 const CHUNK=3000; // 中継は1件4KBまで。画像は3000文字ずつに分けて送る
 async function sendImgs(){
-  const keys=[...new Set(deckCards().map(c=>c.img).filter(k=>k&&IMG[k]))];
+  const keys=[...new Set(playCards().map(c=>c.img).filter(k=>k&&IMG[k]))];
   for(const k of keys){const u=IMG[k],n=Math.ceil(u.length/CHUNK);
     for(let i=0;i<n;i++)await send({t:"img",k,i,n,d:u.slice(i*CHUNK,(i+1)*CHUNK)})}
 }
@@ -438,13 +484,18 @@ function unpack(d){
 }
 function enterRoom(code){
   leave();left=false;room=code;mode="online";joins=[];pend=[];parts={};S=null;overShown=false;sel=null;resetPrev();
+  const base=code.slice(0,4),g=code.length>4?+code.slice(4):1; // 2試合目からは「部屋番号＋試合の番号」の部屋に移る
+  if(g===1)newMatch(base);
+  else if(!(match&&match.base===base)){let m=null;try{m=JSON.parse(store.get("cg-match"))}catch(e){}
+    if(m&&m.base===base&&Array.isArray(m.ids)&&m.res){match={base,g,res:m.res,ids:m.ids}}else newMatch(base)}
+  match.g=g;match.opp=null;saveMatch();
   history.replaceState(null,"","?room="+code);
-  $("wcode").textContent=code;$("wstat").textContent="接続中…";show("wait");connect();
+  $("wcode").textContent=base+(g>1?"（"+g+"試合目）":"");$("wstat").textContent="接続中…";show("wait");connect();
 }
 function connect(){
   if(left)return;
   const w=new WebSocket(RELAY.replace("https","wss")+"cardg3-"+room+"/ws?since=3h");ws=w;const first=!joins.some(j=>j.id===myId);
-  w.onopen=()=>{retry=0;$("wstat").textContent="相手を待っています…";if(first)setTimeout(async()=>{if(ws===w&&!joins.some(j=>j.id===myId)&&joins.length<2){const m={t:"join",name:$("nm").value.trim(),deck:pack()};
+  w.onopen=()=>{retry=0;$("wstat").textContent=match&&match.g>1?"相手の入れ替えが終わるのを待っています…":"相手を待っています…";if(first)setTimeout(async()=>{if(ws===w&&!joins.some(j=>j.id===myId)&&joins.length<2){const m={t:"join",name:$("nm").value.trim(),deck:pack()};
     if(new TextEncoder().encode(JSON.stringify(m)).length>3900){toast("デッキの情報が大きすぎて送れない");return}
     await send(m);sendImgs()}},900)};
   w.onmessage=e=>{let ev;try{ev=JSON.parse(e.data)}catch(_){return}if(ev.event!=="message")return;let m;try{m=JSON.parse(ev.message)}catch(_){return}onMsg(m)};
@@ -467,6 +518,7 @@ function begin(){
   const seed=CG.hash(room+joins[0].id+joins[1].id);
   S=CG.newGame(seed,joins.map(j=>j.name),joins.map(j=>j.deck.cards),joins.map(j=>j.deck.win));
   const i=joins.findIndex(j=>j.id===myId);me=i<0?0:i;if(i<0)mode="watch";
+  else if(match){const o=joins[1-me];match.opp={name:o.name,cards:o.deck.cards,win:o.deck.win}}
   show("battle");detail(null);toast(mode==="watch"?"観戦中":HINT);render();const first=S.ev;flush(first);
 }
 function flush(first){
@@ -513,4 +565,4 @@ if(location.hash.startsWith("#import=")){importCode(location.hash.slice(8));hist
 // ---- はじめ ----
 homeStat();
 const qr=new URLSearchParams(location.search).get("room");
-if(qr&&/^\d{4}$/.test(qr)){if($("nm").value.trim()&&deckIds.length===CG.DECK)enterRoom(qr);else{$("rcode").value=qr;toast("名前を入れて「部屋に入る」を押してね")}}
+if(qr&&/^\d{4,6}$/.test(qr)){if($("nm").value.trim()&&deckIds.length===CG.DECK)enterRoom(qr);else{$("rcode").value=qr;toast("名前を入れて「部屋に入る」を押してね")}}
