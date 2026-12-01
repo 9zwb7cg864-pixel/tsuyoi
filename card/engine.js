@@ -409,6 +409,12 @@
       D("upc2", "吸収壁", "罰", [F("owaza", "shield", 2)]),
       T("upc3", "強奪", "罰", [F("cast", "discard", 2)]),
     ] },
+    { name: "解体屋デッキ", ids: ["upe1", "upe2", "upe3", "s24", "s10", "s02", "s09", "upe4"], win: { k: "broke", n: 3 }, cards: [
+      D("upe1", "解体屋", "", [F("owaza", "break", 0, { t: "rand" })]),
+      D("upe2", "手癖", "", [F("owaza", "discard", 1)]),
+      D("upe3", "大手癖", "", [F("owaza", "discard", 2)]),
+      T("upe4", "手札崩し", "", [F("cast", "discard", 2)]),
+    ] },
   ];
 
   G.CG = { MAXPLAY, abilityKey, HAND, ENERGY, SLOTS, FUSE, FUSE_DECK, DECK, TRIG, DEV_TR, FUSE_TR, COND, KINDS, VARS, WINS, winTier, startLife, winText, validWin, cost, fxText, fxLine, cardText, needPick, validate, clean,
