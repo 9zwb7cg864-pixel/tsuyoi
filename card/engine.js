@@ -1,7 +1,7 @@
 // ゲームのルール部分（画面とは切り離してある。両方の端末で同じ手順を再生すれば同じ結果になる）
 // 第2版：攻撃力・体力なし。カードは「技」と「装置」だけ。勝利条件も自分で作る。
 (function (G) {
-  const HAND = 4, MAXHAND = 7, ENERGY = 3, SLOTS = 3, FUSE = 2, DECK = 8, MAXLIFE = 35, MAXPLAY = 12, MAXTURN = 60;
+  const HAND = 4, MAXHAND = 7, ENERGY = 3, SLOTS = 3, FUSE = 2, FUSE_DECK = 1, DECK = 8, MAXLIFE = 35, MAXPLAY = 12, MAXTURN = 60;
   const TRIG = {
     cast: "", set: "置いたとき", ts: "自分のターン開始時", te: "自分のターン終了時", waza: "自分が技を使うたび",
     owaza: "相手が技を使うたび", hurt: "自分がダメージを受けるたび", dev: "自分が他の装置を置くたび", broken: "壊されたとき",
@@ -399,19 +399,19 @@
       T("upb3", "速読", "鎖", [F("cast", "draw", 1, { cd: "combo", cn: 2 })]),
       T("upb4", "再利用", "鎖", [F("cast", "recall", 0), F("cast", "energy", 1)]),
     ] },
-    { name: "待ち伏せデッキ", ids: ["upd1", "s24", "s23", "upd2", "upd3", "s13", "s04", "s26"], win: { k: "marks", n: 12 }, cards: [
+    { name: "待ち伏せデッキ", ids: ["upd1", "upd2", "upd3", "s13", "s04", "s12", "s17", "s05"], win: { k: "marks", n: 12 }, cards: [
       Z("upd1", "印の罠", "罠", [F("xw", "mark", 3)]),
       D("upd2", "監視者", "罠", [F("owaza", "mark", 1)]),
       D("upd3", "棘の壁", "罠", [F("owaza", "dmg", 1)]),
     ] },
-    { name: "妨害デッキ", ids: ["upc1", "upc2", "s09", "upc3", "s10", "s23", "s24", "s02"], win: null, cards: [
+    { name: "妨害デッキ", ids: ["upc1", "upc2", "s09", "upc3", "s10", "s24", "s16", "s02"], win: null, cards: [
       D("upc1", "監視塔", "罰", [F("owaza", "dmg", 1)]),
       D("upc2", "吸収壁", "罰", [F("owaza", "shield", 2)]),
       T("upc3", "強奪", "罰", [F("cast", "discard", 2)]),
     ] },
   ];
 
-  G.CG = { abilityKey, HAND, ENERGY, SLOTS, FUSE, DECK, TRIG, DEV_TR, FUSE_TR, COND, KINDS, VARS, WINS, winTier, startLife, winText, validWin, cost, fxText, fxLine, cardText, needPick, validate, clean,
+  G.CG = { abilityKey, HAND, ENERGY, SLOTS, FUSE, FUSE_DECK, DECK, TRIG, DEV_TR, FUSE_TR, COND, KINDS, VARS, WINS, winTier, startLife, winText, validWin, cost, fxText, fxLine, cardText, needPick, validate, clean,
     newGame, apply, targets, canPlay, progress, metric, cpuMove, hash, STARTER, PRESETS };
   if (typeof module !== "undefined") module.exports = G.CG;
 })(typeof window !== "undefined" ? window : globalThis);

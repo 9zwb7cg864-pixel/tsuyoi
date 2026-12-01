@@ -67,7 +67,7 @@ function shrinkStill(file){return new Promise((ok,ng)=>{
 function allCards(){return CG.STARTER.concat(myCards)}
 function cardById(id){return allCards().find(c=>c.id===id)}
 function saveCards(){store.set("cg3-cards",JSON.stringify(myCards));saveImg()}
-function saveDeck(){const seen=new Set();deckIds=[...new Set(deckIds)].filter(id=>{const c=cardById(id);if(!c)return false;const k=CG.abilityKey(c);if(seen.has(k))return false;seen.add(k);return true});store.set("cg3-deck",JSON.stringify({ids:deckIds,win:deckWin}))}
+function saveDeck(){const seen=new Set();let fz=0;deckIds=[...new Set(deckIds)].filter(id=>{const c=cardById(id);if(!c)return false;const k=CG.abilityKey(c);if(seen.has(k))return false;if(c.type==="fuse"&&++fz>CG.FUSE_DECK)return false;seen.add(k);return true});store.set("cg3-deck",JSON.stringify({ids:deckIds,win:deckWin}))}
 saveDeck();
 function deckCards(){return deckIds.map(cardById).filter(Boolean)}
 
@@ -202,11 +202,12 @@ function renderDeck(){
   allCards().slice().sort((a,b)=>deckIds.includes(b.id)-deckIds.includes(a.id)||(b.id[0]==="u")-(a.id[0]==="u")||CG.cost(a)-CG.cost(b)).forEach(c=>{
     const on=deckIds.includes(c.id);
     const twin=!on&&deckCards().find(x=>CG.abilityKey(x)===CG.abilityKey(c));
+    const fz=!on&&!twin&&c.type==="fuse"&&deckCards().filter(x=>x.type==="fuse").length>=CG.FUSE_DECK?deckCards().find(x=>x.type==="fuse"):null;
     const r=document.createElement("div");r.className="dk";if(on)r.style.borderColor="var(--ice)";
     const u=imgUrl(c);
-    r.innerHTML=`<span class="pill">${CG.cost(c)}</span>${u?`<span class="th" style="background-image:url(${u})"></span>`:""}<div class="info"><b>${esc(c.name)}</b> <span class="sub">${TYPE[c.type]}</span>${c.id[0]==="u"?' <span class="sub">自作</span>':''}<div class="sub">${CG.cardText(c).map(esc).join(" / ")}</div></div>${twin?`<div class="sub" style="color:#ffb3b3">「${esc(twin.name)}」と同じ能力</div>`:""}<button class="${on?"pri":""}"${twin?" disabled":""}>${on?"外す":"入れる"}</button>`;
+    r.innerHTML=`<span class="pill">${CG.cost(c)}</span>${u?`<span class="th" style="background-image:url(${u})"></span>`:""}<div class="info"><b>${esc(c.name)}</b> <span class="sub">${TYPE[c.type]}</span>${c.id[0]==="u"?' <span class="sub">自作</span>':''}<div class="sub">${CG.cardText(c).map(esc).join(" / ")}</div></div>${twin?`<div class="sub" style="color:#ffb3b3">「${esc(twin.name)}」と同じ能力</div>`:""}${fz?`<div class="sub" style="color:#ffb3b3">伏せはデッキに1枚まで（「${esc(fz.name)}」が入っている）</div>`:""}<button class="${on?"pri":""}"${twin||fz?" disabled":""}>${on?"外す":"入れる"}</button>`;
     r.querySelector("button").onclick=()=>{
-      if(on)deckIds=deckIds.filter(x=>x!==c.id);else{if(deckIds.length>=CG.DECK){toast("デッキは8枚まで");return}if(twin){toast("同じ能力のカードは1枚まで");return}deckIds.push(c.id)}
+      if(on)deckIds=deckIds.filter(x=>x!==c.id);else{if(deckIds.length>=CG.DECK){toast("デッキは8枚まで");return}if(twin){toast("同じ能力のカードは1枚まで");return}if(fz){toast("伏せカードはデッキに1枚まで");return}deckIds.push(c.id)}
       saveDeck();renderDeck();
     };
     L.appendChild(r);
@@ -418,6 +419,7 @@ function unpack(d){
     if(!d||!Array.isArray(d.cards)||d.cards.length!==CG.DECK||!CG.validWin(d.win))return null;
     if(d.cards.some(c=>CG.validate(c)))return null;
     if(new Set(d.cards.map(c=>CG.abilityKey(c))).size!==CG.DECK)return null;
+    if(d.cards.filter(c=>c.type==="fuse").length>CG.FUSE_DECK)return null;
     const cards=d.cards.map(c=>CG.clean(c)); // 画像の中身は別に届く（onImg）
     return {cards,win:d.win?{k:d.win.k,n:d.win.n}:null};
   }catch(e){return null}
