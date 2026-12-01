@@ -65,6 +65,10 @@
   const SEAL_TR = { waza: "自分が技を使うたび", ts: "自分のターン開始時", hurt: "自分がダメージを受けるたび", owaza: "相手が技を使うたび" };
   const SEAL_M = [0.7, 0.55, 0.42, 0.33], SEAL_TM = { waza: 1.15, ts: 1, hurt: 1.1, owaza: 1.05 }, DELAY_M = [0.65, 0.5, 0.4];
   const TGK = ["break", "bounce", "stop"]; // 相手の装置を対象にする効果
+  let SEAL_GUARD = 3; // 封印の守り：封印中は相手の効果を受けない。目覚めた後は、コスト3のカードの効果でしか狙えない
+  // 相手の効果で狙えるか（src＝その効果を出したカード）
+  function hittable(d, src) { if (SEAL_GUARD >= 1 && d.seal) return false; if (SEAL_GUARD >= 3 && d.card.kw === "seal" && !(src && cost(src) >= 3)) return false; return true; }
+  function aim(s, i, f, ctx) { const src = ctx.card || (ctx.dev && ctx.dev.card); const L = s.p[1 - i].devs.filter(d => hittable(d, src)); return f.t === "pick" ? L.find(x => x.uid === ctx.tg) : L.length ? L[ri(s, L.length)] : null; }
   const NOFUSE = ["copy", "sac"];
   const VARS = {
     played: { label: "このターンに使ったカードの数", ev: 2 }, devs: { label: "自分の装置の数", ev: 1.8 },
@@ -114,7 +118,7 @@
   function ecost(s, i, c) { return c.kw === "free" && condOK(s, i, { cd: c.kc, cn: c.kn }, {}) ? 0 : cost(c); }
   function kwText(c) {
     switch (c.kw) {
-      case "seal": return `【封印${c.kn}】${SEAL_TR[c.kt]}に1つ外れる。全部外れるまで効果は働かない（「置いたとき」は外れきったときに働く）` + (c.kl ? "。このカードが場を離れたら自分の負け" : "");
+      case "seal": return `【封印${c.kn}】${SEAL_TR[c.kt]}に1つ外れる。全部外れるまで効果は働かず、相手の効果も受けない（「置いたとき」は外れきったときに働く）。目覚めた後は、コスト3のカードの効果でしか狙われない` + (c.kl ? "。このカードが場を離れたら自分の負け" : "");
       case "grow": return "【成長】効果が働くたび、この対戦の間ずっと数が1ずつ増える";
       case "innate": return "【開幕】最初の手札に必ず入る";
       case "ether": return "【儚い】自分のターン終了時に手札にあると捨て札に行く";
@@ -393,7 +397,7 @@
         for (let k = 0; k < n && en.hand.length; k++) { const c = en.hand.splice(ri(s, en.hand.length), 1)[0]; en.disc.push(c); log(s, `${en.name}の「${c.name}」が捨てられた`); num(1 - i, "手札破壊"); }
         break;
       case "break": {
-        const d = f.t === "pick" ? en.devs.find(x => x.uid === ctx.tg) : en.devs[ri(s, en.devs.length || 1)];
+        const d = aim(s, i, f, ctx);
         if (d) breakDev(s, 1 - i, d, i); break;
       }
       case "mark": me.marks = Math.min(25, me.marks + n); log(s, `${me.name}が印を${n}個得た`); num(i, "印+" + n); break;
@@ -404,7 +408,7 @@
       case "recall": if (me.disc.length && me.hand.length < MAXHAND) { const c = me.disc.splice(ri(s, me.disc.length), 1)[0]; me.hand.push(c); log(s, `${me.name}が「${c.name}」を拾った`); num(i, "回収"); } break;
       case "curse": for (let k = 0; k < n; k++) en.deck.splice(ri(s, en.deck.length + 1), 0, CURSE()); log(s, `${en.name}の山札に呪いが${n}枚混ざった`); num(1 - i, "呪い+" + n); break;
       case "bounce": case "stop": {
-        const d = f.t === "pick" ? en.devs.find(x => x.uid === ctx.tg) : en.devs[ri(s, en.devs.length || 1)];
+        const d = aim(s, i, f, ctx);
         if (!d) break;
         if (f.k === "stop") { d.off = 1; ev(s, { t: "dev", uid: d.uid }); log(s, `${en.name}の「${d.name}」が止められた`); num(1 - i, "停止"); break; }
         ev(s, { t: "break", uid: d.uid }); leave(s, 1 - i, d);
@@ -419,7 +423,7 @@
       }
       case "copy": if (src && me.hand.length < MAXHAND) { me.hand.push(Object.assign({}, src, { fx: src.fx.map(x => Object.assign({}, x)), ghost: 1, g: 0 })); log(s, `${me.name}が「${src.name}」の分身を手に入れた`); num(i, "分身"); } break;
       case "sap": en.sap = Math.min(3, en.sap + n); log(s, `${en.name}の次のターンの力が${n}減る`); num(1 - i, "力-" + n); break;
-      case "sac": { const L = me.devs.filter(d => d !== ctx.dev); if (L.length) breakDev(s, i, L[ri(s, L.length)], null); break; }
+      case "sac": { const L = me.devs.filter(d => d !== ctx.dev && !d.seal); if (L.length) breakDev(s, i, L[ri(s, L.length)], null); break; }
       case "seek": { const L = me.deck.filter(c => c.type === "dev"); if (L.length && me.hand.length < MAXHAND) { const c = L[ri(s, L.length)]; me.deck.splice(me.deck.indexOf(c), 1); me.hand.push(c); log(s, `${me.name}が山札から「${c.name}」を探した`); num(i, "サーチ"); } break; }
       case "call": { const c = me.deck.find(x => x.name === f.ref); if (c && me.hand.length < MAXHAND) { me.deck.splice(me.deck.indexOf(c), 1); me.hand.push(c); log(s, `${me.name}が山札から「${c.name}」を探した`); num(i, "サーチ"); } break; }
     }
@@ -452,7 +456,7 @@
     }
     fire(s, s.cur, "ts"); check(s);
   }
-  function targets(s, i, c) { return needPick(c) ? s.p[1 - i].devs.map(d => d.uid) : []; }
+  function targets(s, i, c) { return needPick(c) ? s.p[1 - i].devs.filter(d => hittable(d, c)).map(d => d.uid) : []; }
   function canPlay(s, i, c) {
     const p = s.p[i];
     if (c.type === "curse") return false;
@@ -601,7 +605,7 @@
     ] },
     { name: "禁断デッキ", ids: ["uqn1", "uqn2", "uqn3", "s01", "s07", "s04", "s05", "s24"], win: null, cards: [
       K(D("uqn1", "禁断の炉", "", [F("set", "dmg", 8), F("ts", "dmg", 4)]), { kw: "seal", kn: 3, kt: "waza", kl: 1 }),
-      K(T("uqn2", "鍵探し", "", [Object.assign(F("cast", "call", 0), { ref: "禁断の炉" })]), { kw: "innate" }),
+      K(T("uqn2", "鍵探し", "", [Object.assign(F("cast", "call", 0), { ref: "禁断の炉" }), F("cast", "draw", 1)]), { kw: "innate" }),
       K(T("uqn3", "火の粉", "", [F("cast", "dmg", 1)]), { kw: "ether" }),
     ] },
     { name: "部品デッキ", ids: ["uqp1", "uqp2", "uqp3", "uqp4", "uqp5", "s04", "s05", "s24"], win: null, cards: [
@@ -634,7 +638,7 @@
     ] },
   ];
 
-  G.CG = { MAXPLAY, KW, SEAL_TR, TGK, NOFUSE, CURSE_TEXT, kwText, ecost, abilityKey, HAND, ENERGY, SLOTS, FUSE, FUSE_DECK, DECK, TRIG, DEV_TR, FUSE_TR, COND, KINDS, VARS, WINS, winTier, startLife, winText, validWin, cost, fxText, fxLine, cardText, needPick, validate, clean,
+  G.CG = { setGuard: v => { SEAL_GUARD = v; }, MAXPLAY, KW, SEAL_TR, TGK, NOFUSE, CURSE_TEXT, kwText, ecost, abilityKey, HAND, ENERGY, SLOTS, FUSE, FUSE_DECK, DECK, TRIG, DEV_TR, FUSE_TR, COND, KINDS, VARS, WINS, winTier, startLife, winText, validWin, cost, fxText, fxLine, cardText, needPick, validate, clean,
     newGame, apply, targets, canPlay, progress, metric, cpuMove, hash, STARTER, PRESETS };
   if (typeof module !== "undefined") module.exports = G.CG;
 })(typeof window !== "undefined" ? window : globalThis);
