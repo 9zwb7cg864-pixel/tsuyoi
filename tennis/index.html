@@ -69,7 +69,7 @@ button.main{background:var(--acc);color:#1a1d05;border-color:var(--acc)}
     <li>ドライブ（赤）：速く沈んで伸びる　スライス（青）：低くすべる</li>
     <li>ロブ（黄）：頭を越す高い球　ドロップ（緑）：ネット際に止める</li>
     <li>高い球をドライブで打つとスマッシュ。ネットの近くで、はずむ前に打つとボレー</li>
-    <li>スティックをいっぱいまで倒すとライン際をねらう（アウトあり）</li>
+    <li>アウトは無し。どこをねらっても必ずコートの中に落ちる</li>
     <li>球から遠いまま打つと失敗ショット。相手の失敗ショットを打つとカウンター</li>
     <li>球が落ちる場所には、球種の色の輪が出る</li>
     <li>サーブ：ドライブ＝速いフラット、ほかのボタン＝回転サーブ</li>
@@ -228,7 +228,7 @@ function toServe(fresh){
   updScore();if(server===0)say(faults?'セカンドサーブ':'サーブ：ボタンを押して打つ',1600);
 }
 function doServe(pl,kind,aim){
-  const sv=SERVE[kind],s=pl.side,right=(pts[0]+pts[1])%2===0?1:-1,a=Math.max(-1,Math.min(1,aim)),risky=Math.abs(a)>0.92;
+  const sv=SERVE[kind],s=pl.side,right=(pts[0]+pts[1])%2===0?1:-1,a=Math.max(-1,Math.min(1,aim)),risky=false;
   const p0={x:pl.x,y:2.75,z:pl.z-s*0.3};
   const cx=-s*right*SW/2,tx=cx+(risky?Math.sign(a)*(SW/2-0.15):a*(SW/2-0.55)),tz=-s*(risky?SV-0.2:sv.dep);
   fire(pl,p0,tx,tz,sv.ang,sv.spin,sv.sig,true,kind==='flat'?'drive':'slice',0,risky,risky);
@@ -267,7 +267,7 @@ function doHit(pl,type,ax,ay,ch=0,late=false,errMul=1){
   const p0={x:ball.p.x,y:Math.max(0.15,ball.p.y),z:ball.p.z};
   if(reach>0.84||(late&&run>0.85&&reach>0.6)){ // 無理な体勢：失敗ショット。ゆるい球が浮いて相手のチャンスになる
     say(pl.id===0?'失敗ショット':'チャンスボール！',1100);fire(pl,p0,gauss()*1.2,-s*6,42,20,0.3,false,'fail',0);return;}
-  const A=Math.max(-1,Math.min(1,ax)),D=Math.max(-1,Math.min(1,ay)),rx=Math.abs(A)>0.92,rz=D>0.92;
+  const A=Math.max(-1,Math.min(1,ax)),D=Math.max(-1,Math.min(1,ay)),rx=false,rz=false;   // アウトは無し
   const tx=rx?Math.sign(A)*(SW-0.15):A*(SW-0.6);       // ax は画面の右（＋x）が正。いっぱいまで倒すとライン際（アウトあり）
   const wasFail=fx.type==='fail',me=pl.id===0;
   if(type==='drive'&&ball.p.y>1.9&&!wasFail){     // スマッシュ：高い球をドライブで叩く
