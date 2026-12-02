@@ -82,8 +82,8 @@ button.main{background:var(--acc);color:#1a1d05;border-color:var(--acc)}
 //PHYS-START
 // 単位：メートル・秒。y が上、ネットは z=0。自分は z>0 側
 const G=9.81,BR=0.033,KD=0.0198,KM=0.036,E_G=0.75,MU_G=0.65;
-const CL=11.885,SW=4.115,SV=6.40;
-const netH=x=>0.914+0.156*Math.min(1,(Math.abs(x)/5.03)**2);
+const CL=11.885,SW=5.485,SV=6.40,NW=SW+0.915;   // 横幅はダブルスの幅
+const netH=x=>0.914+0.156*Math.min(1,(Math.abs(x)/NW)**2);
 function physStep(b,dt,ev){
   const p=b.p,v=b.v,w=b.w,sp=Math.hypot(v.x,v.y,v.z),wm=Math.hypot(w.x,w.y,w.z);
   if(b.rolling){const f=Math.max(0,1-3*dt);v.x*=f;v.z*=f;v.y=0;p.x+=v.x*dt;p.z+=v.z*dt;p.y=BR;return null;}
@@ -91,7 +91,7 @@ function physStep(b,dt,ev){
   if(wm>1&&sp>0.5){const cl=1/(2+sp/(BR*wm)),k=KM*cl*sp/wm;ax+=k*(w.y*v.z-w.z*v.y);ay+=k*(w.z*v.x-w.x*v.z);az+=k*(w.x*v.y-w.y*v.x);}
   v.x+=ax*dt;v.y+=ay*dt;v.z+=az*dt;
   const pz=p.z;p.x+=v.x*dt;p.y+=v.y*dt;p.z+=v.z*dt;
-  if((pz>0)!==(p.z>0)&&Math.abs(p.x)<5.03&&p.y-BR<netH(p.x)){
+  if((pz>0)!==(p.z>0)&&Math.abs(p.x)<NW&&p.y-BR<netH(p.x)){
     p.z=pz;v.z*=-0.12;v.x*=0.3;v.y*=0.3;w.x=w.y=w.z=0;if(ev&&ev.net)ev.net();return 'net';}
   if(p.y<BR&&v.y<0){
     p.y=BR;const vin=-v.y;
@@ -142,21 +142,21 @@ Object.assign(sun.shadow.camera,{left:-16,right:16,top:20,bottom:-20,near:5,far:
 
 // コート
 const flat=(w,d,col,y,x=0,z=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color:lin(col)}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m;};
-flat(200,200,'#2f6b3d',-0.02);flat(18.5,46,'#2c7a52',0);flat(2*SW,2*CL,'#2a62a8',0.004);
+flat(200,200,'#2f6b3d',-0.02);flat(23.5,46,'#2c7a52',0);flat(2*SW,2*CL,'#2a62a8',0.004);
 {const LW=0.06,y=0.008,ln=(w,d,x,z)=>flat(w,d,'#ffffff',y,x,z);
  for(const s of[-1,1]){ln(LW,2*CL,s*SW,0);ln(2*SW+LW,LW,0,s*CL);ln(2*SW,LW,0,s*SV);ln(LW,0.3,0,s*(CL-0.15));}
  ln(LW,2*SV,0,0);}
-{const N=24,g=new THREE.PlaneGeometry(10.06,1,N,1),pa=g.attributes.position;
+{const N=24,g=new THREE.PlaneGeometry(2*NW,1,N,1),pa=g.attributes.position;
  for(let i=0;i<pa.count;i++){const x=pa.getX(i);pa.setY(i,pa.getY(i)>0?netH(x):0);}
  const c=document.createElement('canvas');c.width=c.height=32;const k=c.getContext('2d');k.strokeStyle='rgba(20,20,20,.9)';k.lineWidth=3;k.strokeRect(0,0,32,32);
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(120,11);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(150,11);
  scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false})));
- const bg=new THREE.PlaneGeometry(10.06,0.07,N,1),bp=bg.attributes.position;for(let i=0;i<bp.count;i++)bp.setY(i,bp.getY(i)+netH(bp.getX(i))-0.03);
+ const bg=new THREE.PlaneGeometry(2*NW,0.07,N,1),bp=bg.attributes.position;for(let i=0;i<bp.count;i++)bp.setY(i,bp.getY(i)+netH(bp.getX(i))-0.03);
  scene.add(new THREE.Mesh(bg,new THREE.MeshBasicMaterial({color:lin('#ffffff'),side:THREE.DoubleSide})));
- for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.1,10),new THREE.MeshLambertMaterial({color:lin('#22313c')}));p.position.set(s*5.03,0.55,0);p.castShadow=true;scene.add(p);}}
+ for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,1.1,10),new THREE.MeshLambertMaterial({color:lin('#22313c')}));p.position.set(s*NW,0.55,0);p.castShadow=true;scene.add(p);}}
 // まわりの壁
 {const wm=new THREE.MeshLambertMaterial({color:lin('#1d4f36')});
- for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.BoxGeometry(19,2.4,0.2),wm);a.position.set(0,1.2,s*23);scene.add(a);const b=new THREE.Mesh(new THREE.BoxGeometry(0.2,2.4,46.2),wm);b.position.set(s*9.35,1.2,0);scene.add(b);}}
+ for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.BoxGeometry(24,2.4,0.2),wm);a.position.set(0,1.2,s*23);scene.add(a);const b=new THREE.Mesh(new THREE.BoxGeometry(0.2,2.4,46.2),wm);b.position.set(s*11.85,1.2,0);scene.add(b);}}
 
 // 選手
 function mkPlayer(col){
@@ -216,7 +216,7 @@ function toServe(fresh){
   if(fresh)faults=0;phase='serve';phaseT=0;isServe=true;lastHit=-1;bounces=0;
   const right=(pts[0]+pts[1])%2===0?1:-1;        // デュースサイド（サーバーから見て右）から始める
   const s=P[server],r=P[1-server];
-  s.x=s.side*right*1.2;s.z=s.side*(CL+0.35);s.vx=s.vz=0;s.sw=null;
+  s.x=s.side*right*1.5;s.z=s.side*(CL+0.35);s.vx=s.vz=0;s.sw=null;
   r.x=-s.x*2.6;r.z=r.side*(CL+0.8);r.vx=r.vz=0;r.sw=null;s.chg=r.chg=0;setFx(null,0);ballM.material.color.copy(lin('#e6f03a'));P[1].tx=P[1].x;P[1].tz=P[1].z;
   ball.rolling=true;ball.v={x:0,y:0,z:0};ball.w={x:0,y:0,z:0};ball.p={x:s.x,y:1.1,z:s.z-s.side*0.3};
   updScore();if(server===0)say(faults?'セカンドサーブ':'サーブ：ボタンを押して打つ',1600);
@@ -224,7 +224,7 @@ function toServe(fresh){
 function doServe(pl,kind,aim){
   const sv=SERVE[kind],s=pl.side,right=(pts[0]+pts[1])%2===0?1:-1,a=Math.max(-1,Math.min(1,aim)),risky=Math.abs(a)>0.92;
   const p0={x:pl.x,y:2.75,z:pl.z-s*0.3};
-  const cx=-s*right*SW/2,tx=cx+(risky?Math.sign(a)*1.9:a*1.5),tz=-s*(risky?SV-0.2:sv.dep);
+  const cx=-s*right*SW/2,tx=cx+(risky?Math.sign(a)*(SW/2-0.15):a*(SW/2-0.55)),tz=-s*(risky?SV-0.2:sv.dep);
   fire(pl,p0,tx,tz,sv.ang,sv.spin,sv.sig,true,kind==='flat'?'drive':'slice',0,risky,risky);
 }
 // アウトは、ライン際をごく際どく狙ったとき（rx・rz）だけ起きる。それ以外は必ずコートの中に落ちる
@@ -254,7 +254,7 @@ function doHit(pl,type,ax,ay,ch=0,late=false,errMul=1){
   if(reach>0.84||(late&&run>0.85&&reach>0.6)){ // 無理な体勢：失敗ショット。ゆるい球が浮いて相手のチャンスになる
     say(pl.id===0?'失敗ショット':'チャンスボール！',1100);fire(pl,p0,gauss()*1.2,-s*6,42,20,0.3,false,'fail',0);return;}
   const A=Math.max(-1,Math.min(1,ax)),D=Math.max(-1,Math.min(1,ay)),rx=Math.abs(A)>0.92,rz=D>0.92;
-  const tx=rx?Math.sign(A)*(SW-0.15):A*3.5;       // ax は画面の右（＋x）が正。いっぱいまで倒すとライン際（アウトあり）
+  const tx=rx?Math.sign(A)*(SW-0.15):A*(SW-0.6);       // ax は画面の右（＋x）が正。いっぱいまで倒すとライン際（アウトあり）
   const wasFail=fx.type==='fail',me=pl.id===0;
   if(type==='drive'&&ball.p.y>1.9&&!wasFail){     // スマッシュ：高い球をドライブで叩く
     if(me)say('スマッシュ！',900);fire(pl,p0,tx,-s*(rz?CL-0.25:7.5+D*2),-10,60,0.4,false,'smash',1,rx,rz);return;}
@@ -412,7 +412,7 @@ function meStep(dt){
       if(me.pr){const dx=me.pr.x-0.35-me.x,dz=Math.max(0.7,me.pr.z+0.3)-me.z,d=Math.hypot(dx,dz);if(d>0.05){const sp=Math.min(6.5,d*8);ax=dx/d*sp;az=dz/d*sp;}}}
   }else me.chg=0;
   const slow=pend?0.7:1,tx=inX()*MV*slow+ax,tz=inY()*MV*slow+az,k=Math.min(1,dt*26);
-  me.vx+=(tx-me.vx)*k;me.vz+=(tz-me.vz)*k;me.x=Math.max(-8.6,Math.min(8.6,me.x+me.vx*dt));me.z=Math.max(0.7,Math.min(15.6,me.z+me.vz*dt));
+  me.vx+=(tx-me.vx)*k;me.vz+=(tz-me.vz)*k;me.x=Math.max(-11,Math.min(11,me.x+me.vx*dt));me.z=Math.max(0.7,Math.min(15.6,me.z+me.vz*dt));
   if(pend&&canHit(me)){const d=Math.hypot(ball.p.x-me.x,ball.p.z-me.z);
     if(d<1.0||d>me.pd+1e-4){const late=sw.t<0.05,ch=me.chg;sw.done=true;sw.a=0;doHit(me,sw.type,inX(),-inY(),ch,late);}
     else me.pd=d;}else me.pd=9;
@@ -442,7 +442,7 @@ function frame(now){
     if(mode==='cpu')aiStep(dt);else oppNetStep(dt);
     if(phase==='serve'){const s=P[server];ball.p={x:s.x+s.side*0.25,y:1.15,z:s.z-s.side*0.3};}
     else{const n=Math.max(1,Math.round(dt/0.002));for(let i=0;i<n;i++)physStep(ball,dt*TS/n,bev);
-      if(Math.abs(ball.p.z)>22.8&&ball.p.y<2.4){ball.p.z=Math.sign(ball.p.z)*22.8;ball.v.z*=-0.4;}if(Math.abs(ball.p.x)>9.2&&ball.p.y<2.4){ball.p.x=Math.sign(ball.p.x)*9.2;ball.v.x*=-0.4;}}
+      if(Math.abs(ball.p.z)>22.8&&ball.p.y<2.4){ball.p.z=Math.sign(ball.p.z)*22.8;ball.v.z*=-0.4;}if(Math.abs(ball.p.x)>11.7&&ball.p.y<2.4){ball.p.x=Math.sign(ball.p.x)*11.7;ball.v.x*=-0.4;}}
     netStep(dt);
   }else{const t=now/7000;P[0].x=Math.sin(t)*2;P[1].x=-Math.sin(t*1.3)*2;}
   for(const pl of P){swingStep(pl,dt);pl.g.position.set(pl.x,0,pl.z);}
