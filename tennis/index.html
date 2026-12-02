@@ -20,14 +20,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d2a45;color:var(--in
 #score b{color:var(--acc)}
 #msg{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:8px 20px;font-weight:900;font-size:20px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;white-space:pre-line;max-width:80vw}
 #msg.on{opacity:1}
-#btns{right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:196px;height:168px}
-#btns button{position:absolute;width:92px;height:52px;font-size:15px}
-#bDrive{left:52px;top:0;border-color:#ff3b30}#bSlice{border-color:#2f7bff}#bLob{border-color:#ffd60a}#bDrop{border-color:#34c759}
-#bSlice{left:0;top:58px}#bLob{right:0;top:58px}#bDrop{left:52px;bottom:0}
+#guide{right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:2px 12px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;pointer-events:none;opacity:.85}
 button{font:700 14px "Zen Kaku Gothic New",system-ui,sans-serif;color:var(--ink);background:var(--pn);border:1px solid var(--ln);border-radius:14px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.main{background:var(--acc);color:#1a1d05;border-color:var(--acc)}
-#btns button:active,#btns button.dn{background:var(--acc);color:#1a1d05}
 #bQuit{top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-height:34px;font-size:12px;color:var(--sub)}
 #stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,255,255,.35);pointer-events:none;z-index:4}
 #knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.4)}
@@ -47,7 +43,7 @@ button.main{background:var(--acc);color:#1a1d05;border-color:var(--acc)}
 @keyframes turn{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media(prefers-reduced-motion:reduce){#rot .ph{animation:none;transform:rotate(-90deg)}}
 @media(orientation:portrait){#rot{display:grid}}
-@media(max-height:400px){.card h1{font-size:26px}.card p{font-size:13px;margin:4px 0 8px}.card button{min-height:40px}.card ul{font-size:11.5px;margin-top:8px}#btns{transform:scale(.9);transform-origin:100% 100%}}
+@media(max-height:400px){.card h1{font-size:26px}.card p{font-size:13px;margin:4px 0 8px}.card button{min-height:40px}.card ul{font-size:11.5px;margin-top:8px}}
 </style></head><body>
 <div id="rot"><div><div class="ph"></div><p>スマホを横向きにしてください</p></div></div>
 <div id="loading">コートを準備しています…</div>
@@ -56,23 +52,21 @@ button.main{background:var(--acc);color:#1a1d05;border-color:var(--acc)}
 <button class="hud hide" id="bQuit">やめる</button>
 <div id="msg"></div>
 <div id="stick" class="hide"><div id="knob"></div></div>
-<div class="hud hide" id="btns">
-  <button id="bDrive">ドライブ</button><button id="bSlice">スライス</button><button id="bLob">ロブ</button><button id="bDrop">ドロップ</button>
-</div>
+<div class="hud hide" id="guide"><span style="color:#ff6a60">↑強 ドライブ</span><span style="color:#ffe14a">↑弱 ロブ</span><span style="color:#6aa2ff">↓強 スライス</span><span style="color:#5fe07f">↓弱 ドロップ</span></div>
 <div class="ov" id="menu"><div class="card">
   <h1>テニス</h1>
   <p>回転で球筋が変わる、本格派のシングルス。</p>
   <div class="row"><button class="main" id="mCpu">CPUと対戦</button><button id="mNew">部屋を作る</button><input id="mCode" maxlength="4" placeholder="部屋番号" aria-label="部屋番号"><button id="mJoin">入る</button></div>
   <div class="row set"><button id="sGames">2ゲーム先取</button><button id="sLevel">CPU：ふつう</button></div>
   <ul>
-    <li>画面の左半分をドラッグ：動く。打つ瞬間の向きで左右と深さを狙う</li>
-    <li>右のボタン：球の近く（約2.4m以内）で押すと吸い付くように寄って、球が来たら打つ</li>
-    <li>早めに押すとタメが始まり、長くタメるほど強力なショットになる（タメ中は足が遅い）</li>
-    <li>ドライブ（赤）：速く沈んで伸びる　スライス（青）：低くすべる</li>
-    <li>ロブ（黄）：頭を越す高い球　ドロップ（緑）：ネット際に止める</li>
-    <li>アウトは、スティックをいっぱいまで倒してライン際を狙ったときだけ起きる</li>
-    <li>高い球をドライブで打つとスマッシュ。ネットの近くで、はずむ前に打つとボレー</li>
-    <li>球から遠いまま無理に打つと失敗ショット。相手の失敗ショットを打つとカウンター（球種の特徴が最大になる）</li>
+    <li>画面の左側をドラッグ：動く</li>
+    <li>画面の右側に指を置く：タメ開始。球の近くなら吸い付くように寄る</li>
+    <li>球が来た瞬間に弾く（フリック）と打つ。ぴったり合うと「ジャスト」で強くなる</li>
+    <li>上に強く＝ドライブ（赤）　上に弱く＝ロブ（黄）</li>
+    <li>下に強く＝スライス（青）　下に弱く＝ドロップ（緑）</li>
+    <li>弾く向きを左右に傾けるとコースをねらえる。大きく傾けるとライン際（アウトあり）</li>
+    <li>強く弾くほど強い球。高い球を上に強く弾くとスマッシュ</li>
+    <li>サーブ：上に強く＝速いフラット、それ以外＝回転サーブ</li>
   </ul>
 </div></div>
 <div class="ov hide" id="dlg"><div class="card"><h1 id="dT" style="font-size:30px"></h1><p id="dP"></p><div class="row" id="dB"></div></div></div>
@@ -207,7 +201,7 @@ function dialog(title,text,btns){$('dT').textContent=title;$('dP').textContent=t
 const PT=['0','15','30','40'];
 function ptText(){const[a,b]=pts;if(a>=3&&b>=3)return a===b?'デュース':a>b?'アドバンテージ あなた':'アドバンテージ 相手';return`<b>${PT[a]}</b> - <b>${PT[b]}</b>`;}
 function updScore(){$('score').innerHTML=`あなた <b>${games[0]}</b> - <b>${games[1]}</b> 相手 ・ ${ptText()} ・ サーブ：${server===0?'あなた':'相手'}${faults?'（2本目）':''}`;}
-function showGame(on){for(const id of['score','btns','bQuit'])$(id).classList.toggle('hide',!on);}
+function showGame(on){for(const id of['score','guide','bQuit'])$(id).classList.toggle('hide',!on);}
 
 function startMatch(firstServer){
   pts=[0,0];games=[0,0];server=firstServer;over=false;$('menu').classList.add('hide');$('dlg').classList.add('hide');showGame(true);toServe(true);
@@ -219,7 +213,7 @@ function toServe(fresh){
   s.x=s.side*right*1.5;s.z=s.side*(CL+0.35);s.vx=s.vz=0;s.sw=null;
   r.x=-s.x*2.6;r.z=r.side*(CL+0.8);r.vx=r.vz=0;r.sw=null;s.chg=r.chg=0;setFx(null,0);ballM.material.color.copy(lin('#e6f03a'));P[1].tx=P[1].x;P[1].tz=P[1].z;
   ball.rolling=true;ball.v={x:0,y:0,z:0};ball.w={x:0,y:0,z:0};ball.p={x:s.x,y:1.1,z:s.z-s.side*0.3};
-  updScore();if(server===0)say(faults?'セカンドサーブ':'サーブ：ボタンを押して打つ',1600);
+  updScore();if(server===0)say(faults?'セカンドサーブ':'サーブ：画面の右側を弾いて打つ',1600);
 }
 function doServe(pl,kind,aim){
   const sv=SERVE[kind],s=pl.side,right=(pts[0]+pts[1])%2===0?1:-1,a=Math.max(-1,Math.min(1,aim)),risky=Math.abs(a)>0.92;
@@ -375,25 +369,43 @@ function startHost(){mode='net';$('menu').classList.add('hide');net=mkNet(true,n
 function startJoin(code){mode='net';$('menu').classList.add('hide');net=mkNet(false,code);dialog('部屋 '+code,'つないでいます…',[['やめる',toMenu]]);}
 
 // 入力
-let stickId=null,sx0=0,sy0=0;
-cv.addEventListener('pointerdown',e=>{initAudio();if(stickId!==null||e.clientX>innerWidth*0.6)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}
-  stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;stick.x=stick.y=0;const s=$('stick');s.style.left=sx0+'px';s.style.top=sy0+'px';$('knob').style.transform='';s.classList.remove('hide');});
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;let x=(e.clientX-sx0)/36,y=(e.clientY-sy0)/36;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}stick.x=x;stick.y=y;$('knob').style.transform=`translate(${x*33}px,${y*33}px)`;});
-const endS=e=>{if(e.pointerId!==stickId)return;stickId=null;stick.x=stick.y=0;$('stick').classList.add('hide');};
+let stickId=null,sx0=0,sy0=0,flickId=null,fsamp=[];
+cv.addEventListener('pointerdown',e=>{initAudio();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  if(e.clientX<innerWidth*0.45){if(stickId!==null)return;
+    stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;stick.x=stick.y=0;const s=$('stick');s.style.left=sx0+'px';s.style.top=sy0+'px';$('knob').style.transform='';s.classList.remove('hide');return;}
+  if(flickId!==null)return;flickId=e.pointerId;fsamp=[{t:performance.now(),x:e.clientX,y:e.clientY}];touchStart();});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId===flickId){const n=performance.now();fsamp.push({t:n,x:e.clientX,y:e.clientY});while(fsamp.length>2&&n-fsamp[0].t>320)fsamp.shift();return;}
+  if(e.pointerId!==stickId)return;let x=(e.clientX-sx0)/36,y=(e.clientY-sy0)/36;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}stick.x=x;stick.y=y;$('knob').style.transform=`translate(${x*33}px,${y*33}px)`;});
+function flickEnd(e,cancel){
+  flickId=null;const n=performance.now();fsamp.push({t:n,x:e.clientX,y:e.clientY});while(fsamp.length>2&&n-fsamp[0].t>320)fsamp.shift();
+  // 直近0.3秒の中で一番速かった瞬間の向きと速さを使う（指を止めてから離しても拾える）
+  let vx=0,vy=0,sp=0;const vel=(a,b)=>{const dt=Math.max(16,b.t-a.t)/1000,x=(b.x-a.x)/dt,y=(b.y-a.y)/dt,v=Math.hypot(x,y);if(v>sp){sp=v;vx=x;vy=y;}};
+  for(let i=0;i<fsamp.length;i++)for(let j=i+1;j<fsamp.length;j++){const d=fsamp[j].t-fsamp[i].t;if(d>=25&&d<=140)vel(fsamp[i],fsamp[j]);}
+  if(sp===0)vel(fsamp[0],fsamp[fsamp.length-1]);
+  if(cancel||sp<150){const me=P[0];if(me.sw&&!me.sw.done&&!me.sw.fl){me.sw=null;me.chg=0;}return;}
+  const up=vy<0,strong=sp>=1100,pow=strong?Math.min(1,(sp-1100)/1900):0,w=Math.min(1,(sp-150)/950);
+  doFlick(up?(strong?'drive':'lob'):(strong?'slice':'drop'),pow,Math.max(-1,Math.min(1,vx/Math.max(1,Math.abs(vy))*1.1)),strong?0.1+pow*0.6:2*w-1);
+}
+const endS=e=>{if(e.pointerId===flickId){flickEnd(e,e.type==='pointercancel');return;}if(e.pointerId!==stickId)return;stickId=null;stick.x=stick.y=0;$('stick').classList.add('hide');};
 cv.addEventListener('pointerup',endS);cv.addEventListener('pointercancel',endS);
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;const k={j:'drive',k:'slice',l:'lob',u:'drop'}[e.key.toLowerCase()];if(k&&!e.repeat)press(k);});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;const k={j:'drive',k:'slice',l:'lob',u:'drop'}[e.key.toLowerCase()];if(k&&!e.repeat){touchStart();doFlick(k,0.7,inX(),0.3);}});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;});
 const inX=()=>Math.max(-1,Math.min(1,stick.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)));
 const inY=()=>Math.max(-1,Math.min(1,stick.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)));
-function press(type){
-  initAudio();const me=P[0];
-  if(phase==='serve'&&server===0){doServe(me,type==='drive'?'flat':'spin',inX());return;}
-  if(!(phase==='rally'||phase==='serve'))return;
-  if(me.sw&&!me.sw.done){me.sw.type=type;return;}   // タメ中に別のボタン：球種だけ切り替える
-  if(me.sw||me.cd>0)return;
-  me.sw={type,t:0,done:false,a:0};me.pr=null;me.prT=0;
+// 指を置く＝タメ開始。弾く＝その瞬間に振る
+function touchStart(){
+  const me=P[0];if(phase==='serve'&&server===0)return;
+  if((phase==='rally'||phase==='serve')&&!me.sw&&me.cd<=0){me.sw={type:null,t:0,done:false,a:0,fl:null,ft:0};me.pr=null;me.prT=0;}
 }
-for(const[id,t]of[['bDrive','drive'],['bSlice','slice'],['bLob','lob'],['bDrop','drop']])$(id).addEventListener('pointerdown',e=>{e.preventDefault();press(t);});
+function doFlick(type,pow,ax,ay){
+  initAudio();const me=P[0];
+  if(phase==='serve'&&server===0){doServe(me,type==='drive'?'flat':'spin',ax);return;}
+  if(!(phase==='rally'||phase==='serve'))return;
+  if(!me.sw){if(me.cd>0)return;me.sw={type:null,t:0,done:false,a:0,fl:null,ft:0};}
+  if(me.sw.done||me.sw.fl)return;
+  me.sw.fl={type,pow,ax,ay};me.sw.type=type;me.sw.ft=0;
+}
 $('bQuit').onclick=toMenu;
 $('mCpu').onclick=()=>{initAudio();mode='cpu';startMatch(0);};
 $('mNew').onclick=()=>{initAudio();startHost();};
@@ -403,18 +415,22 @@ $('sLevel').onclick=()=>{cfg.level=(cfg.level+1)%3;$('sLevel').textContent='CPU�
 
 // 自分の動き
 function meStep(dt){
-  const me=P[0];if(phase==='serve'&&server===0){me.vx=me.vz=0;if(window.__auto&&Math.random()<dt)press('slice');return;}
-  if(window.__auto&&phase==='rally'&&lastHit===1&&!me.sw&&me.cd<=0)press(window.__auto);
-  const sw=me.sw,pend=sw&&!sw.done;let ax=0,az=0;
-  if(pend){sw.t+=dt;me.chg=Math.min(1,sw.t/0.7);me.ct=sw.type;
-    if(phase==='rally'&&lastHit===1){   // 吸い付き：打点の予測へ自動で寄る
-      me.prT-=dt;if(me.prT<=0||!me.pr){me.pr=predictHit(me,sw.type==='drive'&&fx.type!=='fail');me.prT=0.1;}
-      if(me.pr){const dx=me.pr.x-0.35-me.x,dz=Math.max(0.7,me.pr.z+0.3)-me.z,d=Math.hypot(dx,dz);if(d>0.05&&d<2.4){const sp=Math.min(5,d*6);ax=dx/d*sp;az=dz/d*sp;}}}
+  const me=P[0];if(phase==='serve'&&server===0){me.vx=me.vz=0;if(window.__auto&&Math.random()<dt)doFlick('slice',0,0,0);return;}
+  if(window.__auto&&phase==='rally'&&lastHit===1){if(!me.sw&&me.cd<=0)touchStart();else if(me.sw&&!me.sw.fl&&!me.sw.done&&canHit(me))doFlick(window.__auto,0.7,Math.sin(performance.now()/700)*0.6,0.3);}
+  let sw=me.sw;
+  if(sw&&!sw.done){
+    if(!sw.fl){sw.t+=dt;me.chg=Math.min(1,sw.t/0.7);me.ct='fail';}
+    else{sw.ft+=dt;me.ct=sw.fl.type;if(sw.ft>0.35){me.sw=sw=null;me.cd=0.2;me.chg=0;}}
   }else me.chg=0;
+  const pend=sw&&!sw.done;let ax=0,az=0;
+  if(pend&&phase==='rally'&&lastHit===1){
+    me.prT-=dt;if(me.prT<=0||!me.pr){me.pr=predictHit(me,fx.type!=='fail');me.prT=0.1;}
+    if(me.pr){const dx=me.pr.x-0.35-me.x,dz=Math.max(0.7,me.pr.z+0.3)-me.z,d=Math.hypot(dx,dz);if(d>0.05&&d<2.4){const sp=Math.min(5,d*6);ax=dx/d*sp;az=dz/d*sp;}}}
   const slow=pend?0.7:1,tx=inX()*MV*slow+ax,tz=inY()*MV*slow+az,k=Math.min(1,dt*26);
   me.vx+=(tx-me.vx)*k;me.vz+=(tz-me.vz)*k;me.x=Math.max(-11,Math.min(11,me.x+me.vx*dt));me.z=Math.max(0.7,Math.min(15.6,me.z+me.vz*dt));
-  if(pend&&canHit(me)){const d=Math.hypot(ball.p.x-me.x,ball.p.z-me.z);
-    if(d<1.0||d>me.pd+1e-4){const late=sw.t<0.05,ch=me.chg;sw.done=true;sw.a=0;doHit(me,sw.type,inX(),-inY(),ch,late);}
+  if(pend&&sw.fl&&canHit(me)){const d=Math.hypot(ball.p.x-me.x,ball.p.z-me.z);
+    if(d<1.0||d>me.pd+1e-4){const f=sw.fl,just=sw.ft<0.12,c=Math.max(0,Math.min(1,0.55*f.pow+0.5*me.chg+(just?0.25:0)));
+      sw.done=true;sw.a=0;if(just)say('ジャスト！',600);doHit(me,f.type,f.ax,f.ay,c,false,just?0.6:1);}
     else me.pd=d;}else me.pd=9;
 }
 function swingStep(pl,dt){
@@ -426,13 +442,14 @@ function swingStep(pl,dt){
   if(on){const sc=1+pl.chg*0.9;pl.ring.scale.set(sc,sc,1);pl.ring.material.color.copy(CC[pl.ct]||CC.fail);pl.ring.material.opacity=0.5+0.5*pl.chg;}
 }
 let sendT=0;
-function netStep(dt){if(!net||!net.ok)return;sendT+=dt;if(sendT<0.066)return;sendT=0;const me=P[0];net.send({t:'p',x:+me.x.toFixed(2),z:+me.z.toFixed(2),sw:me.sw&&!me.sw.done?me.sw.type:null,ch:+me.chg.toFixed(2)});}
+function netStep(dt){if(!net||!net.ok)return;sendT+=dt;if(sendT<0.066)return;sendT=0;const me=P[0];net.send({t:'p',x:+me.x.toFixed(2),z:+me.z.toFixed(2),sw:me.sw&&!me.sw.done?(me.sw.type||'fail'):null,ch:+me.chg.toFixed(2)});}
 function oppNetStep(dt){const a=P[1],k=Math.min(1,dt*12);const nx=a.x+(a.tx-a.x)*k,nz=a.z+(a.tz-a.z)*k;a.vx=(nx-a.x)/dt;a.vz=(nz-a.z)/dt;a.x=nx;a.z=nz;}
 
 // ループ
-function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);camera.aspect=w/h;
+  camera.fov=2*Math.atan(Math.tan(20.3*Math.PI/180)/Math.max(1.2,camera.aspect))*180/Math.PI;camera.updateProjectionMatrix();}   // 横の見える幅を一定にする
 addEventListener('resize',resize);resize();
-const camP=new THREE.Vector3(0,7,24),camL=new THREE.Vector3(0,1,0),tv=new THREE.Vector3();
+const camP=new THREE.Vector3(0,7,CL+17.7),camL=new THREE.Vector3(0,0,3.5),tv=new THREE.Vector3();
 let last=performance.now();
 function frame(now){
   const dt=Math.min(0.25,(now-last)/1000);last=now;   // 重い端末でも球の時間が遅れないようにする（オンラインでずれないため）
@@ -447,9 +464,8 @@ function frame(now){
   }else{const t=now/7000;P[0].x=Math.sin(t)*2;P[1].x=-Math.sin(t*1.3)*2;}
   for(const pl of P){swingStep(pl,dt);pl.g.position.set(pl.x,0,pl.z);}
   trailStep();ballM.position.set(ball.p.x,ball.p.y,ball.p.z);shM.position.set(ball.p.x,0.012,ball.p.z);const sc=1+ball.p.y*0.25;shM.scale.set(sc,sc,1);shM.material.opacity=Math.max(0.12,0.5-ball.p.y*0.06);
-  const me=P[0],wide=camera.aspect<1.6?1.25:1;
-  if(phase==='menu'){tv.set(Math.sin(now/9000)*14,9,26);camP.lerp(tv,0.02);tv.set(0,0,0);camL.lerp(tv,0.05);}
-  else{tv.set(me.x*0.6,5.6*wide+Math.max(0,me.z-CL)*0.5,Math.min(me.z+8.6*wide,CL+10.5));camP.lerp(tv,1-Math.exp(-dt*5));tv.set(me.x*0.35+ball.p.x*0.08,0,-1.5);camL.lerp(tv,1-Math.exp(-dt*5));}
+  // 選手の後ろの高い位置からの固定カメラ（横に走ったときだけ少し付いていく）
+  const cx=phase==='menu'?0:P[0].x*0.4;tv.set(cx,7,CL+17.7);camP.lerp(tv,1-Math.exp(-dt*4));tv.set(cx,0,3.5);camL.lerp(tv,1-Math.exp(-dt*4));
   camera.position.copy(camP);camera.lookAt(camL);
   renderer.render(scene,camera);requestAnimationFrame(frame);
 }
