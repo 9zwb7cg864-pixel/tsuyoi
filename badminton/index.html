@@ -339,7 +339,7 @@ function doJump(pl,fs){if(phase!=='rally'||pl.jmp||(pl.landT&&T-pl.landT<0.25))r
 let JC=TU.jc;function jumpH(pl){if(!pl.jmp)return 0;const u=(T-pl.jmp.t0)/JDUR;if(u>=1){const sd=pl.jmp.side;pl.jmp=null;pl.landT=T;pl.lock=Math.max(pl.lock,sd?0.6:0.12);squeak(0.3);return 0;}if(u<JC)return 0;const f=(u-JC)/(1-JC);return (pl.jmp.h||JH)*Math.sin(Math.PI*f);}
 const inAir=pl=>!!pl.jmp&&jumpH(pl)>0.12;
 const ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);};
-function motionStep(pl,dt){pl.lock=Math.max(0,pl.lock-dt);pl.split=Math.max(0,pl.split-dt);const ms=pl.ms,m=ms.m,sw=pl.sw&&!pl.sw.done;
+function motionStep(pl,dt){if(!pl.ms)resetPl(pl);pl.lock=Math.max(0,pl.lock-dt);pl.split=Math.max(0,pl.split-dt);const ms=pl.ms,m=ms.m,sw=pl.sw&&!pl.sw.done;
  if(pl.loco)locoStep(pl,dt,sw);else if(pl.free)freeStep(pl,dt,sw);else{
  ms.t+=ms.dir*ms.rate*dt;
  if(ms.dir>0&&ms.t>=m.T){ms.t=m.T;if(pl.loc==='going')pl.loc='out';else if(pl.loc==='back')toBase(pl);else if(pl.loc==='base')setM(pl,'st_kamae',1,1);}
@@ -635,7 +635,8 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
  if(phase==='point'){endT+=dt;if(endT>0.85)toServe();}}
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
-function frame(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE;fpsN=0;fpsT=now;}last=now;
+function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE;fpsN=0;fpsT=now;}last=now;
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
  // シャトル
@@ -655,7 +656,7 @@ function frame(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v
  const cx=P[0].x*0.12;if(EDIT){const q=P[0],a=EDIT.yaw*Math.PI/180;const rx=Math.cos(a),rz=-Math.sin(a),off=1.15;camera.position.set(q.x+Math.sin(a)*4.3+rx*off,1.8,q.z+Math.cos(a)*4.3+rz*off);camera.lookAt(q.x+rx*off,1.0,q.z+rz*off);if(Math.abs(camera.fov-40)>0.01){camera.fov=40;camera.updateProjectionMatrix();}}
  else if(CAM){const q=P[0];camera.position.set(q.x+(CAM==='f'?-2.2:2.6),1.9,q.z+(CAM==='f'?-3.6:3.4));camera.lookAt(q.x,1.15,q.z-0.2);}else{shake*=Math.pow(0.0006,raw);const qx=(Math.random()-.5)*shake,qy=(Math.random()-.5)*shake;if(LAND){const C=window.__CAMP||[4.8,6.0,-5.0];camZ+=(P[0].z-camZ)*Math.min(1,raw*3.5);const lx=P[0].x*0.3;camera.position.set(lx+qx,C[0]+qy+camL*0.5,camZ+C[1]+camL*0.5);camera.lookAt(lx*0.8+qx,camL*0.7+qy,camZ+C[2]-camL*0.3);const fv=(window.__CAMF||46)+camL*6;if(Math.abs(camera.fov-fv)>0.01){camera.fov=fv;camera.updateProjectionMatrix();}
   camera.updateMatrixWorld();if(B.live){const f=sample(B.traj,Math.min(B.traj.land.t,B.t+0.4*BS)),v1=V(B.pos.x,B.pos.y+0.2,B.pos.z).project(camera),v2=V(f.x,f.y+0.2,f.z).project(camera),v={y:Math.max(v1.y,v2.y)};if(v.y>0.62)camL=Math.min(4.5,camL+(v.y-0.62)*raw*55);else if(v.y<0.45)camL=Math.max(0,camL-raw*1.8);}else camL=Math.max(0,camL-raw*3);}else{camera.position.set(cx+qx,10.5+qy,11.5);camera.lookAt(cx*0.8+qx,0+qy,1.5);}}
- renderer.render(scene,camera);requestAnimationFrame(frame);}
+ renderer.render(scene,camera);}
 if(DBG||DEMO){$('start').classList.add('hide');if(DEMO)startMatch();else{phase='menu';$('score').classList.add('hide');}}
 /* ---------- 調整画面（?edit=1）：今使っている動きだけを調整する ---------- */
 var EDIT=null;
