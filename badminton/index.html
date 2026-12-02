@@ -5,13 +5,14 @@
 <style>
 :root{color-scheme:dark;--ink:#f6f4ff;--sub:#c9c2e6;--acc:#ffd23f;--pn:rgba(24,12,48,.82);--ln:rgba(255,255,255,.22)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;height:100%;overflow:hidden;background:#3a0d1e;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 #score{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--pn);border:2px solid var(--ln);border-radius:14px;padding:6px 18px;font-weight:800;font-size:16px;white-space:nowrap;pointer-events:none}
 #score b{color:var(--acc);font-size:22px;margin:0 4px}
-#hint{position:fixed;z-index:5;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--sub);pointer-events:none;line-height:1.7;text-shadow:0 1px 2px #000}
+#hint{position:fixed;z-index:5;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));text-align:center;font-size:10px;color:var(--sub);pointer-events:none;line-height:1.5;text-shadow:0 1px 2px #000}
 #hint b{color:var(--acc)}
-#msg{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--pn);border:2px solid var(--ln);border-radius:14px;padding:8px 22px;font-weight:900;font-size:20px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;white-space:pre-line}
+#msg{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 48px);transform:translateX(-50%);background:var(--pn);border:2px solid var(--ln);border-radius:12px;padding:4px 16px;font-weight:800;font-size:14px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;white-space:pre-line}
 #msg.on{opacity:1}
 .stb{position:fixed;z-index:5;top:max(22px,calc(env(safe-area-inset-top) + 12px));width:90px;height:7px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;pointer-events:none}
 .stb i{display:block;height:100%;width:100%;border-radius:4px;transition:background .3s}
@@ -379,7 +380,7 @@ function updScore(){$('score').innerHTML=`あなた<b>${pts[0]}</b>-<b>${pts[1]}
 function toServe(){phase='serve';for(const q of P)q.sta=1;B.live=false;serveT=0;const even=pts[server]%2===0;
  for(const pl of P)resetPl(pl);
  const sp=P[server];B.pos={x:sp.x+sp.side*0.25,y:1.0,z:sp.z-sp.side*0.45};B.hitter=-1;hist.length=0;
- if(server===0)say('あなたのサーブ\n上に払う＝ロング／横に払う＝ショート',1800);}
+ if(server===0)say('あなたのサーブ　上＝ロング／横＝ショート',1600);}
 function startMatch(sv){pts=[0,0];for(const q of P)q.sta=1;server=sv||0;updScore();$('score').classList.remove('hide');$('hint').classList.remove('hide');toServe();}
 
 const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,cut:.12,net:.08,spinnet:.08,block:.08,cblock:.08,serve:.15,miss:.3};
