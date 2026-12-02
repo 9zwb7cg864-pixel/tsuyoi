@@ -99,7 +99,7 @@ button.main.on{background:var(--bad);border-color:var(--bad);color:#fff}
   <div class="row set"><button id="sRace">対戦：5先取</button><button id="sClock">ショットクロック：あり</button></div>
   <ul>
     <li>立っているとき：画面の左半分をドラッグで歩く、右半分で見回す。「姿勢」でかがむ</li>
-    <li>「構える」で、いま立っている場所から手球に向かって構える。左右ドラッグで狙い、上下で目線</li>
+    <li>「構える」で、手球から見た視点になる（向きは立っている場所から手球への方向）。左右ドラッグで狙い、上下で目線の高さ</li>
     <li>「撞く」を押してから、下へ引いて上へ押し出す。押し出す速さが強さ</li>
     <li>構えたままスマホを左右に傾けると目の位置がずれて、球の重なり（厚み）が立体的に分かる</li>
     <li>左下：撞点とキューの角度（上げるとマッセ・ジャンプ）</li>
@@ -354,7 +354,7 @@ let state='menu',player=0,breaker=0,scores=[0,0],fouls=[0,0],ext=[1,1],shots=0,r
 let breakShot=false,kitchen=true,pushAvail=false,pushOn=false,lagIdx=-1,lagRes=[],clockT=0,clockRun=false;
 let net=null,netSeq=0,dlgD=null,lastSay=null,pendSnap=null;
 const isMine=()=>!net||player===net.me;
-let walk=false,fine=false,yaw=0,camH=0.2,spinA=0,spinB=0,userEl=5*Math.PI/180,pull=0,settle=0,shot=null;
+let walk=false,fine=false,yaw=0,camH=0,spinA=0,spinB=0,userEl=5*Math.PI/180,pull=0,settle=0,shot=null;
 const POST=[0.84,0.38,0.1],POSTN=['立つ','かがむ','台の高さ'];
 let wx=-HX-0.7,wz=0,wyaw=0,wpitch=-0.45,posture=0,eyeH=0.84,armed=false;
 const lowest=()=>balls.find(b=>b.n>0&&!b.pk);
@@ -617,9 +617,10 @@ function headStep(dt){
   headOff+=(t-headOff)*(1-Math.exp(-dt*12));}
 function camTargets(dt){
   if(state==='aim'&&!walk){
-    const[dx,dz]=aimDir(),el=effEl(),se=Math.sin(el),back=0.42-0.2*se;
-    tp.set(cue.x-dx*back-dz*headOff,cue.y+camH+0.5*se,cue.z-dz*back+dx*headOff);
-    const a=0.55-0.15*se,ho=headOff*0.75;tl.set(cue.x+dx*a-dz*ho,R*0.5,cue.z+dz*a+dx*ho);
+    // 手球そのものから見た視点
+    const[dx,dz]=aimDir(),ho=headOff;
+    tp.set(cue.x-dz*ho,R+camH,cue.z+dx*ho);
+    tl.set(cue.x+dx*1.2-dz*ho*0.75,R+camH*0.35,cue.z+dz*1.2+dx*ho*0.75);
     tu.set(0,1,0);
   }else if(state==='menu'){const t=performance.now()/9000;tp.set(Math.cos(t)*2.4,0.9,Math.sin(t)*1.6);tl.set(0,0,0);tu.set(0,1,0);}
   else if(state==='aim'||state==='place'){
@@ -678,7 +679,7 @@ cv.addEventListener('pointermove',e=>{const id=e.pointerId;
   const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;
   if(!gest){const gx=e.clientX-gx0,gy=e.clientY-gy0;if(Math.hypot(gx,gy)<8)return;gest=Math.abs(gx)>Math.abs(gy)?'aim':'cam';}
   if(gest==='aim')yaw+=dx*(fine?0.0005:0.0035);
-  else if(gest==='cam')camH=Math.max(0.03,Math.min(0.6,camH-dy*0.002));
+  else if(gest==='cam')camH=Math.max(0,Math.min(0.5,camH-dy*0.002));
   else if(gest==='stroke')strokeMove(e.clientY);
 });
 const endPtr=e=>{const id=e.pointerId;
@@ -773,7 +774,7 @@ function frame(now){
   headStep(dt);camTargets(dt);
   const k=1-Math.exp(-dt*(state==='aim'||state==='place'?14:5));
   camera.position.lerp(tp,k);look.lerp(tl,k);camera.up.lerp(tu,k).normalize();camera.lookAt(look);
-  updCue();
+  updCue();cue.mesh.visible=!cue.pk&&Math.hypot(camera.position.x-cue.x,camera.position.y-cue.y,camera.position.z-cue.z)>0.07;
   renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam);
   requestAnimationFrame(frame);
 }
