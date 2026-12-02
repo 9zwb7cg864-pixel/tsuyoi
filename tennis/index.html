@@ -191,7 +191,7 @@ const SHOT={drive:{dep:9.3,dr:1.8,k:1.2,name:'ドライブ'},slice:{dep:8.8,dr:2
 const shotP=(type,c)=>type==='drive'?{ang:7-1.5*c,spin:280+280*c}:type==='slice'?{ang:5-c,spin:-220+70*c}:type==='lob'?{ang:50-4*c,spin:80+220*c}:{ang:24+2*c,spin:-260-170*c};
 const SERVE={flat:{ang:-6.5,spin:30,dep:5.6,sig:0.5},spin:{ang:-3,spin:200,dep:5.2,sig:0.3}};
 const cfg={games:2,level:1};
-const TS=0.55;   // 球の時間の進み方（マリオテニスくらいの速さにする）
+const TS=0.8;   // 球の時間の進み方（マリオテニスくらいの速さにする）
 const MV=8.6;    // 選手の最高速
 let mode=null,phase='menu',pts=[0,0],games=[0,0],server=0,faults=0,lastHit=-1,bounces=0,isServe=false,phaseT=0,rallyN=0,over=false;
 let net=null;const stick={x:0,y:0},keys={};
@@ -302,7 +302,7 @@ function showPoint(w,why,gameWon){
 function toMenu(){if(net){net.close();net=null;}mode=null;phase='menu';showGame(false);$('dlg').classList.add('hide');$('menu').classList.remove('hide');try{history.replaceState(null,'',location.pathname);}catch(e){}}
 
 // CPU
-const LV=[{sp:2.7,err:1.7,ch:0.2,name:'よわい'},{sp:3.5,err:1.25,ch:0.55,name:'ふつう'},{sp:4.4,err:0.9,ch:0.95,name:'つよい'}];
+const LV=[{sp:3.6,err:1.7,ch:0.2,name:'よわい'},{sp:4.7,err:1.25,ch:0.55,name:'ふつう'},{sp:6.0,err:0.9,ch:0.95,name:'つよい'}];
 let aiPlan=null,aiT=0,aiServeT=0;
 function aiStep(dt){
   const a=P[1],lv=LV[cfg.level];
@@ -391,10 +391,10 @@ function meStep(dt){
   const me=P[0];if(phase==='serve'&&server===0){me.vx=me.vz=0;if(window.__auto&&Math.random()<dt)press('slice');return;}
   if(window.__auto&&phase==='rally'&&lastHit===1&&!me.sw&&me.cd<=0)press(window.__auto);
   const sw=me.sw,pend=sw&&!sw.done;let ax=0,az=0;
-  if(pend){sw.t+=dt;me.chg=Math.min(1,sw.t/0.9);me.ct=sw.type;
+  if(pend){sw.t+=dt;me.chg=Math.min(1,sw.t/0.7);me.ct=sw.type;
     if(phase==='rally'&&lastHit===1){   // 吸い付き：打点の予測へ自動で寄る
       me.prT-=dt;if(me.prT<=0||!me.pr){me.pr=predictHit(me);me.prT=0.1;}
-      if(me.pr){const dx=me.pr.x-0.35-me.x,dz=Math.max(0.7,me.pr.z+0.3)-me.z,d=Math.hypot(dx,dz);if(d>0.05){const sp=Math.min(5.2,d*8);ax=dx/d*sp;az=dz/d*sp;}}}
+      if(me.pr){const dx=me.pr.x-0.35-me.x,dz=Math.max(0.7,me.pr.z+0.3)-me.z,d=Math.hypot(dx,dz);if(d>0.05){const sp=Math.min(6.5,d*8);ax=dx/d*sp;az=dz/d*sp;}}}
   }else me.chg=0;
   const slow=pend?0.7:1,tx=inX()*MV*slow+ax,tz=inY()*MV*slow+az,k=Math.min(1,dt*26);
   me.vx+=(tx-me.vx)*k;me.vz+=(tz-me.vz)*k;me.x=Math.max(-8.6,Math.min(8.6,me.x+me.vx*dt));me.z=Math.max(0.7,Math.min(15.6,me.z+me.vz*dt));
