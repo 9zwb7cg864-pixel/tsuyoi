@@ -70,7 +70,9 @@ button.main{background:var(--acc);color:#1a1d05;border-color:var(--acc)}
     <li>早めに押すとタメが始まり、長くタメるほど強力なショットになる（タメ中は足が遅い）</li>
     <li>ドライブ（赤）：速く沈んで伸びる　スライス（青）：低くすべる</li>
     <li>ロブ（黄）：頭を越す高い球　ドロップ（緑）：ネット際に止める</li>
-    <li>アウトは無し。球から遠いまま無理に打つと失敗ショットになり、相手のチャンスボールが上がる</li>
+    <li>アウトは、スティックをいっぱいまで倒してライン際を狙ったときだけ起きる</li>
+    <li>高い球をドライブで打つとスマッシュ。ネットの近くで、はずむ前に打つとボレー</li>
+    <li>球から遠いまま無理に打つと失敗ショット。相手の失敗ショットを打つとカウンター（球種の特徴が最大になる）</li>
   </ul>
 </div></div>
 <div class="ov hide" id="dlg"><div class="card"><h1 id="dT" style="font-size:30px"></h1><p id="dP"></p><div class="row" id="dB"></div></div></div>
@@ -167,7 +169,7 @@ const P=[{id:0,side:1,x:0,z:CL+0.6,vx:0,vz:0,sw:null,cd:0,chg:0,ct:'drive',pd:9,
 // ボール
 const ballM=new THREE.Mesh(new THREE.SphereGeometry(0.06,16,12),new THREE.MeshBasicMaterial({color:lin('#e6f03a')}));scene.add(ballM);
 const shM=new THREE.Mesh(new THREE.CircleGeometry(0.09,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.45,depthWrite:false}));shM.rotation.x=-Math.PI/2;scene.add(shM);
-const COL={drive:'#ff3b30',slice:'#2f7bff',drop:'#34c759',lob:'#ffd60a',fail:'#d8d8d8'},CC={};for(const k in COL)CC[k]=lin(COL[k]);
+const COL={drive:'#ff3b30',slice:'#2f7bff',drop:'#34c759',lob:'#ffd60a',fail:'#d8d8d8',smash:'#b34dff'},CC={};for(const k in COL)CC[k]=lin(COL[k]);
 const TN=26,trail=[],hist=[];{const tg=new THREE.SphereGeometry(0.075,8,6);for(let i=0;i<TN;i++){const m=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));m.visible=false;scene.add(m);trail.push(m);}}
 let fx={type:null,ch:0};
 function setFx(type,ch){fx={type,ch:ch||0};hist.length=0;const c=CC[type]||CC.fail;for(const m of trail)m.material.color.copy(c);ballM.material.color.copy(c).lerp(new THREE.Color(1,1,1),0.3);}
@@ -189,6 +191,8 @@ function sound(kind,vol=1){if(!ac)return;const t=ac.currentTime,len=kind==='hit'
 const SHOT={drive:{dep:9.3,dr:1.8,k:1.2,name:'ドライブ'},slice:{dep:8.8,dr:2,k:0.8,name:'スライス'},lob:{dep:10.3,dr:1.0,k:1,name:'ロブ'},drop:{dep:2.4,dr:0.9,k:1,name:'ドロップ'}};
 // c＝タメ（0〜1）。タメるほど回転が増えて、速く・伸びる・止まる球になる
 const shotP=(type,c)=>type==='drive'?{ang:7-1.5*c,spin:280+280*c}:type==='slice'?{ang:5-c,spin:-220+70*c}:type==='lob'?{ang:50-4*c,spin:80+220*c}:{ang:24+2*c,spin:-260-170*c};
+// 失敗ショット（チャンスボール）へのカウンター：球種ごとの特徴を最大にする
+const CTR={drive:{ang:5,spin:700},slice:{ang:3.5,spin:-380},lob:{ang:44,spin:480},drop:{ang:27,spin:-620}};
 const SERVE={flat:{ang:-6.5,spin:30,dep:5.6,sig:0.5},spin:{ang:-3,spin:200,dep:5.2,sig:0.3}};
 const cfg={games:2,level:1};
 const TS=0.8;   // 球の時間の進み方（マリオテニスくらいの速さにする）
@@ -218,16 +222,17 @@ function toServe(fresh){
   updScore();if(server===0)say(faults?'セカンドサーブ':'サーブ：ボタンを押して打つ',1600);
 }
 function doServe(pl,kind,aim){
-  const sv=SERVE[kind],s=pl.side,right=(pts[0]+pts[1])%2===0?1:-1;
+  const sv=SERVE[kind],s=pl.side,right=(pts[0]+pts[1])%2===0?1:-1,a=Math.max(-1,Math.min(1,aim)),risky=Math.abs(a)>0.92;
   const p0={x:pl.x,y:2.75,z:pl.z-s*0.3};
-  const cx=-s*right*SW/2,tx=cx+Math.max(-1,Math.min(1,aim))*1.6,tz=-s*sv.dep;
-  fire(pl,p0,tx,tz,sv.ang,sv.spin,sv.sig,true,kind==='flat'?'drive':'slice',0);
+  const cx=-s*right*SW/2,tx=cx+(risky?Math.sign(a)*1.9:a*1.5),tz=-s*(risky?SV-0.2:sv.dep);
+  fire(pl,p0,tx,tz,sv.ang,sv.spin,sv.sig,true,kind==='flat'?'drive':'slice',0,risky,risky);
 }
-// アウトは無し：ねらいはぶれても、必ずコートの中に落ちる
-function fire(pl,p0,tx,tz,ang,spin,sig,serve,type,ch){
+// アウトは、ライン際をごく際どく狙ったとき（rx・rz）だけ起きる。それ以外は必ずコートの中に落ちる
+function fire(pl,p0,tx,tz,ang,spin,sig,serve,type,ch,rx,rz){
   const s=-pl.side;tx+=gauss()*sig;tz+=gauss()*sig*1.3;
-  if(serve){const right=(pts[0]+pts[1])%2===0?1:-1,hx=-pl.side*right;tx=hx*Math.max(0.3,Math.min(SW-0.35,tx*hx));tz=s*Math.max(1.5,Math.min(SV-0.35,tz*s));}
-  else{tx=Math.max(-SW+0.35,Math.min(SW-0.35,tx));tz=s*Math.max(0.9,Math.min(CL-0.4,tz*s));}
+  if(serve){const right=(pts[0]+pts[1])%2===0?1:-1,hx=-pl.side*right;if(!rx)tx=hx*Math.max(0.3,Math.min(SW-0.35,tx*hx));if(!rz)tz=s*Math.max(1.5,Math.min(SV-0.35,tz*s));}
+  else{if(!rx)tx=Math.max(-SW+0.35,Math.min(SW-0.35,tx));if(!rz)tz=s*Math.max(0.9,Math.min(CL-0.4,tz*s));}
+  if(tz*s<0.6)tz=s*0.6;
   const sol=solveShot(p0,tx,tz,ang,spin),b=launch(p0,sol.ux,sol.uz,sol.ang,sol.speed,sol.spin);
   setBall(b,pl.id,serve,type,ch);
   if(net&&pl.id===0)net.send({t:'hit',p:b.p,v:b.v,w:b.w,serve,type,ch});
@@ -248,18 +253,28 @@ function doHit(pl,type,ax,ay,ch=0,late=false,errMul=1){
   const p0={x:ball.p.x,y:Math.max(0.15,ball.p.y),z:ball.p.z};
   if(reach>0.84||(late&&run>0.85&&reach>0.6)){ // 無理な体勢：失敗ショット。ゆるい球が浮いて相手のチャンスになる
     say(pl.id===0?'失敗ショット':'チャンスボール！',1100);fire(pl,p0,gauss()*1.2,-s*6,42,20,0.3,false,'fail',0);return;}
-  let{ang,spin}=shotP(type,c);if(type==='drive'||type==='slice'){if(ball.p.y<0.5)ang+=4;if(ball.p.y>1.6)ang-=4;}
-  const tx=Math.max(-1,Math.min(1,ax))*3.6; // ax は画面の右（＋x）が正
-  const dep=Math.max(1.2,Math.min(11.3,sh.dep-(type==='drop'?0.7*c:0)+Math.max(-1,Math.min(1,ay))*sh.dr));
-  const sig=(0.35+0.4*reach*reach+0.3*run)*sh.k*errMul*(1-0.3*c);
-  fire(pl,p0,tx,-s*dep,ang,spin,sig,false,type,c);
+  const A=Math.max(-1,Math.min(1,ax)),D=Math.max(-1,Math.min(1,ay)),rx=Math.abs(A)>0.92,rz=D>0.92;
+  const tx=rx?Math.sign(A)*(SW-0.15):A*3.5;       // ax は画面の右（＋x）が正。いっぱいまで倒すとライン際（アウトあり）
+  const wasFail=fx.type==='fail',me=pl.id===0;
+  if(type==='drive'&&ball.p.y>1.9&&!wasFail){     // スマッシュ：高い球をドライブで叩く
+    if(me)say('スマッシュ！',900);fire(pl,p0,tx,-s*(rz?CL-0.25:7.5+D*2),-10,60,0.4,false,'smash',1,rx,rz);return;}
+  let{ang,spin}=shotP(type,c),dep=sh.dep-(type==='drop'?0.7*c:0),sig=(0.35+0.4*reach*reach+0.3*run)*sh.k*errMul*(1-0.3*c),chFx=c;
+  if(wasFail){({ang,spin}=CTR[type]);if(type==='drop')dep=1.4;if(type==='lob')dep=10.8;sig*=0.5;chFx=1.6;if(me)say('カウンター！',900);}
+  else if(bounces===0&&!isServe){                 // ボレー：はずむ前に打つ。速い展開で、ねらいがぶれにくい
+    if(type==='drive'||type==='slice'){ang=4+(ball.p.y<0.8?6:0)-(ball.p.y>1.4?4:0);spin=type==='drive'?-60:-200;}
+    if(type==='drop')dep=1.8;sig*=0.75;chFx=Math.max(c,0.5);if(me)say('ボレー',700);}
+  else if(type==='drive'||type==='slice'){if(ball.p.y<0.5)ang+=4;if(ball.p.y>1.6)ang-=4;}
+  dep=rz?CL-0.25:Math.max(1.2,Math.min(11.3,dep+D*sh.dr));
+  fire(pl,p0,tx,-s*dep,ang,spin,sig,false,type,chFx,rx,rz);
 }
 // 打点の予測（ボタンを押したときの吸い付きと、CPUの移動に使う）
-function predictHit(pl){
-  if(ball.rolling||phase!=='rally')return null;const b=cloneBall(ball),s=pl.side;let bn=bounces;
+function predictHit(pl,smash){
+  if(ball.rolling||phase!=='rally')return null;const b=cloneBall(ball),s=pl.side;let bn=bounces,top=b.p.y;
   for(let i=0;i<1500;i++){const r=physStep(b,0.004,null);if(r==='net')return null;
-    if(r==='ground'){bn++;if(bn>=2)return{x:b.p.x,z:b.p.z};continue;}
+    if(r==='ground'){bn++;if(bn>=2)return{x:b.p.x,z:b.p.z};top=0;continue;}
+    top=Math.max(top,b.p.y);
     if(b.p.z*s<=0)continue;
+    if(smash&&!(isServe&&bn===0)&&top>2.8&&b.v.y<0&&b.p.y<2.7&&Math.hypot(b.v.x,b.v.z)<11)return{x:b.p.x,z:b.p.z,smash:true};
     if(bn>=1&&(Math.abs(b.p.z)>CL+2.6||(b.v.y<0&&b.p.y<1.0)))return{x:b.p.x,z:b.p.z};
     if(bn===0&&!isServe&&Math.abs(pl.z)<5&&(b.p.z-pl.z)*s>-0.3&&b.p.y<2.3)return{x:b.p.x,z:b.p.z,volley:true};}
   return null;
@@ -276,7 +291,7 @@ const bev={
   bounce(x,z){sound('bounce',0.5);if(phase!=='rally')return;
     const first=bounces===0;bounces++;if(!judging())return;
     const H=lastHit;
-    if(first){if(z*P[H].side>=0)endPoint(1-H,'ネット');}
+    if(first){if(!inCourt(x,z,P[H].side)){if(isServe)fault();else endPoint(1-H,z*P[H].side>=0?'ネット':'アウト');}}
     else endPoint(H,isServe?'サービスエース':'決まった');}
 };
 function fault(){
@@ -309,12 +324,12 @@ function aiStep(dt){
   if(phase==='serve'&&server===1){aiServeT+=dt;if(aiServeT>1.3){aiServeT=0;doServe(a,faults||Math.random()<0.4?'spin':'flat',gauss()*0.6);}return;}
   aiServeT=0;
   if(phase==='rally'&&lastHit===0){
-    aiT-=dt;if(aiT<=0||!aiPlan){aiPlan=predictHit(a);aiT=0.15;}
+    aiT-=dt;if(aiT<=0||!aiPlan){aiPlan=predictHit(a,true);aiT=0.15;}
     if(aiPlan){a.tx=aiPlan.x+0.3;a.tz=Math.min(-0.8,aiPlan.z-0.3);}
     if(canHit(a)){const dd=Math.hypot(ball.p.x-a.x,ball.p.z-a.z);
-      if(aiPlan&&(bounces===1||aiPlan.volley)&&(dd<0.95||dd>a.pd+1e-4)){
+      if(aiPlan&&(bounces===1||aiPlan.volley||aiPlan.smash)&&(dd<0.95||dd>a.pd+1e-4)){
         const me=P[0],r=Math.random();let type='drive';
-        if(me.z<5&&r<0.45)type='lob';else if(me.z>CL-0.5&&r<0.15)type='drop';else if(r<0.35||ball.p.y<0.4)type='slice';
+        if(aiPlan.smash)type='drive';else if(me.z<5&&r<0.45)type='lob';else if(me.z>CL-0.5&&r<0.15)type='drop';else if(r<0.35||ball.p.y<0.4)type='slice';
         const ax=(me.x>0?-1:1)*(0.35+Math.random()*0.5)*(Math.random()<0.2?-1:1);
         doHit(a,type,ax,Math.random()*0.6,Math.random()*lv.ch,false,lv.err);aiPlan=null;}
       a.pd=dd;}else a.pd=9;
@@ -393,7 +408,7 @@ function meStep(dt){
   const sw=me.sw,pend=sw&&!sw.done;let ax=0,az=0;
   if(pend){sw.t+=dt;me.chg=Math.min(1,sw.t/0.7);me.ct=sw.type;
     if(phase==='rally'&&lastHit===1){   // 吸い付き：打点の予測へ自動で寄る
-      me.prT-=dt;if(me.prT<=0||!me.pr){me.pr=predictHit(me);me.prT=0.1;}
+      me.prT-=dt;if(me.prT<=0||!me.pr){me.pr=predictHit(me,sw.type==='drive'&&fx.type!=='fail');me.prT=0.1;}
       if(me.pr){const dx=me.pr.x-0.35-me.x,dz=Math.max(0.7,me.pr.z+0.3)-me.z,d=Math.hypot(dx,dz);if(d>0.05){const sp=Math.min(6.5,d*8);ax=dx/d*sp;az=dz/d*sp;}}}
   }else me.chg=0;
   const slow=pend?0.7:1,tx=inX()*MV*slow+ax,tz=inY()*MV*slow+az,k=Math.min(1,dt*26);
