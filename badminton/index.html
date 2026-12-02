@@ -251,7 +251,7 @@ function locoStep(pl,dt,sw){let dx=0,dz=0,mag=0;const sliding=!!pl.sld||!!pl.net
   else if(STK.on&&!pl.ai){const vx=STK.x-STK.ox,vy=STK.y-STK.oy,d=Math.hypot(vx,vy);if(d>8){dx=vx/d;dz=-vy/d;mag=Math.min(1,(d-8)/52)*0.5;}}}
  if(sj){dx=pl.jmp.side;dz=0;mag=1;}
  if(sliding){dx=0;dz=0;mag=0;}
- pl.sta=Math.min(1,(pl.sta??1)+dt*(Math.hypot(pl.lvx,pl.lvz)<0.6?0.07:0.02));const stK=0.5+0.5*pl.sta;
+ pl.sta=Math.min(1,(pl.sta??1)+dt*(Math.hypot(pl.lvx,pl.lvz)<0.6?0.035:0.01));const stK=0.5+0.5*pl.sta;
  const vm=sj?3.4:VMAX*(pl.lock>0?0.4:1)*(sw?0.3:1)*stK,tx=dx*mag*vm,tz=dz*mag*vm,ex=tx-pl.lvx,ez=tz-pl.lvz,e=Math.hypot(ex,ez),sp0=Math.hypot(pl.lvx,pl.lvz);
  pl.accT=Math.max(0,pl.accT-dt);if(pl.accT<=0)pl.accK=1;const rate=(Math.hypot(tx,tz)>=sp0?ACC*pl.accK*stK:DEC)*dt,k=e>rate?rate/e:1,ovx=pl.lvx,ovz=pl.lvz;pl.lvx+=ex*k;pl.lvz+=ez*k;
  {const X0=-HW-0.2,X1=HW+0.2,Z0=3.5-HL-0.4,Z1=3.1,lim=(v,p,a,b)=>v>0?Math.min(v,Math.max(0,b-p)*7):Math.max(v,-Math.max(0,p-a)*7);pl.lvx=lim(pl.lvx,pl.lx,X0,X1);pl.lvz=lim(pl.lvz,pl.lz,Z0,Z1);
