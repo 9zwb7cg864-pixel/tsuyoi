@@ -15,6 +15,23 @@
 </head><body>
 <script>
 /* 入口：ホーム画面のアプリでも毎回最新の本体を開く（本体のURLに毎回ちがう番号を付けて、保存された古い版を使わせない） */
-(function(){var q=location.search?location.search.slice(1)+'&':'';location.replace('game.html?'+q+'t='+Date.now()+location.hash);})();
+(function(){
+ var ua=navigator.userAgent||'',inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Twitter|BytedanceWebview/i.test(ua);
+ var q=location.search?location.search.slice(1)+'&':'';
+ if(!inApp||/[?&]stay=1/.test(location.search)){location.replace('game.html?'+q+'t='+Date.now()+location.hash);return;}
+ // アプリの中のブラウザは横向きにできないので、外部ブラウザで開き直す
+ var url=location.href.replace(/[?&]openExternalBrowser=1/,''),isA=/Android/i.test(ua),isI=/iPhone|iPad|iPod/i.test(ua);
+ if(/Line\//i.test(ua)&&!/openExternalBrowser/.test(location.search)){location.replace(url+(url.indexOf('?')<0?'?':'&')+'openExternalBrowser=1');return;}
+ if(isA){location.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';}
+ document.addEventListener('DOMContentLoaded',function(){document.getElementById('ext').style.display='block';
+  var b=document.getElementById('open');b.href=isA?'intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end':'x-safari-'+url;b.textContent=isA?'Chromeで開く':'Safariで開く';});
+})();
 </script>
+<div id="ext" style="display:none;color:#fff;font:15px/1.7 system-ui,sans-serif;text-align:center;padding:28px 18px">
+<div style="font:900 26px system-ui;margin-bottom:10px">Sausage Smash</div>
+<p>このアプリの中のブラウザでは、横向きにできません。<br>ふだんのブラウザで開いてください。</p>
+<a id="open" style="display:inline-block;margin:14px 0;padding:14px 30px;border-radius:16px;background:#ffd23f;color:#1c1030;font:800 18px system-ui;text-decoration:none">ブラウザで開く</a>
+<p style="font-size:13px;opacity:.85">開かないときは、右上の <b>「…」</b> を押して<br><b>「外部ブラウザで開く」</b>（または「Safariで開く」）を選んでください。</p>
+<p style="font-size:12px;opacity:.6"><a href="game.html?stay=1" style="color:#fff">このまま開く</a></p>
+</div>
 </body></html>
