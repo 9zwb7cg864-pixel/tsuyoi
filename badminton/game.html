@@ -137,7 +137,7 @@ function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const mx=l
  return{mid:a.clone().addScaledVector(n,a1).addScaledVector(pp,h),end:a.clone().add(d)};}
 /* 見た目の候補：manq＝デッサン人形、low＝ローポリ、chibi＝ちびキャラ */
 /* ---------- ソーセージ（Tripoで作ったモデルを、棒人間の関節に合わせて動かす） ---------- */
-const SAU={S:2.0,drop:+(Q.get('sdrop')||0.2),leg:+(Q.get('sleg')||0.31),th:1,arm:+(Q.get('sarm')||0.32),lr:+(Q.get('slr')||0.042),ready:false,cbs:[]};
+const SAU={S:2.0,drop:+(Q.get('sdrop')||0.2),leg:+(Q.get('sleg')||0.31),th:1,arm:+(Q.get('sarm')||0.32),lr:+(Q.get('slr')||0.06),ready:false,cbs:[]};
 function sauLoad(){if(SAU.loading)return;SAU.loading=1;
  fetch('sausage.glb?v=1').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
@@ -159,7 +159,7 @@ function sauBind(){const P0=SAU.P0,n=P0.length/3,bi=new Uint8Array(n*2),bw=new F
   else a=b=9+sd;
   bi[i*2]=a;bi[i*2+1]=b;bw[i]=w;}
  SAU.bi=bi;SAU.bw=bw;
- const limb=i=>{const d=bw[i]>=0.5?bi[i*2]:bi[i*2+1];return d>=1&&d<=8&&!(Math.abs(P0[i*3])>0.335&&P0[i*3+1]>0.5);},IX=SAU.IX,keep=[];
+ const limb=i=>{const d=bw[i]>=0.5?bi[i*2]:bi[i*2+1];return d>=1&&d<=8;},IX=SAU.IX,keep=[];
  for(let t=0;t<IX.length;t+=3)if(!(limb(IX[t])&&limb(IX[t+1])&&limb(IX[t+2])))keep.push(IX[t],IX[t+1],IX[t+2]);SAU.IXF=new Uint32Array(keep);
  const L=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);SAU.len=[0,L(SAUB.sh[0],SAUB.el[0]),L(SAUB.el[0],SAUB.wr[0]),L(SAUB.sh[1],SAUB.el[1]),L(SAUB.el[1],SAUB.wr[1]),
   L(SAUB.hip[0],SAUB.kn[0]),L(SAUB.kn[0],SAUB.an[0]),L(SAUB.hip[1],SAUB.kn[1]),L(SAUB.kn[1],SAUB.an[1]),0,0];
@@ -169,22 +169,20 @@ function sauAttach(R){const go=()=>{const n=SAU.P0.length/3,g=new THREE.BufferGe
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(SAU.UV,2));g.setIndex(new THREE.BufferAttribute(SAU.IXF,1));
   const og=new THREE.BufferGeometry(),opos=new Float32Array(n*3);og.setAttribute('position',new THREE.BufferAttribute(opos,3));og.setIndex(new THREE.BufferAttribute(SAU.IXF,1));
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:SAU.tex,side:THREE.DoubleSide})),o=new THREE.Mesh(og,INK);m.frustumCulled=o.frustumCulled=false;scene.add(m);scene.add(o);
-  const LC=0x3b2420,lm=()=>limbMesh(SAU.lr,LC);R.sauL={ua:[lm(),lm()],fa:[lm(),lm()],th:[lm(),lm()],sn:[lm(),lm()]};
+  const LC=0x3b2420,lm=()=>limbMesh(SAU.lr,LC);R.sauL={ua:[lm(),lm()],fa:[lm(),lm()],th:[lm(),lm()],sn:[lm(),lm()],hd:[0,1].map(()=>outlined(new THREE.SphereGeometry(0.085,14,10),flat(0xffffff),1.22))};
   R.sau={m,o,pos,nor,opos,q:[...Array(11)].map(()=>new THREE.Quaternion()),k:new Float32Array(11),o3:[...Array(11)].map(()=>new THREE.Vector3()),d:[...Array(11)].map(()=>new THREE.Vector3())};
   for(const k of['torso','hip','head','hair','foot'])[].concat(R[k]).forEach(x=>{if(x&&x.visible!==undefined)x.visible=false;});
   for(const k of['ua','fa','th','shn'])R[k].forEach(x=>x.g?x.g.visible=false:0);R.neck&&R.neck.g&&(R.neck.g.visible=false);R.hideLimbs=1;};
  if(SAU.ready)go();else{SAU.cbs.push(go);sauLoad();}}
 const _sv=new THREE.Vector3(),_sv2=new THREE.Vector3(),_sq=new THREE.Quaternion(),_sm=new THREE.Matrix4(),_sr=new THREE.Vector3();
 function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
- J=Object.assign({},J);J.pel=J.pel.clone();J.pel.y-=SAU.drop;J.chest=J.chest.clone();J.chest.y-=SAU.drop;
  const up=J.chest.clone().sub(J.pel).normalize(),sx=J.shR.clone().sub(J.shL).add(J.hipR.clone().sub(J.hipL)).normalize(),X=sx.addScaledVector(up,-sx.dot(up)).normalize(),Z=new THREE.Vector3().crossVectors(up,X);
  // 休みの姿勢の軸（右=-x, 上=+y, 前=+z）を今の軸へ
  _sm.makeBasis(X,up,Z).multiply(new THREE.Matrix4().makeBasis(V(-1,0,0),V(0,1,0),V(0,0,1)).transpose());const Qb=new THREE.Quaternion().setFromRotationMatrix(_sm);
  const bodyPt=a=>V(a[0]-SAUB.pel[0],a[1]-SAUB.pel[1],a[2]-SAUB.pel[2]).multiplyScalar(S).applyQuaternion(Qb).add(J.pel);
  U.q[0].copy(Qb);U.o3[0].copy(J.pel);U.k[0]=1;
  const shC=[bodyPt(SAUB.sh[0]),bodyPt(SAUB.sh[1])],hipC=[bodyPt(SAUB.hip[0]),bodyPt(SAUB.hip[1])];
- for(const[sd,i]of[['R',0],['L',1]]){const h=hipC[i],a=J['ank'+sd],pole=J['knee'+sd].clone().sub(J['hip'+sd].clone().add(a).multiplyScalar(0.5)),o=ik(h,a,SAU.leg,SAU.leg,pole);J['knee'+sd]=o.mid;}
- const elC=[],wC=[];for(const[sd,i]of[['R',0],['L',1]]){const sh=shC[i],w=J['wr'+sd],d=w.clone().sub(sh),L=d.length(),mx=SAU.arm*2*0.98,w2=L>mx?sh.clone().addScaledVector(d,mx/L):w.clone();
+  const elC=[],wC=[];for(const[sd,i]of[['R',0],['L',1]]){const sh=shC[i],w=J['wr'+sd],d=w.clone().sub(sh),L=d.length(),mx=SAU.arm*2*0.98,w2=L>mx?sh.clone().addScaledVector(d,mx/L):w.clone();
   const o=ik(sh,w2,SAU.arm,SAU.arm,J['el'+sd].clone().sub(J['sh'+sd].clone().add(J['wr'+sd]).multiplyScalar(0.5)));elC.push(o.mid);wC.push(w2);}
  if(R.rhead){const dl=wC[0].clone().sub(J.wrR);if(dl.lengthSq()>1e-8){const tip=R.rhead.position.clone().add(dl);R.rhead.position.copy(tip);R.shaft.set(wC[0],wC[0].clone().addScaledVector(tip.clone().sub(wC[0]),0.44/0.56));}}
  J.wrR=wC[0];J.wrL=wC[1];
@@ -192,7 +190,7 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
  for(let b=1;b<9;b++){const a=SAU.A[b],bb=SAU.Bp[b],dr=V(bb[0]-a[0],bb[1]-a[1],bb[2]-a[2]).normalize();U.d[b].copy(dr);
   const dr2=dr.clone().applyQuaternion(Qb),dc=cur[b][1].clone().sub(cur[b][0]),Lc=dc.length();dc.multiplyScalar(1/(Lc||1));
   U.q[b].setFromUnitVectors(dr2,dc).multiply(Qb);U.o3[b].copy(cur[b][0]);U.k[b]=Lc/(S*SAU.len[b]);}
- {const Lb=R.sauL;Lb.ua[0].set(shC[0],elC[0]);Lb.fa[0].set(elC[0],J.wrR);Lb.ua[1].set(shC[1],elC[1]);Lb.fa[1].set(elC[1],J.wrL);Lb.th[0].set(hipC[0],J.kneeR);Lb.sn[0].set(J.kneeR,J.ankR);Lb.th[1].set(hipC[1],J.kneeL);Lb.sn[1].set(J.kneeL,J.ankL);}
+ {const Lb=R.sauL;Lb.hd[0].position.copy(J.wrR);Lb.hd[1].position.copy(J.wrL);Lb.ua[0].set(shC[0],elC[0]);Lb.fa[0].set(elC[0],J.wrR);Lb.ua[1].set(shC[1],elC[1]);Lb.fa[1].set(elC[1],J.wrL);Lb.th[0].set(hipC[0],J.kneeR);Lb.sn[0].set(J.kneeR,J.ankR);Lb.th[1].set(hipC[1],J.kneeL);Lb.sn[1].set(J.kneeL,J.ankL);}
  const fz=V(Z.x,0,Z.z);if(fz.lengthSq()<1e-4)fz.set(0,0,1);fz.normalize();const Qf=new THREE.Quaternion().setFromUnitVectors(V(0,0,1),fz);
  U.q[9].copy(Qf);U.o3[9].copy(J.ankR);U.k[9]=1;U.q[10].copy(Qf);U.o3[10].copy(J.ankL);U.k[10]=1;
  const P0=SAU.P0,N0=SAU.N0,bi=SAU.bi,bw=SAU.bw,n=P0.length/3,pos=U.pos,nor=U.nor,op=U.opos,A=SAU.A,Ln=SAU.len;
@@ -445,13 +443,14 @@ function motionStep(pl,dt){if(!pl.ms)resetPl(pl);pl.lock=Math.max(0,pl.lock-dt);
  const r=mev(pl.ms.m,'root',pl.ms.t);pl.x=pl.bx+pl.side*r[0];pl.z=pl.bz-pl.side*r[1];}
  let want=pl.feintT&&T-pl.feintT<0.24?1:0;const i=P.indexOf(pl);if(B.live&&B.hitter!==i&&phase==='rally'&&!pl.sw){const I=intercept(i);if(I&&I.d<1.8&&I.tc-B.t<0.6){want=1;pl.prepC={x:pl.side*(I.p.x-pl.x),y:I.p.y,z:-pl.side*(I.p.z-pl.z)};}}
  pl.prepK+=(want-pl.prepK)*Math.min(1,dt*9);}
-function msolve(p){const r=p.root.slice(),J={};
+const SKL=STY==='sausage'?+(Q.get('sleg')||0.3):0.45,SKD=STY==='sausage'?+(Q.get('sdrop')||0.13):0,SKM=2*SKL*0.955,SKN=2*SKL-0.015;
+function msolve(p){const r=p.root.slice(),J={};p.hy-=SKD;
  for(let it=0;it<3;it++)for(const[sd,sg]of[['R',1],['L',-1]]){const w=p['f'+sd],hx=r[0]+sg*.11*Math.cos(p.py),hz=r[1]-sg*.11*Math.sin(p.py);let dh=Math.hypot(w[0]-hx,w[2]-hz);const fy=.07+Math.max(0,w[1]);
-  if(dh>.86){const k=(dh-.86)/dh;r[0]+=(w[0]-hx)*k;r[1]+=(w[2]-hz)*k;dh=.86;}const need=fy+Math.sqrt(Math.max(0,.885*.885-dh*dh))+.04;if(p.hy>need)p.hy=need;}
+  if(dh>SKM){const k=(dh-SKM)/dh;r[0]+=(w[0]-hx)*k;r[1]+=(w[2]-hz)*k;dh=SKM;}const need=fy+Math.sqrt(Math.max(0,SKN*SKN-dh*dh))+.04;if(p.hy>need)p.hy=need;}
  const pel=V(r[0],p.hy,r[1]);J.pel=pel;const ch=pel.clone().add(V(Math.sin(p.sl)*.5,.5*Math.cos(p.lean)*Math.cos(p.sl),Math.sin(p.lean)*.5));J.chest=ch;
  const rx=Math.cos(p.tw)*.21,rz=-Math.sin(p.tw)*.21;J.shR=ch.clone().add(V(rx,-.02,rz));J.shL=ch.clone().add(V(-rx,-.02,-rz));const up=ch.clone().sub(pel).normalize();J.head=ch.clone().addScaledVector(up,.27).add(V(p.hdx||0,0,.03+(p.hdz||0)));
  const c=Math.cos(p.py),s=Math.sin(p.py),hx=V(c,0,-s),fw=V(s,0,c);J.hipR=pel.clone().addScaledVector(hx,.11).add(V(0,-.04,0));J.hipL=pel.clone().addScaledVector(hx,-.11).add(V(0,-.04,0));
- for(const[sd,sg]of[['R',1],['L',-1]]){const f=p['f'+sd],kp=sd==='R'?'kr':'kl',o=ik(J['hip'+sd],V(f[0],.07+Math.max(0,f[1]),f[2]),.45,.45,hx.clone().multiplyScalar(sg*.45).addScaledVector(fw,.9).add(V(p[kp+'x']||0,.1+(p[kp+'y']||0),p[kp+'z']||0)));J['knee'+sd]=o.mid;J['ank'+sd]=o.end;}
+ for(const[sd,sg]of[['R',1],['L',-1]]){const f=p['f'+sd],kp=sd==='R'?'kr':'kl',o=ik(J['hip'+sd],V(f[0],.07+Math.max(0,f[1]),f[2]),SKL,SKL,hx.clone().multiplyScalar(sg*.45).addScaledVector(fw,.9).add(V(p[kp+'x']||0,.1+(p[kp+'y']||0),p[kp+'z']||0)));J['knee'+sd]=o.mid;J['ank'+sd]=o.end;}
  let o=ik(J.shR,V(r[0]+p.hr[0],p.hr[1],r[1]+p.hr[2]),.31,.29,V(.5+(p.erx||0),-.8+(p.ery||0),-.4+(p.erz||0)));J.elR=o.mid;J.wrR=o.end;o=ik(J.shL,V(r[0]+p.hl[0],p.hl[1],r[1]+p.hl[2]),.31,.29,V(-.5+(p.elx||0),-.8+(p.ely||0),-.4+(p.elz||0)));J.elL=o.mid;J.wrL=o.end;
  J.rd=V(p.rd[0],p.rd[1],p.rd[2]).normalize();return J;}
 /* 残像：速く走っている間、直前の体の形を薄く残す */
@@ -749,7 +748,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03e';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03f';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
