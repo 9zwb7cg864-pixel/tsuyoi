@@ -52,7 +52,7 @@ const BS=1.3,MR=1.3;window.__SK=0.9;window.__JK=0.9;let shake=0;const HW=3.37,HL
 /* 調整画面で変えられる数値（?edit=1）。この端末に保存した値があれば上書き */
 const TU0={stW:.40,lead:.06,stepBase:.2,stepMin:.075,stepH:.022,runCrouch:.012,runLeanF:.028,runLeanS:.03,
  arrLen:.4,arrLenFast:.4,dipDepth:.13,lgMax:1.3,hopH:.07,hopW:.8,
- jc:.05,jh:.85,jdur:.9,jCrouch:.16,tuckR:.26,tuckL:.16,scisR:.34,scisL:.3,arch:.2,landDip:.15,
+ jc:.05,jh:.85,jdur:.63,jCrouch:.16,tuckR:.26,tuckL:.16,scisR:.34,scisL:.3,arch:.2,landDip:.15,
  sjH:.6,sjV:3.4,sjLean:.45,sjLegR:.3,sjLegL:.38,slFoot:.6,slDip:1.7,swLean:.5,swHy:.4};
 const TU=Object.assign({},TU0);let EDITSAVE=null;try{EDITSAVE=JSON.parse(localStorage.getItem('bad-edit')||'null');if(EDITSAVE&&EDITSAVE.tune)Object.assign(TU,EDITSAVE.tune);}catch(e){}
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lp=(a,b,k)=>a+(b-a)*k,sm=k=>{k=cl(k,0,1);return k*k*(3-2*k);},eo=k=>{k=cl(k,0,1);return 1-(1-k)*(1-k)*(1-k);};
@@ -298,14 +298,14 @@ function assist(pl,dt){const i=P.indexOf(pl);if(pl.ai||!pl.tgt||!B.live||B.hitte
   if(!best||e<best.e)best={e,st};}
  if(best&&best.e<1.4){const k=Math.min(1,dt*7);pl.tgt[0]+=(best.st[0]-pl.tgt[0])*k;pl.tgt[1]+=(best.st[1]-pl.tgt[1])*k;}}
 function locoStep(pl,dt,sw){let dx=0,dz=0,mag=0;const sliding=!!pl.sld||!!pl.netPos;if(pl.netPos){const L=toL(pl,pl.netPos.x,pl.netPos.z),k=Math.min(1,dt*12),nx=pl.lx+(L[0]-pl.lx)*k,nz=pl.lz+(L[1]-pl.lz)*k;pl.lvx=(nx-pl.lx)/Math.max(dt,1e-3);pl.lvz=(nz-pl.lz)/Math.max(dt,1e-3);pl.lx=nx;pl.lz=nz;pl.x=pl.bx+pl.side*pl.lx;pl.z=pl.bz-pl.side*pl.lz;}
- if(pl.sld){const S=pl.sld,u=cl((T-S.t0)/S.dur,0,1),w=1-(1-u)*(1-u),nx=S.fr[0]+(S.to[0]-S.fr[0])*w,nz=S.fr[1]+(S.to[1]-S.fr[1])*w;pl.lvx=(nx-pl.lx)/Math.max(dt,1e-3);pl.lvz=(nz-pl.lz)/Math.max(dt,1e-3);pl.lx=nx;pl.lz=nz;pl.x=pl.bx+pl.side*pl.lx;pl.z=pl.bz-pl.side*pl.lz;if(u>=1){pl.sld=null;pl.lvx=pl.lvz=0;}}assist(pl,dt);if(pl.autoSJ){const a=pl.autoSJ;if(!B.live||B.hitter===P.indexOf(pl))pl.autoSJ=null;else if(B.t>=a.t-JDUR*(JC+(1-JC)*0.5)*BS){pl.autoSJ=null;if(sjReach(pl,a))doJump(pl,a.side);}}const sj=!!(pl.jmp&&pl.jmp.side);
+ if(pl.sld){const S=pl.sld,u=cl((T-S.t0)/S.dur,0,1),w=1-(1-u)*(1-u),nx=S.fr[0]+(S.to[0]-S.fr[0])*w,nz=S.fr[1]+(S.to[1]-S.fr[1])*w;pl.lvx=(nx-pl.lx)/Math.max(dt,1e-3);pl.lvz=(nz-pl.lz)/Math.max(dt,1e-3);pl.lx=nx;pl.lz=nz;pl.x=pl.bx+pl.side*pl.lx;pl.z=pl.bz-pl.side*pl.lz;if(u>=1){pl.sld=null;pl.lvx=pl.lvz=0;}}assist(pl,dt);const sj=!!(pl.jmp&&(pl.jmp.side||pl.jmp.dir));
  if(phase==='rally'||phase==='point'){
   if(pl.tgt){const g=pl.tgt,ex=g[0]-pl.lx,ez=g[1]-pl.lz,d=Math.hypot(ex,ez);if(d>0.03){dx=ex/d;dz=ez/d;mag=Math.min(1,Math.sqrt(2*44*d)/VMAX);}else if(Math.hypot(pl.lvx,pl.lvz)<0.2)pl.tgt=null;}
   else if(STK.on&&!pl.ai){const vx=STK.x-STK.ox,vy=STK.y-STK.oy,d=Math.hypot(vx,vy);if(d>8){dx=vx/d;dz=-vy/d;mag=Math.min(1,(d-8)/52)*0.5;}}}
- if(sj){dx=pl.jmp.side;dz=0;mag=1;}
+ if(sj){if(pl.jmp.dir){dx=pl.jmp.dir[0];dz=pl.jmp.dir[1];mag=1;}else{dx=pl.jmp.side;dz=0;mag=1;}}
  if(sliding){dx=0;dz=0;mag=0;}
  pl.sta=Math.min(1,(pl.sta??1)+dt*(Math.hypot(pl.lvx,pl.lvz)<0.6?0.035:0.01));const stK=0.5+0.5*pl.sta;
- const vm=sj?TU.sjV:VMAX*(pl.lock>0?0.4:1)*(sw?0.3:1)*stK,tx=dx*mag*vm,tz=dz*mag*vm,ex=tx-pl.lvx,ez=tz-pl.lvz,e=Math.hypot(ex,ez),sp0=Math.hypot(pl.lvx,pl.lvz);
+ const vm=sj?(pl.jmp.dir?TU.sjV*0.75:TU.sjV):VMAX*(pl.lock>0?0.4:1)*(sw?0.3:1)*stK,tx=dx*mag*vm,tz=dz*mag*vm,ex=tx-pl.lvx,ez=tz-pl.lvz,e=Math.hypot(ex,ez),sp0=Math.hypot(pl.lvx,pl.lvz);
  pl.accT=Math.max(0,pl.accT-dt);if(pl.accT<=0)pl.accK=1;const rate=(Math.hypot(tx,tz)>=sp0?ACC*pl.accK*stK:DEC)*dt,k=e>rate?rate/e:1,ovx=pl.lvx,ovz=pl.lvz;pl.lvx+=ex*k;pl.lvz+=ez*k;
  {const X0=-HW-0.2,X1=HW+0.2,Z0=3.5-HL-0.4,Z1=3.1,lim=(v,p,a,b)=>v>0?Math.min(v,Math.max(0,b-p)*7):Math.max(v,-Math.max(0,p-a)*7);pl.lvx=lim(pl.lvx,pl.lx,X0,X1);pl.lvz=lim(pl.lvz,pl.lz,Z0,Z1);
  if(!sliding){pl.lx=cl(pl.lx+pl.lvx*dt,X0,X1);pl.lz=cl(pl.lz+pl.lvz*dt,Z0,Z1);}}
@@ -345,7 +345,11 @@ function locoPose(pl){const q=pl.pp,F=pl.ft,hp=pl.hop||0,rk=Math.max(0,1-Math.hy
  fR:[F[0].p[0]+hp*TU.hopW+POSE.ready.rfx*rk,(F[0].y||0)+hp,F[0].p[1]+POSE.ready.rfz*rk],fL:[F[1].p[0]-hp*TU.hopW+POSE.ready.lfx*rk,(F[1].y||0)+hp,F[1].p[1]+POSE.ready.lfz*rk]};}
 /* ジャンプ：右の親指でダブルタップ。空中で下にフリックするとジャンプスマッシュ */
 let JDUR=TU.jdur,JH=TU.jh;
-function doJump(pl,fs){if(phase!=='rally'||pl.jmp||(pl.landT&&T-pl.landT<0.25))return;const sd=fs||(Math.abs(pl.lvx||0)>2.5&&Math.abs(pl.lvx)>Math.abs(pl.lvz||0)?Math.sign(pl.lvx):0);pl.jmp={t0:T,side:sd,h:sd?TU.sjH:JH,vx:sd*TU.sjV};if(NET&&NET.ok&&pl===P[0])NET.send({t:'j',sd});spend(pl,sd?0.05:0.025);if(sd){pl.lvx=sd*Math.max(Math.abs(pl.lvx),5.5);pl.tgt=null;}}
+function doJump(pl,fs,dir){if(phase!=='rally'||pl.jmp||(pl.landT&&T-pl.landT<0.25))return;
+ // dir＝はじいた方向（自分から見て右が+x、前が+z）。横向きが強ければ横っ飛び、それ以外はその方向へ流れながら跳ぶ
+ let sd=fs||0;if(dir&&!sd&&Math.abs(dir[0])>0.7)sd=Math.sign(dir[0]);
+ pl.jmp={t0:T,side:sd,h:sd?TU.sjH:JH,vx:sd*TU.sjV,dir:dir&&!sd?dir:null};if(NET&&NET.ok&&pl===P[0])NET.send({t:'j',sd,d:dir||null});spend(pl,sd||dir?0.05:0.025);
+ if(sd){pl.lvx=sd*Math.max(Math.abs(pl.lvx),5.5);pl.tgt=null;}else if(dir){pl.tgt=null;}}
 let JC=TU.jc;function jumpH(pl){if(!pl.jmp)return 0;const u=(T-pl.jmp.t0)/JDUR;if(u>=1){const sd=pl.jmp.side;pl.jmp=null;pl.landT=T;pl.lock=Math.max(pl.lock,sd?0.6:0.12);squeak(0.3);return 0;}if(u<JC)return 0;const f=(u-JC)/(1-JC);return (pl.jmp.h||JH)*Math.sin(Math.PI*f);}
 const inAir=pl=>!!pl.jmp&&jumpH(pl)>0.12;
 const ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);};
@@ -561,12 +565,13 @@ function tapMove(i,cxp,cyp){if(phase!=='rally')return;const pl=P[i];NDC.set(cxp/
  if(id)goTo(pl,id);else{pl.want=null;goBack(pl);}}
 const TP={on:false,id:null,sx:0,sy:0,t0:0,fired:false,kind:''};
 /* 左の親指ではじく：その方向へ、球に合わせた距離をフットワークで出る。はじいた時機で一歩目の速さが変わる */
-function footFlick(i,dx,dy){const pl=P[i];if(phase!=='rally')return;const L=Math.hypot(dx,dy),ux=dx/L,uz=-dy/L,C=toL(pl,pl.x,pl.z);
+function footFlick(i,dx,dy){const pl=P[i];if(phase!=='rally')return;
+ if(i===0&&!pl.ai){const now=performance.now();if(LP.lastFlick&&now-LP.lastFlick<380){LP.lastFlick=0;const L=Math.hypot(dx,dy);doJump(pl,0,[dx/L,-dy/L]);return;}LP.lastFlick=now;}const L=Math.hypot(dx,dy),ux=dx/L,uz=-dy/L,C=toL(pl,pl.x,pl.z);
  let tgt=null;
  if(B.live&&B.hitter!==i){let best=null;for(const q of B.traj.pts){if(q.t<B.t||q.z*pl.side<0.15||q.y<0.3||q.y>2.75)continue;const Q=toL(pl,q.x,q.z),vx=Q[0]-C[0],vz=Q[1]-C[1],d=Math.hypot(vx,vz);
    const cos=d<0.3?1:(vx*ux+vz*uz)/d;if(cos<0.6)continue;const late=Math.max(0,(d-REACH*0.7)/(VMAX*0.75)-(q.t-B.t)/BS);const sc=late*3+(1-cos)*2+(q.t-B.t)*0.15;if(!best||sc<best.sc)best={sc,Q,d,y:q.y,t:q.t};}
   if(best){const c=Math.min(best.d,REACH*0.6),k=best.d>1e-3?c/best.d:0;tgt=[best.Q[0]-(best.Q[0]-C[0])*k,best.Q[1]-(best.Q[1]-C[1])*k];
-   pl.autoSJ=Math.abs(ux)>0.75&&best.y>=1.6&&best.d>1.3?{t:best.t,side:Math.sign(ux)}:null;}}
+}}
  if(!tgt){const hx=-C[0],hz=0.1-C[1],hd=Math.hypot(hx,hz);if(hd>0.4&&(hx*ux+hz*uz)/hd>0.75)tgt=[0,0.1];else tgt=[C[0]+ux*1.5,C[1]+uz*1.5];}
  tgt[0]=cl(tgt[0],-HW+0.1,HW-0.1);tgt[1]=cl(tgt[1],3.5-HL+0.2,3.0);
  // 一歩目：相手が打った瞬間が最速。読みで先に出るのも速いが、外れたら逆を突かれる
@@ -596,7 +601,7 @@ addEventListener('pointercancel',e=>{if(e.pointerId===LP.id){LP.on=false;STK.on=
 addEventListener('contextmenu',e=>e.preventDefault());
 /* 指を離した合図が抜けても、なぞり続けた状態で固まらないようにする */
 function ptReset(){LP.on=false;TP.on=false;if(STK.on){STK.on=false;stkShow();}}
-addEventListener('touchend',e=>{if(e.touches.length===0)ptReset();},{passive:true});addEventListener('touchcancel',e=>{if(e.touches.length===0)ptReset();},{passive:true});
+const ptLate=e=>{if(e.touches.length===0)setTimeout(()=>{if(LP.on||TP.on||STK.on)ptReset();},120);};addEventListener('touchend',ptLate,{passive:true});addEventListener('touchcancel',ptLate,{passive:true});
 addEventListener('blur',ptReset);document.addEventListener('visibilitychange',ptReset);
 function goFull(){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
 $('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');startMatch();});
@@ -625,7 +630,7 @@ function onNet(m){if(!m||!m.t)return;const o=P[1];
  else if(m.t==='ping')NET.send({t:'pong',a:m.a});
  else if(m.t==='pong')NET.lat=Math.min(0.3,(performance.now()-m.a)/2000);
  else if(m.t==='p'){o.netPos={x:-m.x,z:-m.z};o.sta=m.s;}
- else if(m.t==='j')doJump(o,m.sd);
+ else if(m.t==='j')doJump(o,m.sd,m.d||null);
  else if(m.t==='f'){o.feintT=T;o.prepC={x:.3,y:2.2,z:.3};}
  else if(m.t==='hit'){const p0=flp(m.p),v=flp(m.v),r=sim(p0,v);
   B.traj=r;B.t=Math.min(r.land.t*0.5,NET.lat*BS);B.live=true;B.hitter=1;B.fireT=T;B.type=m.type;B.js=m.js;B.weak=m.weak;B.wait=0;hist.length=0;phase='rally';
