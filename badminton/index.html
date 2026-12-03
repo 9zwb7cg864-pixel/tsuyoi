@@ -56,6 +56,7 @@ const TU0={stW:.40,lead:.06,stepBase:.2,stepMin:.075,stepH:.022,runCrouch:.012,r
  sjH:.6,sjV:3.4,sjLean:.45,sjLegR:.3,sjLegL:.38,slFoot:.6,slDip:1.7,swLean:.5,swHy:.4};
 const TU=Object.assign({},TU0);let EDITSAVE=null;try{EDITSAVE=JSON.parse(localStorage.getItem('bad-edit')||'null');if(EDITSAVE&&EDITSAVE.tune)Object.assign(TU,EDITSAVE.tune);}catch(e){}
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lp=(a,b,k)=>a+(b-a)*k,sm=k=>{k=cl(k,0,1);return k*k*(3-2*k);},eo=k=>{k=cl(k,0,1);return 1-(1-k)*(1-k)*(1-k);};
+const EZ={lin:k=>cl(k,0,1),in:k=>{k=cl(k,0,1);return k*k;},out:eo,io:sm},EZN={lin:'等速',in:'だんだん速く',out:'だんだん遅く',io:'なめらか'};
 
 /* ---------- シャトルの物理 ---------- */
 function stepS(s,h){const v=Math.hypot(s.vx,s.vy,s.vz),d=KD*v*h;s.vx-=s.vx*d;s.vy-=s.vy*d+G*h;s.vz-=s.vz*d;s.x+=s.vx*h;s.y+=s.vy*h;s.z+=s.vz*h;}
@@ -193,6 +194,13 @@ const POSE={
 const PK=['hy','lean','tw','py','st','rf','lf','jump','sx','sz','rfx','rfz','lfx','lfz'],PA=['hr','rd','hl'];
 function mix(a,b,k){const o={};for(const n of PK)o[n]=lp(a[n],b[n],k);for(const n of PA)o[n]=[0,1,2].map(i=>lp(a[n][i],b[n][i],k));o.lx=lp(a.lx||0,b.lx||0,k);o.lz=lp(a.lz||0,b.lz||0,k);o.lg=lp(a.lg||0,b.lg||0,k);return o;}
 function mirror(p){const o=mix(p,p,0);o.tw=-p.tw;o.py=-(p.py||0);o.rfx=-(p.lfx||0);o.lfx=-(p.rfx||0);o.rfz=p.lfz||0;o.lfz=p.rfz||0;o.hr=[-p.hr[0],p.hr[1],p.hr[2]];o.rd=[-p.rd[0],p.rd[1],p.rd[2]];return o;}
+/* 打つ動きの形の並び。t は打つ瞬間からの秒（マイナス＝打つ前）、e はその形へ向かう加速の仕方 */
+let SEQX={};const SEQD={};
+function seqBase(pc){if(SEQX[pc])return SEQX[pc];if(SEQD[pc])return SEQD[pc];
+ if(pc[0]==='b'&&['bsd','bua','bft'].includes(pc)){const o=SEQX[pc.slice(1)]||SEQD[pc.slice(1)];if(o)return o.map(k=>({t:k.t,e:k.e,hit:k.hit,p:mirror(k.p)}));}
+ return[{t:-0.075,e:'out',p:POSE[pc+'Prep']},{t:0,e:'in',p:POSE[pc+'Hit'],hit:1},{t:0.13,e:'out',p:POSE[pc+'Follow']}];}
+function seqAt(K,t,from,t0,back,base){let pp=from,pt=t0;for(const k of K){if(t<k.t){const d=k.t-pt;return mix(pp,k.p,EZ[k.e||'lin'](d>1e-4?(t-pt)/d:1));}pp=k.p;pt=k.t;}
+ if(t<pt+back)return mix(pp,base,sm((t-pt)/back));return null;}
 const catOf=y=>y>=1.75?'oh':y>=0.95?'sd':'ua';
 const PH=['Prep','Hit','Follow'];
 Object.assign(POSE,{
@@ -206,18 +214,19 @@ Object.assign(POSE,{
 function poseSetup(){for(const k in POSE)for(const f of['rfx','rfz','lfx','lfz','py'])if(POSE[k][f]===undefined)POSE[k][f]=0;POSE.ready.hr=[0.34,1.02,0.38];POSE.ready.hl=[-0.36,0.9,0.3];POSE.ready.rd=[-0.15,0.9,0.4];for(const ph of PH){if(!POSE['rth'+ph]){const o=mix(POSE['oh'+ph],POSE['oh'+ph],0);if(ph==='Prep'){o.tw=1.45;o.lean=-0.3;o.hl=[-.45,1.5,.3];}if(ph==='Hit')o.lean=0.05;POSE['rth'+ph]=o;}
   for(const c of['sd','ua','ft'])if(!POSE['b'+c+ph])POSE['b'+c+ph]=mirror(POSE[c+ph]);}
  window.POSE0=JSON.parse(JSON.stringify(POSE));
- if(EDITSAVE&&EDITSAVE.pose)for(const k in EDITSAVE.pose)if(POSE[k])Object.assign(POSE[k],EDITSAVE.pose[k]);}
+ if(EDITSAVE&&EDITSAVE.pose)for(const k in EDITSAVE.pose)if(POSE[k])Object.assign(POSE[k],EDITSAVE.pose[k]);
+ if(EDITSAVE&&EDITSAVE.seq)SEQX=JSON.parse(JSON.stringify(EDITSAVE.seq));}
 function swingPoses(c,type){let cat=catOf(c.y);if(cat==='oh'&&c.x<-0.3)cat=c.x>-0.95?'rth':'hb';else if(c.y<0.6&&Math.hypot(c.x,c.z)<0.8)cat='ft';const m=(cat!=='oh'&&cat!=='hb'&&cat!=='rth'&&c.x<-0.12)?-1:1;const pc=(m<0?'b':'')+cat;
- let prep=POSE[pc+'Prep'],hit=mix(POSE[pc+'Hit'],POSE[pc+'Hit'],0),fol=POSE[pc+'Follow'];
-
+ const K=seqBase(pc).map(k=>({t:k.t,e:k.e||'lin',hit:!!k.hit,p:mix(k.p,k.p,0)}));let hi=K.findIndex(k=>k.hit);if(hi<0){hi=Math.min(1,K.length-1);K[hi].hit=true;}
+ const hit=K[hi].p;
  let rd=hit.rd.slice();if((type==='smash'||type==='halfsmash'||type==='kill')&&(cat==='oh'||cat==='rth'))rd=[0,.42,.9];if(['drop','net','cut','spinnet','block','cblock'].includes(type))rd=[m*.1,.75,.65];
  const n=Math.hypot(rd[0],rd[1],rd[2]);rd=rd.map(v=>v/n);hit.rd=rd;hit.hr=[c.x-rd[0]*.58,c.y-rd[1]*.58,c.z-rd[2]*.58];
  const d=Math.hypot(c.x,c.z);hit.sx=c.x*0.38;hit.sz=c.z*0.38;
  if(cat==='oh'||cat==='hb'||cat==='rth'){hit.jump=cat==='hb'?0.06:type==='smash'?0.34:0.1;hit.hy=.97;}
  else{const k=cl(d/1.2,0,1);hit.lx=c.x*0.8;hit.lz=Math.max(c.z*0.8,0.1);hit.lg=1;hit.hy=lp(.72,.5,k)+(cat==='sd'?.12:0);
-  prep=mix(prep,prep,0);prep.lx=hit.lx;prep.lz=hit.lz;prep.lg=.8;prep.sx=hit.sx*.6;prep.sz=hit.sz*.6;fol=mix(fol,fol,0);fol.lx=hit.lx;fol.lz=hit.lz;fol.lg=1;fol.sx=hit.sx;fol.sz=hit.sz;}
- if(['net','drop','spinnet','block','cblock'].includes(type)){fol=mix(hit,fol,0.25);}
- return{prep,hit,fol,cat:m<0&&(cat==='sd'||cat==='ua')?'bk':cat};}
+  for(let i=0;i<K.length;i++){if(i===hi)continue;const q=K[i].p;q.lx=hit.lx;q.lz=hit.lz;q.lg=i<hi?.8:1;q.sx=hit.sx*(i<hi?.6:1);q.sz=hit.sz*(i<hi?.6:1);}}
+ if(['net','drop','spinnet','block','cblock'].includes(type))for(let i=hi+1;i<K.length;i++)K[i].p=mix(hit,K[i].p,0.25);
+ return{keys:K,hi,pc,prep:K[Math.max(0,hi-1)].p,hit,fol:K[Math.min(K.length-1,hi+1)].p,cat:m<0&&(cat==='sd'||cat==='ua')?'bk':cat};}
 
 poseSetup();
 /* ---------- 選手 ---------- */
@@ -227,19 +236,15 @@ const P=[mkPlayer(1,0xffa51f,0xff3f8e,0x7CFF3a),mkPlayer(-1,0x38d6ff,0x5a4bff,0x
 P[1].ai=true;if(DEMO)P[0].ai=true;
 let T=0,stopT=0;
 function curPose(pl){
- if(EDIT&&EDIT.hold&&EDIT.S&&pl===P[0])return EDIT.S[{Prep:'prep',Hit:'hit',Follow:'fol'}[EDIT.hold]];
+ if(EDIT&&EDIT.hold&&EDIT.pose&&pl===P[0])return EDIT.pose;
  if(DBG&&pl===P[0]){const[c,s,ty]=DBG.split('.');const cc=c==='oh'?{x:.25,y:2.5,z:.35}:c==='sd'?{x:.9,y:1.3,z:.4}:c==='bh'?{x:-.8,y:.7,z:.7}:{x:.6,y:.45,z:1.0};
   if(c==='ready')return POSE.ready;const S=swingPoses(cc,ty||'clear');return S[s||'hit'];}
  let base=POSE.ready;
  if(pl.split>0){const k=Math.sin(Math.PI*(1-pl.split/0.24));base=mix(base,base,0);base.hy-=0.07*k;base.st+=0.07*k;base.jump=0.05*k;}
  const sw=pl.sw;
- if(sw){const t=T,pre=Math.max(0.05,sw.tc-0.075-sw.t0);
-  if(t<sw.tc-0.075)return mix(sw.from,sw.S.prep,eo((t-sw.t0)/pre));
-  if(t<sw.tc){const k=(t-(sw.tc-0.075))/0.075;return mix(sw.S.prep,sw.S.hit,k*k);}
-  if(t<sw.tc+0.13)return mix(sw.S.hit,sw.S.fol,eo((t-sw.tc)/0.13));
-  const back=0.22+pl.lockBase*0.5;
-  if(t<sw.tc+0.13+back)return mix(sw.S.fol,base,sm((t-sw.tc-0.13)/back));
-  pl.sw=null;return base;}
+ if(sw){const K=sw.S.keys,tc=sw.tc,need=-K[0].t,f=need>0?cl((tc-sw.t0-0.05)/need,0.25,1):1;
+  const KA=K.map(k=>({t:tc+(k.t<0?k.t*f:k.t),e:k.e,p:k.p})),back=0.22+pl.lockBase*0.5,r=seqAt(KA,T,sw.from,sw.t0,back,base);
+  if(r)return r;pl.sw=null;return base;}
  if(pl.prepK>0.01&&pl.prepC){const S=swingPoses(pl.prepC,'clear');return mix(base,S.prep,pl.prepK*0.75);}
  return base;}
 /* ステップの動き（調整画面で作った土台）。姿勢の間は曲線でつなぐ */
@@ -377,7 +382,7 @@ function drawRig(pl,dt){const R=pl.rig,s=pl.side,po=curPose(pl);pl.cur=po;if(!pl
   pl.lastP={};for(const n of MPN)pl.lastP[n]=isV(p[n])?p[n].slice():p[n];}
  const w=(EDIT&&EDIT.hold&&pl===P[0])?1:pl.sw?1:cl(pl.prepK,0,1)*0.8;                                   // 打つときだけ腕を振りの形に差し替える
  if(w>0){for(const n of['hr','hl','rd'])p[n]=p[n].map((v,i)=>v+(po[n][i]-v)*w);p.tw+=po.tw*w*0.5;p.py+=(po.py||0)*w;p.lean+=(po.lean-POSE.ready.lean)*w*TU.swLean;p.hy+=(po.hy-POSE.ready.hy)*w*TU.swHy;p.fR=[p.fR[0]+(po.rfx||0)*w,p.fR[1],p.fR[2]+(po.rfz||0)*w];p.fL=[p.fL[0]+(po.lfx||0)*w,p.fL[1],p.fL[2]+(po.lfz||0)*w];}
- const jh=jumpH(pl),jy=Math.max(pl.sw?po.jump:0,jh);if(!jh&&pl.landT&&T-pl.landT<0.3&&!pl.jmp)p.hy-=TU.landDip*Math.sin(Math.PI*(T-pl.landT)/0.3);if(jy>0){p.hy+=jy;p.fR=[p.fR[0],p.fR[1]+jy,p.fR[2]];p.fL=[p.fL[0],p.fL[1]+jy,p.fL[2]];}
+ const jh=jumpH(pl),jy=Math.max((pl.sw||(EDIT&&EDIT.hold&&pl===P[0]))?po.jump:0,jh);if(!jh&&pl.landT&&T-pl.landT<0.3&&!pl.jmp)p.hy-=TU.landDip*Math.sin(Math.PI*(T-pl.landT)/0.3);if(jy>0){p.hy+=jy;p.fR=[p.fR[0],p.fR[1]+jy,p.fR[2]];p.fL=[p.fL[0],p.fL[1]+jy,p.fL[2]];}
  if(pl.jmp){const u=(T-pl.jmp.t0)/JDUR,swa=pl.sw&&pl.sw.hit;
   if(u<JC){const k=ss(u/JC);p.hy-=TU.jCrouch*Math.sin(Math.PI*0.5*k);p.lean+=0.14*k;p.hl=[p.hl[0],p.hl[1]-0.1*k,p.hl[2]];}
   else{const f=(u-JC)/(1-JC),tuck=Math.sin(Math.PI*f);
@@ -390,7 +395,7 @@ function drawRig(pl,dt){const R=pl.rig,s=pl.side,po=curPose(pl);pl.cur=po;if(!pl
    else{p.lean-=TU.arch*pre;p.tw+=0.6*pre;p.hl=[p.hl[0]+(-0.15-p.hl[0])*pre,p.hl[1]+(1.75-p.hl[1])*pre,p.hl[2]+(0.45-p.hl[2])*pre];p.hr=[p.hr[0]+(0.4-p.hr[0])*pre,p.hr[1]+(1.5-p.hr[1])*pre,p.hr[2]+(-0.25-p.hr[2])*pre];}
    const hit=swa?Math.max(0,1-Math.abs(T-pl.sw.tc)/0.1):0;               // 手は体と一緒に上げる（打つ瞬間だけは球の位置）
    p.hr=[p.hr[0],p.hr[1]+jy*(1-hit),p.hr[2]];p.hl=[p.hl[0],p.hl[1]+jy,p.hl[2]];}}
- const J0=msolve(p),W=v=>V(pl.bx+s*v.x,v.y,pl.bz-s*v.z),J={};for(const k in J0)if(k!=='rd')J[k]=W(J0[k]);ghostStep(pl,J,dt);
+ const J0=msolve(p),W=v=>V(pl.bx+s*v.x,v.y,pl.bz-s*v.z),J={};for(const k in J0)if(k!=='rd')J[k]=W(J0[k]);ghostStep(pl,J,dt);pl.J=J;
  const up=J.chest.clone().sub(J.pel).normalize();R.torso.position.copy(J.pel).addScaledVector(up,0.27);
  const sx=J.shR.clone().sub(J.shL).add(J.hipR.clone().sub(J.hipL)).normalize(),xa=sx.addScaledVector(up,-sx.dot(up)).normalize(),za=new THREE.Vector3().crossVectors(xa,up);R.torso.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa,up,za));if(R.style==='chibi')R.torso.scale.set(1.15,1.25,0.95);else if(R.style)R.torso.scale.set(1.0,0.52,0.62);else R.torso.scale.set(1.08,0.56,0.66);
  const hxa=J.hipR.clone().sub(J.hipL).normalize(),hza=new THREE.Vector3().crossVectors(hxa,UP);R.hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hxa,UP,hza));R.hip.position.copy(J.pel);R.hip.scale.set(1.12,0.7,0.72);
@@ -653,7 +658,7 @@ function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const 
  if(hitFx.visible){hitFx.userData.t+=raw;const k=hitFx.userData.t/0.22;if(k>=1)hitFx.visible=false;else{hitFx.quaternion.copy(camera.quaternion);hitFx.scale.setScalar(0.15+k*0.7);hitFx.material.opacity=1-k;}}
  mark.visible=false;
  // カメラ
- const cx=P[0].x*0.12;if(EDIT){const q=P[0],a=EDIT.yaw*Math.PI/180;const rx=Math.cos(a),rz=-Math.sin(a),off=1.15;camera.position.set(q.x+Math.sin(a)*4.3+rx*off,1.8,q.z+Math.cos(a)*4.3+rz*off);camera.lookAt(q.x+rx*off,1.0,q.z+rz*off);if(Math.abs(camera.fov-40)>0.01){camera.fov=40;camera.updateProjectionMatrix();}}
+ const cx=P[0].x*0.12;if(EDIT){const q=P[0],a=EDIT.yaw*Math.PI/180,pt=EDIT.pit*Math.PI/180,D=EDIT.dist;const rx=Math.cos(a),rz=-Math.sin(a),off=EDIT.off;const tx=q.x+rx*off,tz=q.z+rz*off;camera.position.set(tx+Math.sin(a)*Math.cos(pt)*D,1.0+Math.sin(pt)*D,tz+Math.cos(a)*Math.cos(pt)*D);camera.lookAt(tx,1.0,tz);if(Math.abs(camera.fov-40)>0.01){camera.fov=40;camera.updateProjectionMatrix();}}
  else if(CAM){const q=P[0];camera.position.set(q.x+(CAM==='f'?-2.2:2.6),1.9,q.z+(CAM==='f'?-3.6:3.4));camera.lookAt(q.x,1.15,q.z-0.2);}else{shake*=Math.pow(0.0006,raw);const qx=(Math.random()-.5)*shake,qy=(Math.random()-.5)*shake;if(LAND){const C=window.__CAMP||[4.8,6.0,-5.0];camZ+=(P[0].z-camZ)*Math.min(1,raw*3.5);const lx=P[0].x*0.3;camera.position.set(lx+qx,C[0]+qy+camL*0.5,camZ+C[1]+camL*0.5);camera.lookAt(lx*0.8+qx,camL*0.7+qy,camZ+C[2]-camL*0.3);const fv=(window.__CAMF||46)+camL*6;if(Math.abs(camera.fov-fv)>0.01){camera.fov=fv;camera.updateProjectionMatrix();}
   camera.updateMatrixWorld();if(B.live){const f=sample(B.traj,Math.min(B.traj.land.t,B.t+0.4*BS)),v1=V(B.pos.x,B.pos.y+0.2,B.pos.z).project(camera),v2=V(f.x,f.y+0.2,f.z).project(camera),v={y:Math.max(v1.y,v2.y)};if(v.y>0.62)camL=Math.min(4.5,camL+(v.y-0.62)*raw*55);else if(v.y<0.45)camL=Math.max(0,camL-raw*1.8);}else camL=Math.max(0,camL-raw*3);}else{camera.position.set(cx+qx,10.5+qy,11.5);camera.lookAt(cx*0.8+qx,0+qy,1.5);}}
  renderer.render(scene,camera);}
@@ -689,42 +694,124 @@ const TL={stW:['足の開き',.2,.7,.01],lead:['足の先回り',0,.15,.005],ste
  slFoot:['前足の伸び',0,1.2,.01],slDip:['沈みの深さ',0,3,.05],swLean:['振りで体を傾ける量',0,1.5,.05],swHy:['振りで腰を上下する量',0,1.5,.05]};
 const PF=[['hy','腰の高さ',.3,1.2],['lean','前傾',-.8,1],['tw','体のひねり',-3,3],['py','腰のひねり',-1.8,1.8],['hr',['右手 左右','右手 高さ','右手 前後'],[-1.2,0,-1.2],[1.2,2.7,1.4]],['rd',['ラケット 左右','ラケット 上下','ラケット 前後'],[-1,-1,-1],[1,1,1]],['hl',['左手 左右','左手 高さ','左手 前後'],[-1.2,0,-1.2],[1.2,2.7,1.4]],['rfx','右足 左右',-.8,.8],['rfz','右足 前後',-.9,.9],['lfx','左足 左右',-.8,.8],['lfz','左足 前後',-.9,.9]];
 function edSave(){const pose={},tune={};for(const k in POSE){const a=POSE[k],b=POSE0[k];if(!b)continue;if(JSON.stringify(a)!==JSON.stringify(b))pose[k]=JSON.parse(JSON.stringify(a));}
- for(const k in TU)if(TU[k]!==TU0[k])tune[k]=TU[k];EDITSAVE={pose,tune};try{localStorage.setItem('bad-edit',JSON.stringify(EDITSAVE));}catch(e){}JDUR=TU.jdur;JH=TU.jh;JC=TU.jc;}
-function edRow(lab,val,mn,mx,st,on){const d=document.createElement('div');d.className='er';d.innerHTML='<label></label><input type="range"><span></span>';const [l,inp,sp]=d.children;l.textContent=lab;inp.min=mn;inp.max=mx;inp.step=st;inp.value=val;sp.textContent=(+val).toFixed(3);
- inp.oninput=()=>{sp.textContent=(+inp.value).toFixed(3);on(+inp.value);edSave();if(EDIT.cur.kind==='swing')EDIT.S=swingPoses(EDIT.cur.c,EDIT.cur.type);};return d;}
-function edBuild(){const m=EDIT.cur,box=$('edF');box.innerHTML='';$('edPh').style.display=m.kind==='swing'?'flex':'none';
- const note=document.createElement('p');note.className='en';box.appendChild(note);
- if(m.kind==='move'){note.textContent='数値を動かすと、すぐ選手の動きに反映されます。';for(const k of m.keys){const t=TL[k];box.appendChild(edRow(t[0],TU[k],t[1],t[2],t[3],v=>{TU[k]=v;}));}return;}
- const key=m.kind==='ready'?'ready':m.id+(EDIT.ph||'Prep');const P0=POSE[key];
- note.textContent=m.kind==='ready'?'構え（走っていないときの腕とラケット）':('いま調整中：'+{Prep:'振りかぶり',Hit:'打つ瞬間',Follow:'振り抜き'}[EDIT.ph||'Prep']+(EDIT.ph==='Hit'?'（右手の位置は球の位置で決まるので、右手の数値は効きません）':''));
- for(const f of PF){if(m.kind==='ready'&&(f[0]==='hy'||f[0]==='lean'||f[0]==='tw'))continue;
-  if(Array.isArray(P0[f[0]]))for(let i=0;i<3;i++)box.appendChild(edRow(f[1][i],P0[f[0]][i],f[2][i],f[3][i],.01,v=>{P0[f[0]][i]=v;}));
-  else box.appendChild(edRow(f[1],P0[f[0]],f[2],f[3],.01,v=>{P0[f[0]]=v;}));}}
-function edPick(id){EDIT.cur=EM.find(e=>e.id===id);$('edM').value=id;EDIT.t=9;EDIT.n=0;if(EDIT.cur.kind==='swing'){EDIT.S=swingPoses(EDIT.cur.c,EDIT.cur.type);}else{EDIT.hold=null;}edBuild();edHoldBtn();}
-function edHoldBtn(){for(const b of $('edPh').children)b.classList.toggle('on',(b.dataset.h||'')===(EDIT.hold||''));}
+ for(const k in TU)if(TU[k]!==TU0[k])tune[k]=TU[k];EDITSAVE={pose,tune,seq:JSON.parse(JSON.stringify(SEQX))};try{localStorage.setItem('bad-edit',JSON.stringify(EDITSAVE));}catch(e){}JDUR=TU.jdur;JH=TU.jh;JC=TU.jc;}
+/* ---------- 調整画面（人形を指でつかんで動かす） ---------- */
+const HD=[['rh','右手',0xff8a3d],['rk','ラケット',0xff3355],['lh','左手',0x4fb4ff],['ch','胸（ひねり・前傾）',0xff6ad5],['hp','腰（高さ・ひねり）',0xb07dff],['rf','右足',0xffe14d],['lf','左足',0xffe14d]];
+const EDH={};
+function edKeys(){const pc=EDIT.cur.id;if(!SEQX[pc])SEQX[pc]=seqBase(pc).map(k=>{const q=JSON.parse(JSON.stringify(k.p));for(const f of['rfx','rfz','lfx','lfz','py'])if(q[f]===undefined)q[f]=0;return{t:k.t,e:k.e||'lin',hit:k.hit?1:0,p:q};});return SEQX[pc];}
+function edRaw(){return EDIT.cur.kind==='swing'?seqBase(EDIT.cur.id):null;}
+function edRange(){if(EDIT.fr)return EDIT.fr;const K=edRaw();return[K[0].t-0.25,K[K.length-1].t+0.35];}
+function edSnap(){EDIT.undo.push(JSON.stringify({pose:POSE,seq:SEQX}));if(EDIT.undo.length>60)EDIT.undo.shift();}
+function edUndo(){const u=EDIT.undo.pop();if(!u){edMsg('これ以上戻せません');return;}const o=JSON.parse(u);for(const k in o.pose)POSE[k]=o.pose[k];SEQX=o.seq;edSave();const K=edRaw();if(K&&EDIT.sel>=K.length)EDIT.sel=-1;edBuild();}
+function edMsg(t){const m=$('edMsg');m.textContent=t;m.style.opacity=1;clearTimeout(EDIT.mt);EDIT.mt=setTimeout(()=>m.style.opacity=0,1600);}
+function edCurPose(){const m=EDIT.cur;if(m.kind==='ready')return POSE.ready;if(m.kind!=='swing')return null;const K=edKeys();return EDIT.sel>=0?K[EDIT.sel].p:null;}
+function edAddKey(t){edSnap();const K=edKeys();for(const k of K)if(Math.abs(k.t-t)<0.012)t+=0.025;
+ const p=JSON.parse(JSON.stringify(seqAt(K,t,POSE.ready,K[0].t-0.25,0.35,POSE.ready)||POSE.ready));for(const f of['rfx','rfz','lfx','lfz','py'])if(p[f]===undefined)p[f]=0;
+ let i=K.findIndex(k=>k.t>t);if(i<0)i=K.length;const e=i<K.length?K[i].e:'out';K.splice(i,0,{t,e,hit:0,p});EDIT.sel=i;EDIT.play=false;EDIT.tt=t;edSave();edBuild();return i;}
+function edDelKey(){const K=edKeys(),i=EDIT.sel;if(i<0){edMsg('消す形を下の帯で選んでください');return;}if(K[i].hit){edMsg('打つ瞬間の形は消せません');return;}edSnap();K.splice(i,1);EDIT.sel=-1;edSave();edBuild();}
+function edRow(lab,val,mn,mx,st,on){const d=document.createElement('div');d.className='er';d.innerHTML='<label></label><input type="range"><span></span>';const [l,inp,sp]=d.children;l.textContent=lab;inp.min=mn;inp.max=mx;inp.step=st;inp.value=val;sp.textContent=(+val).toFixed(2);
+ inp.onpointerdown=()=>edSnap();inp.oninput=()=>{sp.textContent=(+inp.value).toFixed(2);on(+inp.value);edSave();};return d;}
+function edBuild(){const m=EDIT.cur,box=$('edF');box.innerHTML='';const sw=m.kind==='swing';
+ for(const id of['edKeyRow','edEz','edTL','edPlayRow'])$(id).style.display=sw?'':'none';$('edLeg').style.display=m.kind==='move'?'none':'';
+ const ez=$('edEz');if(sw){const K=edKeys(),i=EDIT.sel;ez.innerHTML='<span class="en" style="margin:0">'+(i<0?'帯の丸を選ぶと、その形へ向かう速さの変わり方を選べます':'この形へ向かう動き方：')+'</span>';if(i>=0)for(const k of['lin','in','out','io']){const b=document.createElement('button');b.textContent=EZN[k];b.className=K[i].e===k?'on':'';b.onclick=()=>{edSnap();K[i].e=k;edSave();edBuild();};ez.appendChild(b);}}
+ if(m.kind==='move'){const note=document.createElement('p');note.className='en';note.textContent='数値を動かすと、すぐ選手の動きに反映されます。';box.appendChild(note);for(const k of m.keys){const t=TL[k];box.appendChild(edRow(t[0],TU[k],t[1],t[2],t[3],v=>{TU[k]=v;}));}return;}
+ const P0=edCurPose();const det=document.createElement('details');det.innerHTML='<summary>数値で細かく直す</summary>';box.appendChild(det);
+ if(!P0){const n=document.createElement('p');n.className='en';n.textContent='下の帯で形（丸）を選ぶと、その形の数値が出ます。';det.appendChild(n);return;}
+ for(const f of PF){if(m.kind==='ready'&&(f[0]==='hy'||f[0]==='lean'||f[0]==='tw'||f[0]==='py'||f[0].length===3))continue;if(P0[f[0]]===undefined)continue;
+  if(Array.isArray(P0[f[0]]))for(let i=0;i<3;i++)det.appendChild(edRow(f[1][i],P0[f[0]][i],f[2][i],f[3][i],.01,v=>{P0[f[0]][i]=v;}));
+  else det.appendChild(edRow(f[1],P0[f[0]],f[2],f[3],.01,v=>{P0[f[0]]=v;}));}}
+function edPick(id){EDIT.cur=EM.find(e=>e.id===id);$('edM').value=id;EDIT.t=9;EDIT.n=0;EDIT.sel=-1;EDIT.fr=null;EDIT.play=true;EDIT.tt=-0.5;EDIT.hold=null;EDIT.pose=null;edBuild();}
 function edStep(dt){const m=EDIT.cur,pl=P[0];EDIT.t+=dt;phase='rally';B.live=false;
- if(m.kind==='swing'||m.id==='swbody'){const mm=m.kind==='swing'?m:EM[1];B.pos={x:pl.x+mm.c.x,y:mm.c.y,z:pl.z-mm.c.z};
-  if(EDIT.hold){pl.sw=null;return;}
-  if(EDIT.t>1.5){EDIT.t=0;resetPl(pl);beginSwing(0,'up',0,0.6,{x:pl.x+mm.c.x,y:mm.c.y,z:pl.z-mm.c.z},T+0.45,'GOOD',mm.type);pl.sw.hit=false;}return;}
+ if(m.kind==='swing'){B.pos={x:pl.x+m.c.x,y:m.c.y,z:pl.z-m.c.z};pl.sw=null;const S=swingPoses(m.c,m.type);EDIT.S=S;const[t0,t1]=edRange();
+  if(EDIT.play){EDIT.tt+=dt;if(EDIT.tt>t1+0.25)EDIT.tt=t0-0.2;}
+  EDIT.hold=true;EDIT.pose=EDIT.sel>=0&&!EDIT.play?S.keys[EDIT.sel].p:(seqAt(S.keys,EDIT.tt,POSE.ready,t0,0.35,POSE.ready)||POSE.ready);return;}
+ if(m.kind==='ready'){B.pos={x:0,y:-5,z:0};pl.tgt=null;EDIT.hold=true;EDIT.pose=POSE.ready;return;}
+ EDIT.hold=null;EDIT.pose=null;
+ if(m.id==='swbody'){const mm=EM[1];B.pos={x:pl.x+mm.c.x,y:mm.c.y,z:pl.z-mm.c.z};if(EDIT.t>1.5){EDIT.t=0;resetPl(pl);beginSwing(0,'up',0,0.6,{x:pl.x+mm.c.x,y:mm.c.y,z:pl.z-mm.c.z},T+0.45,'GOOD',mm.type);pl.sw.hit=false;}return;}
  B.pos={x:0,y:-5,z:0};
  if(m.id==='run'||m.id==='arr'){if(EDIT.t>1.3){EDIT.t=0;EDIT.n++;const d=EDIT.n%2?1:-1;pl.tgt=m.id==='run'?[1.7*d,0]:[1.5*d,1.3*d];pl.lgDone=false;pl.accK=1.3;pl.accT=0.3;}}
  else if(m.id==='lg'){if(EDIT.t>1.6){EDIT.t=0;resetPl(pl);const d=(EDIT.n++%2)?1:-1;beginSwing(0,'up',0,0.6,{x:pl.x+1.3*d,y:0.9,z:pl.z-0.9},T+0.4,'GOOD','drive');pl.sw.hit=false;}}
  else if(m.id==='split'){if(EDIT.t>1.0){EDIT.t=0;pl.split=0.24;}}
  else if(m.id==='jump'){if(EDIT.t>TU.jdur+0.7){EDIT.t=0;resetPl(pl);pl.landT=0;doJump(pl);}}
  else if(m.id==='sj'){if(EDIT.t>TU.jdur+0.9){EDIT.t=0;resetPl(pl);pl.landT=0;const d=(EDIT.n++%2)?1:-1;pl.lx=-1.4*d;pl.x=pl.bx+pl.lx;pl.lvx=5*d;doJump(pl,d);}}
- else if(m.id==='slide'){if(EDIT.t>2.4){EDIT.t=0;resetPl(pl);pl.lock=0;const d=(EDIT.n++%2)?1:-1;slide(pl,{p:{x:pl.x+1.9*d,y:0.6,z:pl.z-0.5}},0.25);}}
- else if(m.id==='ready'){pl.tgt=null;}}
-function startEditor(){EDIT={speed:1,yaw:35,hold:null,t:9,n:0};$('start').classList.add('hide');$('hint').classList.add('hide');$('score').classList.add('hide');
+ else if(m.id==='slide'){if(EDIT.t>2.4){EDIT.t=0;resetPl(pl);pl.lock=0;const d=(EDIT.n++%2)?1:-1;slide(pl,{p:{x:pl.x+1.9*d,y:0.6,z:pl.z-0.5}},0.25);}}}
+/* 持ち手（色つきの玉）の位置 */
+function edHandlePos(){const pl=P[0],J=pl.J;if(!J)return{};return{rh:J.wrR,rk:pl.rk,lh:J.wrL,ch:J.chest,hp:J.pel,rf:J.ankR,lf:J.ankL};}
+function edHandlesOn(){const m=EDIT.cur;if(m.kind==='ready')return['rh','rk','lh'];if(m.kind!=='swing')return[];return HD.map(h=>h[0]);}
+function edUpdHandles(){const on=edHandlesOn(),pos=edHandlePos(),act=EDIT.cur.kind==='ready'||EDIT.sel>=0||!EDIT.play;
+ for(const[id]of HD){const h=EDH[id];const v=on.includes(id)&&pos[id]&&act;h.visible=!!v;if(!v)continue;h.position.copy(pos[id]);
+  const dis=id==='rh'&&EDIT.cur.kind==='swing'&&EDIT.sel>=0&&edKeys()[EDIT.sel].hit;h.material.opacity=dis?0.25:0.95;h.scale.setScalar(EDIT.drag&&EDIT.drag.id===id?1.5:1);}}
+function edDrawTL(){const c=$('edTL');if(c.style.display==='none')return;const r=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr);}
+ const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);const W=r.width,H=r.height;g.clearRect(0,0,W,H);g.fillStyle='rgba(18,8,36,.88)';g.fillRect(0,0,W,H);
+ const K=edKeys(),[t0,t1]=edRange(),X=t=>16+(t-t0)/(t1-t0)*(W-32),ty=H-22,top=6,eh=H-36;
+ g.strokeStyle='#5a4a90';g.lineWidth=2;g.beginPath();g.moveTo(10,ty);g.lineTo(W-10,ty);g.stroke();
+ let px=X(t0),pt=t0;for(let i=0;i<=K.length;i++){const k=K[i],x=i<K.length?X(k.t):X(t1);
+  g.fillStyle=i===EDIT.sel?'rgba(255,210,63,.18)':'rgba(255,255,255,.05)';g.fillRect(px+3,top,Math.max(0,x-px-6),eh);
+  const f=i<K.length?EZ[k.e||'lin']:sm;g.strokeStyle=i===0||i===K.length?'#7d74a8':'#ffd23f';g.lineWidth=2;g.beginPath();for(let j=0;j<=16;j++){const u=j/16,xx=px+4+(x-px-8)*u,yy=top+eh-2-(eh-4)*f(u);j?g.lineTo(xx,yy):g.moveTo(xx,yy);}if(x-px>14)g.stroke();
+  px=x;}
+ g.font='10px sans-serif';g.textAlign='center';
+ for(let i=0;i<K.length;i++){const x=X(K[i].t);g.beginPath();g.arc(x,ty,K[i].hit?9:7,0,7);g.fillStyle=i===EDIT.sel?'#ffd23f':K[i].hit?'#ff5a5a':'#d8d0ff';g.fill();g.strokeStyle='#1c1030';g.lineWidth=2;g.stroke();
+  if(K[i].hit){g.fillStyle='#fff';g.fillText('打',x,ty+16);}}
+ g.fillStyle='#9e95c8';g.textAlign='left';g.fillText('球を待つ',X(t0)+2,H-3);g.textAlign='right';g.fillText('構えに戻る',W-12,H-3);
+ const x=X(EDIT.tt);g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(x,2);g.lineTo(x,H-2);g.stroke();}
+function edTLPointer(){const c=$('edTL');let D=null;
+ const tx=e=>{const r=c.getBoundingClientRect(),[t0,t1]=edRange();return{x:e.clientX-r.left,y:e.clientY-r.top,t:t0+(e.clientX-r.left-16)/(r.width-32)*(t1-t0),W:r.width,H:r.height};};
+ c.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();c.setPointerCapture(e.pointerId);const q=tx(e),K=edKeys(),[t0,t1]=edRange(),X=t=>16+(t-t0)/(t1-t0)*(q.W-32);
+  let best=-1,bd=18;for(let i=0;i<K.length;i++){const d=Math.abs(X(K[i].t)-q.x);if(d<bd){bd=d;best=i;}}
+  if(best>=0&&q.y>q.H-40){EDIT.sel=best;EDIT.play=false;EDIT.tt=K[best].t;EDIT.fr=[t0,t1];D={i:best,x0:q.x,moved:false};edBuild();return;}
+  if(q.y<q.H-36){let i=K.findIndex(k=>k.t>q.t);if(i<0)i=K.length;if(i>0&&i<K.length){EDIT.sel=i;EDIT.play=false;EDIT.tt=K[i].t;edBuild();edMsg(EZN[K[i].e]+'：上の並びから変えられます');}return;}
+  EDIT.sel=-1;EDIT.play=false;EDIT.tt=q.t;D={scrub:1};edBuild();});
+ c.addEventListener('pointermove',e=>{if(!D)return;e.stopPropagation();const q=tx(e);if(D.scrub){EDIT.tt=q.t;return;}
+  const K=edKeys(),k=K[D.i];if(k.hit){if(Math.abs(q.x-D.x0)>6&&!D.warn){D.warn=1;edMsg('打つ瞬間は動かせません。ほかの形を動かしてください');}return;}
+  if(!D.moved&&Math.abs(q.x-D.x0)<5)return;if(!D.moved){edSnap();D.moved=true;}
+  const lo=D.i>0?K[D.i-1].t+0.01:-1.2,hi=D.i<K.length-1?K[D.i+1].t-0.01:1.2;let t=cl(q.t,lo,hi);if(t<0&&K.findIndex(x=>x.hit)<D.i)t=Math.max(t,0.01);if(t>0&&K.findIndex(x=>x.hit)>D.i)t=Math.min(t,-0.01);
+  k.t=Math.round(t*1000)/1000;EDIT.tt=k.t;edMsg('打つ瞬間から '+(k.t<0?'':'+')+k.t.toFixed(3)+' 秒');});
+ const up=e=>{if(!D)return;if(D.moved)edSave();D=null;EDIT.fr=null;};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);}
+function edViewPointer(){const v=$('edv'),ray=new THREE.Raycaster(),PT={};let D=null;
+ const ndc=e=>{const r=renderer.domElement.getBoundingClientRect();return new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);};
+ const scr=w=>{const r=renderer.domElement.getBoundingClientRect(),p=w.clone().project(camera);return{x:r.left+(p.x+1)/2*r.width,y:r.top+(1-p.y)/2*r.height};};
+ const hitPlane=(e,pl)=>{ray.setFromCamera(ndc(e),camera);const o=new THREE.Vector3();return ray.ray.intersectPlane(pl,o)?o:null;};
+ v.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();v.setPointerCapture(e.pointerId);PT[e.pointerId]={x:e.clientX,y:e.clientY};
+  const ids=Object.keys(PT);if(ids.length===2){const[a,b]=ids.map(i=>PT[i]);D={pinch:Math.hypot(a.x-b.x,a.y-b.y),d0:EDIT.dist};return;}
+  let best=null,bd=30;for(const[id]of HD){const h=EDH[id];if(!h.visible)continue;const p=scr(h.position),d=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(d<bd){bd=d;best=id;}}
+  if(!best){D={cam:1,x:e.clientX,y:e.clientY,yaw:EDIT.yaw,pit:EDIT.pit};return;}
+  const m=EDIT.cur;if(m.kind==='swing'&&(EDIT.sel<0||EDIT.play)){const K=edKeys();let i=K.findIndex(k=>Math.abs(k.t-EDIT.tt)<0.006);if(i<0)i=edAddKey(EDIT.tt);else{EDIT.sel=i;EDIT.play=false;edBuild();}}
+  const K=m.kind==='swing'?edKeys():null,P0=edCurPose();if(!P0)return;
+  if(best==='rh'&&K&&K[EDIT.sel].hit){edMsg('打つ瞬間の右手は球の位置で決まります。ラケットの向きは動かせます');return;}
+  edSnap();const w=EDH[best].position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);
+  const plane=best==='rf'||best==='lf'?new THREE.Plane(new THREE.Vector3(0,1,0),-w.y):new THREE.Plane().setFromNormalAndCoplanarPoint(dir,w);
+  D={id:best,plane,w0:hitPlane(e,plane)||w,x:e.clientX,y:e.clientY,P0,s0:JSON.parse(JSON.stringify(P0))};EDIT.drag=D;edMsg(HD.find(h=>h[0]===best)[1]);});
+ v.addEventListener('pointermove',e=>{if(!PT[e.pointerId]||!D)return;e.stopPropagation();PT[e.pointerId]={x:e.clientX,y:e.clientY};
+  if(D.pinch){const ids=Object.keys(PT);if(ids.length<2)return;const[a,b]=ids.map(i=>PT[i]);EDIT.dist=cl(D.d0*D.pinch/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),1.6,8);return;}
+  if(D.cam){EDIT.yaw=D.yaw-(e.clientX-D.x)*0.4;EDIT.pit=cl(D.pit+(e.clientY-D.y)*0.3,-10,70);return;}
+  const s=P[0].side,P0=D.P0,s0=D.s0,dx=e.clientX-D.x,dy=e.clientY-D.y;
+  if(D.id==='hp'){P0.hy=cl(s0.hy-dy*0.004/Math.max(0.2,TU.swHy),0.3,1.2);P0.py=cl((s0.py||0)+dx*0.01,-1.8,1.8);return;}
+  if(D.id==='ch'){P0.tw=cl(s0.tw+dx*0.02,-3,3);P0.lean=cl(s0.lean+dy*0.006/Math.max(0.2,TU.swLean),-0.8,1);return;}
+  const w=hitPlane(e,D.plane);if(!w)return;const d=w.clone().sub(D.w0),L=[s*d.x,d.y,-s*d.z];
+  if(D.id==='rh')P0.hr=[cl(s0.hr[0]+L[0],-1.2,1.2),cl(s0.hr[1]+L[1],0,2.7),cl(s0.hr[2]+L[2],-1.2,1.4)];
+  else if(D.id==='lh')P0.hl=[cl(s0.hl[0]+L[0],-1.2,1.2),cl(s0.hl[1]+L[1],0,2.7),cl(s0.hl[2]+L[2],-1.2,1.4)];
+  else if(D.id==='rf'){P0.rfx=cl((s0.rfx||0)+L[0],-1,1);P0.rfz=cl((s0.rfz||0)+L[2],-1,1);}
+  else if(D.id==='lf'){P0.lfx=cl((s0.lfx||0)+L[0],-1,1);P0.lfz=cl((s0.lfz||0)+L[2],-1,1);}
+  else if(D.id==='rk'){const wr=P[0].J.wrR,t=w.clone(),v3=t.sub(wr);if(v3.length()<0.1)return;v3.normalize();P0.rd=[s*v3.x,v3.y,-s*v3.z];}});
+ const up=e=>{delete PT[e.pointerId];if(D&&D.id){edSave();edBuild();}D=null;EDIT.drag=null;};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);}
+function startEditor(){EDIT={speed:1,yaw:35,pit:12,dist:4.3,off:0.95,hold:null,t:9,n:0,sel:-1,play:true,tt:-0.5,undo:[]};$('start').classList.add('hide');$('hint').classList.add('hide');$('score').classList.add('hide');
  for(const id of['stb0','stb1','fps'])$(id).style.display='none';P[1].ai=false;for(const k in P[1].rig){const o=P[1].rig[k];(Array.isArray(o)?o:[o]).forEach(x=>{if(x&&x.visible!==undefined)x.visible=false;if(x&&x.m)x.m.visible=false;if(x&&x.mesh)x.mesh.visible=false;});}P[1].bx=30;P[1].bz=30;
- const st=document.createElement('style');st.textContent='#ed{position:fixed;right:0;top:0;bottom:0;width:min(48vw,380px);z-index:30;background:rgba(18,8,36,.93);overflow-y:auto;touch-action:pan-y;padding:8px 10px;font-size:12px}#ed select,#ed button,#ed textarea{font:inherit;color:#fff;background:#2c1d55;border:1px solid #6a5aa8;border-radius:8px;padding:6px 8px}#ed .r{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}#ed button.on{background:#ffd23f;color:#1c1030}.er{display:grid;grid-template-columns:110px 1fr 44px;gap:6px;align-items:center;margin:3px 0}.er input{width:100%}.en{color:#c9c2e6;margin:6px 0}#ed textarea{width:100%;height:80px}';document.head.appendChild(st);
- const ed=document.createElement('div');ed.id='ed';ed.innerHTML='<b style="font-size:14px">動きの調整</b><div class="r"><select id="edM"></select></div><div class="r" id="edSp"><button data-s="1" class="on">普通</button><button data-s=".5">1/2</button><button data-s=".25">1/4</button></div><div class="r" id="edCam"><button data-y="0">後ろ</button><button data-y="35" class="on">斜め</button><button data-y="90">横</button><button data-y="180">前</button></div><div class="r" id="edPh"><button data-h="" class="on">動かす</button><button data-h="Prep">振りかぶり</button><button data-h="Hit">打つ瞬間</button><button data-h="Follow">振り抜き</button></div><div id="edF"></div><div class="r"><button id="edRs">この動きを元に戻す</button><button id="edEx">書き出し</button><button id="edIm">読み込み</button></div><textarea id="edT" placeholder="書き出した内容がここに出ます。読み込むときはここに貼ってから「読み込み」"></textarea><p class="en">直した内容はこの端末に保存され、同じ端末でゲームを開くとそのまま使われます。「書き出し」でコピーした文字をClaudeに送れば、ゲーム本体に組み込みます。</p>';
- document.body.appendChild(ed);const sel=$('edM');for(const e of EM){const o=document.createElement('option');o.value=e.id;o.textContent=e.name;sel.appendChild(o);}sel.onchange=()=>edPick(sel.value);
+ for(const[id,,col]of HD){const h=new THREE.Mesh(new THREE.SphereGeometry(0.06,14,10),new THREE.MeshBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.95}));h.renderOrder=999;h.visible=false;scene.add(h);EDH[id]=h;}
+ const st=document.createElement('style');st.textContent=':root{--pw:min(40vw,300px);--th:64px}#ed{position:fixed;right:0;top:0;bottom:0;width:var(--pw);z-index:30;background:rgba(18,8,36,.95);overflow-y:auto;touch-action:pan-y;padding:6px 8px;font-size:12px}#ed select,#ed button,#ed textarea{font:inherit;color:#fff;background:#2c1d55;border:1px solid #6a5aa8;border-radius:8px;padding:5px 7px}#ed .r{display:flex;gap:4px;flex-wrap:wrap;margin:5px 0;align-items:center}#ed button.on{background:#ffd23f;color:#1c1030}.er{display:grid;grid-template-columns:88px 1fr 36px;gap:5px;align-items:center;margin:3px 0}.er input{width:100%}.en{color:#c9c2e6;margin:5px 0}#ed textarea{width:100%;height:60px}#ed summary{color:#c9c2e6;margin:6px 0}#edv{position:fixed;left:0;top:0;right:var(--pw);bottom:var(--th);z-index:25;touch-action:none}#edTL{position:fixed;left:0;right:var(--pw);bottom:0;height:var(--th);width:calc(100vw - var(--pw));z-index:26;touch-action:none}#edMsg{position:fixed;left:8px;top:8px;z-index:27;background:rgba(18,8,36,.85);color:#fff;padding:5px 9px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - var(--pw) - 20px)}.lg{display:inline-flex;align-items:center;gap:3px;margin-right:6px;color:#c9c2e6}.lg i{width:10px;height:10px;border-radius:50%;display:inline-block}';document.head.appendChild(st);
+ const v=document.createElement('div');v.id='edv';document.body.appendChild(v);const tl=document.createElement('canvas');tl.id='edTL';document.body.appendChild(tl);const mg=document.createElement('div');mg.id='edMsg';document.body.appendChild(mg);
+ const ed=document.createElement('div');ed.id='ed';ed.innerHTML='<div class="r"><select id="edM"></select></div><div class="r" id="edPlayRow"><button id="edPl">止める</button><span id="edSp"><button data-s="1" class="on">普通</button> <button data-s=".5">1/2</button> <button data-s=".25">1/4</button></span></div><div class="r" id="edKeyRow"><button id="edAdd">＋形を足す</button><button id="edDel">形を消す</button><button id="edUn">↶戻す</button></div><div class="r" id="edEz"></div><div class="r" id="edLeg"></div><p class="en">人形の玉を指でつかんで動かす。何もない所をなぞると向きが変わり、2本指で寄ったり離れたりできます。</p><div id="edF"></div><div class="r"><button id="edRs">この動きを最初に戻す</button><button id="edEx">書き出し</button><button id="edIm">読み込み</button></div><textarea id="edT" placeholder="書き出した内容がここに出ます。読み込むときはここに貼ってから「読み込み」"></textarea><p class="en">直した内容はこの端末に保存されます。「書き出し」でコピーした文字をClaudeに送れば、ゲーム本体に組み込みます。</p>';
+ document.body.appendChild(ed);for(const ev of['pointerdown','pointermove','pointerup'])ed.addEventListener(ev,e=>e.stopPropagation());
+ $('edLeg').innerHTML=HD.filter(h=>h[0]!=='lf').map(h=>'<span class="lg"><i style="background:#'+h[2].toString(16).padStart(6,'0')+'"></i>'+(h[0]==='rf'?'足':h[1])+'</span>').join('');
+ const sel=$('edM');for(const e of EM){const o=document.createElement('option');o.value=e.id;o.textContent=e.name;sel.appendChild(o);}sel.onchange=()=>edPick(sel.value);
  $('edSp').onclick=e=>{const b=e.target.closest('button');if(!b)return;EDIT.speed=+b.dataset.s;for(const x of $('edSp').children)x.classList.toggle('on',x===b);};
- $('edCam').onclick=e=>{const b=e.target.closest('button');if(!b)return;EDIT.yaw=+b.dataset.y;for(const x of $('edCam').children)x.classList.toggle('on',x===b);};
- $('edPh').onclick=e=>{const b=e.target.closest('button');if(!b)return;EDIT.hold=b.dataset.h||null;EDIT.ph=b.dataset.h||EDIT.ph||'Prep';if(EDIT.hold)EDIT.S=swingPoses(EDIT.cur.c,EDIT.cur.type);edHoldBtn();edBuild();};
- $('edRs').onclick=()=>{const m=EDIT.cur;if(m.kind==='move')for(const k of m.keys)TU[k]=TU0[k];else{const ks=m.kind==='ready'?['ready']:PH.map(p=>m.id+p);for(const k of ks)POSE[k]=JSON.parse(JSON.stringify(POSE0[k]));}edSave();edPick(m.id);};
+ $('edPl').onclick=()=>{EDIT.play=!EDIT.play;if(EDIT.play)EDIT.sel=-1;edBuild();};
+ $('edAdd').onclick=()=>{edAddKey(EDIT.tt);edMsg('今の位置に形を足しました。玉を動かして形を作ってください');};
+ $('edDel').onclick=edDelKey;$('edUn').onclick=edUndo;
+ $('edRs').onclick=()=>{const m=EDIT.cur;edSnap();if(m.kind==='move')for(const k of m.keys)TU[k]=TU0[k];else{delete SEQX[m.id];const ks=m.kind==='ready'?['ready']:PH.map(p=>m.id+p);for(const k of ks)if(POSE0[k])POSE[k]=JSON.parse(JSON.stringify(POSE0[k]));}edSave();edPick(m.id);};
  $('edEx').onclick=()=>{edSave();const t=JSON.stringify(EDITSAVE);$('edT').value=t;try{navigator.clipboard.writeText(t);$('edEx').textContent='コピーしました';setTimeout(()=>$('edEx').textContent='書き出し',1500);}catch(e){}};
- $('edIm').onclick=()=>{try{const o=JSON.parse($('edT').value);for(const k in TU0)TU[k]=TU0[k];for(const k in POSE0)POSE[k]=JSON.parse(JSON.stringify(POSE0[k]));if(o.tune)Object.assign(TU,o.tune);if(o.pose)for(const k in o.pose)if(POSE[k])Object.assign(POSE[k],o.pose[k]);edSave();edPick(EDIT.cur.id);$('edIm').textContent='読み込みました';setTimeout(()=>$('edIm').textContent='読み込み',1500);}catch(e){$('edIm').textContent='読み込めません';setTimeout(()=>$('edIm').textContent='読み込み',1500);}};
+ $('edIm').onclick=()=>{try{const o=JSON.parse($('edT').value);edSnap();for(const k in TU0)TU[k]=TU0[k];for(const k in POSE0)POSE[k]=JSON.parse(JSON.stringify(POSE0[k]));SEQX={};if(o.tune)Object.assign(TU,o.tune);if(o.pose)for(const k in o.pose)if(POSE[k])Object.assign(POSE[k],o.pose[k]);if(o.seq)SEQX=o.seq;edSave();edPick(EDIT.cur.id);$('edIm').textContent='読み込みました';setTimeout(()=>$('edIm').textContent='読み込み',1500);}catch(e){$('edIm').textContent='読み込めません';setTimeout(()=>$('edIm').textContent='読み込み',1500);}};
+ edTLPointer();edViewPointer();
+ (function loop(){if(EDIT&&EDIT.cur){$('edPl').textContent=EDIT.play?'止める':'▶ 再生';edUpdHandles();edDrawTL();}requestAnimationFrame(loop);})();
  resetPl(P[0]);phase='rally';edPick('oh');}
 if(Q.get('edit')==='1')setTimeout(startEditor,0);
 window.__s={P,B,flick,footFlick,get T(){return T;},goTo,bestMove,camera,STK,get phase(){return phase;},set phase(v){phase=v;},get pts(){return pts;},gesture,get T(){return T;}};
