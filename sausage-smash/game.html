@@ -349,7 +349,7 @@ if(!Q.get('novenue')){const V0='venue/',H=Math.PI/2,ver='?v=2';
 function mkPlayer(side,a,b,rk){return{side,x:0,z:side*3.4,tx:0,tz:side*3.4,vx:0,vz:0,lock:0,sw:null,split:0,prepK:0,prepC:null,ai:false,plan:null,
  rig:mkRig(a,b,rk),feet:[{p:V(0,0,0),from:V(0,0,0),k:1},{p:V(0,0,0),from:V(0,0,0),k:1}],init:false,cur:null};}
 const P=[mkPlayer(1,0xffa51f,0xff3f8e,0x7CFF3a),mkPlayer(-1,0x38d6ff,0x5a4bff,0xff5a5a)];
-P[1].ai=true;if(DEMO)P[0].ai=true;if(PRO){P[1].pro=true;if(DEMO)P[0].pro=true;}
+P[1].ai=true;if(DEMO)P[0].ai=true;P[1].pro=Q.get('cpu')!=='easy';if(PRO&&DEMO)P[0].pro=true;   // CPUはいつもプロ（?cpu=easy で前の弱いCPU）
 let T=0,stopT=0,slowT=0,camKick=0;const SLOWD=0.15;
 function curPose(pl){
  if(EDIT&&EDIT.hold&&EDIT.pose&&pl===P[0])return EDIT.pose;
@@ -852,7 +852,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/04l';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/04m';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
