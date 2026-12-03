@@ -796,7 +796,7 @@ function edTLPointer(){const c=$('edTL');let D=null;
   let best=-1,bd=18;for(let i=0;i<K.length;i++){const d=Math.abs(X(K[i].t)-q.x);if(d<bd){bd=d;best=i;}}
   if(best>=0&&q.y>q.H-40){EDIT.sel=best;EDIT.play=false;EDIT.tt=K[best].t;EDIT.fr=[t0,t1];D={i:best,x0:q.x,moved:false};edBuild();return;}
   if(q.y<q.H-36){let i=K.findIndex(k=>k.t>q.t);if(i<0)i=K.length;if(i>0&&i<K.length){EDIT.sel=i;EDIT.play=false;EDIT.tt=K[i].t;edBuild();edMsg(EZN[K[i].e]+'：上の並びから変えられます');}return;}
-  EDIT.sel=-1;EDIT.play=false;EDIT.tt=q.t;D={scrub:1};edBuild();});
+  EDIT.sel=-1;EDIT.play=false;EDIT.tt=q.t;D={scrub:1};edBuild();edMsg('白い線の位置に「＋コマを足す」で足せます');});
  c.addEventListener('pointermove',e=>{if(!D)return;e.stopPropagation();const q=tx(e);if(D.scrub){EDIT.tt=q.t;return;}
   const K=edKeys(),k=K[D.i];if(k.hit){if(Math.abs(q.x-D.x0)>6&&!D.warn){D.warn=1;edMsg('打つ瞬間は動かせません。ほかの形を動かしてください');}return;}
   if(!D.moved&&Math.abs(q.x-D.x0)<5)return;if(!D.moved){edSnap();D.moved=true;}
@@ -848,7 +848,9 @@ function startEditor(){EDIT={speed:1,yaw:35,pit:12,dist:4.3,off:0.95,hold:null,t
  const sel=$('edM');for(const e of EM){const o=document.createElement('option');o.value=e.id;o.textContent=e.name;sel.appendChild(o);}sel.onchange=()=>edPick(sel.value);
  $('edSp').onclick=e=>{const b=e.target.closest('button');if(!b)return;EDIT.speed=+b.dataset.s;for(const x of $('edSp').children)x.classList.toggle('on',x===b);};
  $('edPl').onclick=()=>{EDIT.play=!EDIT.play;if(EDIT.play)EDIT.sel=-1;edBuild();};
- $('edAdd').onclick=()=>{edAddKey(EDIT.tt);edMsg('今の位置に形を足しました。玉を動かして形を作ってください');};
+ $('edAdd').onclick=()=>{const K=edKeys(),i=EDIT.sel;let t=EDIT.tt,m='白い線の位置にコマを足しました';
+  if(i>=0&&!EDIT.play){if(i+1<K.length){t=(K[i].t+K[i+1].t)/2;m='選んだコマと次のコマの間に足しました';}else{t=K[i].t+0.1;m='最後のコマの後ろに足しました';}}
+  edAddKey(Math.round(t*1000)/1000);edMsg(m);};
  $('edDel').onclick=edDelKey;
  $('edCp').onclick=()=>{const K=edKeys(),i=EDIT.sel;if(i<0){edMsg('写す形を下の帯で選んでください');return;}edSnap();const c=JSON.parse(JSON.stringify(K[i].p));
   if(i+1<K.length){const n=K[i+1];const keep=n.hit?{hr:n.p.hr}:{};n.p=Object.assign(c,keep);EDIT.sel=i+1;EDIT.tt=n.t;edMsg(n.hit?'次の形（打つ瞬間）を同じにしました。右手の位置は球で決まります':'次の形を同じにしました');}
