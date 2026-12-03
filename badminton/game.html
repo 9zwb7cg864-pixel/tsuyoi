@@ -130,12 +130,72 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 function limbMesh(r,col){const g=new THREE.Group();scene.add(g);
  const c=outlined(new THREE.CylinderGeometry(r,r,1,10,1,true),flat(col),1,g);c.children[0].scale.set((r+0.022)/r,1,(r+0.022)/r);
  const e=outlined(new THREE.SphereGeometry(r*1.08,10,8),flat(col),(r*1.08+0.022)/(r*1.08),g);
- return{set(a,b){const d=b.clone().sub(a),l=d.length()||1e-4;c.position.copy(a).addScaledVector(d,0.5);c.quaternion.setFromUnitVectors(UP,d.multiplyScalar(1/l));c.scale.set(1,l,1);e.position.copy(b);}};}
+ return{set(a,b){const d=b.clone().sub(a),l=d.length()||1e-4;c.position.copy(a).addScaledVector(d,0.5);c.quaternion.setFromUnitVectors(UP,d.multiplyScalar(1/l));c.scale.set(1,l,1);e.position.copy(b);},g};}
 function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const mx=l1+l2-0.002;if(L>mx){d.multiplyScalar(mx/L);L=mx;}if(L<0.05)L=0.05;
  const n=d.clone().normalize(),a1=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-a1*a1));
  const pp=pole.clone().addScaledVector(n,-pole.dot(n));if(pp.lengthSq()<1e-6)pp.set(0,0,1);pp.normalize();
  return{mid:a.clone().addScaledVector(n,a1).addScaledVector(pp,h),end:a.clone().add(d)};}
 /* 見た目の候補：manq＝デッサン人形、low＝ローポリ、chibi＝ちびキャラ */
+/* ---------- ソーセージ（Tripoで作ったモデルを、棒人間の関節に合わせて動かす） ---------- */
+const SAU={S:2.0,ready:false,cbs:[]};
+function sauLoad(){if(SAU.loading)return;SAU.loading=1;
+ fetch('sausage.glb?v=1').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+  const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
+   return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
+  const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices);
+  const im=j.images[0],bv=j.bufferViews[im.bufferView],blob=new Blob([new Uint8Array(buf,b0+(bv.byteOffset||0),bv.byteLength)],{type:im.mimeType});
+  const img=new Image();img.onload=()=>{const tx=new THREE.Texture(img);tx.flipY=false;tx.needsUpdate=true;SAU.tex=tx;SAU.P0=P0;SAU.N0=N0;SAU.UV=UV;SAU.IX=IX;sauBind();SAU.ready=true;SAU.cbs.forEach(f=>f());SAU.cbs=[];};img.src=URL.createObjectURL(blob);});}
+/* 骨：0胴 1右上腕 2右前腕 3左上腕 4左前腕 5右もも 6右すね 7左もも 8左すね 9右くつ 10左くつ（モデルは+zが前、右はx<0） */
+const SAUB={sh:[[-.1,.645,-.02],[.1,.645,-.02]],el:[[-.215,.645,-.02],[.215,.645,-.02]],wr:[[-.33,.645,-.02],[.33,.645,-.02]],
+ hip:[[-.07,.30,-.03],[.07,.30,-.03]],kn:[[-.095,.2,-.03],[.095,.2,-.03]],an:[[-.11,.1,-.03],[.11,.1,-.03]],pel:[0,.32,-.02]};
+function sauBind(){const P0=SAU.P0,n=P0.length/3,bi=new Uint8Array(n*2),bw=new Float32Array(n);
+ const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+ for(let i=0;i<n;i++){const x=P0[i*3],y=P0[i*3+1],ax=Math.abs(x),sd=x<0?0:1;let a=0,b=0,w=1;   // w＝aの重み
+  if(y>0.5&&ax>0.1){const up=1+sd*2,fo=2+sd*2;
+   if(ax<0.13){a=0;b=up;w=1-sm((ax-0.1)/0.03);}else if(ax<0.2){a=b=up;}else if(ax<0.24){a=up;b=fo;w=1-sm((ax-0.2)/0.04);}else{a=b=fo;}}
+  else if(y>=0.3||(y>0.26&&ax<0.035)){a=b=0;}
+  else if(y>0.115){const th=5+sd*2,sn=6+sd*2;if(y>0.22){a=b=th;}else if(y>0.18){a=th;b=sn;w=sm((y-0.18)/0.04);}else a=b=sn;}
+  else if(y>0.09){a=6+sd*2;b=9+sd;w=sm((y-0.09)/0.025);}
+  else a=b=9+sd;
+  bi[i*2]=a;bi[i*2+1]=b;bw[i]=w;}
+ SAU.bi=bi;SAU.bw=bw;
+ const L=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);SAU.len=[0,L(SAUB.sh[0],SAUB.el[0]),L(SAUB.el[0],SAUB.wr[0]),L(SAUB.sh[1],SAUB.el[1]),L(SAUB.el[1],SAUB.wr[1]),
+  L(SAUB.hip[0],SAUB.kn[0]),L(SAUB.kn[0],SAUB.an[0]),L(SAUB.hip[1],SAUB.kn[1]),L(SAUB.kn[1],SAUB.an[1]),0,0];
+ SAU.A=[SAUB.pel,SAUB.sh[0],SAUB.el[0],SAUB.sh[1],SAUB.el[1],SAUB.hip[0],SAUB.kn[0],SAUB.hip[1],SAUB.kn[1],SAUB.an[0],SAUB.an[1]];
+ SAU.Bp=[null,SAUB.el[0],SAUB.wr[0],SAUB.el[1],SAUB.wr[1],SAUB.kn[0],SAUB.an[0],SAUB.kn[1],SAUB.an[1],null,null];}
+function sauAttach(R){const go=()=>{const n=SAU.P0.length/3,g=new THREE.BufferGeometry(),pos=new Float32Array(n*3),nor=new Float32Array(n*3);
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(SAU.UV,2));g.setIndex(new THREE.BufferAttribute(SAU.IX,1));
+  const og=new THREE.BufferGeometry(),opos=new Float32Array(n*3);og.setAttribute('position',new THREE.BufferAttribute(opos,3));og.setIndex(new THREE.BufferAttribute(SAU.IX,1));
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:SAU.tex,side:THREE.DoubleSide})),o=new THREE.Mesh(og,INK);m.frustumCulled=o.frustumCulled=false;scene.add(m);scene.add(o);
+  R.sau={m,o,pos,nor,opos,q:[...Array(11)].map(()=>new THREE.Quaternion()),k:new Float32Array(11),o3:[...Array(11)].map(()=>new THREE.Vector3()),d:[...Array(11)].map(()=>new THREE.Vector3())};
+  for(const k of['torso','hip','head','hair','foot'])[].concat(R[k]).forEach(x=>{if(x&&x.visible!==undefined)x.visible=false;});
+  for(const k of['ua','fa','th','shn'])R[k].forEach(x=>x.g?x.g.visible=false:0);R.neck&&R.neck.g&&(R.neck.g.visible=false);R.hideLimbs=1;};
+ if(SAU.ready)go();else{SAU.cbs.push(go);sauLoad();}}
+const _sv=new THREE.Vector3(),_sv2=new THREE.Vector3(),_sq=new THREE.Quaternion(),_sm=new THREE.Matrix4(),_sr=new THREE.Vector3();
+function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
+ const up=J.chest.clone().sub(J.pel).normalize(),sx=J.shR.clone().sub(J.shL).add(J.hipR.clone().sub(J.hipL)).normalize(),X=sx.addScaledVector(up,-sx.dot(up)).normalize(),Z=new THREE.Vector3().crossVectors(up,X);
+ // 休みの姿勢の軸（右=-x, 上=+y, 前=+z）を今の軸へ
+ _sm.makeBasis(X,up,Z).multiply(new THREE.Matrix4().makeBasis(V(-1,0,0),V(0,1,0),V(0,0,1)).transpose());const Qb=new THREE.Quaternion().setFromRotationMatrix(_sm);
+ const bodyPt=a=>V(a[0]-SAUB.pel[0],a[1]-SAUB.pel[1],a[2]-SAUB.pel[2]).multiplyScalar(S).applyQuaternion(Qb).add(J.pel);
+ U.q[0].copy(Qb);U.o3[0].copy(J.pel);U.k[0]=1;
+ const shC=[bodyPt(SAUB.sh[0]),bodyPt(SAUB.sh[1])],hipC=[bodyPt(SAUB.hip[0]),bodyPt(SAUB.hip[1])];
+ const elC=[J.elR.clone().addScaledVector(shC[0].clone().sub(J.shR),0.5),J.elL.clone().addScaledVector(shC[1].clone().sub(J.shL),0.5)];
+ const cur=[null,[shC[0],elC[0]],[elC[0],J.wrR],[shC[1],elC[1]],[elC[1],J.wrL],[hipC[0],J.kneeR],[J.kneeR,J.ankR],[hipC[1],J.kneeL],[J.kneeL,J.ankL]];
+ for(let b=1;b<9;b++){const a=SAU.A[b],bb=SAU.Bp[b],dr=V(bb[0]-a[0],bb[1]-a[1],bb[2]-a[2]).normalize();U.d[b].copy(dr);
+  const dr2=dr.clone().applyQuaternion(Qb),dc=cur[b][1].clone().sub(cur[b][0]),Lc=dc.length();dc.multiplyScalar(1/(Lc||1));
+  U.q[b].setFromUnitVectors(dr2,dc).multiply(Qb);U.o3[b].copy(cur[b][0]);U.k[b]=Lc/(S*SAU.len[b]);}
+ const fz=V(Z.x,0,Z.z);if(fz.lengthSq()<1e-4)fz.set(0,0,1);fz.normalize();const Qf=new THREE.Quaternion().setFromUnitVectors(V(0,0,1),fz);
+ U.q[9].copy(Qf);U.o3[9].copy(J.ankR);U.k[9]=1;U.q[10].copy(Qf);U.o3[10].copy(J.ankL);U.k[10]=1;
+ const P0=SAU.P0,N0=SAU.N0,bi=SAU.bi,bw=SAU.bw,n=P0.length/3,pos=U.pos,nor=U.nor,op=U.opos,A=SAU.A,Ln=SAU.len;
+ const out=V(0,0,0),onr=V(0,0,0);
+ const xf=(b,i,res,rn)=>{const a=A[b];_sv.set(P0[i*3]-a[0],P0[i*3+1]-a[1],P0[i*3+2]-a[2]);
+  if(b>=1&&b<=8){const d=U.d[b],t=_sv.dot(d),L=Ln[b],t2=t<=L?t*U.k[b]:L*U.k[b]+(t-L);_sv.addScaledVector(d,t2-t);}
+  _sv.multiplyScalar(S).applyQuaternion(U.q[b]).add(U.o3[b]);res.copy(_sv);rn.set(N0[i*3],N0[i*3+1],N0[i*3+2]).applyQuaternion(U.q[b]);};
+ const r1=V(0,0,0),n1=V(0,0,0),r2=V(0,0,0),n2=V(0,0,0);
+ for(let i=0;i<n;i++){const a=bi[i*2],b=bi[i*2+1],w=bw[i];xf(a,i,r1,n1);if(b!==a&&w<1){xf(b,i,r2,n2);r1.lerp(r2,1-w);n1.lerp(n2,1-w).normalize();}
+  pos[i*3]=r1.x;pos[i*3+1]=r1.y;pos[i*3+2]=r1.z;nor[i*3]=n1.x;nor[i*3+1]=n1.y;nor[i*3+2]=n1.z;
+  op[i*3]=r1.x+n1.x*0.014;op[i*3+1]=r1.y+n1.y*0.014;op[i*3+2]=r1.z+n1.z*0.014;}
+ U.m.geometry.attributes.position.needsUpdate=true;U.m.geometry.attributes.normal.needsUpdate=true;U.o.geometry.attributes.position.needsUpdate=true;}
 function mkRig2(st,shA,shB,rk){const R={},L=st==='low';
  if(L&&!window.__lit){window.__lit=1;scene.add(new THREE.HemisphereLight(0xffffff,0x553355,0.75));const d=new THREE.DirectionalLight(0xffffff,0.75);d.position.set(3,8,6);scene.add(d);}
  const M=(c)=>L?new THREE.MeshLambertMaterial({color:c,flatShading:true}):flat(c);
@@ -164,7 +224,8 @@ function mkRig2(st,shA,shB,rk){const R={},L=st==='low';
   R.foot=[0,1].map(()=>{const f=ol(new THREE.SphereGeometry(0.11,12,8),M(shB),1.12);f.scale.set(1,0.65,1.5);return f;});}
  R.shaft=limbMesh(0.014,0x17101f);R.rhead=outlined(new THREE.CylinderGeometry(0.125,0.125,0.012,20),flat(rk),1);R.rhead.children[0].scale.set(1.16,1.6,1.16);
  R.sh=blob(0.34);R.style=st;return R;}
-function mkRig(shirtA,shirtB,rk){if(STY!=='orig')return mkRig2(STY,shirtA,shirtB,rk);const R={};
+function mkRig(shirtA,shirtB,rk){if(STY==='sausage'){const R=mkRig0(shirtA,shirtB,rk);sauAttach(R);return R;}if(STY!=='orig')return mkRig2(STY,shirtA,shirtB,rk);return mkRig0(shirtA,shirtB,rk);}
+function mkRig0(shirtA,shirtB,rk){const R={};
  const tg=new THREE.CylinderGeometry(0.2,0.15,1,12,4);const col=[],pa=tg.attributes.position,A=new THREE.Color(shirtA),Bc=new THREE.Color(shirtB),tc=new THREE.Color();
  for(let i=0;i<pa.count;i++){tc.copy(Bc).lerp(A,pa.getY(i)+0.5);col.push(tc.r,tc.g,tc.b);}tg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
  R.torso=outlined(tg,new THREE.MeshBasicMaterial({vertexColors:true}),1.0);R.torso.children[0].scale.set(1.11,1.04,1.11);
@@ -430,6 +491,7 @@ function drawRig(pl,dt){const R=pl.rig,s=pl.side,po=curPose(pl);pl.cur=po;if(!pl
  const fw=V(0,0,-s),nrm=fw.clone().addScaledVector(rd,-fw.dot(rd));if(nrm.lengthSq()<1e-4)nrm.set(0,1,0);nrm.normalize();R.rhead.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(nrm,rd).normalize(),nrm,rd));R.rhead.scale.set(1,1,1.28);pl.rk=hc;
  R.th[0].set(J.hipR,J.kneeR);R.shn[0].set(J.kneeR,J.ankR);R.th[1].set(J.hipL,J.kneeL);R.shn[1].set(J.kneeL,J.ankL);R.foot[0].position.copy(J.ankR);R.foot[1].position.copy(J.ankL);for(const f of R.foot){f.position.y-=0.01;f.rotation.y=-s*p.py;}
  if(R.jn)for(const k in R.jn)R.jn[k].position.copy(J[k]);if(R.hand){R.hand[0].position.copy(J.wrR);R.hand[1].position.copy(J.wrL);}
+ if(R.sau)sauStep(pl,R,J);
  R.sh.position.x=J.pel.x;R.sh.position.z=J.pel.z;R.sh.scale.setScalar(1-0.3*cl(jy/0.35,0,1));
  const A=pl.arc||(pl.arc=[]),sw=pl.sw;if(sw&&sw.hit&&T>sw.tc-0.1&&T<sw.tc+0.13)A.push({p:hc.clone(),t:T});while(A.length&&T-A[0].t>0.2)A.shift();
  if(pl.arcM){scene.remove(pl.arcM);pl.arcM.geometry.dispose();pl.arcM.material.dispose();pl.arcM=null;}
@@ -678,7 +740,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03b';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03c';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
