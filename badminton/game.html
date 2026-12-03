@@ -98,9 +98,9 @@ line(-HW,0,LW,HL*2);line(HW,0,LW,HL*2);line(0,-HL,HW*2,LW);line(0,HL,HW*2,LW);
 for(const s of[-1,1]){line(0,s*1.98,HW*2,LW);line(0,s*(HL+1.98)/2,LW,HL-1.98);line(0,s*(HL-0.76),HW*2,LW);}
 // ネット
 const netTex=cvTex(256,64,(k,w,h)=>{k.clearRect(0,0,w,h);k.strokeStyle='rgba(255,255,255,.75)';k.lineWidth=1.5;for(let x=0;x<=w;x+=8){k.beginPath();k.moveTo(x,0);k.lineTo(x,h);k.stroke();}for(let y=0;y<=h;y+=8){k.beginPath();k.moveTo(0,y);k.lineTo(w,y);k.stroke();}});
-{const n=new THREE.Mesh(new THREE.PlaneGeometry(HW*2+0.3,0.76),new THREE.MeshBasicMaterial({map:netTex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));n.position.set(0,NETH-0.38,0);scene.add(n);
- const tape=outlined(new THREE.BoxGeometry(HW*2+0.3,0.07,0.03),flat(0xffffff),1.0);tape.position.set(0,NETH,0);
- for(const s of[-1,1]){const p=outlined(new THREE.CylinderGeometry(0.045,0.045,NETH,10),flat(0x2b2f6b),1.25);p.position.set(s*(HW+0.15),NETH/2,0);}}
+{const n=new THREE.Mesh(new THREE.PlaneGeometry(HW*2+0.3,0.76),new THREE.MeshBasicMaterial({map:netTex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));n.position.set(0,NETH-0.38,0);scene.add(n);window.__oldNet=[n];
+ const tape=outlined(new THREE.BoxGeometry(HW*2+0.3,0.07,0.03),flat(0xffffff),1.0);tape.position.set(0,NETH,0);window.__oldNet.push(tape);window.__oldPost=[];
+ for(const s of[-1,1]){const p=outlined(new THREE.CylinderGeometry(0.045,0.045,NETH,10),flat(0x2b2f6b),1.25);p.position.set(s*(HW+0.15),NETH/2,0);window.__oldPost.push(p);}}
 // 観客と壁（貼り絵）
 const crowdTex=cvTex(256,128,(k,w,h)=>{k.fillStyle='#3a2a6e';k.fillRect(0,0,w,h);const cs=['#f4c36a','#e86a5c','#6fb7ff','#f6f4ff','#b98cff','#57d39a','#ffd23f'];
  for(let y=6;y<h;y+=13)for(let x=(y/13%2)*7;x<w;x+=14){k.fillStyle=cs[(x*7+y*13)%cs.length];k.beginPath();k.arc(x+5,y+9,5.5,0,7);k.fill();k.fillStyle='#2a1a16';k.beginPath();k.arc(x+5,y+2,4,0,7);k.fill();}});
@@ -297,6 +297,36 @@ function swingPoses(c,type,air){let cat=catOf(c.y);if(cat==='oh'&&c.x<-0.3)cat=(
  return{keys:K,hi,pc,prep:K[Math.max(0,hi-1)].p,hit,fol:K[Math.min(K.length-1,hi+1)].p,cat:m<0&&(cat==='sd'||cat==='ua')?'bk':cat};}
 
 poseSetup();
+/* ---------- 会場（Tripoで作ったモデルを世界大会の配置で置く） ---------- */
+function glbMesh(url){return fetch(url).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
+  return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
+ const pr=j.meshes[0].primitives[0],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3));g.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2));g.setIndex(new THREE.BufferAttribute(acc(pr.indices),1));
+ const im=j.images[0],bv=j.bufferViews[im.bufferView],img=new Image();img.src=URL.createObjectURL(new Blob([new Uint8Array(buf,b0+(bv.byteOffset||0),bv.byteLength)],{type:im.mimeType}));
+ return img.decode().then(()=>{const t=new THREE.Texture(img);t.flipY=false;t.needsUpdate=true;return{g,m:new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})};});});}
+function placeV(o,s,x,y,z,ry){const m=new THREE.Mesh(o.g,o.m);m.scale.setScalar(s);m.position.set(x,y,z);m.rotation.y=ry||0;scene.add(m);return m;}
+const VEN={oldNet:window.__oldNet,oldPost:window.__oldPost};
+if(!Q.get('novenue')){const V0='venue/',H=Math.PI/2,ver='?v=2';
+ // ネットの網（Tripoの画像の白い所を透かしたもの）
+ const tl=new THREE.TextureLoader();tl.load('net_mesh.png'+ver,t=>{t.anisotropy=4;if(VEN.oldNet)VEN.oldNet.forEach(m=>m.visible=false);
+  const n=new THREE.Mesh(new THREE.PlaneGeometry(HW*2+0.3,0.81),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false}));n.position.set(0,NETH-0.405+0.03,0);scene.add(n);});
+ glbMesh(V0+'net.glb'+ver).then(o=>{   // ポールだけ使う（左右の端の部分）
+  const P=o.g.attributes.position.array,I=o.g.index.array,uv=o.g.attributes.uv.array;
+  for(const sd of[-1,1]){const keep=[];for(let t=0;t<I.length;t+=3){let ok=true;for(let k=0;k<3;k++){const x=P[I[t+k]*3];if(!(x*sd>0.455)){ok=false;break;}}if(ok)keep.push(I[t],I[t+1],I[t+2]);}
+   const g=new THREE.BufferGeometry();const pos=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){pos[i]=P[i]-sd*0.49;pos[i+1]=P[i+1];pos[i+2]=P[i+2];}
+   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(keep);
+   const s=(NETH+0.03)/0.404,m=new THREE.Mesh(g,o.m);m.scale.set(s,s,s);m.position.set(sd*(HW+0.15),0,0);scene.add(m);}
+  if(VEN.oldPost)VEN.oldPost.forEach(m=>m.visible=false);});
+ glbMesh(V0+'umpire.glb'+ver).then(o=>placeV(o,2.1,HW+1.15,0,0,-H));
+ glbMesh(V0+'sjchair.glb'+ver).then(o=>placeV(o,1.0,-(HW+1.15),0,0,H));
+ glbMesh(V0+'linechair.glb'+ver).then(o=>{for(const z of[-1,1])for(const x of[-1,1])placeV(o,0.95,x*(HW-0.6),0,z*(HL+1.8),z>0?Math.PI:0);});
+ glbMesh(V0+'box.glb'+ver).then(o=>placeV(o,0.45,HW+1.15,0,1.1,-H));
+ glbMesh(V0+'basket.glb'+ver).then(o=>{for(const z of[-1,1])placeV(o,0.62,-(HW+1.3),0,z*2.6,H);});
+ glbMesh(V0+'led.glb'+ver).then(o=>{const S=2.6,W=S*1.0;
+  for(let x=-3;x<=3;x++)placeV(o,S,x*W,0,-(HL+2.6),0);                       // 奥のエンドラインの後ろ
+  for(const sd of[-1,1])for(let z=-3;z<=3;z++)placeV(o,S,sd*(HW+2.6),0,z*W,sd>0?-H:H);});   // 両横
+ glbMesh(V0+'camera.glb'+ver).then(o=>{placeV(o,1.7,-2.2,0,-(HL+4.0),0);placeV(o,1.7,HW+3.6,0,-4.2,-H);});
+ glbMesh(V0+'shuttle.glb'+ver).then(o=>{const m=new THREE.Mesh(o.g,o.m),s=0.26;m.scale.set(s,-s,s);m.position.y=0.5*s-0.02;shut.children.forEach(c=>c.visible=false);shut.add(m);});}
 /* ---------- 選手 ---------- */
 function mkPlayer(side,a,b,rk){return{side,x:0,z:side*3.4,tx:0,tz:side*3.4,vx:0,vz:0,lock:0,sw:null,split:0,prepK:0,prepC:null,ai:false,plan:null,
  rig:mkRig(a,b,rk),feet:[{p:V(0,0,0),from:V(0,0,0),k:1},{p:V(0,0,0),from:V(0,0,0),k:1}],init:false,cur:null};}
@@ -747,7 +777,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03m';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03n';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
