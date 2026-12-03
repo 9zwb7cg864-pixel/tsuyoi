@@ -37,9 +37,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#3a0d1e;color:var(--in
 <canvas id="cv"></canvas>
 <div id="score" class="hide"></div>
 <div id="msg"></div><div class="stb" id="stb0"><i></i></div><div class="stb" id="stb1"><i></i></div><div id="rot">横向きにしてください</div><div id="stk"></div><div id="knb"></div><div id="fps" style="position:fixed;left:6px;bottom:4px;font:11px sans-serif;color:#fff;opacity:.55;pointer-events:none"></div>
-<div id="hint" class="hide">左：<b>なぞる</b>＝移動 <b>はじく</b>＝ダッシュ <b>ダブルタップ</b>＝ジャンプ　右：<b>フリックで打つ</b>（<b>↑</b>ドライブ・高い打点ならスマッシュ <b>押さえて↑</b>クリア <b>↓</b>ドロップ）</div>
+<div id="hint" class="hide">左：<b>なぞる</b>＝移動 <b>はじく</b>＝ダッシュ <b>ダブルタップ</b>＝ジャンプ　右：<b>フリックで打つ</b>（<b>↑</b>ドライブ・高い打点ならスマッシュ <b>押さえて↑</b>クリア <b>↓</b>速いドロップ・ネット <b>押さえて↓</b>遅いドロップ・スピンネット）</div>
 <div id="start"><div><h1>バドミントン</h1>
-<p><b>左の親指</b>：なぞる＝移動　はじく＝ダッシュ（相手が打った瞬間が最速）　ダブルタップ＝ジャンプ<br><b>右の親指</b>：フリックで打つ<br>上＝ドライブ（高い打点ならスマッシュ）　押さえてから上＝クリア　下＝ドロップ</p><p style="font-size:12px">タイミングは100点満点（85点以上で PERFECT）。崩れて取ると攻めの球が打てない</p>
+<p><b>左の親指</b>：なぞる＝移動　はじく＝ダッシュ（相手が打った瞬間が最速）　ダブルタップ＝ジャンプ<br><b>右の親指</b>：フリックで打つ<br>上＝ドライブ（高い打点ならスマッシュ）　押さえてから上＝クリア　下＝速いドロップ（ネット前はネット）　押さえてから下＝遅いドロップ（ネット前はスピンネット）</p><p style="font-size:12px">タイミングは100点満点（85点以上で PERFECT）。崩れて取ると攻めの球が打てない</p>
 <div class="nrow"><button id="go">CPUと対戦</button><button id="mNew" class="sub">部屋を作る</button><input id="mCode" maxlength="4" inputmode="numeric" placeholder="部屋番号"><button id="mJoin" class="sub">入る</button></div><p id="nst" style="font-size:12px;min-height:1.2em"></p></div></div>
 <script src="three.min.js"></script>
 <script src="peerjs.min.js"></script>
@@ -286,7 +286,7 @@ function swingPoses(c,type,air){let cat=catOf(c.y);if(cat==='oh'&&c.x<-0.3)cat=(
  const js=air&&(cat==='oh'||cat==='rth')&&(SEQX.js||SEQD.js);if(js)pc='js';
  const K=seqBase(pc).filter(k=>air==='all'||!k.j).map(k=>({t:k.t,e:k.e||'lin',hit:!!k.hit,p:mix(k.p,k.p,0)}));let hi=K.findIndex(k=>k.hit);if(hi<0){hi=Math.min(1,K.length-1);K[hi].hit=true;}
  const hit=K[hi].p;
- let rd=hit.rd.slice();if((type==='smash'||type==='halfsmash'||type==='kill')&&(cat==='oh'||cat==='rth'))rd=[0,.42,.9];if(['drop','net','cut','spinnet','block','cblock'].includes(type))rd=[m*.1,.75,.65];
+ let rd=hit.rd.slice();if((type==='smash'||type==='halfsmash'||type==='kill')&&(cat==='oh'||cat==='rth'))rd=[0,.42,.9];if(['drop','sdrop','net','cut','spinnet','block','cblock'].includes(type))rd=[m*.1,.75,.65];
  const n=Math.hypot(rd[0],rd[1],rd[2]);rd=rd.map(v=>v/n);hit.rd=rd;hit.hr=[c.x-rd[0]*.58,c.y-rd[1]*.58,c.z-rd[2]*.58];
  const d=Math.hypot(c.x,c.z);hit.sx=c.x*0.38;hit.sz=c.z*0.38;
  if(js){hit.hk=1;}
@@ -547,7 +547,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)],HIT_SOFT=['h1','h2','h3','h5
 function hitSound(type,q,power,js){const r=0.94+Math.random()*0.12;
  if(type==='smash'||type==='kill'){const h=pick(HIT_HARD);sfx(h,1,1);if(js)sfx(h,0.7,0.97,0.006);}
  else if(type==='halfsmash'){sfx(pick(HIT_HARD),0.8,1.02);}
- else if(['net','drop','cut','spinnet','block','cblock'].includes(type)){sfx(pick(HIT_SOFT),0.45,r*1.08);}
+ else if(['net','drop','sdrop','cut','spinnet','block','cblock'].includes(type)){sfx(pick(HIT_SOFT),0.45,r*1.08);}
  else sfx(pick(type==='clear'||type==='long'?HIT_HARD:HIT_SOFT),0.6+0.35*(power||0.5),r);
  if(q==='PERFECT')sfx(pick(HIT_HARD),0.35,1.3,0.005);}
 function squeak(vol){}
@@ -561,7 +561,7 @@ function toServe(){phase='serve';for(const q of P)q.sta=1;B.live=false;serveT=0;
  if(server===0)say('あなたのサーブ　上＝ロング／横＝ショート',1600);}
 function startMatch(sv){pts=[0,0];for(const q of P)q.sta=1;server=sv||0;updScore();$('score').classList.remove('hide');$('hint').classList.remove('hide');toServe();}
 
-const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,cut:.12,net:.08,spinnet:.08,block:.08,cblock:.08,serve:.15,miss:.3};
+const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,sdrop:.12,cut:.12,net:.08,spinnet:.08,block:.08,cblock:.08,serve:.15,miss:.3};
 const RCV=['smash','halfsmash','kill'];
 /* フェイント：振るふりをして、相手を釣る（1球に1回） */
 function feint(i){const pl=P[i],o=P[1-i];if(pl.sw&&!pl.sw.done||pl.feintB===B.fireT)return;pl.feintB=B.fireT;pl.feintT=T;if(NET&&NET.ok&&i===0)NET.send({t:'f'});
@@ -584,14 +584,14 @@ function pressOf(pl,lc,c,sc,late){const st=Math.hypot(lc.x,lc.z)/REACH,spd=Math.
 /* 崩れると攻めの球が打てなくなる */
 function degrade(type,p){if(p>0.72&&type==='smash')return'clear';if(p>0.45&&type==='smash')return'halfsmash';
  if(p>0.6&&type==='halfsmash')return'drop';if(p>0.5&&type==='kill')return'push';if(p>0.6&&(type==='drive'||type==='push'))return'lift';
- if(p>0.65&&type==='cut')return'drop';if(p>0.5&&type==='spinnet')return'net';return type;}
+ if(p>0.65&&type==='cut')return'drop';if(p>0.6&&type==='sdrop')return'drop';if(p>0.5&&type==='spinnet')return'net';return type;}
 function shotType(g,c,hitter){const y=c.y,dn=Math.abs(c.z),rcv=B.live&&RCV.includes(B.type)&&B.hitter!==hitter;if(g==='tap')return'block';
  if(rcv)return g==='up'?'drive':g==='clear'?'lift':g==='hdown'?'cblock':'block';                       // スマッシュを受けた
  if(dn<2.1){if(g==='down'||g==='side')return'net';if(g==='hdown')return'spinnet';                     // ネット前
-  if(g==='clear')return y<0.9?'highlift':'lift';return y>=1.6&&B.weak&&B.hitter!==hitter?'kill':y>=0.9?'push':'lift';}
+  if(g==='clear')return y<0.9?'highlift':'lift';return y>=1.6&&(B.weak||B.type==='sdrop')&&B.hitter!==hitter?'kill':y>=0.9?'push':'lift';}
  if(g==='clear')return y>=1.0?'clear':'lift';
  if(g==='up')return y>=1.85?'smash':y>=0.75?'drive':'lift';
- if(g==='hdown')return y>=1.5?'halfsmash':y>=0.75?'drop':'net';
+ if(g==='hdown')return y>=0.75?'sdrop':'net';
  if(g==='side')return y>=1.55?'cut':'net';
  return y>=1.55?'drop':'net';}
 function hitFxShow(p0,type,q,js){hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);
@@ -610,8 +610,9 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  else if(type==='clear')r=solveSpeed(p0,tx,Z(HL-0.45-(1-Q)*2.6+e),32+(1-Q)*8);
  else if(type==='lift')r=solveSpeed(p0,tx,Z(HL-0.6-(1-Q)*2.6+e),58-(1-Q)*8);
  else if(type==='drive')r=solveSpeed(p0,tx,Z(5.0+power*0.8-(1-Q)*1.6+e),(p0.y>1.35?5:15)+(1-Q)*14);
- else if(type==='drop')r=solveSpeed(p0,tx,Z(1.75+(1-Q)*1.5+e*0.6),6+(1-Q)*22);
- else if(type==='net')r=solveSpeed(p0,tx,Z(0.95+(1-Q)*1.3+e*0.4),60-(1-Q)*15);
+ else if(type==='drop')r=solveSpeed(p0,tx,Z(2.3+(1-Q)*1.2+e*0.6),-4+(1-Q)*20);          // 速いドロップ：早く着くがネットから遠い
+ else if(type==='sdrop')r=solveSpeed(p0,tx,Z(1.0+(1-Q)*1.4+e*0.4),26+(1-Q)*14);   // 遅いドロップ：ネットぎわに落ちるが時間がかかる
+ else if(type==='net')r=solveSpeed(p0,tx,Z(1.0+(1-Q)*1.3+e*0.4),64-(1-Q)*15);      // ふつうのネット：安全だが少し浮く
  else if(type==='halfsmash')r=solveAngle(p0,tx,Z(3.4+0.8*power+e),(27+8*power)*(0.75+0.25*Q));
  else if(type==='kill')r=solveAngle(p0,tx,Z(2.4+e*0.4),40*(0.7+0.3*Q));
  else if(type==='push')r=solveSpeed(p0,tx,Z(3.6+power*0.8-(1-Q)*1.0+e),-2+(1-Q)*12);
@@ -622,9 +623,9 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  else if(type==='long')r=solveSpeed(p0,tx,Z(HL-0.9),52);
  else r=solveSpeed(p0,tx,Z(2.35),26);
  const weak=q==='LATE'||(ex&&ex.kind==='slide')||Q<0.45||press>0.6;
- if(weak&&!js&&['net','spinnet','block','cblock','drop','cut'].includes(type)&&(type==='drop'||type==='cut'||Math.random()<0.7)){const z0=Math.abs(r.land.z);r=solveSpeed(p0,tx,Z(Math.min(z0+0.9,2.8)),45);}
+ if(weak&&!js&&['net','spinnet','block','cblock','drop','sdrop','cut'].includes(type)&&(type==='drop'||type==='sdrop'||type==='cut'||Math.random()<0.7)){const z0=Math.abs(r.land.z);r=solveSpeed(p0,tx,Z(Math.min(z0+0.9,2.8)),45);}
  // 質が低いほど、ネットに掛けることがある
- const rcvIn=B.live&&RCV.includes(B.type)&&B.hitter!==i,NF0={smash:.5,halfsmash:.35,kill:.3,drop:0,cut:0,net:.45,spinnet:.8,push:.4,drive:.5,block:.45,cblock:.5}[type],NF=(rcvIn?(type==='block'||type==='cblock'?0:NF0*0.15):NF0)*0.4;if(NF&&!js&&!(p0.y>NETH+0.02&&(type==='drop'||type==='net'||type==='cut'))&&Math.random()<(1-Q)*(1-Q)*NF*Math.pow(cl((90-sc)/60,0,1),1.5)){const v0=r.pts[0];for(let k=0.92;k>0.4;k-=0.04){const r2=sim(p0,{x:v0.vx*k,y:v0.vy*k-0.6,z:v0.vz*k});if(r2.netY!==null&&r2.netY<NETH){r=r2;break;}}}
+ const rcvIn=B.live&&RCV.includes(B.type)&&B.hitter!==i,NF0={smash:.5,halfsmash:.35,kill:.3,drop:0,cut:0,net:.2,spinnet:.8,sdrop:0,push:.4,drive:.5,block:.45,cblock:.5}[type],NF=(rcvIn?(type==='block'||type==='cblock'?0:NF0*0.15):NF0)*0.4;if(NF&&!js&&!(p0.y>NETH+0.02&&(type==='drop'||type==='sdrop'||type==='net'||type==='cut'))&&Math.random()<(1-Q)*(1-Q)*NF*Math.pow(cl((90-sc)/60,0,1),1.5)){const v0=r.pts[0];for(let k=0.92;k>0.4;k-=0.04){const r2=sim(p0,{x:v0.vx*k,y:v0.vy*k-0.6,z:v0.vz*k});if(r2.netY!==null&&r2.netY<NETH){r=r2;break;}}}
  B.traj=r;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.fireT=T;B.js=js;B.weak=weak;B.press=press;B.wait=0;B.type=type;hist.length=0;phase='rally';
  const base=js?LOCK_J:(LOCK[type]||LOCK.serve);pl.lockBase=ex&&ex.kind==='slide'?1.0:js&&pl.jmp&&pl.jmp.side?0.95:base*(0.6+0.8*power);pl.lockBase+=press*0.4;pl.lock=Math.max(pl.lock,pl.lockBase);
  const o=P[1-i];o.split=0.24;o.plan=null;if(pl.ai)pl.retAt=T+0.3+press*0.4;
@@ -647,6 +648,7 @@ function intercept(i){const pl=P[i],a=B.traj.pts;let near=null,first=null;
  return first||near;}
 function beginSwing(i,g,ax,power,c,tcT,q,type,sc0){const pl=P[i];
  const lc={x:pl.side*(c.x-pl.x),y:c.y,z:-pl.side*(c.z-pl.z)};
+ if(type==='smash'&&power<0.3)type='halfsmash';   // 短いフリックのスマッシュは弱めのスマッシュ
  let sc=null,press=0;if(q!==null&&type!=='long'&&type!=='short'){sc=sc0!=null?sc0:(SC0[q]||70);press=pressOf(pl,lc,c,sc,q==='LATE');type=degrade(type,press);}
  if(pl.loco&&q!==null)lunge(pl,lc);const SP=swingPoses(lc,type,!!pl.jmp&&!pl.jmp.side);pl.sw={sc,press,kind:SP.cat,stretch:Math.hypot(lc.x,lc.z)/REACH,spd:Math.hypot(pl.lvx||0,pl.lvz||0),t0:T,tc:Math.max(tcT,T+0.02),S:SP,from:pl.cur||POSE.ready,g,ax,power,q,type,c,hit:q!==null,done:false};pl.lockBase=0.2;pl.tx=pl.x;pl.tz=pl.z;}
 function gesture(i,g,ax,power,buf){const pl=P[i];if(pl.sw&&!pl.sw.done)return;
@@ -801,7 +803,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03s';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03t';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
