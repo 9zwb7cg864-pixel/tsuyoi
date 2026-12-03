@@ -574,7 +574,7 @@ function toServe(){phase='serve';for(const q of P)q.sta=1;B.live=false;serveT=0;
 function startMatch(sv){pts=[0,0];for(const q of P)q.sta=1;server=sv||0;updScore();$('score').classList.remove('hide');$('hint').classList.remove('hide');toServe();}
 
 const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,sdrop:.12,cut:.12,net:.08,spinnet:.08,stop:.06,block:.08,cblock:.08,serve:.15,miss:.3};
-const RCV=['smash','halfsmash','kill'];
+const RCV=['smash','halfsmash','kill','push'];   // 叩かれた球は受ける球として扱う（届く範囲が広い）
 /* フェイント：振るふりをして、相手を釣る（1球に1回） */
 function feint(i){const pl=P[i],o=P[1-i];if(pl.sw&&!pl.sw.done||pl.feintB===B.fireT)return;pl.feintB=B.fireT;pl.feintT=T;if(NET&&NET.ok&&i===0)NET.send({t:'f'});
  const I=intercept(i);pl.prepC=I?{x:pl.side*(I.p.x-pl.x),y:I.p.y,z:-pl.side*(I.p.z-pl.z)}:{x:.3,y:2.2,z:.3};
@@ -612,7 +612,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  if(type==='smash'&&ex&&ex.g&&power<0.3&&!inAir(pl))type='halfsmash';   // 打つ瞬間までのフリックが短いスマッシュは弱めのスマッシュ（ジャンプ中はしない）
  const sc=ex&&ex.sc!=null?ex.sc:(SC0[q]||70),press=ex&&ex.press||0;
  const qk=sc>=85?0.9+0.1*(sc-85)/15:sc>=55?0.7+0.2*(sc-55)/30:0.3+0.4*sc/55;let st=1-0.35*press;
- if(ex&&ex.kind){if(ex.kind==='hb')st*=0.72;if(ex.kind==='slide')st*=0.6;if(ex.kind==='rth')st*=0.92;if(ex.kind==='bk')st*=0.88;if(ex.kind==='ft')st*=0.62;if(ex.stretch>0.8)st*=1-(ex.stretch-0.8)*1.1;if(ex.spd>4.5)st*=0.85;}
+ if(ex&&ex.kind){if(ex.kind==='hb')st*=0.72;if(ex.kind==='slide')st*=0.6;if(ex.kind==='rth')st*=0.92;if(ex.kind==='bk')st*=0.88;if(ex.kind==='ft')st*=0.62;if(ex.stretch>1.0)st*=1-(ex.stretch-1.0)*1.1;}   // 踏み込みで届く範囲は質を落とさない（走る速さは崩れ度で数える）
  const js=type==='smash'&&inAir(pl)&&qk>0.5;if(js)st=Math.max(st,0.9);
  const Q=cl(qk*st,0.2,1),sig=0.06+(1-Q)*0.8,gs=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.15;
  const qf=sc>=85?(100-sc)/150:sc>=55?0.1+0.5*(85-sc)/30:0.6+0.4*(55-sc)/55;   // GOODはブレを大きく減らし、PERFECTはブレなし（アウトしない）
@@ -622,8 +622,8 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  const Z=d=>dir*Math.max(0.55,d);
  if(js)r=solveAngle(p0,tx,Z(3.3+1.0*power+e*0.5),(60+16*power)*(0.8+0.2*Q)*(1+0.12*cl((sc-80)/20,0,1))*window.__JK);
  else if(type==='smash')r=solveAngle(p0,tx,Z(4.3+1.3*power+e),(36+12*power)*(0.68+0.32*Q)*(1+0.15*cl((sc-80)/20,0,1))*window.__SK);
- else if(type==='clear')r=solveSpeed(p0,tx,Z(Math.min(HL-0.35,HL-0.45-(1-Q)*2.6+e+Math.min(0,dp)*3.4+Math.max(0,dp)*0.2)),32+(1-Q)*8);
- else if(type==='lift')r=solveSpeed(p0,tx,Z(Math.min(HL-0.35,HL-0.6-(1-Q)*2.6+e+Math.min(0,dp)*3.4+Math.max(0,dp)*0.3)),58-(1-Q)*8);
+ else if(type==='clear')r=solveSpeed(p0,tx,Z(Math.min(HL-0.35,HL-0.45-(1-Q)*2.6+Math.min(0,dp)*3.4+Math.max(0,dp)*0.2)+e),32+(1-Q)*8);
+ else if(type==='lift')r=solveSpeed(p0,tx,Z(Math.min(HL-0.35,HL-0.6-(1-Q)*2.6+Math.min(0,dp)*3.4+Math.max(0,dp)*0.3)+e),58-(1-Q)*8);
  else if(type==='drive')r=solveSpeed(p0,tx,Z(5.0+power*0.8-(1-Q)*1.6+e),(p0.y>1.35?5:15)+(1-Q)*14);
  else if(type==='drop')r=solveSpeed(p0,tx,Z(2.3+dp*1.4+(1-Q)*1.2+e*0.6),-4+(1-Q)*20);          // 速いドロップ：早く着くがネットから遠い
  else if(type==='sdrop')r=solveSpeed(p0,tx,Z(1.0+dp*0.8+(1-Q)*1.4+e*0.4),26+(1-Q)*14);   // 遅いドロップ：ネットぎわに落ちるが時間がかかる
@@ -634,7 +634,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  else if(type==='cut')r=solveSpeed(p0,tx,Z(2.0+dp*1.2+(1-Q)*1.4+e*0.6),-6+(1-Q)*18);
  else if(type==='stop')r=solveNet(p0,tx,Z(0.45+dp*0.3+(1-Q)*0.4+e*0.15),NETH+0.06+(1-Q)*0.25+(p0.y<NETH-0.25?0.35:0));   // ストップ：振らずに当てるだけ。白帯すれすれ、すぐ落ちる（打点が低いと浮く）
  else if(type==='spinnet')r=solveNet(p0,tx,Z(0.6+dp*0.4+(1-Q)*0.3+e*0.2),NETH+0.1+(1-Q)*0.3);   // スピンネット：白帯すれすれ
- else if(type==='highlift')r=solveSpeed(p0,tx,Z(Math.min(HL-0.35,HL-0.5-(1-Q)*2.6+e+Math.min(0,dp)*3.4+Math.max(0,dp)*0.3)),66-(1-Q)*8);
+ else if(type==='highlift')r=solveSpeed(p0,tx,Z(Math.min(HL-0.35,HL-0.5-(1-Q)*2.6+Math.min(0,dp)*3.4+Math.max(0,dp)*0.3)+e),66-(1-Q)*8);
  else if(type==='block'||type==='cblock'){const cx=type==='cblock'?-(p0.x>0?1:-1)*(HW-0.7):tx;r=solveSpeed(p0,cx,Z(1.15+dp*0.8+(1-Q)*1.2+e*0.4),38-(1-Q)*10);}
  else if(type==='long')r=solveSpeed(p0,tx,Z(HL-0.4),62);            // ロングサーブ：高く、奥のラインの近くへ
  else r=solveNet(p0,tx,Z(2.15),NETH+0.18);                       // ショートサーブ：白帯すれすれ、ショートサービスラインのすぐ先へ
@@ -707,7 +707,7 @@ function proPick(i,p,mg){const pl=P[i],o=P[1-i],y=p.y,dn=Math.abs(p.z),od=Math.a
 function planAI(i){const pl=P[i],a=B.traj.pts,react=0.17+(pl.fooled&&T-pl.fooled<0.8?0.08:0)+(pl.wfT&&T<pl.wfT?pl.wfT-T:0)*0.6;let best=null;{const L=B.traj.land;if(L.z*pl.side<=0||Math.abs(L.x)>HW+0.05||Math.abs(L.z)>HL+0.05){pl.plan={tgt:null,t0:1e9,tc:1e9};return;}}
  if(RCV.includes(B.type)){const C=toL(pl,pl.x,pl.z);let rb=null;                                     // スマッシュを受ける：その場で届く所で受ける
   for(const p of a){if(p.t<B.t||p.z*pl.side<1.2||p.y<0.3||p.y>1.8)continue;const L=toL(pl,p.x,p.z),dl=Math.hypot(L[0]-C[0],L[1]-C[1]),av=(p.t-B.t)/BS-0.15;
-   if(dl-(REACH+0.3)<=Math.max(0,av)*VMAX*0.45){rb={p,L,dl};break;}}
+   if(dl-(REACH+0.3)<=Math.max(0,av)*VMAX*(B.type==='push'?0.75:pl.pro?0.55:0.45)){rb={p,L,dl};break;}}
   const ch=pl.pro?1:B.js?0.55:B.type==='smash'?0.75:0.85;
   if(!rb||Math.random()>ch){pl.plan={tgt:null,t0:1e9,tc:1e9};return;}
   const r=Math.random(),g=pl.pro?(r<0.5?'tap':r<0.9?'clear':'up'):r<0.45?'tap':r<0.7?'clear':r<0.9?'up':'hdown',k=rb.dl>1e-3?Math.max(0,rb.dl-REACH*0.6)/rb.dl:0;
@@ -844,7 +844,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/04g';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/04h';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
