@@ -350,7 +350,7 @@ function mkPlayer(side,a,b,rk){return{side,x:0,z:side*3.4,tx:0,tz:side*3.4,vx:0,
  rig:mkRig(a,b,rk),feet:[{p:V(0,0,0),from:V(0,0,0),k:1},{p:V(0,0,0),from:V(0,0,0),k:1}],init:false,cur:null};}
 const P=[mkPlayer(1,0xffa51f,0xff3f8e,0x7CFF3a),mkPlayer(-1,0x38d6ff,0x5a4bff,0xff5a5a)];
 P[1].ai=true;if(DEMO)P[0].ai=true;if(PRO){P[1].pro=true;if(DEMO)P[0].pro=true;}
-let T=0,stopT=0,slowT=0,camKick=0;const SLOWD=0.28;
+let T=0,stopT=0,slowT=0,camKick=0;const SLOWD=0.15;
 function curPose(pl){
  if(EDIT&&EDIT.hold&&EDIT.pose&&pl===P[0])return EDIT.pose;
  if(DBG&&pl===P[0]){const[c,s,ty]=DBG.split('.');const cc=c==='oh'?{x:.25,y:2.5,z:.35}:c==='sd'?{x:.9,y:1.3,z:.4}:c==='bh'?{x:-.8,y:.7,z:.7}:{x:.6,y:.45,z:1.0};
@@ -615,7 +615,7 @@ function shotType(g,c,hitter){const y=c.y,dn=Math.abs(c.z),rcv=B.live&&RCV.inclu
  if(g==='side')return y>=1.55?'cut':'net';
  return y>=1.55?'drop':'net';}
 function hitFxShow(p0,type,q,js){hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='halfsmash'||type==='kill'?0xff7a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);
- if(js){stopT=0.14;shake=Math.max(shake,0.5);}else if(type==='smash'){stopT=0.085;shake=Math.max(shake,0.26);}}
+ if(js){stopT=0.07;shake=Math.max(shake,0.5);}else if(type==='smash'){stopT=0.04;shake=Math.max(shake,0.26);}}
 function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  if(type==='smash'&&ex&&ex.g&&power<0.3&&!inAir(pl))type='halfsmash';   // 打つ瞬間までのフリックが短いスマッシュは弱めのスマッシュ（ジャンプ中はしない）
  const sc=ex&&ex.sc!=null?ex.sc:(SC0[q]||70),press=ex&&ex.press||0;
@@ -662,8 +662,8 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='halfsmash'||type==='kill'?0xff7a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);
  // 手応え：打つ瞬間に止める（PERFECTは長く）、PERFECTのジャンプスマッシュは直後をスローに、カメラを一瞬寄せる
  const PF=q==='PERFECT';
- if(js){stopT=PF?0.24:0.15;shake=Math.max(shake,PF?0.65:0.5);camKick=PF?1:0.8;if(PF){slowT=SLOWD;}}
- else if(type==='smash'){stopT=PF?0.16:0.09;shake=Math.max(shake,PF?0.38:0.26);camKick=PF?0.7:0.45;}
+ if(js){stopT=PF?0.10:0.07;shake=Math.max(shake,PF?0.65:0.5);camKick=PF?1:0.8;if(PF){slowT=SLOWD;}}
+ else if(type==='smash'){stopT=PF?0.07:0.04;shake=Math.max(shake,PF?0.38:0.26);camKick=PF?0.7:0.45;}
  else{if(PF)stopT=0.05;shake=Math.max(shake,PF?0.13:0.05);}{const tc=type==='smash'?0xff5a4a:type==='halfsmash'||type==='kill'?0xff8a5a:type==='clear'||type==='lift'||type==='long'?0xffd23f:type==='drive'?0x6ac4ff:0x7dffa8;for(const m of trail)m.material.color.set(tc);}
  hitSound(type,q,power,js);
  if(NET&&NET.ok&&i===0){const v=r.pts[0];NET.send({t:'hit',p:{x:p0.x,y:p0.y,z:p0.z},v:{x:v.vx,y:v.vy,z:v.vz},type,js,weak,q,pr:+press.toFixed(2)});}}
@@ -852,7 +852,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/04j';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/04k';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
