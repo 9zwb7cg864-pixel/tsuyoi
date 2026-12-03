@@ -52,7 +52,7 @@ const BS=1.3,MR=1.3;window.__SK=0.9;window.__JK=0.9;let shake=0;const HW=3.37,HL
 /* 調整画面で変えられる数値（?edit=1）。この端末に保存した値があれば上書き */
 const TU0={stW:.40,lead:.06,stepBase:.2,stepMin:.075,stepH:.022,runCrouch:.012,runLeanF:.028,runLeanS:.03,
  arrLen:.4,arrLenFast:.4,dipDepth:.13,lgMax:1.3,hopH:.07,hopW:.8,
- jc:.05,jh:.85,jdur:.63,jCrouch:.16,tuckR:.26,tuckL:.16,scisR:.34,scisL:.3,arch:.2,landDip:.15,
+ jc:.05,jh:.85,jdur:.76,jCrouch:.16,tuckR:.26,tuckL:.16,scisR:.34,scisL:.3,arch:.2,landDip:.15,
  sjH:.6,sjV:3.4,sjLean:.45,sjLegR:.3,sjLegL:.38,slFoot:.6,slDip:1.7,swLean:.5,swHy:.4};
 const TU=Object.assign({},TU0);let EDITSAVE=null;try{EDITSAVE=JSON.parse(localStorage.getItem('bad-edit')||'null');if(EDITSAVE&&EDITSAVE.tune)Object.assign(TU,EDITSAVE.tune);}catch(e){}
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lp=(a,b,k)=>a+(b-a)*k,sm=k=>{k=cl(k,0,1);return k*k*(3-2*k);},eo=k=>{k=cl(k,0,1);return 1-(1-k)*(1-k)*(1-k);};
@@ -521,14 +521,17 @@ function intercept(i){const pl=P[i],a=B.traj.pts;let near=null,first=null;
 function beginSwing(i,g,ax,power,c,tcT,q,type){const pl=P[i];
  const lc={x:pl.side*(c.x-pl.x),y:c.y,z:-pl.side*(c.z-pl.z)};
  if(pl.loco&&q!==null)lunge(pl,lc);const SP=swingPoses(lc,type,!!pl.jmp&&!pl.jmp.side);pl.sw={kind:SP.cat,stretch:Math.hypot(lc.x,lc.z)/REACH,spd:Math.hypot(pl.lvx||0,pl.lvz||0),t0:T,tc:Math.max(tcT,T+0.02),S:SP,from:pl.cur||POSE.ready,g,ax,power,q,type,c,hit:q!==null,done:false};pl.lockBase=0.2;pl.tx=pl.x;pl.tz=pl.z;}
-function gesture(i,g,ax,power){const pl=P[i];if(pl.sw&&!pl.sw.done)return;
+function gesture(i,g,ax,power,buf){const pl=P[i];if(pl.sw&&!pl.sw.done)return;
  if(phase==='serve'){if(i!==server)return;const type=g==='up'||g==='clear'?'long':'short';const c={x:B.pos.x,y:B.pos.y,z:B.pos.z};
   beginSwing(i,g,0,0.3,c,T+0.16,'GOOD',type);pl.sw.serve=true;return;}
  if(phase!=='rally')return;
  if(B.live&&B.hitter!==i){const sjI=pl.jmp&&pl.jmp.side?interceptR(i,REACH+0.45):null,I=sjI||intercept(i);if(I){const dt=(I.tc-B.t)/BS;
-   const rv=RCV.includes(B.type),RCH=REACH+(pl.jmp&&pl.jmp.side?0.45:0)+(rv?0.35:0);if(I.d<=RCH&&dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)){const e=dt-IDEAL,q=rv?(Math.abs(e)<0.1?'PERFECT':Math.abs(e)<0.35?'GOOD':e>0?'EARLY':'LATE'):(Math.abs(e)<0.05?'PERFECT':Math.abs(e)<0.115?'GOOD':e>0?'EARLY':'LATE');
+   const rv=RCV.includes(B.type),RCH=REACH+(pl.jmp&&pl.jmp.side?0.45:0)+(rv?0.35:0);if(buf&&dt>IDEAL+0.06)return;if(I.d<=RCH&&dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)){const e=dt-IDEAL,q=rv?(Math.abs(e)<0.1?'PERFECT':Math.abs(e)<0.35?'GOOD':e>0?'EARLY':'LATE'):(Math.abs(e)<0.05?'PERFECT':Math.abs(e)<0.115?'GOOD':e>0?'EARLY':'LATE');
     const c=dt<0?{x:B.pos.x,y:Math.max(0.3,B.pos.y),z:B.pos.z}:I.p;beginSwing(i,g,ax,power,c,T+Math.max(0,dt),q,shotType(g,c,i));return;}
    if(rv&&I.d<=RCH+0.95&&dt>-0.05&&dt<0.55){slide(pl,I,dt);const e=dt-IDEAL,q=Math.abs(e)<0.2?'GOOD':e>0?'EARLY':'LATE';beginSwing(i,g,ax,power,I.p,T+Math.max(0.05,dt),q,shotType(g,I.p,i));pl.sw.kind='slide';return;}}}
+ if(buf)return;
+ // 跳んでいる間の早いフリックは空振りにせず予約して、球がちょうど良い所に来た瞬間に振る（着地までに届かなければ取り消し）
+ if(pl.jmp&&B.live&&B.hitter!==i){pl.buf={g,ax,power,t:T};return;}
  const dc=g==='side'?{x:.6,y:1.2,z:.6}:{x:.3,y:2.3,z:.35};
  beginSwing(i,g,ax,power,{x:pl.x+pl.side*dc.x,y:dc.y,z:pl.z-pl.side*dc.z},T+0.13,null,'miss');pl.lockBase=LOCK.miss;pl.lock=LOCK.miss;}
 function swingStep(i){const pl=P[i],sw=pl.sw;if(!sw||sw.done||T<sw.tc)return;sw.done=true;pl.hitDone=true;
@@ -577,7 +580,7 @@ function tapMove(i,cxp,cyp){if(phase!=='rally')return;const pl=P[i];NDC.set(cxp/
 const TP={on:false,id:null,sx:0,sy:0,t0:0,fired:false,kind:''};
 /* 左の親指ではじく：その方向へ、球に合わせた距離をフットワークで出る。はじいた時機で一歩目の速さが変わる */
 function footFlick(i,dx,dy){const pl=P[i];if(phase!=='rally')return;
- if(i===0&&!pl.ai){const now=performance.now();if(LP.lastFlick&&now-LP.lastFlick<380){LP.lastFlick=0;const L=Math.hypot(dx,dy);doJump(pl,0,[dx/L,-dy/L]);return;}LP.lastFlick=now;}const L=Math.hypot(dx,dy),ux=dx/L,uz=-dy/L,C=toL(pl,pl.x,pl.z);
+const L=Math.hypot(dx,dy),ux=dx/L,uz=-dy/L,C=toL(pl,pl.x,pl.z);
  let tgt=null;
  if(B.live&&B.hitter!==i){let best=null;for(const q of B.traj.pts){if(q.t<B.t||q.z*pl.side<0.15||q.y<0.3||q.y>2.75)continue;const Q=toL(pl,q.x,q.z),vx=Q[0]-C[0],vz=Q[1]-C[1],d=Math.hypot(vx,vz);
    const cos=d<0.3?1:(vx*ux+vz*uz)/d;if(cos<0.6)continue;const late=Math.max(0,(d-REACH*0.7)/(VMAX*0.75)-(q.t-B.t)/BS);const sc=late*3+(1-cos)*2+(q.t-B.t)*0.15;if(!best||sc<best.sc)best={sc,Q,d,y:q.y,t:q.t};}
@@ -661,7 +664,7 @@ addEventListener('resize',resize);resize();
 function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
  if(phase==='serve'){serveT+=dt;}
  for(let i=0;i<2;i++){if(P[i].ai)aiStep(i,dt);}
- for(let i=0;i<2;i++){motionStep(P[i],dt);swingStep(i);}
+ for(let i=0;i<2;i++){const q=P[i];if(q.buf){if(!q.jmp||!B.live||B.hitter===i||phase!=='rally'||T-q.buf.t>1.2||(q.sw&&!q.sw.done))q.buf=null;else{const b=q.buf;gesture(i,b.g,b.ax,b.power,true);if(q.sw&&!q.sw.done)q.buf=null;}}motionStep(P[i],dt);swingStep(i);}
  if(B.live){B.t+=dt*BS;const s=sample(B.traj,B.t);B.pos=s;B.vel={x:s.vx,y:s.vy,z:s.vz};
   if(B.t>=B.traj.land.t){const L=B.traj.land;B.pos={x:L.x,y:0.05,z:L.z};const own=L.z*P[B.hitter].side>0,out=!own&&(Math.abs(L.x)>HW+0.02||Math.abs(L.z)>HL+0.02);
   if(NET&&NET.ok&&B.hitter===0&&(B.wait=(B.wait||0)+dt)<4){}else{const why=own?'ネット':out?'アウト':'',w=own||out?1-B.hitter:(L.z>0?1:0);if(why)say(why,700);if(NET&&NET.ok)NET.send({t:'pt',w:w===0?'me':'you',why});endPoint(w);}}}
