@@ -586,14 +586,14 @@ function pressOf(pl,lc,c,sc,late){const st=Math.hypot(lc.x,lc.z)/REACH,spd=Math.
  return cl(p,0,1);}
 /* 崩れると攻めの球が打てなくなる */
 function degrade(type,p){if(p>0.72&&type==='smash')return'clear';if(p>0.45&&type==='smash')return'halfsmash';
- if(p>0.6&&type==='halfsmash')return'drop';if(p>0.5&&type==='kill')return'push';if(p>0.6&&(type==='drive'||type==='push'))return'lift';
+ if(p>0.6&&type==='halfsmash')return'drop';if(p>0.5&&type==='kill')return'push';
  if(p>0.65&&type==='cut')return'drop';if(p>0.6&&type==='sdrop')return'drop';if(p>0.5&&type==='spinnet')return'net';return type;}
 function shotType(g,c,hitter){const y=c.y,dn=Math.abs(c.z),rcv=B.live&&RCV.includes(B.type)&&B.hitter!==hitter;if(g==='tap')return'block';
  if(rcv)return g==='up'?'drive':g==='clear'?'lift':g==='hdown'?'cblock':'block';                       // スマッシュを受けた
  if(dn<2.1){if(g==='down'||g==='side')return'net';if(g==='hdown')return'spinnet';                     // ネット前
-  if(g==='clear')return y<0.9?'highlift':'lift';return y>=1.6&&(B.weak||B.type==='sdrop')&&B.hitter!==hitter?'kill':y>=0.9?'push':'lift';}
+  if(g==='clear')return y<0.9?'highlift':'lift';return y>=1.6&&(B.weak||B.type==='sdrop')&&B.hitter!==hitter?'kill':y>=0.75?'push':'lift';}
  if(g==='clear')return y>=1.0?'clear':'lift';
- if(g==='up')return y>=1.85?'smash':y>=0.75?'drive':'lift';
+ if(g==='up')return y>=1.85?'smash':y>=0.5?'drive':'lift';
  if(g==='hdown')return y>=0.75?'sdrop':'net';
  if(g==='side')return y>=1.55?'cut':'net';
  return y>=1.55?'drop':'net';}
@@ -806,7 +806,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03w';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03x';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
