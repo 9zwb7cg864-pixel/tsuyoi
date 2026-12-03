@@ -612,7 +612,7 @@ addEventListener('pointercancel',e=>{if(e.pointerId===LP.id){LP.on=false;STK.on=
 addEventListener('contextmenu',e=>e.preventDefault());
 /* 指を離した合図が抜けても、なぞり続けた状態で固まらないようにする */
 function ptReset(){LP.on=false;TP.on=false;if(STK.on){STK.on=false;stkShow();}}
-const ptLate=e=>{if(e.touches.length===0)setTimeout(()=>{if(LP.on||TP.on||STK.on)ptReset();},120);};addEventListener('touchend',ptLate,{passive:true});addEventListener('touchcancel',ptLate,{passive:true});
+let ptGen=0;addEventListener('pointerdown',()=>{ptGen++;},true);const ptLate=e=>{if(e.touches.length===0){const g=ptGen;setTimeout(()=>{if(g===ptGen&&(LP.on||TP.on||STK.on))ptReset();},120);}};addEventListener('touchend',ptLate,{passive:true});addEventListener('touchcancel',ptLate,{passive:true});
 addEventListener('blur',ptReset);document.addEventListener('visibilitychange',ptReset);
 function goFull(){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
 $('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');startMatch();});
