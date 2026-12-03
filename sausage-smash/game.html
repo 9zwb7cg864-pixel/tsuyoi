@@ -90,8 +90,7 @@ body.menu .stb,body.menu #fps{display:none}
 <div id="score" class="hide"></div>
 <div id="msg"></div><div class="stb" id="stb0"><i></i></div><div class="stb" id="stb1"><i></i></div><div id="rot">横向きにしてください</div><div id="stk"></div><div id="knb"></div><div id="fps" style="position:fixed;z-index:8;left:calc(8px + env(safe-area-inset-left));top:calc(6px + env(safe-area-inset-top));font:bold 13px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none"></div>
 <div id="hint" class="hide">左：<b>なぞる</b>＝移動 <b>はじく</b>＝ダッシュ <b>ダブルタップ</b>＝ジャンプ　右：<b>フリックで打つ</b>（<b>↑</b>ドライブ・高い打点ならスマッシュ <b>押さえて↑</b>クリア <b>↓</b>速いドロップ・ネット <b>押さえて↓</b>遅いドロップ・スピンネット <b>タップ</b>ストップ（ネット前）・ブロック）<br>PC：<b>WASD</b>＝移動 <b>右クリック</b>＝指した方へステップ <b>左クリックしながら動かす</b>＝打つ（待ってから動かす＝押さえて） <b>クリック</b>＝ストップ <b>スペース</b>＝ジャンプ</div>
-<div id="start"><div id="title"><img src="logo.webp?v=2" alt="Sausage Smash"><div class="tap">タップしてスタート</div></div>
-<div id="home">
+<div id="start"><div id="home">
  <div class="htop">
   <div class="lvb"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="rg0"/><circle id="pRing" cx="18" cy="18" r="15.5" class="rg1"/></svg><b id="pLv"></b></div>
   <div class="who"><div class="pname" id="pName" title="タップで名前を変える"></div><div class="plg"><span id="pLg"></span><small id="pLp"></small></div><div class="xpb"><i id="pXp"></i></div></div>
@@ -899,7 +898,6 @@ function homeDraw(){$('pName').textContent=PRF.name;$('pLv').textContent='Lv'+PR
  for(const b of $('msList').querySelectorAll('button'))b.onclick=()=>{const m=PRF.ms.list[+b.dataset.k],D=MPOOL.find(x=>x.id===m.id);if(m.c||m.p<D.g)return;m.c=1;PRF.coin+=D.r;addXp(D.r);pfSave();homeDraw();};}
 pfLoad();homeDraw();if(!DEMO&&!DBG){document.body.classList.add('menu');$('start').classList.add('hs');}
 if(DEMO){const b=document.createElement('button');b.textContent='🔊 タップで音を出す';b.style.cssText='position:fixed;z-index:12;right:calc(12px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));font:800 15px system-ui;padding:10px 16px;border:0;border-radius:12px;background:#ffd23f;color:#1c1030';b.onclick=e=>{e.stopPropagation();initAudio();b.remove();};document.body.appendChild(b);}   // 観戦は画面を触らないと音が出ないため
-$('title').onclick=()=>{initAudio();$('title').classList.add('out');setTimeout(()=>$('title').remove(),400);};
 $('pName').onclick=()=>{const n=prompt('名前（12文字まで）',PRF.name);if(n&&n.trim()){PRF.name=n.trim().slice(0,12);pfSave();homeDraw();}};
 $('hHelp').onclick=()=>$('help').classList.remove('hide');$('helpX').onclick=()=>$('help').classList.add('hide');
 /* 試合の結果 */
@@ -965,7 +963,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/05k';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/06a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
