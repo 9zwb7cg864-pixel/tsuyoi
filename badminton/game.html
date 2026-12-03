@@ -280,7 +280,8 @@ function poseSetup(){for(const k in POSE)for(const f of['rfx','rfz','lfx','lfz',
  window.POSE0=JSON.parse(JSON.stringify(POSE));
  if(EDITSAVE&&EDITSAVE.pose)for(const k in EDITSAVE.pose)if(POSE[k])Object.assign(POSE[k],EDITSAVE.pose[k]);
  if(EDITSAVE&&EDITSAVE.seq)SEQX=JSON.parse(JSON.stringify(EDITSAVE.seq));
- if(SEQX.js&&!SEQX.js.some(k=>k.j))for(const k of SEQX.js)if(k.t<-0.2)k.j=1;}   // 印が消えた古い保存を直す
+ if(SEQX.js&&!SEQX.js.some(k=>k.j))for(const k of SEQX.js)if(k.t<-0.2)k.j=1;
+ if(SEQX.oh&&SEQX.oh.length===3&&SEQX.oh[0].t===-0.075&&SEQX.oh[1].p&&String(SEQX.oh[1].p.hr)==='0.2,2.2,0.3'&&SEQX.oh[1].p.tw===-0.25){delete SEQX.oh;try{const s=JSON.parse(localStorage.getItem('bad-edit'));if(s&&s.seq){delete s.seq.oh;localStorage.setItem('bad-edit',JSON.stringify(s));}}catch(e){}}}   // 最初の状態に戻っていた頭上フォアの保存を消す   // 印が消えた古い保存を直す
 function swingPoses(c,type,air){let cat=catOf(c.y);if(cat==='oh'&&c.x<-0.3)cat=(c.x<-0.8||c.z<-0.35)?'hb':'rth';else if(c.y<0.6&&Math.hypot(c.x,c.z)<0.8)cat='ft';const m=(cat!=='oh'&&cat!=='hb'&&cat!=='rth'&&c.x<-0.12)?-1:1;let pc=(m<0?'b':'')+cat;
  const js=air&&(cat==='oh'||cat==='rth')&&(SEQX.js||SEQD.js);if(js)pc='js';
  const K=seqBase(pc).filter(k=>air==='all'||!k.j).map(k=>({t:k.t,e:k.e||'lin',hit:!!k.hit,p:mix(k.p,k.p,0)}));let hi=K.findIndex(k=>k.hit);if(hi<0){hi=Math.min(1,K.length-1);K[hi].hit=true;}
@@ -746,7 +747,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03l';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03m';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
