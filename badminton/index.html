@@ -568,9 +568,9 @@ const LP={on:false,id:null,sx:0,sy:0,fired:false};
 function stkShow(){const a=$('stk'),b=$('knb');if(true){a.style.display=b.style.display='none';return;}a.style.display=b.style.display='block';
  a.style.left=STK.ox+'px';a.style.top=STK.oy+'px';let vx=STK.x-STK.ox,vy=STK.y-STK.oy;const d=Math.hypot(vx,vy);if(d>60){vx*=60/d;vy*=60/d;}b.style.left=STK.ox+vx+'px';b.style.top=STK.oy+vy+'px';}
 function ptDown(e){if(EDIT)return;if(phase==='menu')return;initAudio();if(phase==='over'){if(NET&&NET.ok){NET.send({t:'again'});startMatch(NET.host?0:1);}else startMatch();return;}
- if(e.clientX<innerWidth*0.5){if(LP.on)return;LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=performance.now();LP.jumped=false;
+ if(e.clientX<innerWidth*0.5){if(LP.on){STK.on=false;stkShow();}LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=performance.now();LP.jumped=false;
   if(LP.t0-(LP.lastTap||0)<320&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}return;}
- if(TP.on)return;TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=performance.now();TP.fired=false;TP.kind='';}
+ TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=performance.now();TP.fired=false;TP.kind='';}
 function ptMove(e){if(EDIT)return;if(LP.on&&e.pointerId===LP.id){const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy;if(STK.on){STK.x=e.clientX;STK.y=e.clientY;stkShow();return;}
   if(!LP.fired&&Math.hypot(dx,dy)>=10&&!P[0].ai){LP.fired=true;P[0].tgt=null;STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=e.clientX;STK.y=e.clientY;stkShow();}return;}
  if(!TP.on||e.pointerId!==TP.id||P[0].ai)return;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy),S=Math.min(innerWidth,innerHeight);
@@ -585,6 +585,10 @@ function ptUp(e){if(EDIT)return;if(LP.on&&e.pointerId===LP.id){LP.on=false;const
 addEventListener('pointerdown',ptDown);addEventListener('pointermove',ptMove);addEventListener('pointerup',ptUp);
 addEventListener('pointercancel',e=>{if(e.pointerId===LP.id){LP.on=false;STK.on=false;stkShow();}if(e.pointerId===TP.id)TP.on=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
+/* 指を離した合図が抜けても、なぞり続けた状態で固まらないようにする */
+function ptReset(){LP.on=false;TP.on=false;if(STK.on){STK.on=false;stkShow();}}
+addEventListener('touchend',e=>{if(e.touches.length===0)ptReset();},{passive:true});addEventListener('touchcancel',e=>{if(e.touches.length===0)ptReset();},{passive:true});
+addEventListener('blur',ptReset);document.addEventListener('visibilitychange',ptReset);
 function goFull(){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
 $('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');startMatch();});
 
