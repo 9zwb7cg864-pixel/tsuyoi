@@ -726,7 +726,7 @@ const TL={stW:['足の開き',.2,.7,.01],lead:['足の先回り',0,.15,.005],ste
  scisR:['右足の前後の開き',0,.7,.01],scisL:['左足の前後の開き',0,.7,.01],arch:['空中の反り',0,.6,.01],landDip:['着地の沈み',0,.4,.01],
  sjH:['高さ',.2,1.2,.01],sjV:['横へ流れる速さ',1,6,.05],sjLean:['体の傾き',0,1,.01],sjLegR:['右足の流れ',0,.8,.01],sjLegL:['左足の流れ',0,.8,.01],
  slFoot:['前足の伸び',0,1.2,.01],slDip:['沈みの深さ',0,3,.05],swLean:['振りで体を傾ける量',0,1.5,.05],swHy:['振りで腰を上下する量',0,1.5,.05]};
-const PF=[['sl','横の倒れ',-.8,.8],['hdx','頭 左右',-.18,.18],['hdz','頭 前後',-.18,.18],['hy','腰の高さ',.3,1.2],['lean','前傾',-.8,1],['tw','体のひねり',-3,3],['py','腰のひねり',-1.8,1.8],['hr',['右手 左右','右手 高さ','右手 前後'],[-1.2,0,-1.2],[1.2,2.7,1.4]],['rd',['ラケット 左右','ラケット 上下','ラケット 前後'],[-1,-1,-1],[1,1,1]],['hl',['左手 左右','左手 高さ','左手 前後'],[-1.2,0,-1.2],[1.2,2.7,1.4]],['rfx','右足 左右',-.8,.8],['rfz','右足 前後',-.9,.9],['lfx','左足 左右',-.8,.8],['lfz','左足 前後',-.9,.9]];
+const PF=[['sl','横の倒れ',-.8,.8],['rfy','右足 高さ',0,.9],['lfy','左足 高さ',0,.9],['hdx','頭 左右',-.18,.18],['hdz','頭 前後',-.18,.18],['hy','腰の高さ',.3,1.2],['lean','前傾',-.8,1],['tw','体のひねり',-3,3],['py','腰のひねり',-1.8,1.8],['hr',['右手 左右','右手 高さ','右手 前後'],[-1.2,0,-1.2],[1.2,2.7,1.4]],['rd',['ラケット 左右','ラケット 上下','ラケット 前後'],[-1,-1,-1],[1,1,1]],['hl',['左手 左右','左手 高さ','左手 前後'],[-1.2,0,-1.2],[1.2,2.7,1.4]],['rfx','右足 左右',-.8,.8],['rfz','右足 前後',-.9,.9],['lfx','左足 左右',-.8,.8],['lfz','左足 前後',-.9,.9]];
 function edSave(){const pose={},tune={};for(const k in POSE){const a=POSE[k],b=POSE0[k];if(!b)continue;if(JSON.stringify(a)!==JSON.stringify(b))pose[k]=JSON.parse(JSON.stringify(a));}
  for(const k in TU)if(TU[k]!==TU0[k])tune[k]=TU[k];EDITSAVE={pose,tune,seq:JSON.parse(JSON.stringify(SEQX))};try{localStorage.setItem('bad-edit',JSON.stringify(EDITSAVE));}catch(e){}JDUR=TU.jdur;JH=TU.jh;JC=TU.jc;}
 /* ---------- 調整画面（人形を指でつかんで動かす） ---------- */
@@ -752,7 +752,7 @@ function edBuild(){const m=EDIT.cur,box=$('edF');box.innerHTML='';const sw=m.kin
  if(m.kind==='move'){const note=document.createElement('p');note.className='en';note.textContent='数値を動かすと、すぐ選手の動きに反映されます。';box.appendChild(note);for(const k of m.keys){const t=TL[k];box.appendChild(edRow(t[0],TU[k],t[1],t[2],t[3],v=>{TU[k]=v;}));}return;}
  const P0=edCurPose();const det=document.createElement('details');det.innerHTML='<summary>数値で細かく直す</summary>';box.appendChild(det);
  if(!P0){const n=document.createElement('p');n.className='en';n.textContent='下の帯で形（丸）を選ぶと、その形の数値が出ます。';det.appendChild(n);return;}
- for(const f of PF){if(m.kind==='ready'&&(f[0]==='hy'||f[0]==='lean'||f[0]==='tw'||f[0]==='py'||f[0]==='sl'||/^[rl]f/.test(f[0])))continue;if(P0[f[0]]===undefined){if(f[0]==='hdx'||f[0]==='hdz'||f[0]==='sl')P0[f[0]]=0;else continue;}
+ for(const f of PF){if(m.kind==='ready'&&(f[0]==='hy'||f[0]==='lean'||f[0]==='tw'||f[0]==='py'||f[0]==='sl'||/^[rl]f/.test(f[0])))continue;if(P0[f[0]]===undefined){if(['hdx','hdz','sl','rfy','lfy'].includes(f[0]))P0[f[0]]=0;else continue;}
   if(Array.isArray(P0[f[0]]))for(let i=0;i<3;i++)det.appendChild(edRow(f[1][i],P0[f[0]][i],f[2][i],f[3][i],.01,v=>{P0[f[0]][i]=v;}));
   else det.appendChild(edRow(f[1],P0[f[0]],f[2],f[3],.01,v=>{P0[f[0]]=v;}));}}
 function edPick(id){EDIT.cur=EM.find(e=>e.id===id);$('edM').value=id;EDIT.t=9;EDIT.n=0;EDIT.sel=-1;EDIT.fr=null;EDIT.play=true;EDIT.tt=-0.5;EDIT.hold=null;EDIT.pose=null;edBuild();}
@@ -814,7 +814,7 @@ function edViewPointer(){const v=$('edv'),ray=new THREE.Raycaster(),PT={};let D=
   const K=m.kind==='swing'?edKeys():null,P0=edCurPose();if(!P0)return;
   if(best==='rh'&&K&&K[EDIT.sel].hit){edMsg('打つ瞬間の右手は球の位置で決まります。ラケットの向きは動かせます');return;}
   edSnap();const w=EDH[best].position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);
-  const plane=best==='rf'||best==='lf'?new THREE.Plane(new THREE.Vector3(0,1,0),-w.y):new THREE.Plane().setFromNormalAndCoplanarPoint(dir,w);
+  const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(dir,w);
   D={id:best,plane,w0:hitPlane(e,plane)||w,x:e.clientX,y:e.clientY,P0,s0:JSON.parse(JSON.stringify(P0))};EDIT.drag=D;edMsg(HD.find(h=>h[0]===best)[1]);});
  v.addEventListener('pointermove',e=>{if(!PT[e.pointerId]||!D)return;e.stopPropagation();PT[e.pointerId]={x:e.clientX,y:e.clientY};
   if(D.pinch){const ids=Object.keys(PT);if(ids.length<2)return;const[a,b]=ids.map(i=>PT[i]);EDIT.dist=cl(D.d0*D.pinch/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),1.6,8);return;}
@@ -832,8 +832,8 @@ function edViewPointer(){const v=$('edv'),ray=new THREE.Raycaster(),PT={};let D=
    const dl=Math.hypot(...def);P0[k+'x']=cl(d[0]*dl-def[0],-2,2);P0[k+'y']=cl(d[1]*dl-def[1],-2,2);P0[k+'z']=cl(d[2]*dl-def[2],-2,2);}
   else if(D.id==='hd'){P0.hdx=cl((s0.hdx||0)+L[0],-0.18,0.18);P0.hdz=cl((s0.hdz||0)+L[2],-0.18,0.18);}
   else if(D.id==='lh')P0.hl=[cl(s0.hl[0]+L[0],-1.2,1.2),cl(s0.hl[1]+L[1],0,2.7),cl(s0.hl[2]+L[2],-1.2,1.4)];
-  else if(D.id==='rf'){P0.rfx=cl((s0.rfx||0)+L[0],-1,1);P0.rfz=cl((s0.rfz||0)+L[2],-1,1);}
-  else if(D.id==='lf'){P0.lfx=cl((s0.lfx||0)+L[0],-1,1);P0.lfz=cl((s0.lfz||0)+L[2],-1,1);}
+  else if(D.id==='rf'){P0.rfx=cl((s0.rfx||0)+L[0],-1,1);P0.rfy=cl((s0.rfy||0)+L[1],0,0.9);P0.rfz=cl((s0.rfz||0)+L[2],-1,1);}
+  else if(D.id==='lf'){P0.lfx=cl((s0.lfx||0)+L[0],-1,1);P0.lfy=cl((s0.lfy||0)+L[1],0,0.9);P0.lfz=cl((s0.lfz||0)+L[2],-1,1);}
   else if(D.id==='rk'){const wr=P[0].J.wrR,t=w.clone(),v3=t.sub(wr);if(v3.length()<0.1)return;v3.normalize();P0.rd=[s*v3.x,v3.y,-s*v3.z];}});
  const up=e=>{delete PT[e.pointerId];if(D&&D.id){edSave();edBuild();}D=null;EDIT.drag=null;};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);}
 function startEditor(){EDIT={speed:1,yaw:35,pit:12,dist:4.3,off:0.95,hold:null,t:9,n:0,sel:-1,play:true,tt:-0.5,undo:[]};$('start').classList.add('hide');$('hint').classList.add('hide');$('score').classList.add('hide');
