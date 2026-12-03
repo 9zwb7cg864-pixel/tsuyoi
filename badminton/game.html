@@ -137,7 +137,7 @@ function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const mx=l
  return{mid:a.clone().addScaledVector(n,a1).addScaledVector(pp,h),end:a.clone().add(d)};}
 /* 見た目の候補：manq＝デッサン人形、low＝ローポリ、chibi＝ちびキャラ */
 /* ---------- ソーセージ（Tripoで作ったモデルを、棒人間の関節に合わせて動かす） ---------- */
-const SAU={S:2.0,ready:false,cbs:[]};
+const SAU={S:2.0,drop:+(Q.get('sdrop')||0.3),leg:+(Q.get('sleg')||0.24),th:+(Q.get('sth')||1.7),arm:+(Q.get('sarm')||0.3),ready:false,cbs:[]};
 function sauLoad(){if(SAU.loading)return;SAU.loading=1;
  fetch('sausage.glb?v=1').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
@@ -173,13 +173,18 @@ function sauAttach(R){const go=()=>{const n=SAU.P0.length/3,g=new THREE.BufferGe
  if(SAU.ready)go();else{SAU.cbs.push(go);sauLoad();}}
 const _sv=new THREE.Vector3(),_sv2=new THREE.Vector3(),_sq=new THREE.Quaternion(),_sm=new THREE.Matrix4(),_sr=new THREE.Vector3();
 function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
+ J=Object.assign({},J);J.pel=J.pel.clone();J.pel.y-=SAU.drop;J.chest=J.chest.clone();J.chest.y-=SAU.drop;
  const up=J.chest.clone().sub(J.pel).normalize(),sx=J.shR.clone().sub(J.shL).add(J.hipR.clone().sub(J.hipL)).normalize(),X=sx.addScaledVector(up,-sx.dot(up)).normalize(),Z=new THREE.Vector3().crossVectors(up,X);
  // 休みの姿勢の軸（右=-x, 上=+y, 前=+z）を今の軸へ
  _sm.makeBasis(X,up,Z).multiply(new THREE.Matrix4().makeBasis(V(-1,0,0),V(0,1,0),V(0,0,1)).transpose());const Qb=new THREE.Quaternion().setFromRotationMatrix(_sm);
  const bodyPt=a=>V(a[0]-SAUB.pel[0],a[1]-SAUB.pel[1],a[2]-SAUB.pel[2]).multiplyScalar(S).applyQuaternion(Qb).add(J.pel);
  U.q[0].copy(Qb);U.o3[0].copy(J.pel);U.k[0]=1;
  const shC=[bodyPt(SAUB.sh[0]),bodyPt(SAUB.sh[1])],hipC=[bodyPt(SAUB.hip[0]),bodyPt(SAUB.hip[1])];
- const elC=[J.elR.clone().addScaledVector(shC[0].clone().sub(J.shR),0.5),J.elL.clone().addScaledVector(shC[1].clone().sub(J.shL),0.5)];
+ for(const[sd,i]of[['R',0],['L',1]]){const h=hipC[i],a=J['ank'+sd],pole=J['knee'+sd].clone().sub(J['hip'+sd].clone().add(a).multiplyScalar(0.5)),o=ik(h,a,SAU.leg,SAU.leg,pole);J['knee'+sd]=o.mid;}
+ const elC=[],wC=[];for(const[sd,i]of[['R',0],['L',1]]){const sh=shC[i],w=J['wr'+sd],d=w.clone().sub(sh),L=d.length(),mx=SAU.arm*2*0.98,w2=L>mx?sh.clone().addScaledVector(d,mx/L):w.clone();
+  const o=ik(sh,w2,SAU.arm,SAU.arm,J['el'+sd].clone().sub(J['sh'+sd].clone().add(J['wr'+sd]).multiplyScalar(0.5)));elC.push(o.mid);wC.push(w2);}
+ if(R.rhead){const dl=wC[0].clone().sub(J.wrR);if(dl.lengthSq()>1e-8){const tip=R.rhead.position.clone().add(dl);R.rhead.position.copy(tip);R.shaft.set(wC[0],wC[0].clone().addScaledVector(tip.clone().sub(wC[0]),0.44/0.56));}}
+ J.wrR=wC[0];J.wrL=wC[1];
  const cur=[null,[shC[0],elC[0]],[elC[0],J.wrR],[shC[1],elC[1]],[elC[1],J.wrL],[hipC[0],J.kneeR],[J.kneeR,J.ankR],[hipC[1],J.kneeL],[J.kneeL,J.ankL]];
  for(let b=1;b<9;b++){const a=SAU.A[b],bb=SAU.Bp[b],dr=V(bb[0]-a[0],bb[1]-a[1],bb[2]-a[2]).normalize();U.d[b].copy(dr);
   const dr2=dr.clone().applyQuaternion(Qb),dc=cur[b][1].clone().sub(cur[b][0]),Lc=dc.length();dc.multiplyScalar(1/(Lc||1));
@@ -189,7 +194,7 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
  const P0=SAU.P0,N0=SAU.N0,bi=SAU.bi,bw=SAU.bw,n=P0.length/3,pos=U.pos,nor=U.nor,op=U.opos,A=SAU.A,Ln=SAU.len;
  const out=V(0,0,0),onr=V(0,0,0);
  const xf=(b,i,res,rn)=>{const a=A[b];_sv.set(P0[i*3]-a[0],P0[i*3+1]-a[1],P0[i*3+2]-a[2]);
-  if(b>=1&&b<=8){const d=U.d[b],t=_sv.dot(d),L=Ln[b],t2=t<=L?t*U.k[b]:L*U.k[b]+(t-L);_sv.addScaledVector(d,t2-t);}
+  if(b>=1&&b<=8){const d=U.d[b],t=_sv.dot(d),L=Ln[b],t2=t<=L?t*U.k[b]:L*U.k[b]+(t-L),cx=b<=4?SAU.A[b][0]:0,th=(t>L+0.01)?1:SAU.th;_sv.addScaledVector(d,-t);_sv.multiplyScalar(th);_sv.addScaledVector(d,t2);}
   _sv.multiplyScalar(S).applyQuaternion(U.q[b]).add(U.o3[b]);res.copy(_sv);rn.set(N0[i*3],N0[i*3+1],N0[i*3+2]).applyQuaternion(U.q[b]);};
  const r1=V(0,0,0),n1=V(0,0,0),r2=V(0,0,0),n2=V(0,0,0);
  for(let i=0;i<n;i++){const a=bi[i*2],b=bi[i*2+1],w=bw[i];xf(a,i,r1,n1);if(b!==a&&w<1){xf(b,i,r2,n2);r1.lerp(r2,1-w);n1.lerp(n2,1-w).normalize();}
@@ -450,7 +455,7 @@ const GSEG=[['pel','chest',0.15],['chest','head',0.06],['shR','elR',0.04],['elR'
 const GCYL=new THREE.CylinderGeometry(1,1,1,6),GSPH=new THREE.SphereGeometry(1,8,6),GUP=new THREE.Vector3(0,1,0);
 function mkGhosts(pl,col){pl.gh=[];for(let g=0;g<5;g++){const m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false});
   const parts=GSEG.map(()=>{const x=new THREE.Mesh(GCYL,m);x.visible=false;scene.add(x);return x;}),hd=new THREE.Mesh(GSPH,m);hd.visible=false;scene.add(hd);pl.gh.push({m,parts,hd});}pl.gs=[];pl.gT=0;}
-function ghostStep(pl,J,dt){if(!pl.gh)mkGhosts(pl,P.indexOf(pl)===0?0xffa51f:0x38d6ff);const v=Math.hypot(pl.lvx||0,pl.lvz||0);
+function ghostStep(pl,J,dt){if(pl.rig&&pl.rig.sau)return;if(!pl.gh)mkGhosts(pl,P.indexOf(pl)===0?0xffa51f:0x38d6ff);const v=Math.hypot(pl.lvx||0,pl.lvz||0);
  pl.gT+=dt;if(v>5.5&&pl.gT>=0.03){pl.gT=0;const c={};for(const k in J)c[k]=J[k].clone();pl.gs.unshift({J:c,t:T});if(pl.gs.length>5)pl.gs.pop();}
  for(let g=0;g<5;g++){const G=pl.gh[g],S=pl.gs[g],age=S?T-S.t:9,a=S?Math.max(0,0.42*(1-age/0.2)):0;G.m.opacity=a;const on=a>0.01;
   G.hd.visible=on;G.parts.forEach(x=>x.visible=on);if(!on)continue;
@@ -740,7 +745,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03c';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
