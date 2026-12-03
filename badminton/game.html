@@ -625,7 +625,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  if(weak&&!js&&['net','spinnet','block','cblock','drop','cut'].includes(type)&&(type==='drop'||type==='cut'||Math.random()<0.7)){const z0=Math.abs(r.land.z);r=solveSpeed(p0,tx,Z(Math.min(z0+0.9,2.8)),45);}
  // 質が低いほど、ネットに掛けることがある
  const rcvIn=B.live&&RCV.includes(B.type)&&B.hitter!==i,NF0={smash:.5,halfsmash:.35,kill:.3,drop:0,cut:0,net:.45,spinnet:.8,push:.4,drive:.5,block:.45,cblock:.5}[type],NF=(rcvIn?(type==='block'||type==='cblock'?0:NF0*0.15):NF0)*0.4;if(NF&&!js&&!(p0.y>NETH+0.02&&(type==='drop'||type==='net'||type==='cut'))&&Math.random()<(1-Q)*(1-Q)*NF*Math.pow(cl((90-sc)/60,0,1),1.5)){const v0=r.pts[0];for(let k=0.92;k>0.4;k-=0.04){const r2=sim(p0,{x:v0.vx*k,y:v0.vy*k-0.6,z:v0.vz*k});if(r2.netY!==null&&r2.netY<NETH){r=r2;break;}}}
- B.traj=r;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.fireT=T;B.js=js;B.weak=weak;B.wait=0;B.type=type;hist.length=0;phase='rally';
+ B.traj=r;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.fireT=T;B.js=js;B.weak=weak;B.press=press;B.wait=0;B.type=type;hist.length=0;phase='rally';
  const base=js?LOCK_J:(LOCK[type]||LOCK.serve);pl.lockBase=ex&&ex.kind==='slide'?1.0:js&&pl.jmp&&pl.jmp.side?0.95:base*(0.6+0.8*power);pl.lockBase+=press*0.4;pl.lock=Math.max(pl.lock,pl.lockBase);
  const o=P[1-i];o.split=0.24;o.plan=null;if(pl.ai)pl.retAt=T+0.3+press*0.4;
  // 逆を突かれる：相手が動いている向きと反対へ打つと、一歩目が遅れる（同じコーナーへの連打も効く）
@@ -639,7 +639,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  else if(type==='smash'){stopT=PF?0.16:0.09;shake=Math.max(shake,PF?0.38:0.26);camKick=PF?0.7:0.45;}
  else{if(PF)stopT=0.05;shake=Math.max(shake,PF?0.13:0.05);}{const tc=type==='smash'?0xff5a4a:type==='clear'||type==='lift'||type==='long'?0xffd23f:type==='drive'?0x6ac4ff:0x7dffa8;for(const m of trail)m.material.color.set(tc);}
  hitSound(type,q,power,js);
- if(NET&&NET.ok&&i===0){const v=r.pts[0];NET.send({t:'hit',p:{x:p0.x,y:p0.y,z:p0.z},v:{x:v.vx,y:v.vy,z:v.vz},type,js,weak,q});}}
+ if(NET&&NET.ok&&i===0){const v=r.pts[0];NET.send({t:'hit',p:{x:p0.x,y:p0.y,z:p0.z},v:{x:v.vx,y:v.vy,z:v.vz},type,js,weak,q,pr:+press.toFixed(2)});}}
 function interceptR(i,R){const pl=P[i],a=B.traj.pts;for(let k=Math.max(0,Math.floor(B.t*120));k<a.length;k++){const p=a[k];if(p.z*pl.side<0.12||p.y<0.3||p.y>3.3)continue;const d=Math.hypot(p.x-pl.x,p.z-pl.z);if(d<=R)return{d,p,tc:p.t};}return null;}
 function intercept(i){const pl=P[i],a=B.traj.pts;let near=null,first=null;
  for(let k=Math.max(0,Math.floor(B.t*120));k<a.length;k++){const p=a[k];if(p.z*pl.side<0.12||p.y<0.3||p.y>(pl.jmp?2.75+JH*0.9:2.75))continue;
@@ -775,7 +775,7 @@ function onNet(m){if(!m||!m.t)return;const o=P[1];
  else if(m.t==='j')doJump(o,m.sd,m.d||null);
  else if(m.t==='f'){o.feintT=T;o.prepC={x:.3,y:2.2,z:.3};}
  else if(m.t==='hit'){const p0=flp(m.p),v=flp(m.v),r=sim(p0,v);
-  B.traj=r;B.t=Math.min(r.land.t*0.5,NET.lat*BS);B.live=true;B.hitter=1;B.fireT=T;B.type=m.type;B.js=m.js;B.weak=m.weak;B.wait=0;hist.length=0;phase='rally';
+  B.traj=r;B.t=Math.min(r.land.t*0.5,NET.lat*BS);B.live=true;B.hitter=1;B.fireT=T;B.type=m.type;B.js=m.js;B.weak=m.weak;B.press=m.pr||0;B.wait=0;hist.length=0;phase='rally';
   P[0].split=0.24;landM.position.x=r.land.x;landM.position.z=r.land.z;landM.visible=true;
   if(!(o.sw&&!o.sw.done)){beginSwing(1,'up',0,0.6,{x:p0.x,y:p0.y,z:p0.z},T+0.03,'GOOD',m.type);o.sw.hit=false;}
   hitFxShow(p0,m.type,m.q,m.js);hitSound(m.type,m.q,0.7,m.js);}
@@ -801,7 +801,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03q';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/03r';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
@@ -810,7 +810,7 @@ function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const 
  shShadow.position.x=B.pos.x;shShadow.position.z=B.pos.z;shShadow.material.opacity=0.3*cl(1-B.pos.y/7,0.25,1);
  if(B.live){hist.unshift({x:B.pos.x,y:B.pos.y,z:B.pos.z});if(hist.length>trail.length*2)hist.pop();}
  const fastB=Math.hypot(B.vel.x,B.vel.y,B.vel.z);
- trail.forEach((m,i)=>{const h=hist[(i+1)*2-1];if(h&&B.live&&fastB>9){m.visible=true;m.position.set(h.x,h.y,h.z);m.material.opacity=0.7*(1-i/trail.length);m.scale.setScalar(1.25-i*0.11);}else m.visible=false;});
+ trail.forEach((m,i)=>{const h=hist[(i+1)*2-1];if(h&&B.live&&fastB>9){m.visible=true;m.position.set(h.x,h.y,h.z);const pk=B.press||0,nT=Math.max(2,Math.round(trail.length*(1-0.7*pk)));if(i>=nT){m.visible=false;return;}m.material.opacity=0.7*(1-0.65*pk)*(1-i/nT);m.scale.setScalar((1.25-i*0.11)*(1-0.45*pk));}else m.visible=false;});
  // 輪
  tRing.visible=tCore.visible=false;
  if(B.live&&B.hitter===1&&phase==='rally'&&!P[0].ai&&!(P[0].sw&&!P[0].sw.done)){const I=intercept(0);if(I&&I.d<=REACH){const dt=(I.tc-B.t)/BS;if(dt<0.6&&dt>-0.05){
