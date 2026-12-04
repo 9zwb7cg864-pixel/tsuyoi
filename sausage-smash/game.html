@@ -830,9 +830,9 @@ const L=Math.hypot(dx,dy),ux=dx/L,uz=-dy/L,C=toL(pl,pl.x,pl.z);
   if(best){best0=true;const c=Math.min(best.d,REACH*0.6),k=best.d>1e-3?c/best.d:0;tgt=[best.Q[0]-(best.Q[0]-C[0])*k,best.Q[1]-(best.Q[1]-C[1])*k];
 }}
  if(!tgt){const hx=-C[0],hz=0.1-C[1],hd=Math.hypot(hx,hz);if(hd>0.4&&(hx*ux+hz*uz)/hd>0.75)tgt=[0,0.1];else tgt=[C[0]+ux*1.5,C[1]+uz*1.5];}
- // 補正は弱め：向きは、はじいた向きから最大15度だけ球の方へ。距離は0.9〜1.3m（基本1.1m）
+ // 補正は弱め：向きは、はじいた向きから最大15度だけ球の方へ（距離は球の打てる場所まで、球がなければ1.5m）
  {const vx=tgt[0]-C[0],vz=tgt[1]-C[1],d=Math.hypot(vx,vz),fa=Math.atan2(uz,ux);let ta=d>1e-3?Math.atan2(vz,vx):fa,da=Math.atan2(Math.sin(ta-fa),Math.cos(ta-fa));
-  const MXA=15*Math.PI/180;da=cl(da,-MXA,MXA);const a=fa+da,D=best0?cl(d,0.9,1.3):1.1;tgt=[C[0]+Math.cos(a)*D,C[1]+Math.sin(a)*D];}
+  const MXA=15*Math.PI/180;da=cl(da,-MXA,MXA);const a=fa+da,D=best0?d:1.5;tgt=[C[0]+Math.cos(a)*D,C[1]+Math.sin(a)*D];}
  tgt[0]=cl(tgt[0],-HW+0.1,HW-0.1);tgt[1]=cl(tgt[1],3.5-HL+0.2,3.0);
  // 一歩目：相手が打った瞬間が最速。読みで先に出るのも速いが、外れたら逆を突かれる
  let rate=MR,lab=null;const since=B.live&&B.hitter!==i?(T-(B.fireT||0)):null;
@@ -966,7 +966,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/06b';fpsN=0;fpsT=now;}last=now;
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/06c';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
