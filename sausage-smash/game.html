@@ -466,7 +466,6 @@ const TECHS=[{id:'sink',n:'沈む球',i:'🌶️',d:'自分の球が全部、早
  {id:'curve',n:'曲がる球',i:'🌀',d:'左右に打ち分けた球が、外へふくらんでから内へ曲がって入る'},
  {id:'dj',n:'二段ジャンプ',i:'🌽',d:'空中でもう1回タップすると、さらに高く跳ぶ。ふつうは届かない高いクリアも叩ける'},
  {id:'slice',n:'逃げる球',i:'🍋',d:'左右に打ち分けた球が、内から外へ切れていく'},
- {id:'wob',n:'揺れる球',i:'🍄',d:'自分の球が、左右に揺れながら飛ぶ'},
  {id:'stopnet',n:'止まるネット',i:'🌿',d:'ネット前に打った球が、白帯を越えたら真下に落ちる'}];
 function wobTraj(r,A){const Tt=r.land.t,W=2*Math.PI*TEC.wob.hz;for(const q of r.pts){const e=Math.min(1,q.t*4)*Math.min(1,(Tt-q.t)*4);q.x+=A*e*Math.sin(W*q.t);}}   // 揺れる球：落ちる場所は変えず、途中だけ左右に揺らす
 const hasT=(pl,id)=>!!(pl&&pl.tech&&pl.tech.includes(id));
@@ -887,7 +886,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
  if(type==='stop'){const t0=(r.pts.find(q=>q.z*dir>0)||r.pts[0]).t,A=0.07,W=2*Math.PI*2.6;for(const q of r.pts){if(q.t<t0)continue;const u=q.t-t0,f=Math.min(1,u*4);q.x+=A*f*Math.sin(W*u);q.vx+=A*f*W*Math.cos(W*u);}r.land=r.pts[r.pts.length-1];}   // ゆらゆら揺れて落ちる
  let cxA=0;if((hasT(pl,'curve')||hasT(pl,'slice'))&&!stN&&Math.abs(ax)>0.2&&!['stop','long','short'].includes(type)){const v0=r.pts[0],a=(hasT(pl,'curve')?-1:1)*Math.sign(r.land.x-p0.x||ax)*8*TEC.curve.bulge/(r.land.t*r.land.t);const S=Math.abs(v0.vx)>0.5?(r.land.x-p0.x)/v0.vx:r.land.t*0.5;let vx=v0.vx,vz=v0.vz,r2=null;SIMCX=a;for(let k=0;k<8;k++){r2=sim(p0,{x:vx,y:v0.vy,z:vz});const er=r2.land.x-r.land.x,ez=r.land.z-r2.land.z;if(Math.abs(er)<0.02&&Math.abs(ez)<0.03)break;vx-=er/S;vz*=1+0.9*ez/((r.land.z-p0.z)||1);}   // 空気で遅くなるぶんを見込んで、同じ場所に落ちるまで打ち出しを外へ向ける
 SIMCX=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<NETH))&&Math.abs(r2.land.x-r.land.x)<0.15){r=r2;cxA=a;}}
- let wbN=0;if(hasT(pl,'wob')&&!['long','short'].includes(type)){wobTraj(r,TEC.wob.a);wbN=1;}
+ const wbN=0;
  B.sg=SIMG;B.cx=cxA;B.stN=stN;B.wbN=wbN;SIMG=1;SIMCX=0;SIMSTOP=0;
  B.traj=r;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.fireT=T;B.js=js;B.weak=weak;B.press=press;B.opPress=BC.opPress;if(MS){MS.rally++;if(i===0&&type!=='long'&&type!=='short'){MS.shots++;if(sc>=85)MS.perf++;if(js)MS.jsN++;}}B.wait=0;B.type=type;hist.length=0;phase='rally';bdRally();bdOppShot(P[1-i],press);
  const base=js?LOCK_J:(LOCK[type]||LOCK.serve);pl.lockBase=ex&&ex.kind==='slide'?1.0:js&&pl.jmp&&pl.jmp.side?0.95:base*(0.6+0.8*power);pl.lockBase+=press*0.4;pl.lockBase*=BC.lockK;pl.lock=Math.max(pl.lock,pl.lockBase);
@@ -1163,7 +1162,7 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/07b';fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/07c';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
