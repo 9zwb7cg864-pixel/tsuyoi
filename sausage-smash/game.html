@@ -15,7 +15,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;height:100%;overflow:hidden;background:#3a0d1e;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}@supports (height:100lvh){html,body{height:100lvh}#cv,#start{bottom:auto;height:100lvh}}   /* iPhoneのSafariで下のバーが隠れても、画面の下まで使う */
+@media (max-height:360px){.hfoot{display:none}.hmid{margin-top:6px}.panel{padding:6px 10px}.mh{font-size:12px;margin-bottom:3px}#msList>*{padding-top:3px!important;padding-bottom:3px!important;margin-bottom:3px!important;font-size:11px!important;min-height:0!important}.bdh{margin-top:4px}#start .bdc{padding:3px 2px 2px}#start .bdc i{width:18px;height:18px}#start .bdc em{font-size:17px;line-height:18px}}
 #score{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--pn);border:2px solid var(--ln);border-radius:14px;padding:6px 18px;font-weight:800;font-size:16px;white-space:nowrap;pointer-events:none}
 #score b{color:var(--acc);font-size:22px;margin:0 4px}
 #hint{position:fixed;z-index:5;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));text-align:center;font-size:10px;color:var(--sub);pointer-events:none;line-height:1.5;text-shadow:0 1px 2px #000}
@@ -115,7 +116,7 @@ body.menu .stb,body.menu #fps{display:none}
  </div>
  <div class="hfoot">効果音：ElevenLabs（elevenlabs.io）</div>
 </div>
-<div id="help" class="hide"><div class="card"><p><b>ビルド</b>：ホームでソース1つとトッピング3つを付ける。トッピングの条件でストック（スタミナの下の丸、最大5）が貯まり、別のトッピングが自動で使う。ストックはラリーごとに0に戻る<br><b>左の親指</b>：なぞる＝移動　はじく＝ダッシュ（相手が打った瞬間が最速）　ダブルタップ＝ジャンプ<br><b>右の親指</b>：フリックで打つ<br>上＝ドライブ（高い打点ならスマッシュ）　押さえてから上＝クリア　下＝速いドロップ（ネット前はネット）　押さえてから下＝遅いドロップ（ネット前はスピンネット）<br><b>PC</b>：WASD＝移動　右クリック＝指した方へステップ　左クリックしながら動かす＝打つ　クリック＝ストップ　スペース＝ジャンプ</p><p style="font-size:12px">落下点の輪に外の輪が縮んで重なった瞬間に打つと100点（85点以上で PERFECT）。崩れて取ると攻めの球が打てない</p><button id="helpX">閉じる</button></div></div></div>
+<div id="help" class="hide"><div class="card"><p><b>ビルド</b>：ホームでソース1つとトッピング3つを付ける。トッピングの条件でストック（スタミナの下の丸、最大5）が貯まり、別のトッピングが自動で使う。ストックはラリーごとに0に戻る<br><small>効果音：ElevenLabs（elevenlabs.io）</small><br><b>左の親指</b>：なぞる＝移動　はじく＝ダッシュ（相手が打った瞬間が最速）　ダブルタップ＝ジャンプ<br><b>右の親指</b>：フリックで打つ<br>上＝ドライブ（高い打点ならスマッシュ）　押さえてから上＝クリア　下＝速いドロップ（ネット前はネット）　押さえてから下＝遅いドロップ（ネット前はスピンネット）<br><b>PC</b>：WASD＝移動　右クリック＝指した方へステップ　左クリックしながら動かす＝打つ　クリック＝ストップ　スペース＝ジャンプ</p><p style="font-size:12px">落下点の輪に外の輪が縮んで重なった瞬間に打つと100点（85点以上で PERFECT）。崩れて取ると攻めの球が打てない</p><button id="helpX">閉じる</button></div></div></div>
 <div id="bdPick" class="hide"><div class="card"><div class="bdt"><b id="bdTitle"></b><button id="bdX">×</button></div><div id="bdList"></div></div></div>
 <div id="bdHud"><div class="me"></div><div class="op"></div></div>
 <div id="res" class="hide"><div class="rbox"><div id="rTitle"></div><div id="rScore"></div><div class="rgrid" id="rStats"></div><div id="rGain"></div><div class="nrow"><button id="rAgain">もう一度</button><button id="rHome" class="sub">ホームへ</button></div></div></div>
@@ -1131,9 +1132,10 @@ function netStep(dt){if(!NET||!NET.ok)return;netT+=dt;pingT+=dt;if(pingT>2){ping
 
 /* ---------- 毎コマ ---------- */
 let LITE=0,slow=0,LAND=false,camZ=3.5,camL=0;
-function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(Math.min(devicePixelRatio||1,[2,1.25,0.85][LITE]));renderer.setSize(w,h,false);camera.aspect=w/h;
+let RW=0,RH=0;function resize(){const cvE=document.getElementById('cv'),w=(cvE&&cvE.clientWidth)||innerWidth,h=(cvE&&cvE.clientHeight)||innerHeight;RW=w;RH=h;   // 実際に見えている大きさで描く
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,[2,1.25,0.85][LITE]));renderer.setSize(w,h,false);camera.aspect=w/h;
  LAND=w>=h;const hf=CAM?30:w<h?13.7:9;camera.fov=LAND&&!CAM?(window.__CAMF||46):cl(2*Math.atan(Math.tan(hf*Math.PI/180)/camera.aspect)*180/Math.PI,28,80);camera.updateProjectionMatrix();}
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,300);setTimeout(resize,800);});if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
 function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
  if(phase==='serve'){serveT+=dt;}
  for(let i=0;i<2;i++){if(P[i].ai)aiStep(i,dt);}
@@ -1145,8 +1147,9 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
  if(phase==='point'){endT+=dt;if(endT>0.85)toServe();}}
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
-function frame(now){requestAnimationFrame(frame);try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/06l';fpsN=0;fpsT=now;}last=now;
+function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
+ try{frame0(now);}catch(e){console.error(e);}}
+function frame0(now){if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/06m';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
