@@ -1311,7 +1311,7 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/09f'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/10a'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
@@ -1523,7 +1523,7 @@ requestAnimationFrame(frame);
   '#pracX{position:fixed;z-index:9;left:calc(16px + var(--sal));top:max(10px,var(--sat));display:none;border:3px solid #170a2e;border-radius:12px;background:linear-gradient(180deg,#ff6b7a,#e8253c);color:#fff;font:400 16px "LIL",system-ui,sans-serif;letter-spacing:1px;padding:5px 14px 6px;box-shadow:0 4px 0 #170a2e;text-shadow:0 2px 0 #170a2e}body.prac #pracX{display:block}body.menu #pracX{display:none}';document.head.appendChild(st);
  const ov=document.createElement('div');ov.id='prac';ov.innerHTML='<div class="bx"><h3>練習：出してもらう球を選ぶ</h3>'+Object.keys(DR).map(k=>'<button data-k="'+k+'">'+DR[k].n+'</button>').join('')+'<button class="x">やめる</button></div>';document.body.appendChild(ov);
  const xb=document.createElement('button');xb.id='pracX';xb.textContent='EXIT';document.body.appendChild(xb);
- function feed(){const D=window.PRAC;if(!D)return;const o=P[1],me=P[0],f=DR[D.k].f(D.n++);
+ function feed(){const D=window.PRAC;if(!D)return;const o=P[1],me=P[0],f=(D.fn||DR[D.k].f)(D.n++);
   for(const q of P){q.sta=1;}resetPl(o);if(!(me.sw&&!me.sw.done))me.lock=0;   // 自分は今いる場所のまま（毎回真ん中へ戻されると動く練習にならない）
   const lz=f.from==='front'?2.7:f.from==='mid'?1.2:-0.8;o.lz=lz;o.lx=0;o.x=o.bx+o.side*o.lx;o.z=o.bz-o.side*o.lz;
   const p0={x:o.x,y:f.y,z:o.z-o.side*0.3};D.next={at:T+0.3,p0,f};B.live=false;phase='rally';
@@ -1531,8 +1531,10 @@ requestAnimationFrame(frame);
  window.pracPoint=function(w){const D=window.PRAC;D.balls++;if(w===0)D.inn++;pts=[D.inn,D.balls];B.live=false;phase='point';endT=0;try{landM.visible=false;}catch(e){}};
  window.pracNext=function(){if(window.PRAC)feed();};
  setInterval(()=>{const D=window.PRAC;if(!D||!D.next)return;let t;try{t=T;}catch(e){return;}if(t>=D.next.at){const n=D.next;D.next=null;try{fire(1,n.p0,n.f.type,-n.f.ax,n.f.pw,'PERFECT',{sc:92,press:0});}catch(e){console.log('練習の球出しで失敗',e&&e.message);}}},16);
- function start(k){ov.classList.remove('on');if($('start').classList.contains('hide'))return;try{initAudio();}catch(e){}$('start').classList.add('hide');document.body.classList.remove('menu');document.body.classList.add('prac');
-  window.PRAC={k,n:0,inn:0,balls:0,next:null,tag:DR[k].tag};MODE='cpu';MS=null;pts=[0,0];server=1;P[1].ai=false;P[0].ai=false;$('res').classList.add('hide');bdApply();for(const q of P){q.sta=1;resetPl(q);}feed();}
+ function start(k,opt){opt=opt||{};ov.classList.remove('on');if($('start').classList.contains('hide'))return;try{initAudio();}catch(e){}$('start').classList.add('hide');document.body.classList.remove('menu');document.body.classList.add('prac');
+  window.PRAC={k,n:0,inn:0,balls:0,next:null,tag:opt.tag||DR[k].tag,noFeed:!!opt.noFeed};MODE='cpu';MS=null;pts=[0,0];server=1;P[1].ai=false;P[0].ai=false;$('res').classList.add('hide');bdApply();for(const q of P){q.sta=1;resetPl(q);}if(opt.noFeed){phase='rally';B.live=false;}else feed();}
+ window.pracStart=start;
+ window.pracStop=()=>stop();
  function stop(){window.PRAC=null;document.body.classList.remove('prac');P[1].ai=true;goHome();}
  $('hPrac').addEventListener('click',()=>ov.classList.add('on'));
  ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target===ov)ov.classList.remove('on');return;}if(b.classList.contains('x'))ov.classList.remove('on');else start(b.dataset.k);});
@@ -1634,13 +1636,14 @@ requestAnimationFrame(frame);
  '</div>'+
  '<div class="uv ubg" id="vD">'+hd('モードをえらぶ','go:H')+'<div class="ua umid" style="top:104px;gap:18px">'+mc('cpu','uy','CPUマッチ','CPUと11点マッチ')+mc('rand','uk','ランダムマッチ','知らない人と対戦')+mc('friend','ub','フレンドマッチ','友達と番号で対戦')+'</div></div>'+
  '<div class="uv ubg" id="vT">'+hd('試合の形をえらぶ','go:D')+'<div class="ua umid uo2" id="uTm" style="top:62px;font-size:14px;color:#7fe3ff"></div><div class="ua umid" id="uTg" style="top:104px;gap:24px"></div></div>'+
+ '<div class="uv ubg" id="vW">'+hd('はじめての方へ','go:H')+'<div class="ua umid" style="top:104px;gap:24px"><div class="up ug uy tp" data-a="tut" style="width:300px;height:170px;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end"><img class="uim ua" src="ui/ic_shuttle.webp?v=1" style="width:100px;height:100px;right:14px;top:8px"><div class="uo3" style="font-size:27px;line-height:34px;position:relative">チュートリアル</div><div class="uo1" style="font-size:13px;line-height:18px;position:relative">操作を1つずつ覚える（約2分）</div></div><div class="up ug ub tp" data-a="skipTut" style="width:300px;height:170px;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end"><img class="uim ua" src="ui/ic_rand.webp?v=1" style="width:100px;height:100px;right:14px;top:8px"><div class="uo3" style="font-size:27px;line-height:34px;position:relative">すぐに試合</div><div class="uo1" style="font-size:13px;line-height:18px;position:relative">あとから練習の画面でもできる</div></div></div></div>'+
  '<div class="uv ubg" id="vF">'+hd('フレンドマッチ','go:H')+'<div class="ua umid" style="top:104px;gap:24px">'+bg('mk','uy','部屋を作る','番号を友達に教える')+bg('go:J','ub','番号で入る','友達の番号を入れる')+'</div></div>'+
  '<div class="uv ubg" id="vR">'+hd('フレンドマッチ','quitF')+'<div class="ua ucl" style="left:0;right:0;top:62px;gap:4px"><div class="uo2" style="font-size:13px">部屋の番号</div>'+tl('uCd')+'</div><div class="ua umid uo1" id="uRt" style="top:142px;font-size:12px;color:#7fe3ff"></div><div class="ua uc" id="uRm" style="left:0;right:0;top:170px;gap:14px"></div><div class="ua uc" id="uRa" style="left:0;right:0;bottom:14px;gap:14px"></div></div>'+
  '<div class="uv ubg" id="vJ">'+hd('番号で入る','quitF')+'<div class="ua ucl" style="left:calc(max(14px,var(--sal)) + 46px);top:112px;width:330px;gap:12px"><div class="uo2" style="font-size:15px">友達の番号を入れてください</div>'+tl('uJd')+'<div class="uo1" id="uJs" style="font-size:13px;color:#c9c0ee"></div></div><div class="ua" style="right:calc(max(14px,var(--sar)) + 46px);top:70px;display:grid;grid-template-columns:repeat(3,78px);gap:10px">'+[1,2,3,4,5,6,7,8,9].map(n=>key(n)).join('')+key('del','ur')+key(0)+key('ok','uy')+'</div></div>'+
  '<div class="uv ubg" id="vN">'+hd('ランダムマッチ','quitR')+'<div class="ua uc" style="left:0;right:0;top:96px;gap:22px">'+me+vs+qs('uNs')+'</div><div class="ua ucl" style="left:0;right:0;top:240px;gap:6px"><div class="ubar b uind" id="uNb" style="width:260px"><i></i></div><div class="uo1" id="uNt" style="font-size:12px;color:#c9c0ee"></div></div><div class="ua uc" id="uNa" style="left:0;right:0;bottom:14px;gap:14px"></div></div>'+
  '<div class="uv ubg" id="vS">'+hd('ソースをえらぶ','go:H')+'<div class="ua" id="uSg" style="left:50%;top:66px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,172px);gap:14px 14px"></div><div class="up ua ud uc" id="uSx" style="left:50%;transform:translateX(-50%);bottom:12px;height:40px;padding:0 18px;font-size:12px;border-radius:12px;font-weight:700"></div></div>'+
  '<div class="uv ubg" id="vM">'+hd('今日のミッション','go:H')+'<div class="ua ucl" id="uMl" style="left:0;right:0;top:74px;gap:12px"></div></div>'+
- '<div class="uv ubg" id="vP">'+hd('練習をえらぶ','go:H')+'<div class="ua" id="uPg" style="left:50%;top:84px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,236px);gap:16px 14px"></div><div class="ua umid uo1" style="bottom:22px;font-size:12px;color:#c9c0ee">相手が同じ球を出し続けます。点数は数えず、返せた数だけ数えます</div></div>'+
+ '<div class="uv ubg" id="vP">'+hd('練習をえらぶ','go:H')+'<div class="ua" id="uPg" style="left:50%;top:72px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,236px);gap:16px 14px"></div><div class="ua umid uo1" style="bottom:14px;font-size:12px;color:#c9c0ee">相手が同じ球を出し続けます。点数は数えず、返せた数だけ数えます</div></div>'+
  '<div class="uv ubg" id="vQ">'+hd('あそびかた','go:H')+'<div class="ua ucl" id="uQt" style="left:max(14px,var(--sal));top:70px;width:150px;gap:9px"></div><div class="up ua ug" id="uQb" style="left:calc(max(14px,var(--sal)) + 166px);right:max(14px,var(--sar));top:70px;bottom:34px;padding:10px 16px;display:flex;flex-direction:column;justify-content:center;gap:9px"></div><div class="ua umid" style="bottom:9px;font:700 10px system-ui;opacity:.6">効果音：ElevenLabs（elevenlabs.io）</div></div>'+
  '<div class="uv ubg" id="vK">'+hd('名前を変える','go:H')+'<div class="ua ucl" style="left:0;right:0;top:96px;gap:14px"><div class="uo2" style="font-size:15px">12文字まで</div><input id="uKi" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:380px;height:62px;border:3px solid '+INK+';border-radius:14px;background:#fff;color:'+INK+';font:900 26px system-ui,sans-serif;text-align:center;box-shadow:0 4px 0 '+INK+';outline:none;margin:0;padding:0 12px;-webkit-user-select:text;user-select:text"><div class="uo1" id="uKs" style="font-size:13px;color:#c9c0ee;height:16px"></div><div class="up ug uy uc tp" data-a="nameOk" style="width:200px;height:54px;font-size:22px"><span class="uo3">決定</span></div></div></div>'+
  '</div>';ST.insertBefore(U,ST.firstChild);
@@ -1672,7 +1675,7 @@ requestAnimationFrame(frame);
  const PS={smash:'速い球を返す',dive:'遠い球に飛びつく',net:'手前に落ちる球を拾う',rear:'高く上がった球を打つ',mix:'全部がばらばらに来る'};
  function drawQ(){$('uQt').innerHTML=HP.map((x,i)=>'<div class="up ug '+(i===hp?'uy':'')+' uc tp" data-a="hp:'+i+'" style="width:150px;height:40px;font-size:16px"><span class="uo2">'+x[0]+'</span></div>').join('');
   $('uQb').innerHTML='<div class="uo2" style="font-size:13px;color:#7fe3ff">'+HP[hp][2]+'</div>'+HP[hp][1].map(r=>'<div style="display:flex;align-items:center;gap:12px"><div class="up ud uc" style="width:168px;height:34px;border-radius:10px;font-size:14px;flex:none"><span class="uo2" style="color:#ffe066">'+r[0]+'</span></div><span class="uo2" style="font-size:15px">'+r[1]+'</span></div>').join('');}
- function drawP(){$('uPg').innerHTML=[...document.querySelectorAll('#prac button[data-k]')].map(b=>'<div class="up ug tp" data-a="pk:'+b.dataset.k+'" style="height:96px;padding:0 14px;display:flex;flex-direction:column;justify-content:center;gap:3px"><div class="uo2" style="font-size:19px;line-height:24px">'+b.textContent+'</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff">'+(PS[b.dataset.k]||'')+'</div></div>').join('');}
+ function drawP(){$('uPg').innerHTML='<div class="up ug uy tp" data-a="tut" style="height:96px;padding:0 14px;display:flex;flex-direction:column;justify-content:center;gap:3px"><div class="uo2" style="font-size:19px;line-height:24px">チュートリアル</div><div class="uo1" style="font-size:12px;line-height:16px">操作を1つずつ覚える</div></div>'+[...document.querySelectorAll('#prac button[data-k]')].map(b=>'<div class="up ug tp" data-a="pk:'+b.dataset.k+'" style="height:96px;padding:0 14px;display:flex;flex-direction:column;justify-content:center;gap:3px"><div class="uo2" style="font-size:19px;line-height:24px">'+b.textContent+'</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff">'+(PS[b.dataset.k]||'')+'</div></div>').join('');}
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  /* 部屋の画面：シングルスは自分と相手、ダブルスは2チーム×2席（空いた席はCPU） */
  function drawRoom(){const M=NET&&NET.multi,pl=(nm,sub,c,w)=>'<div class="up ug '+c+' ucl" style="width:'+w+'px;height:86px;gap:3px"><div class="uo2 uel" style="font-size:17px;line-height:22px;max-width:'+(w-16)+'px">'+nm+'</div><div class="uo1" style="font-size:12px;color:'+(c==='uy'?'#fff':'#7fe3ff')+'">'+sub+'</div></div>';
@@ -1696,7 +1699,9 @@ requestAnimationFrame(frame);
   if(c==='go'){if(v==='J'){jc='';tiles('uJd','');$('uJs').textContent='4けた入れると自動で入ります';}show(v);}
   else if(c==='mode'){if(v==='rand'){mode=v;try{localStorage.setItem('ssMode',v);}catch(e){}show('H');}else{pm=v;show('T');}}   // ランダムマッチはシングルスだけなので、そのまま決まる
   else if(c==='ty'){mode=pm;dbl=v==='1';try{localStorage.setItem('ssMode',mode);localStorage.setItem('ssDbl',dbl?'1':'0');}catch(e){}show('H');}
-  else if(c==='play'){if(mode==='cpu'){dblSet(dbl);$('go').click();}else if(mode==='rand')act('rand');else show('F');}
+  else if(c==='tut'){show('H');if(window.tutStart)window.tutStart();}
+  else if(c==='skipTut'){try{localStorage.setItem('ssTut','1');}catch(e){}show('H');act('play');}
+  else if(c==='play'){let seen=true;try{seen=localStorage.getItem('ssTut')==='1';}catch(e){}if(!seen){show('W');return;}if(mode==='cpu'){dblSet(dbl);$('go').click();}else if(mode==='rand')act('rand');else show('F');}
   else if(c==='cpu'){stop();show('H');dblSet(dbl);$('go').click();}
   else if(c==='rand'){show('N');randUI(1);randomMatch();}
   else if(c==='quitR'){stop();show('H');}
@@ -1730,5 +1735,54 @@ requestAnimationFrame(frame);
    (lpd?row(LG[lg1][0],'<div class="ubar" style="flex:1"><i style="width:'+(nx?Math.round(100*(PRF.lp-LG[lg1][1])/(nx[1]-LG[lg1][1])):100)+'%"></i></div>',(lg1>lg0?'昇格！ ':lg1<lg0?'降格 ':'')+(lpd>0?'+':'')+lpd,lpd>0?'#ffe066':'#ff8a7a'):'')+
    row('コイン','<i class="ucn"></i><span style="flex:1"></span>','+'+coin,'#ffe066');};
  {const q=Q.get('room');if(q&&/^\d{4}$/.test(q)){show('J');jc=q;tiles('uJd',jc);$('uJs').textContent='「入る」を押すと部屋 '+q+' に入ります';}else show('H');}
+})();
+</script>
+<script>
+/* ===== チュートリアル：練習モードの球出しを使って、操作を1つずつ覚える。できたら自動で次へ進む ===== */
+(function(){const $=id=>document.getElementById(id),INK='#170a2e';
+ const PC=window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window);
+ const O=(r,d)=>{const a=[];for(let i=0;i<12;i++){const t=i/12*Math.PI*2;a.push((Math.cos(t)*r).toFixed(2)+'px '+(Math.sin(t)*r).toFixed(2)+'px 0 '+INK);a.push((Math.cos(t)*r).toFixed(2)+'px '+(Math.sin(t)*r+d).toFixed(2)+'px 0 '+INK);}return 'text-shadow:'+a.join(',')+';';};
+ // 出す球（練習モードと同じ形）
+ const REAR=k=>({type:'clear',ax:(k%2?1:-1)*(0.2+Math.random()*0.4),from:'mid',y:1.2,pw:0.8}),NET=k=>({type:'net',ax:(k%2?1:-1)*(0.3+Math.random()*0.4),from:'front',y:1.0,pw:0.4});
+ const S=[
+  {t:'動く',a:PC?'WASDで動く':'左の親指を、行きたい方へはじく',b:PC?'右クリックした方へも踏み出せる':'球が来る前に、早めに動き出すのがコツ',n:3,on:'move',f:null},
+  {t:'打つ',a:PC?'左ボタンを押したまま、上へ動かす':'球が来たら、右の親指を上にはじく',b:'高い球なら、それだけでスマッシュになる',n:3,on:'in',f:REAR},
+  {t:'タイミング',a:'外の輪が、落下点の輪に重なった瞬間に打つ',b:'ぴったり合うと PERFECT',n:1,on:'perfect',f:REAR},
+  {t:'奥へ返す',a:PC?'左ボタンを少し押さえてから、上へ動かす':'右の親指を少し押さえてから、上にはじく',b:'高く奥へ返すクリアになる',n:2,on:'clear',f:REAR},
+  {t:'ネット前',a:PC?'手前に落ちる球は、押したまま下へ動かす':'手前に落ちる球は、右の親指を下にはじく',b:'押さえてから下だと、ネットぎわに落ちる',n:2,on:'net',f:NET},
+  {t:'ジャンプスマッシュ',a:PC?'スペースで跳び、空中で上へ動かす':'左を2回トントンで跳び、空中で右を上にはじく',b:'一番速い球。決めたい時に使う',n:1,on:'js',f:REAR}];
+ const st=document.createElement('style');st.textContent=
+  'body.tut #tv,body.tut #pracX{display:none!important}#tut{position:fixed;z-index:30;left:50%;top:max(8px,var(--sat));transform:translateX(-50%);display:none;pointer-events:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff;white-space:nowrap;text-align:center}body.tut #tut{display:block}'+
+  '#tut .cd{position:relative;border:3px solid '+INK+';border-radius:14px;background:linear-gradient(180deg,#5b35b8,#3a1f7c);box-shadow:0 4px 0 '+INK+',0 8px 12px rgba(0,0,0,.35);padding:7px 18px 9px;overflow:hidden}#tut .cd:before{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:rgba(255,255,255,.12)}'+
+  '#tut .hd{position:relative;display:flex;align-items:center;justify-content:center;gap:10px}#tut .no{font-size:13px;color:#7fe3ff;'+O(1.5,1)+'}#tut .tt{font-size:21px;line-height:26px;color:#ffe066;'+O(2,1.5)+'}#tut .gl{font-size:14px;border:2.5px solid '+INK+';border-radius:10px;background:#1a0d33;padding:0 8px;line-height:20px}'+
+  '#tut .a{position:relative;font-size:16px;line-height:22px;margin-top:3px;'+O(1.8,1.5)+'}#tut .b{position:relative;font-size:12px;line-height:16px;color:#e4dcff;font-weight:700;'+O(1.2,1)+'}'+
+  '#tut .ok{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:30px;color:#ffe066;background:linear-gradient(180deg,#3bc46a,#1f8a45);'+O(2.5,2)+'}#tut.done .ok{display:flex}'+
+  '#tutB{position:fixed;z-index:31;right:max(14px,var(--sar));top:max(10px,var(--sat));display:none;flex-direction:column;align-items:stretch;gap:10px}#tutB b{text-align:center}body.tut #tutB{display:flex}#tutB b{border:3px solid '+INK+';border-radius:12px;box-shadow:0 4px 0 '+INK+';padding:4px 12px 5px;font:400 15px "LIL","Hiragino Sans",system-ui,sans-serif;color:#fff;cursor:pointer;'+O(1.5,1)+'}'+
+  'html.nw #tut .a{font-size:14px;line-height:20px}html.nw #tut .tt{font-size:19px}html.nw #tut .cd{padding:6px 14px 8px}'+
+  '#tutE{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(18,5,26,.8);font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff;white-space:nowrap}#tutE.on{display:flex}#tutE .t{font-size:34px;color:#ffe066;'+O(3,2.5)+'}#tutE .r{display:flex;gap:14px}#tutE b{border:3px solid '+INK+';border-radius:14px;box-shadow:0 5px 0 '+INK+';padding:10px 22px 12px;font-size:20px;font-weight:400;cursor:pointer;'+O(2,1.5)+'}';
+ document.head.appendChild(st);
+ const C=document.createElement('div');C.id='tut';C.innerHTML='<div class="cd"><div class="hd"><span class="no"></span><span class="tt"></span><span class="gl"></span></div><div class="a"></div><div class="b"></div><div class="ok">OK!</div></div>';document.body.appendChild(C);
+ const Bt=document.createElement('div');Bt.id='tutB';Bt.innerHTML='<b data-t="skip" style="background:linear-gradient(180deg,#4ad8ff,#1aa8e0)">スキップ</b><b data-t="quit" style="background:linear-gradient(180deg,#ff6b7a,#e8253c)">やめる</b>';document.body.appendChild(Bt);
+ const E=document.createElement('div');E.id='tutE';E.innerHTML='<div class="t">チュートリアル完了！</div><div class="r"><b data-t="cpu" style="background:linear-gradient(180deg,#ffe066,#ffb400);color:#fff">CPUと試合する</b><b data-t="home" style="background:linear-gradient(180deg,#4ad8ff,#1aa8e0)">ホームへ</b></div>';document.body.appendChild(E);
+ let k=-1,c=0,busy=false;const T0=()=>window.TUT;
+ function draw(){const s=S[k];C.querySelector('.no').textContent=(k+1)+' / '+S.length;C.querySelector('.tt').textContent=s.t;C.querySelector('.gl').textContent=c+' / '+s.n;C.querySelector('.a').textContent=s.a;C.querySelector('.b').textContent=s.b;}
+ function go(n){k=n;c=0;busy=false;C.classList.remove('done');if(k>=S.length){finish();return;}const s=S[k],D=window.PRAC;if(!D)return;draw();
+  D.fn=s.f;D.noFeed=!s.f;if(s.f){D.next=null;B.live=false;window.pracNext();}else{B.live=false;D.next=null;phase='rally';}}
+ function hit(){if(busy||k<0||k>=S.length)return;c++;draw();if(c>=S[k].n){busy=true;C.classList.add('done');try{sfx&&0;}catch(e){}setTimeout(()=>{if(window.TUT)go(k+1);},900);}}
+ function ev(kind,o){if(!window.TUT||busy||k<0||k>=S.length)return;const on=S[k].on;
+  if(on==='move'&&kind==='move')hit();
+  else if(on==='in'&&kind==='in')hit();
+  else if(kind==='shot'){if(on==='perfect'&&o.q==='PERFECT')hit();else if(on==='clear'&&['clear','lift','highlift'].includes(o.type))hit();else if(on==='net'&&['net','spinnet','drop','sdrop','cut'].includes(o.type))hit();else if(on==='js'&&o.js)hit();}}
+ const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=type==='smash'&&inAir(P[0]);}catch(e){}ev('shot',{type,q,js});}return f0.apply(this,arguments);};
+ const ff=window.footFlick;window.footFlick=function(i){const r=ff.apply(this,arguments);if(window.TUT&&i===0&&phase==='rally')ev('move');return r;};
+ if(PC){addEventListener('keydown',e=>{if(window.TUT&&'wasd'.includes((e.key||'').toLowerCase())&&e.key.length===1&&!e.repeat)ev('move');});}
+ const pp=window.pracPoint;window.pracPoint=function(w){if(window.TUT&&w===0)ev('in');return pp.apply(this,arguments);};
+ const pn=window.pracNext;window.pracNext=function(){const D=window.PRAC;if(D&&D.noFeed){phase='rally';B.live=false;return;}return pn.apply(this,arguments);};
+ function finish(){document.body.classList.remove('tut');E.classList.add('on');try{localStorage.setItem('ssTut','1');}catch(e){}}
+ function end(){window.TUT=null;document.body.classList.remove('tut');E.classList.remove('on');k=-1;if(window.PRAC)window.pracStop();}
+ window.tutStart=function(){try{localStorage.setItem('ssTut','1');}catch(e){}if(!window.pracStart)return;window.pracStart('rear',{tag:'TUTORIAL',noFeed:true});if(!window.PRAC)return;window.TUT={};document.body.classList.add('tut');go(0);};
+ Bt.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;e.stopPropagation();if(b.dataset.t==='skip'){if(!busy)go(k+1);}else end();});
+ E.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;e.stopPropagation();const t=b.dataset.t;end();if(t==='cpu'){setTimeout(()=>{try{dblSet(false);}catch(x){}$('go').click();},150);}});
+ for(const el of [Bt,E])for(const t of['pointerdown','pointerup','touchstart'])el.addEventListener(t,e=>e.stopPropagation());
 })();
 </script></body></html>
