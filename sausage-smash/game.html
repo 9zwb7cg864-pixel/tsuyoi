@@ -1980,7 +1980,7 @@ requestAnimationFrame(frame);
     リプレイを頭から 1/60 秒ずつ計算して描き、その場で圧縮する。端末が遅くてもコマ落ちしない（時間がかかるだけ）
     点数などの表示は動画用に同じ見た目で描く。効果音は鳴った時刻を記録して、最後にまとめて音にする */
  let EX=null;const SLOG=[];const sfx0=window.sfx;
- window.sfx=function(k,vol,rate,delay){if(EX){SLOG.push([TICK/120+(delay||0),k,vol,rate||1]);return;}if(RP&&RP.seek)return;return sfx0.apply(this,arguments);};
+ window.sfx=function(k,vol,rate,delay){if(EX){if(EX.pass===1)SLOG.push([TICK/120+(delay||0),k,vol,rate||1]);return;}if(RP&&RP.seek)return;return sfx0.apply(this,arguments);};
  const say0=window.say;window.say=function(t,ms){if(!EX)return say0.apply(this,arguments);const K=window.__tvK||{},M=K.MAP||{};let m=M[t];if(!m&&typeof t==='string'&&t.indexOf('あなたのサーブ')===0)m=['YOUR SERVE','#fff'];if(!m)return;
   const k=m[0].replace('!','');if(k==='POINT'&&TICK-EX.why<15)return;if(k==='OUT'||k==='NET'||k==='FAULT')EX.why=TICK;EX.big={t:m[0],c:m[1],at:TICK,hold:k==='POINT'?66:k==='YOUR SERVE'?84:(k==='OUT'||k==='NET'||k==='FAULT')?78:132};};
  const es=document.createElement('style');es.textContent='#rpE{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(18,8,40,.94);font:400 20px "LIL",system-ui,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 0 '+INK+'}#rpE.on{display:flex}#rpE small{font-size:13px;color:#cfc6f2}#rpE .bar{width:320px;height:18px;border:3px solid '+INK+';border-radius:10px;background:#1a0d33;overflow:hidden}#rpE .bar i{display:block;height:100%;width:0;background:linear-gradient(180deg,#ffe066,#ffb400)}#rpE .row{display:flex;gap:12px}'+
@@ -1994,7 +1994,7 @@ requestAnimationFrame(frame);
   else if(x==='save'&&exBlob){const t=new Date(),f2=n=>String(n).padStart(2,'0'),nm='sausage-smash-'+f2(t.getMonth()+1)+f2(t.getDate())+'-'+f2(t.getHours())+f2(t.getMinutes())+'.mp4',file=new File([exBlob],nm,{type:'video/mp4'});
    try{if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){navigator.share({files:[file]}).catch(()=>{});return;}}catch(e){}
    const a=document.createElement('a'),u=URL.createObjectURL(exBlob);a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}});
- const loadMux=()=>window.Mp4Muxer?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src='mp4-muxer.js?v=1';s.onload=()=>ok();s.onerror=ng;document.head.appendChild(s);});
+ const loadJs=u=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok();s.onerror=ng;document.head.appendChild(s);});
  /* 動画用の表示（試合中の画面と同じ並び。844×474 の座標で描く） */
  const FJ='"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif';
  function hudStep(){if(phase==='serve'||phase==='point'){EX.rally=0;EX.fireT=-1;}
@@ -2020,32 +2020,44 @@ requestAnimationFrame(frame);
   {const a=TICK-(EX.kmAt??-1e9);if(a>=0&&a<156){const sc=Math.min(1,0.5+a/19*0.5);g.save();g.translate(24,96);g.rotate(-5*Math.PI/180);g.scale(sc,sc);g.globalAlpha=Math.min(1,a/12);txt('SMASH!',0,-22,'900 13px '+FJ,'#ff8a7a',2,'left');g.font='400 38px '+FJ;const w=g.measureText(String(EX.km)).width;txt(String(EX.km),0,6,'400 38px '+FJ,'#ffe066',3,'left');txt('km/h',w+4,12,'400 15px '+FJ,'#ffe066',2,'left');g.restore();}}
   if(EX.big){const a=TICK-EX.big.at;if(a<EX.big.hold+19){const o=a>EX.big.hold?1-(a-EX.big.hold)/19:Math.min(1,a/12),sc=Math.min(1,0.5+a/19*0.5);g.save();g.translate(cx,VH*0.27+35);g.rotate(-4*Math.PI/180);g.scale(sc,sc);g.globalAlpha=Math.max(0,o);txt(EX.big.t,0,0,'400 64px '+FJ,EX.big.c,5,'center');g.restore();}}
   g.restore();}
- async function rpExport(){if(!RP||EX||RP.seek)return;const d=RP.d,live=!!RP.live,end=live?Math.min(RP.kt||RP.known,TICK+1e9):d.ticks+60;if(!(end>120))return;
+ /* 流れ：①入力だけを先に最後まで流して、効果音の鳴る時刻を集める → ②音を1本にまとめる → ③頭から描きながら、映像と音を少しずつ一緒に書き込む
+    音は必ず AAC（iPhone の写真アプリで鳴る形式）。端末に AAC の圧縮がない時は、同梱の圧縮の部品を使う */
+ let aacReg=false;
+ async function rpExport(){if(!RP||EX||RP.seek)return;const d=RP.d,live=!!RP.live,end=live?(RP.kt||RP.known):d.ticks+60;if(!(end>120))return;
   if(!window.VideoEncoder||!window.VideoFrame){exUI('msg','この端末では動画にできません');return;}
-  const W=1280,H=720,BR=4e6;exUI('run',0);try{initAudio();}catch(e){}
-  let codec=null;try{await loadMux();for(const c of['avc1.640020','avc1.4d0020','avc1.42e020','avc1.42001f']){const r=await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:BR,framerate:60});if(r&&r.supported){codec=c;break;}}}catch(e){}
-  if(!codec||!window.Mp4Muxer){exUI('msg','この端末では動画にできません');return;}
-  let ACFG=null,aMx='aac';try{if(window.AudioEncoder&&window.OfflineAudioContext){for(const [c,m] of [['mp4a.40.2','aac'],['opus','opus']]){const q={codec:c,sampleRate:48000,numberOfChannels:2,bitrate:128000};if((await AudioEncoder.isConfigSupported(q)).supported){ACFG=q;aMx=m;break;}}}}catch(e){}const aOK=!!ACFG;
-  const mux=new Mp4Muxer.Muxer(Object.assign({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:60},fastStart:'in-memory',firstTimestampBehavior:'offset'},aOK?{audio:{codec:aMx,sampleRate:48000,numberOfChannels:2}}:{}));
-  let err=null;const ve=new VideoEncoder({output:(c,m)=>{try{mux.addVideoChunk(c,m);}catch(e){err=e;}},error:e=>{err=e;}});ve.configure({codec,width:W,height:H,bitrate:BR,framerate:60});
-  const cv=$('cv'),oc=document.createElement('canvas');oc.width=W;oc.height=H;const g=oc.getContext('2d'),N=Math.ceil(end/2),wait=ms=>new Promise(r=>setTimeout(r,ms));
-  EX={stop:false,rally:0,fireT:-1,why:-99,big:null};window.__EXP=1;SLOG.length=0;let f=0;
-  try{rpStart(d,0);RP.pause=true;renderer.setPixelRatio(1);renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();
-   let now=performance.now();last=now;
-   for(;f<N&&!EX.stop&&!err;f++){tick();tick();hudStep();now+=1000/60;frame0(now);g.drawImage(cv,0,0,W,H);hudDraw(g,W,H);
-    const vf=new VideoFrame(oc,{timestamp:Math.round(f*1e6/60),duration:Math.round(1e6/60)});ve.encode(vf,{keyFrame:f%120===0});vf.close();
-    if(f%3===0||ve.encodeQueueSize>5){exUI('run',f/N*0.97);await wait(0);while(ve.encodeQueueSize>5&&!err)await wait(4);}}
-   if(!EX.stop&&!err){await ve.flush();
-    if(aOK&&SLOG.length){try{const dur=N/60+0.3,oa=new OfflineAudioContext(2,Math.ceil(dur*48000),48000);for(const [t,k2,vol,rate] of SLOG){if(!SB[k2]||t>=dur)continue;const s=oa.createBufferSource(),gn=oa.createGain();s.buffer=SB[k2];s.playbackRate.value=rate;gn.gain.value=vol;s.connect(gn);gn.connect(oa.destination);s.start(Math.max(0,t));}
-      const buf=await oa.startRendering(),L=buf.getChannelData(0),R=buf.getChannelData(1),ae=new AudioEncoder({output:(c,m)=>{try{mux.addAudioChunk(c,m);}catch(e){}},error:()=>{}});ae.configure(ACFG);
-      for(let i=0;i<L.length;i+=4800){const n=Math.min(4800,L.length-i),data=new Float32Array(n*2);data.set(L.subarray(i,i+n),0);data.set(R.subarray(i,i+n),n);const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i*1e6/48000),data});ae.encode(ad);ad.close();}
-      await ae.flush();ae.close();}catch(e){console.warn('rp audio',e);}}
-    mux.finalize();exBlob=new Blob([mux.target.buffer],{type:'video/mp4'});}
-  }catch(e){err=e;}
-  const stopped=EX.stop;EX=null;window.__EXP=0;last=performance.now();window.__slogN=SLOG.length;SLOG.length=0;try{ve.close();}catch(e){}try{resize();}catch(e){}
+  const W=1280,H=720,BR=4e6,wait=ms=>new Promise(r=>setTimeout(r,ms));exUI('run',0);try{initAudio();}catch(e){}
+  let MB=null;try{MB=window.Mediabunny||(window.Mediabunny=await import('./mediabunny.min.mjs?v=1'));if(!(await MB.canEncodeVideo('avc',{width:W,height:H,bitrate:BR})))MB=null;}catch(e){MB=null;}
+  if(!MB){exUI('msg','この端末では動画にできません');return;}
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;let aOK=!!OAC;
+  if(aOK){try{if(!aacReg&&!(await MB.canEncodeAudio('aac'))){await loadJs('mediabunny-aac-encoder.min.js?v=1');window.MediabunnyAacEncoder.registerAacEncoder();aacReg=true;}}catch(e){console.warn('rp aac',e);aOK=false;}}
+  const cv=$('cv'),oc=document.createElement('canvas');oc.width=W;oc.height=H;const g=oc.getContext('2d'),N=Math.ceil(end/2),SR=48000;
+  EX={stop:false,pass:1,rally:0,fireT:-1,why:-99,big:null};window.__EXP=1;SLOG.length=0;let err=null,out=null,abuf=null,f=0;
+  try{
+   /* ① 効果音の時刻を集める（描かない） */
+   rpStart(d,0);RP.pause=true;
+   while(TICK<N*2&&!EX.stop){let n=0;while(TICK<N*2&&n<1500){tick();n++;}exUI('run',0.04*TICK/(N*2));await wait(0);}
+   /* ② 音を1本にまとめる */
+   if(aOK&&!EX.stop){try{for(let i=0;i<30&&!Object.keys(SB).length;i++)await wait(100);
+     const oa=new OAC(2,Math.ceil(N/60*SR)+SR/4,SR);for(const [t,k2,vol,rate] of SLOG){if(!SB[k2])continue;const s=oa.createBufferSource(),gn=oa.createGain();s.buffer=SB[k2];s.playbackRate.value=rate;gn.gain.value=vol;s.connect(gn);gn.connect(oa.destination);s.start(Math.max(0,t));}
+     abuf=await new Promise((ok,ng)=>{oa.oncomplete=e=>ok(e.renderedBuffer);const p=oa.startRendering();if(p&&p.then)p.then(ok,ng);});}catch(e){console.warn('rp audio',e);abuf=null;}}
+   /* ③ 描きながら書き込む */
+   if(!EX.stop){EX.pass=2;EX.rally=0;EX.fireT=-1;EX.why=-99;EX.big=null;EX.kmAt=undefined;
+    out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
+    const vs=new MB.CanvasSource(oc,{codec:'avc',bitrate:BR,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:60});
+    let as=null;if(abuf){as=new MB.AudioBufferSource({codec:'aac',bitrate:128000});out.addAudioTrack(as);}
+    await out.start();
+    rpStart(d,0);RP.pause=true;renderer.setPixelRatio(1);renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();
+    let now=performance.now(),ap=0;last=now;const L=abuf?abuf.getChannelData(0):null,R=abuf?abuf.getChannelData(1):null;
+    const aud=async to=>{to=Math.min(to,L.length);if(to<=ap)return;const b=new AudioBuffer({length:to-ap,numberOfChannels:2,sampleRate:SR});b.copyToChannel(L.subarray(ap,to),0);b.copyToChannel(R.subarray(ap,to),1);ap=to;await as.add(b);};
+    for(;f<N&&!EX.stop;f++){tick();tick();hudStep();now+=1000/60;frame0(now);g.drawImage(cv,0,0,W,H);hudDraw(g,W,H);
+     await vs.add(f/60,1/60);if(as&&(f%30===29||f===N-1))await aud(f===N-1?L.length:Math.round((f+1)/60*SR));
+     if(f%3===0){exUI('run',0.04+f/N*0.95);await wait(0);}}
+    if(EX.stop){try{await out.cancel();}catch(e){}}else{await out.finalize();exBlob=new Blob([out.target.buffer],{type:'video/mp4'});}}
+  }catch(e){err=e;try{out&&await out.cancel();}catch(x){}}
+  const stopped=EX.stop;EX=null;window.__EXP=0;last=performance.now();window.__slogN=SLOG.length;SLOG.length=0;try{resize();}catch(e){}
   if(RP){if(live){RP.pause=false;rpSeek(Math.max(0,(RP.kt||RP.known)-120),true);}else{rpStart(d,0);RP.pause=true;rpBar();}}
   if(err){console.warn('rp export',err);exBlob=null;exUI('msg','動画を作れませんでした');}else if(stopped){exBlob=null;EO.classList.remove('on');EO.innerHTML='';}
-  else{const sec=Math.round(N/60);exUI('done',Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒・'+(exBlob.size/1048576).toFixed(1)+'MB・60fps'+(aOK?'':'（音なし）'));}}
+  else{const sec=Math.round(N/60);exUI('done',Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒・'+(exBlob.size/1048576).toFixed(1)+'MB・60fps'+(abuf?'':'（音なし）'));}}
  window.ssExport=rpExport;
  /* 観戦：相手の端末から届く記録を、届いた所までだけ進める（だいたい1秒遅れ） */
  window.ssLive={start(d,tk,o){d.ev=d.ev||[];RP=null;RP={live:1,known:tk,kt:tk,back:o&&o.back,who:o&&o.who,bye:o&&o.bye};rpStart(d,0);rpSeek(Math.max(0,tk-120),true);},
