@@ -1307,7 +1307,7 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/09d'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/09e'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
@@ -1628,7 +1628,8 @@ requestAnimationFrame(frame);
   '<div class="up ua ug uk tp" data-a="go:D" style="right:calc(max(14px,var(--sar)) + 214px);bottom:16px;width:236px;height:66px;padding:7px 12px"><div class="uo1" id="uMl0" style="font-size:11px;line-height:13px">モード</div><div class="uo2" id="uMd" style="font-size:19px;line-height:25px"></div><div class="uo1" style="font-size:11px;line-height:13px">おして変える</div><img class="uim ua" id="uMi" style="width:50px;height:50px;right:6px;top:5px"></div>'+
   '<div class="up ua ug uy uc tp uR" data-a="play" style="bottom:16px;width:204px;height:66px;font-size:34px;letter-spacing:2px;box-shadow:0 6px 0 '+INK+',0 10px 14px rgba(0,0,0,.4)"><span class="uo3">プレイ</span></div>'+
  '</div>'+
- '<div class="uv ubg" id="vD">'+hd('モードをえらぶ','go:H')+'<div class="ua umid" id="uDb" style="top:60px;gap:10px"></div><div class="ua umid uo1" id="uDn" style="bottom:14px;font-size:12px;color:#c9c0ee"></div><div class="ua umid" style="top:116px;gap:18px">'+mc('cpu','uy','CPUマッチ','CPUと11点マッチ')+mc('rand','uk','ランダムマッチ','知らない人と対戦')+mc('friend','ub','フレンドマッチ','友達と番号で対戦')+'</div></div>'+
+ '<div class="uv ubg" id="vD">'+hd('モードをえらぶ','go:H')+'<div class="ua umid" style="top:104px;gap:18px">'+mc('cpu','uy','CPUマッチ','CPUと11点マッチ')+mc('rand','uk','ランダムマッチ','知らない人と対戦')+mc('friend','ub','フレンドマッチ','友達と番号で対戦')+'</div></div>'+
+ '<div class="uv ubg" id="vT">'+hd('試合の形をえらぶ','go:D')+'<div class="ua umid uo2" id="uTm" style="top:62px;font-size:14px;color:#7fe3ff"></div><div class="ua umid" id="uTg" style="top:104px;gap:24px"></div></div>'+
  '<div class="uv ubg" id="vF">'+hd('フレンドマッチ','go:H')+'<div class="ua umid" style="top:104px;gap:24px">'+bg('mk','uy','部屋を作る','番号を友達に教える')+bg('go:J','ub','番号で入る','友達の番号を入れる')+'</div></div>'+
  '<div class="uv ubg" id="vR">'+hd('フレンドマッチ','quitF')+'<div class="ua ucl" style="left:0;right:0;top:62px;gap:4px"><div class="uo2" style="font-size:13px">部屋の番号</div>'+tl('uCd')+'</div><div class="ua umid uo1" id="uRt" style="top:142px;font-size:12px;color:#7fe3ff"></div><div class="ua uc" id="uRm" style="left:0;right:0;top:170px;gap:14px"></div><div class="ua uc" id="uRa" style="left:0;right:0;bottom:14px;gap:14px"></div></div>'+
  '<div class="uv ubg" id="vJ">'+hd('番号で入る','quitF')+'<div class="ua ucl" style="left:calc(max(14px,var(--sal)) + 46px);top:112px;width:330px;gap:12px"><div class="uo2" style="font-size:15px">友達の番号を入れてください</div>'+tl('uJd')+'<div class="uo1" id="uJs" style="font-size:13px;color:#c9c0ee"></div></div><div class="ua" style="right:calc(max(14px,var(--sar)) + 46px);top:70px;display:grid;grid-template-columns:repeat(3,78px);gap:10px">'+[1,2,3,4,5,6,7,8,9].map(n=>key(n)).join('')+key('del','ur')+key(0)+key('ok','uy')+'</div></div>'+
@@ -1654,7 +1655,7 @@ requestAnimationFrame(frame);
   $('uLv').textContent=PRF.lv;$('uLg').textContent=LG[i][0]+(nx?'　あと'+(nx[1]-PRF.lp):'');$('uLb').style.width=(nx?Math.round(100*(PRF.lp-LG[i][1])/(nx[1]-LG[i][1])):100)+'%';
   const t=tkMine()[0],q=t&&TECHS.find(x=>x.id===t);$('uSa').innerHTML=q?'<img class="uim" src="ui/sx_'+q.id+'.webp?v=1" style="width:38px;height:38px">':'<img class="uim" src="ui/ic_sauces.webp?v=1" style="width:38px;height:38px">';
   const L=PRF.ms.list,dn=L.filter(m=>m.c).length,cl=L.filter(m=>!m.c&&m.p>=MPOOL.find(x=>x.id===m.id).g).length;$('uMs').textContent=dn+'/'+L.length;$('uMb').textContent=cl;$('uMb').style.display=cl?'flex':'none';
-  $('uDb').innerHTML=[['0','シングルス'],['1','ダブルス']].map(x=>'<div class="up ug '+((dbl?'1':'0')===x[0]?'uy':'')+' uc tp" data-a="dbl:'+x[0]+'" style="width:150px;height:38px;font-size:16px"><span class="uo2">'+x[1]+'</span></div>').join('');$('uDn').textContent=dbl?'ダブルス：CPUマッチは味方がCPU。フレンドマッチは4人まで入れて、空いた席はCPU。ランダムマッチはシングルスのみ':'';$('uMl0').textContent=dbl&&mode!=='rand'?'モード・ダブルス':'モード';
+  $('uMl0').textContent=dbl&&mode!=='rand'?'ダブルス':'シングルス';
   $('uMd').textContent=MN[mode];$('uMi').src='ui/ic_'+mode+'.webp?v=1';for(const e of $('vD').querySelectorAll('[data-m]'))e.classList.toggle('usel',e.dataset.m===mode);
   $('uSg').innerHTML=TECHS.map(x=>[x.id,x.i,x.n]).concat([['','','なし']]).map(x=>{const on=(t||'')===x[0];return '<div class="up ug '+(x[0]?'':'ud ')+'ucl tp'+(on?' usel':'')+'" data-a="sx:'+x[0]+'" style="height:112px;gap:2px">'+(on?'<i class="ua uc uy" style="right:-9px;top:-10px;height:22px;padding:0 8px;border-radius:11px;border:2.5px solid '+INK+';font-size:11px;font-style:normal;color:'+INK+';z-index:2">使用中</i>':'')+'<img class="uim" src="ui/sx_'+(x[0]||'none')+'.webp?v=1" style="width:62px;height:62px"><div class="uo2" style="font-size:17px;line-height:22px">'+x[2]+'</div></div>';}).join('');
   $('uSx').textContent=q?q.n+'：'+q.d:'ソースを付けずに試合をする';{const e=$('uSx');e.style.fontSize='12px';const mx=($('u2s').offsetWidth||844)-110;if(e.scrollWidth>mx)e.style.fontSize=Math.max(8,12*mx/e.scrollWidth).toFixed(1)+'px';}
@@ -1679,19 +1680,23 @@ requestAnimationFrame(frame);
    $('uRt').textContent='シングルス：友達と1対1';$('uRa').innerHTML=btn('send','ub','番号のリンクを送る',210,'uSd')+btn('quitF','ur','やめる',120);}}
  window.u2Lobby=function(){if(!NET||!NET.multi||NET.started)return;if(cur!=='R'){if(!NET.host){room=jc||room;}show('R');tiles('uCd',room);}drawRoom();};
  window.u2Closed=function(){if(cur==='R'){stop();show('J');jc='';tiles('uJd','');$('uJs').textContent='部屋がなくなりました';}};
- function show(v){cur=v;if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
+ let pm='cpu';   // モードの画面で押した札（次の画面でシングルス／ダブルスを選ぶまでは仮）
+ function drawT(){const D={cpu:['CPUと1対1','自分＋CPUの味方 対 CPU2人'],friend:['友達と1対1','4人まで。空いた席はCPU']}[pm]||['',''],on=k=>pm===mode&&dbl===!!k;
+  const cd=(k,c,t,sub,ic)=>'<div class="up ug '+c+' tp'+(on(k)?' usel':'')+'" data-a="ty:'+k+'" style="width:300px;height:170px;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end"><img class="uim ua" src="ui/ic_'+ic+'.webp?v=1" style="width:104px;height:104px;right:14px;top:6px"><div class="uo3" style="font-size:27px;line-height:34px;position:relative">'+t+'</div><div class="uo1" style="font-size:13px;line-height:18px;position:relative">'+sub+'</div></div>';
+  $('uTm').textContent=MN[pm];$('uTg').innerHTML=cd(0,'uy','シングルス',D[0],'shuttle')+cd(1,'ub','ダブルス',D[1],'rand');}
+ function show(v){cur=v;if(v==='T')drawT();if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
  const stop=()=>{RM=0;if(NET){NET.close();NET=null;}$('nst').textContent='';};
  function randUI(found){$('uNs').textContent=found===0?'見つかりませんでした':'さがしています…';$('uNb').style.visibility=found===0?'hidden':'visible';$('uNt').textContent=found===0?'もう一度さがすか、CPUマッチで遊べます':'見つからない時はCPUマッチに切りかえられます';$('uNa').innerHTML=found===0?btn('rand','uy','もう一度',150)+btn('cpu','uk','CPUマッチ',150)+btn('quitR','ur','やめる',120):btn('quitR','ur','やめる',140);}
  function join(){if(jc.length!==4){$('uJs').textContent='4けたの番号を入れてください';return;}$('uJs').textContent='部屋 '+jc+' に入っています…';initAudio();goFull();startNet(false,jc);}
  function act(a){const k=a.split(':'),c=k[0],v=k[1];
   if(c==='go'){if(v==='J'){jc='';tiles('uJd','');$('uJs').textContent='4けた入れると自動で入ります';}show(v);}
-  else if(c==='mode'){mode=v;try{localStorage.setItem('ssMode',v);}catch(e){}show('H');}
-  else if(c==='dbl'){dbl=v==='1';try{localStorage.setItem('ssDbl',dbl?'1':'0');}catch(e){}draw();}
+  else if(c==='mode'){if(v==='rand'){mode=v;try{localStorage.setItem('ssMode',v);}catch(e){}show('H');}else{pm=v;show('T');}}   // ランダムマッチはシングルスだけなので、そのまま決まる
+  else if(c==='ty'){mode=pm;dbl=v==='1';try{localStorage.setItem('ssMode',mode);localStorage.setItem('ssDbl',dbl?'1':'0');}catch(e){}show('H');}
   else if(c==='play'){if(mode==='cpu'){dblSet(dbl);$('go').click();}else if(mode==='rand')act('rand');else show('F');}
   else if(c==='cpu'){stop();show('H');dblSet(dbl);$('go').click();}
   else if(c==='rand'){show('N');randUI(1);randomMatch();}
   else if(c==='quitR'){stop();show('H');}
-  else if(c==='mk'){room=String(1000+Math.floor(Math.random()*9000));initAudio();goFull();startNet(true,room);if(NET&&dbl){NET.multi=true;NET.seat=0;NET.roster[0]=PRF.name;}show('R');tiles('uCd',room);drawRoom();}
+  else if(c==='mk'){room=String(1000+Math.floor(Math.random()*9000));initAudio();goFull();startNet(true,room);if(NET&&dbl&&mode==='friend'){NET.multi=true;NET.seat=0;NET.roster[0]=PRF.name;}show('R');tiles('uCd',room);drawRoom();}
   else if(c==='go4'){if(NET&&NET.go)NET.go();}
   else if(c==='team'){if(NET&&NET.multi&&!NET.host){const t=1-(NET.seat&1),to=[t,t+2].find(q=>q!==0&&!NET.roster[q]);if(to!=null)NET.send({t:'seat',to});}}
   else if(c==='quitF'){stop();show('F');}
