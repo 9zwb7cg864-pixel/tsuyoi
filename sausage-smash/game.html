@@ -1311,7 +1311,7 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/10a'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/10b'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
@@ -1749,7 +1749,9 @@ requestAnimationFrame(frame);
   {t:'打つ',a:PC?'左ボタンを押したまま、上へ動かす':'球が来たら、右の親指を上にはじく',b:'高い球なら、それだけでスマッシュになる',n:3,on:'in',f:REAR},
   {t:'タイミング',a:'外の輪が、落下点の輪に重なった瞬間に打つ',b:'ぴったり合うと PERFECT',n:1,on:'perfect',f:REAR},
   {t:'奥へ返す',a:PC?'左ボタンを少し押さえてから、上へ動かす':'右の親指を少し押さえてから、上にはじく',b:'高く奥へ返すクリアになる',n:2,on:'clear',f:REAR},
-  {t:'ネット前',a:PC?'手前に落ちる球は、押したまま下へ動かす':'手前に落ちる球は、右の親指を下にはじく',b:'押さえてから下だと、ネットぎわに落ちる',n:2,on:'net',f:NET},
+  {t:'ネット前',a:PC?'手前に落ちる球は、押したまま下へ動かす':'手前に落ちる球は、右の親指を下にはじく',b:'速く落とすドロップやネットになる',n:2,on:'net',f:NET},
+  {t:'ネットぎわに落とす',a:PC?'左ボタンを少し押さえてから、下へ動かす':'右の親指を少し押さえてから、下にはじく',b:'回転がかかって、白帯すれすれに落ちる',n:2,on:'spin',f:NET},
+  {t:'止める',a:PC?'動かさずに、左クリックだけ':'右の親指で、軽くタップする',b:'ネット前でぽとっと止める。スマッシュならブロック',n:2,on:'stop',f:NET},
   {t:'ジャンプスマッシュ',a:PC?'スペースで跳び、空中で上へ動かす':'左を2回トントンで跳び、空中で右を上にはじく',b:'一番速い球。決めたい時に使う',n:1,on:'js',f:REAR}];
  const st=document.createElement('style');st.textContent=
   'body.tut #tv,body.tut #pracX{display:none!important}#tut{position:fixed;z-index:30;left:50%;top:max(8px,var(--sat));transform:translateX(-50%);display:none;pointer-events:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff;white-space:nowrap;text-align:center}body.tut #tut{display:block}'+
@@ -1772,7 +1774,7 @@ requestAnimationFrame(frame);
  function ev(kind,o){if(!window.TUT||busy||k<0||k>=S.length)return;const on=S[k].on;
   if(on==='move'&&kind==='move')hit();
   else if(on==='in'&&kind==='in')hit();
-  else if(kind==='shot'){if(on==='perfect'&&o.q==='PERFECT')hit();else if(on==='clear'&&['clear','lift','highlift'].includes(o.type))hit();else if(on==='net'&&['net','spinnet','drop','sdrop','cut'].includes(o.type))hit();else if(on==='js'&&o.js)hit();}}
+  else if(kind==='shot'){if(on==='perfect'&&o.q==='PERFECT')hit();else if(on==='clear'&&['clear','lift','highlift'].includes(o.type))hit();else if(on==='net'&&['net','drop','cut'].includes(o.type))hit();else if(on==='spin'&&['spinnet','sdrop'].includes(o.type))hit();else if(on==='stop'&&['stop','block','cblock'].includes(o.type))hit();else if(on==='js'&&o.js)hit();}}
  const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=type==='smash'&&inAir(P[0]);}catch(e){}ev('shot',{type,q,js});}return f0.apply(this,arguments);};
  const ff=window.footFlick;window.footFlick=function(i){const r=ff.apply(this,arguments);if(window.TUT&&i===0&&phase==='rally')ev('move');return r;};
  if(PC){addEventListener('keydown',e=>{if(window.TUT&&'wasd'.includes((e.key||'').toLowerCase())&&e.key.length===1&&!e.repeat)ev('move');});}
