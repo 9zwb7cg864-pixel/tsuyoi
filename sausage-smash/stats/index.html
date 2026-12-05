@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Sausage Smash 利用状況</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#0d1210;--panel:#141b18;--panel2:#18211d;--fg:#ece6d8;--sub:#a29c8c;--mute:#736e62;--gold:#c9a96e;--goldhi:#f0d698;--line:rgba(236,230,216,.11);--line2:rgba(236,230,216,.2);
+ --s1:#3987e5;--s2:#d95926;--s3:#199e70;--up:#3fb27f;--down:#e0846c;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;font-size:15px;line-height:1.6;padding:max(16px,env(safe-area-inset-top)) 16px 48px}
+.app{max-width:780px;margin:0 auto}
+button{font:inherit;cursor:pointer}
+/* ロック画面 */
+.lock{max-width:340px;margin:12vh auto 0;text-align:center}
+.lock h1{font-size:20px;letter-spacing:.06em;margin:0 0 6px}.lock h1 b{color:var(--gold)}
+.lock input{width:100%;font:inherit;font-size:16px;color:var(--fg);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:12px;margin:14px 0 10px}
+.btn{width:100%;min-height:46px;border:0;border-radius:6px;background:var(--gold);color:#17120a;font-weight:700}
+.err{color:var(--down);font-size:13px;min-height:20px}
+/* 見出し */
+.head{display:flex;align-items:flex-start;gap:10px;margin-bottom:18px}
+.head h1{font-size:19px;letter-spacing:.05em;margin:0;line-height:1.3}.head h1 b{color:var(--gold)}
+.head .upd{font-size:11.5px;color:var(--mute);margin-top:2px}
+.head .r{margin-left:auto;display:flex;gap:6px}
+.ghost{background:transparent;border:1px solid var(--line2);color:var(--sub);border-radius:6px;padding:6px 11px;font-size:12.5px}
+.ghost:hover{color:var(--fg)}
+/* 節 */
+section{margin-top:26px}
+.sh{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.sh h2{font-size:13px;color:var(--gold);letter-spacing:.1em;margin:0;font-weight:700}
+.sh .hint{font-size:11.5px;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+/* 数字のタイル */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:680px){.tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.five{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:679px){.tiles.five .t:first-child{grid-column:1/-1}}
+.t{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.t .l{font-size:12px;color:var(--sub)}
+.t .v{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--goldhi);margin-top:4px;letter-spacing:.01em}
+.t .v small{font-size:13px;color:var(--fg);font-weight:500;margin-left:3px}
+.t .s{font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.5}
+.t.sm .v{font-size:22px}
+.t.tap{cursor:pointer}.t.tap:hover{border-color:var(--goldhi)}.t .hint{font-size:10.5px;color:var(--mute);margin-left:4px}
+.accList{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:420px;overflow-y:auto}
+.accList ol{margin:0;padding-left:2.4em;font-size:13.5px;line-height:1.9}.accList li span{color:var(--mute);font-size:11.5px;margin-left:8px}.accList .s{font-size:12px;color:var(--mute)}
+.dl{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;border-radius:20px;padding:1px 8px;margin-top:6px;background:rgba(236,230,216,.06);color:var(--sub)}
+.dl.up{color:var(--up);background:rgba(63,178,127,.12)}.dl.down{color:var(--down);background:rgba(224,132,108,.12)}
+/* 推移グラフ */
+.cTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--sub)}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.seg{display:flex;gap:2px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:2px}
+.seg button{background:transparent;border:0;color:var(--sub);border-radius:5px;padding:3px 10px;font-size:12px}.seg button.on{background:rgba(201,169,110,.18);color:var(--fg)}
+.chartBox{position:relative}
+#uChart{width:100%;height:240px;display:block;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:#0a0e0c;border:1px solid var(--line2);border-radius:6px;padding:7px 9px;font-size:12px;color:var(--fg);white-space:nowrap;display:none;z-index:2}
+.tip .r{display:flex;justify-content:space-between;gap:16px;color:var(--sub)}.tip .r span:last-child{color:var(--fg);font-variant-numeric:tabular-nums}
+/* 棒の一覧 */
+.bars{display:flex;flex-direction:column;gap:9px}
+.br{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:13px}
+.br .n{color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .c{color:var(--fg);font-variant-numeric:tabular-nums;text-align:right}.br .c em{font-style:normal;color:var(--mute);margin-left:6px;font-size:12px}
+.br .tr{grid-column:1/-1;height:6px;background:rgba(236,230,216,.06);border-radius:3px;overflow:hidden}
+.br .tr i{display:block;height:100%;background:var(--gold);border-radius:3px;opacity:.85}
+.empty{font-size:12.5px;color:var(--mute)}
+.grid3{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:680px){.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grid3 h3,.card h3{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 10px}
+/* 流れ（ファネル） */
+.fn{display:flex;flex-direction:column;gap:10px}
+.fr .top{display:flex;justify-content:space-between;font-size:13px}.fr .top b{font-weight:500}
+.fr .top span{font-variant-numeric:tabular-nums}.fr .top span em{font-style:normal;color:var(--mute);font-size:12px;margin-left:8px}
+.fr .tr{height:10px;background:rgba(236,230,216,.06);border-radius:5px;overflow:hidden;margin-top:4px}
+.fr .tr i{display:block;height:100%;background:var(--s1);border-radius:5px}
+/* たたむ */
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:10px}
+summary{cursor:pointer;list-style:none;padding:12px 16px;font-size:13.5px;color:var(--fg);display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'▸';color:var(--gold);transition:transform .15s}details[open] summary::before{transform:rotate(90deg)}
+summary .hint{margin-left:auto;font-size:11.5px;color:var(--mute)}
+.dbody{padding:0 16px 14px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--sub);font-weight:500;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+td .sub{display:block;font-size:11px;color:var(--mute)}
+.wrapT{overflow-x:auto;margin-bottom:12px}
+.note{font-size:12px;color:var(--mute);line-height:1.75}
+.note p{margin:0 0 8px}
+/* 継続率 */
+.coT td.h{position:relative}.coT td.h b{font-weight:500}
+.coT td.na{color:var(--mute)}
+.coT td.h::before{content:"";position:absolute;inset:3px 2px;border-radius:4px;background:var(--gold);opacity:var(--o,0);z-index:-1}
+.coT{position:relative;z-index:0}
+.t .goal{font-size:11px;color:var(--mute);margin-top:2px}
+.t .goal.ok{color:var(--up)}.t .goal.ng{color:var(--down)}
+</style>
+</head>
+<body>
+<div class="app">
+  <form class="lock" id="lock">
+    <h1><b>Sausage Smash</b> 利用状況</h1>
+    <div style="color:var(--sub);font-size:13px">パスワードを知っている人だけ見られます（bocchの利用状況と同じパスワード）</div>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="パスワード" required>
+    <div class="err" id="err"></div>
+    <button class="btn" id="go">見る</button>
+  </form>
+
+  <main id="main" hidden>
+    <div class="head">
+      <div><h1><b>Sausage Smash</b> 利用状況</h1><div class="upd" id="upd"></div></div>
+      <div class="r"><button class="ghost" id="reload">↻ 更新</button><button class="ghost" id="out">閉じる</button></div>
+    </div>
+
+    <!-- 1. いまの状況 -->
+    <section style="margin-top:0">
+      <div class="sh"><h2>いまの状況</h2><span class="hint">人数は端末ごと</span></div>
+      <div class="tiles five">
+        <div class="t"><div class="l">DAU（直近7日の平均）</div><div class="v" id="kDau">—</div><div id="kDauD"></div></div>
+        <div class="t"><div class="l">今日遊んだ人</div><div class="v" id="kToday">—</div><div id="kTodayD"></div></div>
+        <div class="t"><div class="l">今日開いた人</div><div class="v" id="kOpen">—</div><div id="kOpenD"></div></div>
+        <div class="t"><div class="l">新しく来た人（直近7日）</div><div class="v" id="kNew">—</div><div class="s" id="kNewS"></div></div>
+        <div class="t"><div class="l">翌日また来た率（7日）</div><div class="v" id="kRet">—</div><div class="s" id="kRetS"></div></div>
+        <div class="t"><div class="l">ホームに追加した人（累計）</div><div class="v" id="kA2">—</div><div class="s" id="kA2S"></div></div>
+      </div>
+    </section>
+
+    <!-- 継続率 -->
+    <section>
+      <div class="sh"><h2>継続率</h2><span class="hint">初めて開いた日ごと</span></div>
+      <div class="cTop" style="margin-bottom:10px"><div class="note" id="coFrom" style="margin:0"></div><div class="seg" id="coSeg"><button data-k="a" class="on">開いた全員</button><button data-k="b">初日に遊んだ人</button></div></div>
+      <div class="tiles four">
+        <div class="t"><div class="l">D1（翌日に来た）</div><div class="v" id="co1">—</div><div class="goal" id="co1g"></div><div class="s" id="co1s"></div></div>
+        <div class="t"><div class="l">D7（7日後に来た）</div><div class="v" id="co7">—</div><div class="goal" id="co7g"></div><div class="s" id="co7s"></div></div>
+        <div class="t"><div class="l">D30（30日後に来た）</div><div class="v" id="co30">—</div><div class="goal" id="co30g"></div><div class="s" id="co30s"></div></div>
+        <div class="t"><div class="l">数えている人</div><div class="v" id="coN">—</div><div class="s" id="coNs"></div></div>
+      </div>
+      <div class="card" style="margin-top:10px"><h3>初めて開いた日ごとの継続率（色が濃いほど高い）</h3><div class="wrapT" style="margin:0"><table class="coT" id="coTbl"><tbody><tr><td class="na">読み込み中…</td></tr></tbody></table></div>
+        <div class="note" style="margin-top:8px">目安（スマホのカジュアルゲームの一般的な数字）：D1 30〜40%・D7 10〜15%・D30 5%前後。その日に1回でも開いたら「来た」と数えます。上の3つは、その日数がすでに過ぎた日の人だけで割った平均です。「—」はまだその日が来ていない日です。</div></div>
+    </section>
+
+    <!-- 2. 推移 -->
+    <section>
+      <div class="sh"><h2>ユーザー数の推移</h2></div>
+      <div class="card">
+        <div class="cTop"><div class="leg" id="uLeg"></div><div class="seg" id="uRng"><button data-n="14">14日</button><button data-n="30" class="on">30日</button><button data-n="0">全期間</button></div></div>
+        <div class="chartBox"><svg id="uChart" role="img" aria-label="1日ごとのユーザー数の推移"></svg><div class="tip" id="uTip"></div></div>
+      </div>
+    </section>
+
+    <!-- 3. 新しく来た人 -->
+    <section>
+      <div class="sh"><h2>新しく来た人</h2><span class="hint">直近7日・1台1回</span></div>
+      <div class="card"><h3>初めて来てから、どこまで進んだか</h3><div class="fn" id="funnel"><div class="empty">読み込み中…</div></div></div>
+      <div class="grid3" style="margin-top:10px">
+        <div class="card"><h3>来た場所</h3><div class="bars" id="xSrc"></div></div>
+        <div class="card"><h3>国</h3><div class="bars" id="xCc"></div></div>
+        <div class="card"><h3>端末</h3><div class="bars" id="xDv"></div><h3 style="margin-top:16px">ブラウザの言語</h3><div class="bars" id="xLg"></div></div>
+      </div>
+    </section>
+
+    <!-- 4. 遊び方 -->
+    <section>
+      <div class="sh"><h2>遊び方</h2></div>
+      <div class="tiles four">
+        <div class="t sm"><div class="l">1人あたりの試合（7日）</div><div class="v" id="kPerG">—</div></div>
+        <div class="t sm"><div class="l">1人あたりの時間（7日）</div><div class="v" id="kPerT">—</div></div>
+        <div class="t sm"><div class="l">総プレイ時間</div><div class="v" id="kSec">—</div><div class="s" id="kSecS"></div></div>
+        <div class="t sm"><div class="l">総試合数</div><div class="v" id="kG">—</div><div class="s" id="kGS"></div></div>
+      </div>
+      <div class="card" style="margin-top:10px"><h3>種類別の試合数（全期間）</h3><div class="bars" id="modes"></div></div>
+    </section>
+
+    <!-- 5. 機能の使われ方 -->
+    <section>
+      <div class="sh"><h2>機能の使われ方と累計</h2></div>
+      <div class="tiles">
+        <div class="t sm"><div class="l">遊んだ人（累計）</div><div class="v" id="kPl">—</div></div>
+        <div class="t sm"><div class="l">開いた人（累計）</div><div class="v" id="kV">—</div></div>
+      </div>
+      <div class="card" style="margin-top:10px"><h3>機能ごとの回数と、使ったことのある人（全期間）</h3><div class="wrapT" style="margin:0"><table><thead><tr><th>機能</th><th>直近7日</th><th>全期間</th><th>使った人</th></tr></thead><tbody id="feat"></tbody></table></div></div>
+    </section>
+
+    <!-- 6. 細かいデータ -->
+    <section>
+      <div class="sh"><h2>細かいデータ</h2></div>
+      <details><summary>入口の細かい流れ<span class="hint">直近7日</span></summary><div class="dbody">
+        <div class="wrapT"><table><thead><tr><th>段階</th><th>人数</th><th>開いた人から</th></tr></thead><tbody id="entry"></tbody></table></div>
+        <div class="wrapT"><table><thead><tr><th>アプリ内ブラウザ</th><th>人数</th><th>開いた人から</th></tr></thead><tbody id="entryIB"></tbody></table></div>
+        <div class="wrapT"><table><thead><tr><th>ホームに追加</th><th>人数</th><th>開いた人から</th></tr></thead><tbody id="entryA2"></tbody></table></div>
+        <div class="wrapT"><table><thead><tr><th>表示までの時間</th><th>人数</th><th>割合</th></tr></thead><tbody id="entryL"></tbody></table></div>
+        <div class="wrapT"><table><thead><tr><th>1試合も始めずに離れるまで</th><th>人数</th><th>割合</th></tr></thead><tbody id="entryQ"></tbody></table></div>
+      </div></details>
+      <details><summary>日ごとの表<span class="hint">日本時間・最大45日</span></summary><div class="dbody">
+        <div class="wrapT"><table><thead><tr><th>日付</th><th>遊んだ人</th><th>開いた人</th><th>初めて来た人</th><th>試合</th><th>プレイ時間</th></tr></thead><tbody id="days"></tbody></table></div>
+      </div></details>
+      <details><summary>数え方の説明</summary><div class="dbody note" id="note"></div></details>
+    </section>
+  </main>
+</div>
+<script>
+let RELAY='https://bocch.9zwb7cg864.workers.dev/';{const m=location.search.match(/[?&]relay=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))RELAY=decodeURIComponent(m[1])}   // 手元の試験だけ
+const $=id=>document.getElementById(id);
+const fmt=n=>(n||0).toLocaleString('ja-JP');
+const r1=n=>Math.round(n*10)/10;
+const hm=s=>{s=s||0;const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h.toLocaleString('ja-JP')+'<small>時間</small>'+m+'<small>分</small>':m+'<small>分</small>'};
+const pc=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+const MODE={cpu:'CPUマッチ（シングルス）',cpu2:'CPUマッチ（ダブルス）',rand:'ランダムマッチ',fr:'フレンドマッチ（1対1）',fr4:'フレンドマッチ（ダブルス）'};
+const FEAT=[['rp','リプレイを見た'],['wt','観戦した'],['vid','動画で保存を押した'],['inv','フレンドをさそった'],['fadd','フレンドの追加を押した'],['prac','練習を始めた']];
+const SRC={yt:'YouTube',x:'X（Twitter）',nt:'note',gs:'Google検索',sr:'ほかの検索',rd:'Reddit',hn:'Hacker News',ig:'Instagram',igs:'Instagramストーリーズ',dc:'Discord',ln:'LINE',sn:'ほかのSNS',dr:'直接（リンク元なし）',o:'その他のサイト'};
+const CC={JP:'日本',US:'アメリカ',KR:'韓国',TW:'台湾',DE:'ドイツ',CN:'中国',HK:'香港',GB:'イギリス',CA:'カナダ',AU:'オーストラリア',AT:'オーストリア',CH:'スイス',FR:'フランス',XX:'不明'};
+// 一覧にない国も日本語名で出す（ブラウザの国名辞書を使う。だめなら国コードのまま）
+const ccName=k=>{if(CC[k])return CC[k];try{return new Intl.DisplayNames(['ja'],{type:'region'}).of(k)||k}catch(e){return k}};
+const LG={ja:'日本語',en:'英語',ko:'韓国語',zh:'中国語',de:'ドイツ語',es:'スペイン語',fr:'フランス語',xx:'不明'};
+let PW='';try{PW=localStorage.getItem('ss-stats-pw')||sessionStorage.getItem('ss-stats-pw')||''}catch(e){}
+
+// 増減の札（矢印と文字で示す。色だけに頼らない）
+function delta(cur,prev,label){if(prev==null)return '<div class="s">'+label+'のデータがまだありません</div>';
+  if(!prev)return '<span class="dl">'+label+' 0 → '+r1(cur)+'</span>';const d=Math.round(100*(cur-prev)/prev);
+  const cls=d>0?'up':d<0?'down':'';return '<span class="dl '+cls+'">'+(d>0?'▲ +':d<0?'▼ ':'± ')+d+'%</span><div class="s">'+label+' '+r1(prev)+'人</div>'}
+// 棒の一覧
+function bars(id,rows,opt={}){const el=$(id);if(!rows.length){el.innerHTML='<div class="empty">'+(opt.empty||'まだ記録がありません')+'</div>';return}
+  const tt=rows.reduce((a,[,v])=>a+v,0),mx=Math.max(...rows.map(([,v])=>v));
+  el.innerHTML=rows.map(([n,v])=>'<div class="br"><span class="n">'+n+'</span><span class="c">'+fmt(v)+(opt.pct===false?'':'<em>'+pc(v,tt)+'</em>')+'</span><span class="tr"><i style="width:'+Math.max(2,Math.round(100*v/mx))+'%"></i></span></div>').join('')}
+
+async function load(){
+  const r=await fetch(RELAY+'ss-v1-stats/view',{headers:{'X-Pass':PW},cache:'no-store'});
+  if(r.status===401)throw 'pw';if(!r.ok)throw 'net';const j=await r.json();
+  const t=j.tot||{},days=j.days||{},keys=Object.keys(days).sort().reverse(),D=k=>days[k]||{};
+  const w=(o,n)=>keys.slice(o,o+n).map(D),cur=w(0,7),prv=w(7,7),sum=(a,f)=>a.reduce((x,d)=>x+(d[f]||0),0);
+  $('upd').textContent='最終更新 '+new Date(j.now).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  // 1. いまの状況
+  const dau=cur.length?sum(cur,'players')/cur.length:0,dauP=prv.length?sum(prv,'players')/prv.length:null;
+  $('kDau').innerHTML=r1(dau)+'<small>人</small>';$('kDauD').innerHTML=delta(dau,dauP,'その前の7日');
+  const td=D(keys[0]),yd=keys[1]?D(keys[1]):null;
+  $('kToday').innerHTML=fmt(td.players)+'<small>人</small>';$('kTodayD').innerHTML=delta(td.players||0,yd?yd.players||0:null,'昨日');$('kOpen').innerHTML=fmt(td.visitors)+'<small>人</small>';$('kOpenD').innerHTML=delta(td.visitors||0,yd?yd.visitors||0:null,'昨日');
+  const nv7=sum(cur,'nv'),fs7=sum(cur,'fs');
+  $('kNew').innerHTML=fmt(nv7)+'<small>人</small>';$('kNewS').textContent='そのうち1試合目を始めた '+pc(fs7,nv7);
+  // 次の日にまた来た：今日はまだ戻れないので、昨日以前に来た人だけで割る
+  const old=keys.slice(1,8).map(D),r1s=sum(old,'r1'),nvo=sum(old,'nv');
+  {const a7=sum(cur,'a2l');$('kA2').innerHTML=fmt(t.a2l||0)+'<small>人</small>';$('kA2S').textContent='直近7日 '+fmt(a7)+'人・今日 '+fmt(td.a2l||0)+'人（ホームのアイコンから開いた端末）'}
+  $('kRet').innerHTML=nvo?Math.round(100*r1s/nvo)+'<small>%</small>':'—';$('kRetS').textContent=nvo?fmt(nvo)+'人のうち '+fmt(r1s)+'人（今日来た人は除く）':'まだ記録がありません';
+
+  // 2. 推移
+  window.__co=j.co||{};window.__coNow=j.now;drawCo();
+  window.__days=days;drawU();
+
+  // 3. 新しく来た人
+  {const F=[['nv','初めて開いた（4秒以上いた）'],['fs','1試合目を始めた'],['fg','1試合目を最後まで遊んだ'],['r1','次の日にまた来た'],['r7','7日以内にまた来た']];const s={};for(const [f] of F)s[f]=sum(cur,f);
+   $('funnel').innerHTML=s.nv?F.map(([f,l])=>'<div class="fr"><div class="top"><b>'+l+'</b><span>'+fmt(s[f])+'人<em>'+pc(s[f],s.nv)+'</em></span></div><div class="tr"><i style="width:'+Math.max(1,Math.round(100*s[f]/s.nv))+'%"></i></div></div>').join(''):'<div class="empty">まだ記録がありません</div>'}
+  {const cnt=pre=>{const o={};for(const k of keys.slice(0,7))for(const [f,v] of Object.entries(D(k)))if(f.startsWith(pre))o[f.slice(pre.length)]=(o[f.slice(pre.length)]||0)+v;return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+   const em='まだ記録がありません';
+   bars('xSrc',cnt('s_').map(([k,v])=>[SRC[k]||k,v]),{empty:em});bars('xCc',cnt('c_').map(([k,v])=>[ccName(k),v]),{empty:em});
+   bars('xDv',cnt('d_').map(([k,v])=>[k==='m'?'スマホ・タブレット':'パソコン',v]),{empty:em});bars('xLg',cnt('g_').map(([k,v])=>[LG[k]||k,v]),{empty:em})}
+
+  // 4. 遊び方
+  {const pl=sum(cur,'players'),gm=sum(cur,'games'),sc=sum(cur,'sec');
+   $('kPerG').innerHTML=(pl?r1(gm/pl):0)+'<small>試合</small>';$('kPerT').innerHTML=(pl?Math.round(sc/pl/60):0)+'<small>分</small>';
+   $('kSec').innerHTML=hm(t.sec);$('kSecS').textContent='今日 '+Math.round((td.sec||0)/60)+'分';
+   $('kG').innerHTML=fmt(t.games)+'<small>試合</small>';$('kGS').textContent='今日 '+fmt(td.games)+'試合';
+   bars('modes',Object.entries(j.modes||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[MODE[k]||k,v]))}
+
+  // 5. アカウントと累計
+  $('kPl').innerHTML=fmt(t.players)+'<small>人</small>';$('kV').innerHTML=fmt(t.visitors)+'<small>人</small>';
+  $('feat').innerHTML=FEAT.map(([k,l])=>'<tr><td>'+l+'</td><td>'+fmt(sum(cur,'f_'+k))+'回</td><td>'+fmt(t['f_'+k])+'回</td><td>'+fmt(t['u_'+k])+'人</td></tr>').join('');
+
+  // 6. 細かいデータ
+  {const ks=keys.slice(0,7).filter(k=>D(k).n0),sm=f=>ks.reduce((a,k)=>a+(D(k)[f]||0),0),n0=sm('n0');
+   const row=(l,v,b)=>'<tr><td>'+l+'</td><td>'+fmt(v)+'</td><td>'+pc(v,b)+'</td></tr>',none='<tr><td colspan="3">まだ記録がありません</td></tr>';
+   $('entry').innerHTML=!ks.length?none:[['開いた（すぐ帰った人も含む）','n0'],['4秒以上いた','nv'],['チュートリアルを始めた','ho'],['チュートリアルを最後までやった','hl'],['「プレイ」を押した','pg'],['1試合目を始めた','fs']].map(([l,f])=>row(l,sm(f),n0)).join('');
+   $('entryIB').innerHTML=!ks.length?none:[['アプリ内ブラウザ（LINE・Xなど）で来た','ib'],['「ブラウザで開く」を押した','ix']].map(([l,f])=>row(l,sm(f),n0)).join('');
+   $('entryA2').innerHTML=!ks.length?none:[['「ホームに追加」の案内を見た','a2s'],['追加のボタンを押した','a2c'],['追加した（Androidだけ分かる）','a2i'],['ホームのアイコンから開いた','a2l'],['ホームから開いた人が次の日にも来た','ar1']].map(([l,f])=>row(l,sm(f),n0)).join('');
+   const grp=(id,F)=>{const tt=F.reduce((a,[,f])=>a+sm(f),0);$(id).innerHTML=!ks.length?none:F.map(([l,f])=>row(l,sm(f),tt)).join('')};
+   grp('entryL',[['2秒未満','l1'],['2〜5秒','l2'],['5〜10秒','l3'],['10秒以上','l4']]);grp('entryQ',[['10秒未満','q1'],['10〜30秒','q2'],['30秒〜2分','q3'],['2分以上','q4']])}
+  $('days').innerHTML=keys.slice(0,45).map(k=>{const d=D(k);return '<tr><td>'+(+k.slice(5,7))+'/'+(+k.slice(8))+'</td><td>'+fmt(d.players)+'</td><td>'+fmt(d.visitors)+'</td><td>'+(d.nv!=null?fmt(d.nv):'—')+(d.n0!=null?'<span class="sub">全'+fmt(d.n0)+'</span>':'')+'</td><td>'+fmt(d.games)+'</td><td>'+Math.round((d.sec||0)/60)+'分</td></tr>'}).join('')||'<tr><td colspan="6">まだ記録がありません</td></tr>';
+  $('note').innerHTML=['<p>集計の開始：'+(keys[keys.length-1]||'—')+'。それより前のプレイ時間・試合数・人数は記録されていません。</p>',
+   '<p>送っているのは端末ごとのランダムな番号と数だけです。名前・フレンド番号・試合の記録は送っていません。置き場は bocch の中継サーバーの中の Sausage Smash 用の場所で、bocch の数字とは混ざりません。</p>',
+   '<p>人数は端末（ブラウザ）ごとに数えます。同じ人がスマホとパソコンで遊ぶと2人になります。<b>iPhone は、Safari で開いた時とホーム画面のアイコンから開いた時が別の端末として数えられます</b>（保存場所が別のため）。そのため iPhone の人は「開いた人」「初めて来た人」に2回入ることがあります。</p>',
+   '<p><b>遊んだ人（DAU）</b>：その日に1試合以上終えたか、試合・練習の時間がある端末。<b>開いた人</b>：入口かゲームを開いた端末（スマホで「ホーム画面に追加」の案内だけ見た人も入ります）。<b>初めて来た人</b>：その日に初めて開いて4秒以上いた端末。表の「全」はすぐ帰った人も含めた数。</p>',
+   '<p><b>試合</b>：最後まで終わった試合を1回と数えます。オンライン対戦は部屋を作った人だけが数えるので、1試合は1回です。プレイ時間は試合中と練習中の時間で、リプレイと観戦は入れていません。</p>',
+   '<p><b>次の日にまた来た</b>：直近7日（今日を除く）に初めて来た人のうち、翌日にも開いた割合。</p>',
+   '<p><b>来た場所・国・端末・言語</b>：初めて来た端末の初日だけ。「直接」はリンク元がわからない来方（ブックマーク・URLの入力・LINEやXのアプリから開いたときなど）も含みます。リンクに ?ref=x や ?ref=line などを付けると、来た場所がはっきりわかります。国は接続している場所から判定します。</p>',
+   '<p><b>入口の細かい流れ</b>：初めて来た端末の初日だけ、各段階を1回ずつ数えます。「離れる」はタブを閉じた・別のアプリに切り替えたときで、あとで戻ってきた人も入ります。</p>',
+   '<p><b>機能の使われ方</b>：回数は押すたびに数え、「使った人」はその機能を初めて使った端末の数です。</p>'].join('');
+}
+
+// ユーザー数の推移（折れ線3本・同じ単位なので軸は1つ）
+const USER_S=[['players','遊んだ人','#3987e5','遊んだ'],['visitors','開いた人','#d95926','開いた'],['nv','初めて来た人','#199e70','初めて']];let URNG=30;
+$('uLeg').innerHTML=USER_S.map(([,l,c])=>'<span><i style="background:'+c+'"></i>'+l+'</span>').join('');
+$('uRng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;URNG=+b.dataset.n;[...$('uRng').children].forEach(x=>x.classList.toggle('on',x===b));drawU()});
+// 継続率：co[初日]={n,p,a:{日:人},b:{日:人}}。a は開いた全員、b は初日に遊んだ人
+let COK='a';
+function drawCo(){const co=window.__co||{},today=new Date((window.__coNow||Date.now())+9*3600e3).toISOString().slice(0,10);
+  const age=d=>Math.round((Date.parse(today)-Date.parse(d))/864e5),ks=Object.keys(co).sort().reverse();
+  const base=c=>COK==='a'?c.n||0:c.p||0,got=(c,k)=>((COK==='a'?c.a:c.b)||{})[k]||0;
+  $('coFrom').textContent=ks.length?ks[ks.length-1].replace(/^\d+-0?(\d+)-0?(\d+)$/,'$1月$2日')+'から数えています':'';
+  const G={1:[30,40],7:[10,15],30:[5,5]};
+  for(const k of [1,7,30]){let n=0,r=0;for(const d of ks)if(age(d)>=k+1){n+=base(co[d]);r+=got(co[d],k)}
+    // その日がまるごと過ぎた日（今日を除く）だけで割る
+    const el=$('co'+k),g=$('co'+k+'g'),sv=$('co'+k+'s');
+    if(!n){el.textContent='—';g.className='goal';g.textContent='目安 '+(G[k][0]===G[k][1]?G[k][0]:G[k][0]+'〜'+G[k][1])+'%';sv.textContent=k+'日後がまだ来ていません';continue}
+    const v=100*r/n;el.innerHTML=(v<10?Math.round(v*10)/10:Math.round(v))+'<small>%</small>';
+    g.className='goal '+(v>=G[k][0]?'ok':'ng');g.textContent=(v>=G[k][0]?'目安に届いた（':'目安より下（')+(G[k][0]===G[k][1]?G[k][0]:G[k][0]+'〜'+G[k][1])+'%）';
+    sv.textContent=fmt(n)+'人のうち '+fmt(r)+'人'}
+  {let n=0;for(const d of ks)n+=base(co[d]);$('coN').innerHTML=fmt(n)+'<small>人</small>';$('coNs').textContent=COK==='a'?'初めて開いた端末（この仕組みを入れた後）':'そのうち初日に1局でも遊んだ端末'}
+  const C=[1,3,7,14,30],tb=$('coTbl');
+  if(!ks.length){tb.innerHTML='<tbody><tr><td class="na">まだ記録がありません。明日から数字が出ます</td></tr></tbody>';return}
+  tb.innerHTML='<thead><tr><th>初めて開いた日</th><th>人数</th>'+C.map(k=>'<th>D'+k+'</th>').join('')+'</tr></thead><tbody>'+ks.slice(0,30).map(d=>{const c=co[d],n=base(c);
+    return '<tr><td>'+d.replace(/^\d+-0?(\d+)-0?(\d+)$/,'$1/$2')+'</td><td>'+fmt(n)+'</td>'+C.map(k=>{if(age(d)<k+1)return '<td class="na">—</td>';if(!n)return '<td class="na">·</td>';
+      const v=got(c,k)/n;return '<td class="h" style="--o:'+Math.min(.42,v*1.1).toFixed(2)+'"><b>'+Math.round(100*v)+'%</b><span class="sub">'+got(c,k)+'人</span></td>'}).join('')+'</tr>'}).join('')+'</tbody>'}
+document.addEventListener('click',e=>{const b=e.target.closest('#coSeg button');if(!b)return;COK=b.dataset.k;for(const x of document.querySelectorAll('#coSeg button'))x.classList.toggle('on',x===b);drawCo()});
+function drawU(){const days=window.__days||{};const svg=$('uChart'),tip=$('uTip');let ks=Object.keys(days).sort();if(URNG)ks=ks.slice(-URNG);
+ const W=svg.clientWidth||600,H=240,L=30,R=66,T=10,B=24;svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ if(!ks.length){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" fill="#a29c8c" font-size="13" text-anchor="middle">まだ記録がありません</text>';return}
+ const mx=Math.max(1,...ks.flatMap(k=>USER_S.map(([f])=>days[k][f]||0)));const step=mx<=5?1:mx<=10?2:mx<=25?5:mx<=50?10:mx<=100?20:mx<=250?50:100;const top=Math.ceil(mx/step)*step;
+ const x=i=>L+(ks.length===1?(W-L-R)/2:i*(W-L-R)/(ks.length-1)),y=v=>T+(H-T-B)*(1-v/top);
+ let g='';for(let v=0;v<=top;v+=step)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(236,230,216,.07)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" fill="#736e62" font-size="11" text-anchor="end">'+v+'</text>';
+ const every=Math.max(1,Math.ceil(ks.length/6));ks.forEach((k,i)=>{if(i%every===0||i===ks.length-1)g+='<text x="'+x(i)+'" y="'+(H-6)+'" fill="#736e62" font-size="11" text-anchor="middle">'+(+k.slice(5,7))+'/'+(+k.slice(8))+'</text>'});
+ const lab=[];USER_S.forEach(([f,l,c,sl])=>{const pts=ks.map((k,i)=>[x(i),y(days[k][f]||0)]);if(f==='nv'){const i0=ks.findIndex(k=>days[k].nv!=null);if(i0<0)return;pts.splice(0,i0)}
+  g+='<polyline fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>';
+  const p=pts[pts.length-1];g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+c+'" stroke="#141b18" stroke-width="2"/>';lab.push([p[1],sl,days[ks[ks.length-1]][f]||0])});
+ lab.sort((a,b)=>a[0]-b[0]);for(let i=1;i<lab.length;i++)if(lab[i][0]-lab[i-1][0]<14)lab[i][0]=lab[i-1][0]+14;
+ lab.forEach(([yy,l,v])=>g+='<text x="'+(W-R+8)+'" y="'+(yy+4)+'" fill="#a29c8c" font-size="11">'+l+' '+v+'</text>');
+ g+='<line id="uX" x1="0" x2="0" y1="'+T+'" y2="'+(H-B)+'" stroke="rgba(236,230,216,.35)" stroke-dasharray="3 3" visibility="hidden"/><rect x="'+L+'" y="0" width="'+(W-L-R)+'" height="'+H+'" fill="transparent" id="uHit"/>';
+ svg.innerHTML=g;const hit=svg.querySelector('#uHit'),cx=svg.querySelector('#uX');
+ const show=ev=>{const r=svg.getBoundingClientRect();const px=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;const sx=px*W/r.width;let i=ks.length===1?0:Math.round((sx-L)/((W-L-R)/(ks.length-1)));i=Math.max(0,Math.min(ks.length-1,i));
+  cx.setAttribute('x1',x(i));cx.setAttribute('x2',x(i));cx.setAttribute('visibility','visible');const d=days[ks[i]];
+  tip.innerHTML='<b>'+(+ks[i].slice(5,7))+'月'+(+ks[i].slice(8))+'日</b>'+USER_S.map(([f,l,c])=>'<div class="r"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+c+';margin-right:5px"></i>'+l+'</span><span>'+(d[f]!=null?fmt(d[f]):'—')+'</span></div>').join('');
+  tip.style.display='block';const tx=x(i)*r.width/W+12;tip.style.left=Math.max(0,Math.min(tx,r.width-tip.offsetWidth-4))+'px';tip.style.top='8px'};
+ const hide=()=>{tip.style.display='none';cx.setAttribute('visibility','hidden')};
+ hit.addEventListener('mousemove',show);hit.addEventListener('touchstart',show,{passive:true});hit.addEventListener('touchmove',show,{passive:true});hit.addEventListener('mouseleave',hide);hit.addEventListener('touchend',()=>setTimeout(hide,1500))}
+addEventListener('resize',()=>{if(window.__days)drawU()});
+
+async function unlock(){$('err').textContent='確かめています…';$('go').disabled=true;
+  try{await load();try{localStorage.setItem('ss-stats-pw',PW)}catch(e){}$('lock').hidden=true;$('main').hidden=false;if(window.__days)drawU();$('err').textContent=''}
+  catch(e){$('err').textContent=e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度';PW='';try{localStorage.removeItem('ss-stats-pw')}catch(x){}}
+  $('go').disabled=false}
+$('lock').addEventListener('submit',e=>{e.preventDefault();PW=$('pw').value;unlock()});
+$('reload').addEventListener('click',()=>load().catch(()=>{}));
+$('out').addEventListener('click',()=>{PW='';try{localStorage.removeItem('ss-stats-pw')}catch(e){}$('main').hidden=true;$('lock').hidden=false;$('pw').value=''});
+if(PW)unlock();
+
+</script>
+</body>
+</html>
