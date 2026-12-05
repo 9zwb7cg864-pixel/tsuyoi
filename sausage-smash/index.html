@@ -11,27 +11,70 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#3a0d1e">
 
-<style>html,body{margin:0;height:100%;background:#3a0d1e}</style>
+<style>html,body{margin:0;min-height:100%;background:#2a1260;color:#fff;font:15px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#gate,#ext{display:none;box-sizing:border-box;min-height:100vh;padding:max(22px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));text-align:center;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 22px,transparent 22px 44px),radial-gradient(ellipse at 50% 20%,#5a2fb0,#2a1260 70%,#1b0b42)}
+.gw{max-width:440px;margin:0 auto}.gi{width:84px;height:84px;border-radius:20px;border:3px solid #170a2e;box-shadow:0 4px 0 #170a2e}
+h1{font:900 26px/1.3 system-ui,sans-serif;margin:10px 0 2px}h2{font:900 19px/1.4 system-ui,sans-serif;margin:14px 0 6px;color:#ffe066}
+.gp{margin:0 0 14px;font-size:14px;opacity:.92}
+ol{list-style:none;margin:0;padding:0;text-align:left}ol li{display:flex;align-items:center;gap:12px;margin:10px 0;padding:11px 12px;border:3px solid #170a2e;border-radius:14px;background:linear-gradient(180deg,#5b35b8,#3a1f7c);box-shadow:0 4px 0 #170a2e;font-weight:800;font-size:15px;line-height:1.45}
+ol li i{flex:none;width:30px;height:30px;border-radius:50%;border:3px solid #170a2e;background:linear-gradient(180deg,#ffe066,#ffb400);color:#170a2e;font:900 16px/30px system-ui;font-style:normal;text-align:center}
+ol li b{color:#ffe066}ol li svg{vertical-align:-5px}
+.gb{display:none;margin:6px 0 4px;padding:13px 30px;border:3px solid #170a2e;border-radius:14px;background:linear-gradient(180deg,#ffe066,#ffb400);box-shadow:0 4px 0 #170a2e;color:#170a2e;font:900 18px system-ui;text-decoration:none}
+.gn{font-size:12.5px;opacity:.8;margin:14px 0 0}.l{display:block;white-space:nowrap}.s{display:block;white-space:nowrap;font-size:12px;font-weight:700;opacity:.8;margin-top:1px}</style>
 </head><body>
 <script>
-/* 入口：ホーム画面のアプリでも毎回最新の本体を開く（本体のURLに毎回ちがう番号を付けて、保存された古い版を使わせない） */
+/* 入口：
+   ・スマホとタブレットは、ホーム画面に追加したアイコンから開いた時だけ遊べる（ブラウザで開いた時は、追加のしかたを案内する）。パソコンはブラウザのまま遊べる
+   ・ホーム画面のアプリでも毎回最新の本体を開く（本体のURLに毎回ちがう番号を付けて、保存された古い版を使わせない） */
 (function(){
  var ua=navigator.userAgent||'',inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Twitter|BytedanceWebview/i.test(ua);
- var q=location.search?location.search.slice(1)+'&':'';
- if(!inApp||/[?&]stay=1/.test(location.search)){location.replace('game.html?'+q+'t='+Date.now()+location.hash);return;}
- // アプリの中のブラウザは横向きにできないので、外部ブラウザで開き直す
- var url=location.href.replace(/[?&]openExternalBrowser=1/,''),isA=/Android/i.test(ua),isI=/iPhone|iPad|iPod/i.test(ua);
- if(/Line\//i.test(ua)&&!/openExternalBrowser/.test(location.search)){location.replace(url+(url.indexOf('?')<0?'?':'&')+'openExternalBrowser=1');return;}
- if(isA){location.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';}
- document.addEventListener('DOMContentLoaded',function(){document.getElementById('ext').style.display='block';
-  var b=document.getElementById('open');b.href=isA?'intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end':'x-safari-'+url;b.textContent=isA?'Chromeで開く':'Safariで開く';});
+ var isA=/Android/i.test(ua),isI=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var mm=function(x){try{return window.matchMedia&&matchMedia(x).matches;}catch(e){return false;}};
+ var mobile=isA||isI||mm('(pointer:coarse)'),alone=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)');
+ var dev=/[?&](dev|novenue|edit)=1/.test(location.search),gate=mobile&&!alone&&!dev;
+ var q=location.search?location.search.slice(1).replace(/(^|&)t=\d+/g,'').replace(/^&/,''):'';if(q)q+='&';
+ if(!gate){location.replace('game.html?'+q+'t='+Date.now()+location.hash);return;}
+ var url=location.href.replace(/[?&]openExternalBrowser=1/,'');
+ if(inApp){   // アプリの中のブラウザではホーム画面に追加できないので、外部ブラウザで開き直す
+  if(/Line\//i.test(ua)&&!/openExternalBrowser/.test(location.search)){location.replace(url+(url.indexOf('?')<0?'?':'&')+'openExternalBrowser=1');return;}
+  if(isA){location.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';}
+  document.addEventListener('DOMContentLoaded',function(){document.getElementById('ext').style.display='block';
+   var b=document.getElementById('open');b.href=isA?'intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end':'x-safari-'+url;b.textContent=isA?'Chromeで開く':'Safariで開く';});
+  return;}
+ var room=(location.search.match(/[?&]room=(\d{4})/)||[])[1],dp=null;
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var b=document.getElementById('inst');if(b)b.style.display='inline-block';});
+ window.addEventListener('appinstalled',function(){var n=document.getElementById('gnote');if(n)n.textContent='追加できました。ホーム画面のアイコンから開いてください。';});
+ document.addEventListener('DOMContentLoaded',function(){document.getElementById('gate').style.display='block';
+  document.getElementById(isA?'stA':'stI').style.display='block';
+  if(isI&&/CriOS|FxiOS|EdgiOS/.test(ua))document.getElementById('gsaf').style.display='block';
+  if(room)document.getElementById('groom').innerHTML='<span class="l">追加して開いたら、フレンドマッチの</span><span class="l">「番号で入る」に '+room+' を入れてください。</span>';
+  document.getElementById('inst').onclick=function(ev){ev.preventDefault();if(dp){dp.prompt();dp=null;}};});
 })();
 </script>
-<div id="ext" style="display:none;color:#fff;font:15px/1.7 system-ui,sans-serif;text-align:center;padding:28px 18px">
-<div style="font:900 26px system-ui;margin-bottom:10px">Sausage Smash</div>
-<p>このアプリの中のブラウザでは、横向きにできません。<br>ふだんのブラウザで開いてください。</p>
-<a id="open" style="display:inline-block;margin:14px 0;padding:14px 30px;border-radius:16px;background:#ffd23f;color:#1c1030;font:800 18px system-ui;text-decoration:none">ブラウザで開く</a>
-<p style="font-size:13px;opacity:.85">開かないときは、右上の <b>「…」</b> を押して<br><b>「外部ブラウザで開く」</b>（または「Safariで開く」）を選んでください。</p>
-<p style="font-size:12px;opacity:.6"><a href="game.html?stay=1" style="color:#fff">このまま開く</a></p>
-</div>
+<div id="gate"><div class="gw">
+<img class="gi" src="apple-touch-icon.png" alt="">
+<h1>Sausage Smash</h1>
+<h2>ホーム画面に追加して遊ぼう</h2>
+<p class="gp"><span class="l">ホーム画面に追加したアイコンから</span><span class="l">開くと遊べます。</span><span class="l">全画面で、横向きのまま遊べます。</span></p>
+<ol id="stI" style="display:none">
+<li><i>1</i><span><span class="l"><b>共有ボタン</b> <svg width="22" height="26" viewBox="0 0 22 26" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 16V2M6 6.5 11 2l5 4.5M6 11H3.5v13h15V11H16"/></svg> を押す</span><span class="s">画面の下か上にあります</span></span></li>
+<li><i>2</i><span><span class="l"><b>「ホーム画面に追加」</b>を選ぶ</span></span></li>
+<li><i>3</i><span><span class="l">ホーム画面の<b>アイコン</b>から開く</span></span></li>
+</ol>
+<ol id="stA" style="display:none">
+<li><i>1</i><span><span class="l">右上の <b>「︙」</b> を押す</span></span></li>
+<li><i>2</i><span><span class="l"><b>「ホーム画面に追加」</b>を選ぶ</span><span class="s">「アプリをインストール」でも同じ</span></span></li>
+<li><i>3</i><span><span class="l">ホーム画面の<b>アイコン</b>から開く</span></span></li>
+</ol>
+<a id="inst" class="gb" href="#">ホーム画面に追加する</a>
+<p class="gn" id="gsaf" style="display:none"><span class="l">一覧に「ホーム画面に追加」が出ない時は、</span><span class="l">Safariで開いてください。</span></p>
+<p class="gn" id="groom"></p>
+<p class="gn" id="gnote">パソコンでは、ブラウザのまま遊べます。</p>
+</div></div>
+<div id="ext"><div class="gw">
+<h1>Sausage Smash</h1>
+<p class="gp"><span class="l">このアプリの中のブラウザでは遊べません。</span><span class="l">ふだんのブラウザで開いてください。</span></p>
+<a id="open" class="gb" style="display:inline-block">ブラウザで開く</a>
+<p class="gn"><span class="l">開かないときは、右上の <b>「…」</b> を押して</span><span class="l"><b>「外部ブラウザで開く」</b>を選んでください。</span><span class="l">（「Safariで開く」と出る場合もあります）</span></p>
+</div></div>
 </body></html>
