@@ -391,7 +391,7 @@ function swingPoses(c,type,air){let cat=catOf(c.y);if(cat==='oh'&&c.x<-0.3)cat=(
  else if(cat==='oh'||cat==='hb'||cat==='rth'){hit.jump=cat==='hb'?0.06:type==='smash'?0.34:0.1;hit.hy=.97;}
  else{const k=cl(d/1.2,0,1);hit.lx=c.x*0.8;hit.lz=Math.max(c.z*0.8,0.1);hit.lg=1;hit.hy=lp(.72,.5,k)+(cat==='sd'?.12:0);
   for(let i=0;i<K.length;i++){if(i===hi)continue;const q=K[i].p;q.lx=hit.lx;q.lz=hit.lz;q.lg=i<hi?.8:1;q.sx=hit.sx*(i<hi?.6:1);q.sz=hit.sz*(i<hi?.6:1);}}
- if(['net','drop','spinnet','block','cblock'].includes(type)&&!OHD)for(let i=hi+1;i<K.length;i++)K[i].p=mix(hit,K[i].p,0.25);
+ if(['net','drop','spinnet','block','cblock'].includes(type)&&!OHD)for(let i=hi+1;i<(MOT9?Math.min(K.length,hi+2):K.length);i++)K[i].p=mix(hit,K[i].p,0.25);
  return{keys:K,hi,pc,prep:K[Math.max(0,hi-1)].p,hit,fol:K[Math.min(K.length-1,hi+1)].p,cat:m<0&&(cat==='sd'||cat==='ua')?'bk':cat};}
 
 poseSetup();
@@ -814,7 +814,10 @@ function drawRig(pl,dt){const R=pl.rig,s=pl.side,po=curPose(pl);pl.cur=po;if(!pl
    else{p.lean-=TU.arch*pre;p.tw+=0.6*pre;p.hl=[p.hl[0]+(-0.15-p.hl[0])*pre,p.hl[1]+(1.75-p.hl[1])*pre,p.hl[2]+(0.45-p.hl[2])*pre];p.hr=[p.hr[0]+(0.4-p.hr[0])*pre,p.hr[1]+(1.5-p.hr[1])*pre,p.hr[2]+(-0.25-p.hr[2])*pre];}
    const hit=swa?Math.max(0,1-Math.abs(T-pl.sw.tc)/0.1):0;               // 手は体と一緒に上げる（打つ瞬間だけは球の位置）
    p.hr=[p.hr[0],p.hr[1]+jy*(1-hit),p.hr[2]];p.hl=[p.hl[0],p.hl[1]+jy,p.hl[2]];}}
- p.jy=jy;const J0=msolve(p),W=v=>V(pl.bx+s*v.x,v.y,pl.bz-s*v.z),J={};for(const k in J0)if(k!=='rd')J[k]=W(J0[k]);ghostStep(pl,J,dt);pl.J=J;
+ // 試験の動き：踏み込んで打つとき、腰も球のほうへ出す（足だけ伸ばさない）。打つ手の位置は変えない。打った後はゆっくり戻る
+  if(MOT9&&pl.sw&&pl.sw.S.hit.lg&&!pl.jmp){const H=pl.sw.S.hit,ta=T-pl.sw.tc,k0=ta<0?cl(1+ta/0.2,0,1):cl(1-(ta-0.12)/0.32,0,1),k=k0*k0*(3-2*k0)*0.9,dx=(H.sx||0)*k,dz=(H.sz||0)*k;
+   p.root=[p.root[0]+dx,p.root[1]+dz];p.hr=[p.hr[0]-dx,p.hr[1],p.hr[2]-dz];}
+  p.jy=jy;const J0=msolve(p),W=v=>V(pl.bx+s*v.x,v.y,pl.bz-s*v.z),J={};for(const k in J0)if(k!=='rd')J[k]=W(J0[k]);ghostStep(pl,J,dt);pl.J=J;
  const up=J.chest.clone().sub(J.pel).normalize();R.torso.position.copy(J.pel).addScaledVector(up,0.27);
  const sx=J.shR.clone().sub(J.shL).add(J.hipR.clone().sub(J.hipL)).normalize(),xa=sx.addScaledVector(up,-sx.dot(up)).normalize(),za=new THREE.Vector3().crossVectors(xa,up);R.torso.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa,up,za));if(R.style==='chibi')R.torso.scale.set(1.15,1.25,0.95);else if(R.style)R.torso.scale.set(1.0,0.52,0.62);else R.torso.scale.set(1.08,0.56,0.66);
  const hxa=J.hipR.clone().sub(J.hipL).normalize(),hza=new THREE.Vector3().crossVectors(hxa,UP);R.hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hxa,UP,hza));R.hip.position.copy(J.pel);R.hip.scale.set(1.12,0.7,0.72);
@@ -1210,7 +1213,7 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/07k'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/07l'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
