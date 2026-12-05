@@ -381,7 +381,7 @@ function poseSetup(){for(const k in POSE)for(const f of['rfx','rfz','lfx','lfz',
  if(SEQX.js&&!SEQX.js.some(k=>k.j))for(const k of SEQX.js)if(k.t<-0.2)k.j=1;
  if(SEQX.oh&&SEQX.oh.length===3&&SEQX.oh[0].t===-0.075&&SEQX.oh[1].p&&String(SEQX.oh[1].p.hr)==='0.2,2.2,0.3'&&SEQX.oh[1].p.tw===-0.25){delete SEQX.oh;try{const s=JSON.parse(localStorage.getItem('bad-edit'));if(s&&s.seq){delete s.seq.oh;localStorage.setItem('bad-edit',JSON.stringify(s));}}catch(e){}}}   // 最初の状態に戻っていた頭上フォアの保存を消す   // 印が消えた古い保存を直す
 function swingPoses(c,type,air){let cat=catOf(c.y);if(cat==='oh'&&c.x<-0.3)cat=(c.x<-0.8||c.z<-0.35)&&!air?'hb':'rth';else if(c.y<0.6&&Math.hypot(c.x,c.z)<0.8)cat='ft';const m=(cat!=='oh'&&cat!=='hb'&&cat!=='rth'&&c.x<-0.12)?-1:1;let pc=(m<0?'b':'')+cat;
- const js=air&&(cat==='oh'||cat==='rth')&&(SEQX.js||SEQD.js);if(js)pc=cat==='rth'?'jrth':'js';
+ const js=air&&(cat==='oh'||cat==='rth')&&(SEQX.js||SEQD.js);if(js)pc='js';   // 跳んで打つ時は、バック側の球でもジャンプスマッシュの振りだけを使う
  const OH=js||cat==='oh'||cat==='hb'||cat==='rth',OHD=OH&&['drop','sdrop','cut'].includes(type);   // 頭上のドロップ・カットはスマッシュと同じく振り抜く
  const K=seqBase(pc).filter(k=>air==='all'||!k.j).map(k=>({t:k.t,e:k.e||'lin',hit:!!k.hit,p:mix(k.p,k.p,0)}));let hi=K.findIndex(k=>k.hit);if(hi<0){hi=Math.min(1,K.length-1);K[hi].hit=true;}
  const hit=K[hi].p;
@@ -443,7 +443,7 @@ function curPose(pl){
  if(sw){const K=sw.S.keys,tc=sw.tc,need=-K[0].t,f=need>0?cl((tc-sw.t0-0.05)/need,0.25,1):1;
   const KA=K.map(k=>({t:tc+(k.t<0?k.t*f:k.t),e:k.e,p:k.p})),back=0.22+pl.lockBase*0.5,r=seqAt(KA,T,sw.from,sw.t0,back,base);
   if(r)return r;pl.sw=null;return base;}
- if(pl.jmp&&!pl.jmp.side&&(SEQX.js||SEQD.js)){const K=seqBase(pl.prepC&&pl.prepC.y>=1.75&&pl.prepC.x<-0.3?'jrth':'js'),   // バック側の球ならラウンド・ザ・ヘッドの構え
+ if(pl.jmp&&!pl.jmp.side&&(SEQX.js||SEQD.js)){const K=seqBase('js'),   // 跳んでいる間の構えもジャンプスマッシュだけ
  ci=K.findIndex(k=>!k.j),t0=K[1]?K[1].t:K[0].t,tc=K[Math.max(0,ci)].t,u=(T-pl.jmp.t0)/JDUR;
   const tr=t0+(tc-t0)*cl(u/0.45,0,1),q=seqAt(K,tr,base,t0-0.05,0.2,base)||K[ci].p;pl.jsLast=q;pl.jsLastT=T;return q;}
  if(pl.jsLast&&T-pl.jsLastT<0.22){if(T-pl.jsLastT>0.2)pl.jsLast=null;else return mix(pl.jsLast,base,sm((T-pl.jsLastT)/0.2));}
@@ -1221,7 +1221,7 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/08a'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/08b'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
