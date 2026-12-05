@@ -33,7 +33,7 @@ ol li b{color:#ffe066}ol li svg{vertical-align:-5px}
  var mobile=isA||isI||mm('(pointer:coarse)'),alone=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)');
  var dev=/[?&](dev|novenue|edit)=1/.test(location.search),gate=mobile&&!alone&&!dev;
  var q=location.search?location.search.slice(1).replace(/(^|&)t=\d+/g,'').replace(/^&/,''):'';if(q)q+='&';
- if(!gate){location.replace('game.html?'+q+'t='+Date.now()+location.hash);return;}
+ if(!gate){window.__ssGo=1;try{sessionStorage.setItem('ss-ref',document.referrer||'');}catch(e){}location.replace('game.html?'+q+'t='+Date.now()+location.hash);return;}
  var url=location.href.replace(/[?&]openExternalBrowser=1/,'');
  if(inApp){   // アプリの中のブラウザではホーム画面に追加できないので、外部ブラウザで開き直す
   if(/Line\//i.test(ua)&&!/openExternalBrowser/.test(location.search)){location.replace(url+(url.indexOf('?')<0?'?':'&')+'openExternalBrowser=1');return;}
@@ -77,4 +77,12 @@ ol li b{color:#ffe066}ol li svg{vertical-align:-5px}
 <a id="open" class="gb" style="display:inline-block">ブラウザで開く</a>
 <p class="gn"><span class="l">開かないときは、右上の <b>「…」</b> を押して</span><span class="l"><b>「外部ブラウザで開く」</b>を選んでください。</span><span class="l">（「Safariで開く」と出る場合もあります）</span></p>
 </div></div>
+<script src="st.js?v=1"></script>
+<script>
+/* 利用状況：入口の案内（ホーム画面に追加・アプリの中のブラウザ）を見た・押した */
+(function(){if(window.__ssGo||!window.ssStat)return;var S=window.ssStat,ua=navigator.userAgent||'',inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Twitter|BytedanceWebview/i.test(ua);
+ if(inApp){S.once('ib',{ib:1});var o=document.getElementById('open');if(o)o.addEventListener('click',function(){S.once('ix',{ix:1},true);});return;}
+ S.once('a2s',{a2s:1});var b=document.getElementById('inst');if(b)b.addEventListener('click',function(){S.once('a2c',{a2c:1},true);});
+ addEventListener('appinstalled',function(){S.once('a2i',{a2i:1});});})();
+</script>
 </body></html>

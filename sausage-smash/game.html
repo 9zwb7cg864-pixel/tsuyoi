@@ -2150,4 +2150,32 @@ requestAnimationFrame(frame);
  /* 招待リンク（?f=番号） */
  {const q=Q.get('f');if(q&&/^\d{8}$/.test(q)&&q!==ME){let n=0;const t=setInterval(()=>{if(meOK||++n>40){clearInterval(t);if(window.u2Show)window.u2Show('G');const i=$('uGi');if(i){i.value=q;addTyped();}}},250);}}
 })();
-</script></body></html>
+</script>
+<script src="st.js?v=1"></script>
+<script>
+/* ===== 利用状況の集計：ゲームの中の出来事（送り方は st.js）=====
+   s 試合中の時間（15秒ごとに数え、試合の終わり・画面を離れた時・2分ごとに送る。リプレイ・観戦は数えない）
+   g 試合の終わり（オンラインは同じ試合を全員が送るので、部屋を作った人だけが数える）・m 種類
+   ft 機能を使った回数（rp リプレイ・wt 観戦・vid 動画で保存・inv さそう・fadd フレンド追加・prac 練習） */
+(function(){const S=window.ssStat;if(!S)return;let pend=0;
+ const playing=()=>!document.hidden&&!window.__RP&&!DEMO&&(phase==='serve'||phase==='rally'||phase==='point');
+ setInterval(()=>{try{if(playing())pend+=15;}catch(e){}},15000);
+ const flush=(g,m,b)=>{const s=Math.min(3600,pend);pend=0;if(!s&&!g)return;S.send({s,g:g?1:0,m:m||''},b);};
+ addEventListener('pagehide',()=>flush(0,'',true));document.addEventListener('visibilitychange',()=>{if(document.hidden)flush(0,'',true);});
+ setInterval(()=>{if(pend>=120)flush(0,'');},60000);
+ const W=(o,k,f)=>{const f0=o[k];if(typeof f0!=='function')return;o[k]=function(){try{f.apply(this,arguments);}catch(e){}return f0.apply(this,arguments);};};
+ const real=()=>!window.__RP&&!DEMO&&!window.PRAC&&!window.TUT;
+ W(window,'startMatch',()=>{if(real())S.first('ss-fs','fs');});
+ W(window,'showResult',()=>{if(!real())return;S.first('ss-fg','fg');const net=!!(NET&&!NET.stub),m=!net?(DBL?'cpu2':'cpu'):MODE==='rand'?'rand':NET.multi?'fr4':'fr';flush(!net||NET.host?1:0,m);});
+ W(window,'tutStart',()=>{S.once('ho',{ho:1});});
+ W(window,'pracStart',(k,o)=>{if(!(o&&o.tag==='TUTORIAL'))S.feat('prac');});
+ W(window,'ssReplay',()=>S.feat('rp'));W(window,'ssExport',()=>S.feat('vid'));
+ if(window.ssLive)W(window.ssLive,'start',()=>S.feat('wt'));
+ W(window,'frAct',a=>{const c=String(a).split(':')[0];if(c==='i')S.feat('inv');else if(c==='add')S.feat('fadd');});
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-a="play"]'))S.once('pg',{pg:1});},true);
+ {const t=setInterval(()=>{const E=document.getElementById('tutE');if(E&&E.classList.contains('on')){S.once('hl',{hl:1});clearInterval(t);}},1000);}
+ /* 表示までの時間（初日だけ）：LOADING の幕が消えるまで */
+ if(S.ent()){const t=setInterval(()=>{if(document.getElementById('ldc'))return;clearInterval(t);const ms=performance.now();S.once('lt',{[ms<2000?'l1':ms<5000?'l2':ms<10000?'l3':'l4']:1});},200);}
+})();
+</script>
+</body></html>
