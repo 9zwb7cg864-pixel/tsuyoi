@@ -997,7 +997,7 @@ const SC0={PERFECT:95,GOOD:70,EARLY:35,LATE:35};
 /* CPUの強さ（0 やさしい・1 ふつう・2 つよい・3 すごくつよい・4 プロ）。4 はプロ用の打ち方（pl.pro）を使う
    RA 反応の遅さ・VK 追いつける足の速さ・MG 余裕の見込み・RF スマッシュを受けに行ける範囲・CH 受けに行く割合（ジャンプ・スマッシュ・ほか）・SA,SP 打球の質のばらつき */
 const CLV=[{RA:0.27,VK:0.52,MG:0.34,RF:0.8,CH:[0.3,0.45,0.65],SA:78,SP:1.1},{RA:0.17,VK:0.65,MG:0.25,RF:1,CH:[0.55,0.75,0.85],SA:62,SP:1.4},{RA:0.145,VK:0.73,MG:0.19,RF:1.12,CH:[0.68,0.86,0.92],SA:50,SP:1.6},{RA:0.11,VK:0.88,MG:0.1,RF:1.32,CH:[0.9,0.97,0.99],SA:32,SP:2.1}];
-const LVN=['やさしい','ふつう','つよい','すごくつよい','プロ'];
+const LVN=['公民館','部活','県代表','日本代表','世界王者'];
 const clv=pl=>CLV[Math.max(0,Math.min(3,pl&&pl.lv!=null?pl.lv:1))];
 function cpuLv(){try{const v=+localStorage.getItem('ss-cpulv');return v>=0&&v<=4&&localStorage.getItem('ss-cpulv')!==null?v:1;}catch(e){return 1;}}
 function aiSc(pl){const c=clv(pl);return Math.round(100-c.SA*Math.pow(Math.random(),c.SP));}
@@ -1795,7 +1795,7 @@ requestAnimationFrame(frame);
   const cd=(k,c,t,sub,ic)=>'<div class="up ug '+c+' tp'+(on(k)?' usel':'')+'" data-a="ty:'+k+'" style="width:300px;height:170px;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end"><img class="uim ua" src="ui/ic_'+ic+'.webp?v=1" style="width:104px;height:104px;right:14px;top:6px"><div class="uo3" style="font-size:27px;line-height:34px;position:relative">'+t+'</div><div class="uo1" style="font-size:13px;line-height:18px;position:relative">'+sub+'</div></div>';
   $('uTm').textContent=MN[pm];$('uTg').innerHTML=cd(0,'uy','シングルス',D[0],'shuttle')+cd(1,'ub','ダブルス',D[1],'rand');
   const lv=cpuLv(),C=['ug','ug','ug','ug','ug'];$('uTl').style.display=pm==='cpu'?'flex':'none';
-  $('uTl').innerHTML='<div class="uo2" style="font-size:15px;margin-right:4px">CPUの強さ</div>'+LVN.map((n,i)=>'<div class="up ug '+(i===lv?'uy usel':'')+' uc tp" data-a="lv:'+i+'" style="width:'+(i===3?124:96)+'px;height:44px;font-size:15px"><span class="uo2">'+n+'</span></div>').join('');}
+  $('uTl').innerHTML='<div class="uo2" style="font-size:15px;margin-right:4px">CPUの強さ</div>'+LVN.map((n,i)=>'<div class="up ug '+(i===lv?'uy usel':'')+' uc tp" data-a="lv:'+i+'" style="width:'+(i===3||i===4?104:96)+'px;height:44px;font-size:15px"><span class="uo2">'+n+'</span></div>').join('');}
  function drawY(){const L=$('uYl');L.innerHTML='<div class="uo1 umid" style="position:relative;font-size:15px;margin-top:40px">読み込み中…</div>';if(!window.ssHist)return;
   window.ssHist().then(a=>{if(!a.length){L.innerHTML='<div class="uo2" style="font-size:17px;text-align:center;margin-top:60px">まだ試合がありません</div><div class="uo1" style="font-size:13px;text-align:center;margin-top:8px">試合をすると、ここに残ります</div>';return;}
    const MN={cpu:'CPU',rand:'ランダム',friend:'フレンド'},f2=n=>String(n).padStart(2,'0');
