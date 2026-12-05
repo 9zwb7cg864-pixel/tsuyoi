@@ -196,7 +196,7 @@ function sample(tr,t){const n=tr.pts.length,i=t*120,a=tr.pts[Math.min(n-1,Math.f
 
 /* ---------- 画面の土台 ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a0a22);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x06030a);scene.fog=new THREE.Fog(0x06030a,22,52);
 const camera=new THREE.PerspectiveCamera(50,1,0.1,200);
 const flat=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
 const INK=flat(0x140a1e,{side:THREE.BackSide});
@@ -204,7 +204,8 @@ function outlined(geo,mat,t,parent){const m=new THREE.Mesh(geo,mat);const o=new 
 function ground(w,d,c,y,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),flat(c));m.rotation.x=-Math.PI/2;m.position.set(x||0,y,z||0);scene.add(m);return m;}
 function cvTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);return t;}
 // 床・コート
-ground(60,60,0xb3122e,0);
+{const t=cvTex(256,256,(k,w,h)=>{k.fillStyle='#120207';k.fillRect(0,0,w,h);k.save();k.translate(w/2,h/2);k.scale(1,1.55);const g=k.createRadialGradient(0,0,0,0,0,w*0.5);g.addColorStop(0,'#b3122e');g.addColorStop(0.17,'#a8102b');g.addColorStop(0.25,'#6a0b1d');g.addColorStop(0.34,'#2c050f');g.addColorStop(0.5,'#160309');g.addColorStop(1,'#120207');k.fillStyle=g;k.fillRect(-w,-h,2*w,2*h);k.restore();});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshBasicMaterial({map:t}));m.rotation.x=-Math.PI/2;scene.add(m);}
 ground(HWD*2+2.4,HL*2+3,0x8f0e25,0.004);
 ground(HWD*2,HL*2,0x1f9a63,0.008);
 const LW=0.045;function line(x,z,w,d){ground(w,d,0xffffff,0.012,x,z);}
@@ -220,9 +221,26 @@ const netTex=cvTex(256,64,(k,w,h)=>{k.clearRect(0,0,w,h);k.strokeStyle='rgba(255
 const crowdTex=cvTex(256,128,(k,w,h)=>{k.fillStyle='#3a2a6e';k.fillRect(0,0,w,h);const cs=['#f4c36a','#e86a5c','#6fb7ff','#f6f4ff','#b98cff','#57d39a','#ffd23f'];
  for(let y=6;y<h;y+=13)for(let x=(y/13%2)*7;x<w;x+=14){k.fillStyle=cs[(x*7+y*13)%cs.length];k.beginPath();k.arc(x+5,y+9,5.5,0,7);k.fill();k.fillStyle='#2a1a16';k.beginPath();k.arc(x+5,y+2,4,0,7);k.fill();}});
 crowdTex.wrapS=crowdTex.wrapT=THREE.RepeatWrapping;crowdTex.repeat.set(3.2,1.1);
-{const w=new THREE.Mesh(new THREE.PlaneGeometry(40,11),new THREE.MeshBasicMaterial({map:crowdTex}));w.position.set(0,7.2,-11.5);scene.add(w);
- const b=new THREE.Mesh(new THREE.PlaneGeometry(46,1.7),flat(0x231a5c));b.position.set(0,0.85,-11.4);scene.add(b);
- const st=new THREE.Mesh(new THREE.PlaneGeometry(46,0.14),flat(0xff3f8e));st.position.set(0,1.72,-11.35);scene.add(st);}
+{const w=new THREE.Mesh(new THREE.PlaneGeometry(40,11),new THREE.MeshBasicMaterial({map:crowdTex}));w.position.set(0,7.2,-11.5);w.visible=false;scene.add(w);
+ const b=new THREE.Mesh(new THREE.PlaneGeometry(46,1.7),flat(0x231a5c));b.position.set(0,0.85,-11.4);b.visible=false;scene.add(b);
+ const st=new THREE.Mesh(new THREE.PlaneGeometry(46,0.14),flat(0xff3f8e));st.position.set(0,1.72,-11.35);st.visible=false;scene.add(st);}
+/* 会場：コートを四方から囲む観客席と、上の照明。席は暗く、コートのまわりだけ明るい（光は色で表す。重い光の計算はしない） */
+{const A=new THREE.Group();scene.add(A);const dk=c=>new THREE.MeshBasicMaterial({color:c});
+ const cr=crowdTex.clone();cr.needsUpdate=true;cr.wrapS=cr.wrapT=THREE.RepeatWrapping;cr.repeat.set(7,3.2);
+ const crM=new THREE.MeshBasicMaterial({map:cr,color:0x7a6f96}),crS=crM.clone();crS.map=cr.clone();crS.map.needsUpdate=true;crS.map.repeat.set(9,3.2);
+ const side=(len,inner,mat,rot)=>{const g=new THREE.Group();g.rotation.y=rot;A.add(g);
+  const D=9,R0=1.3,R1=7.2,sl=Math.hypot(D,R1-R0),a=Math.atan2(R1-R0,D);
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(len,sl),mat);st.rotation.x=-Math.PI/2+a;st.position.set(0,(R0+R1)/2,-(inner+D/2));g.add(st);   // 客席の斜面
+  const fw=new THREE.Mesh(new THREE.PlaneGeometry(len,R0),dk(0x14081e));fw.position.set(0,R0/2,-inner);g.add(fw);   // 手すりの壁
+  const lip=new THREE.Mesh(new THREE.PlaneGeometry(len,0.08),dk(0x3a2a6e));lip.position.set(0,R0,-inner+0.01);g.add(lip);
+  const bw=new THREE.Mesh(new THREE.PlaneGeometry(len,9),dk(0x0a0512));bw.position.set(0,R1+4.5,-(inner+D));g.add(bw);   // 奥の壁
+  return g;};
+ side(40,11.2,crM,0);side(40,11.2,crM,Math.PI);side(34,8.6,crS,Math.PI/2);side(34,8.6,crS,-Math.PI/2);
+ const cl0=new THREE.Mesh(new THREE.PlaneGeometry(60,60),dk(0x05020a));cl0.rotation.x=Math.PI/2;cl0.position.y=16;A.add(cl0);   // 天井
+ // コートの真上の照明（光る板を並べる）
+ const lm=new THREE.MeshBasicMaterial({color:0xfff6e0,fog:false}),fr=dk(0x1c1628);
+ for(const x of[-3.2,0,3.2])for(let z=-10;z<=10;z+=4){const f=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.25,0.9),fr);f.position.set(x,12.5,z);A.add(f);const l=new THREE.Mesh(new THREE.PlaneGeometry(1.3,0.7),lm);l.rotation.x=Math.PI/2;l.position.set(x,12.37,z);A.add(l);}
+ window.__arena=A;}
 // 丸い影
 function blob(r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,20),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=0.016;scene.add(m);return m;}
 
@@ -1353,7 +1371,7 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 function frame(now){requestAnimationFrame(frame);{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/10f'+(MOT9?' 試験の動き:入':' 試験の動き:切');fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/10g';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);
