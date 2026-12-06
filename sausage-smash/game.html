@@ -613,7 +613,7 @@ const TECHS=[{id:'hayai',n:'タバスコ',i:'🔥',d:'相手の球を早く触�
  {id:'line',n:'岩塩',i:'🧂',d:'左右と奥のラインぎりぎりを狙う。PERFECTなら入り、ずれると外れやすい'},
  {id:'renda',n:'デビルソース',i:'😈',d:'スマッシュを続けて打つほど、スマッシュが速くなる'},
  {id:'kabe',n:'マヨネーズ',i:'🛡️',d:'強打を続けて受けるほど、レシーブが崩れにくくなり、届く範囲も広がる'},
- {id:'curve',n:'レモン',i:'🍋',d:'左右に打ち分けた球が、外へふくらんでから内へ曲がって入る'}];
+ {id:'curve',n:'レモン',i:'🍋',d:'はじいた指を曲げると、曲げた向きへ球が曲がる。深く曲げるほど大きく曲がる'}];
 const SXK={renda:1,kabe:1,nebari:1,netoni:1,ikkyu:1,yusa:1};
 const sxOf=pl=>pl&&pl.tech&&pl.tech.find(x=>SXK[x]);
 // 打つ瞬間：今の段数で効果を出してから、続いたかどうかで段数を進める／戻す。返り値は {spd:球の速さの倍率, net:白帯の上の高さの倍率}
@@ -944,6 +944,7 @@ function mkGhosts(pl,col){pl.gh=[];for(let g=0;g<5;g++){const m=new THREE.MeshBa
 /* ステップの残像が出ている間か（最後の残像が消えるまで） */
 function tgtNull(i,g){if(g&&stepGhost(P[i]))return;P[i].tgt=null;}
 function swPow(i,v){const w=P[i].sw;if(w&&!w.done)w.power=Math.max(w.power,v);}
+function swBend(i,v){const w=P[i].sw;if(w&&!w.done)w.bend=v;}
 function stepGhost(pl){if(pl.stepGT&&T<pl.stepGT&&Math.hypot(pl.lvx||0,pl.lvz||0)>2)return true;if(pl.sg)for(const G of pl.sg)if(T-G.t<0.24)return true;return false;}
 /* ステップの白い残像：その瞬間のソーセージの形を写し取り、白く半透明にして薄れさせる */
 function sauGhost(pl,dt){const R=pl.rig,S=R.sau;if(!S||!S.pos)return;
@@ -1132,7 +1133,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
  let stN=0,ctN=0;{const sk=hasT(pl,'stopnet')?0.1:hasT(pl,'hairpin')&&(type==='net'||type==='spinnet')?TEC.hairpin.stop:0;if(sk&&['net','spinnet','stop'].includes(type)&&r.netY!==null&&r.netY>=NETH){const v0=r.pts[0];SIMSTOP=sk;r=sim(p0,{x:v0.vx,y:v0.vy,z:v0.vz});SIMSTOP=0;stN=sk;}}
  if(cutS&&r.netY!==null&&r.netY>=NETH){const v0=r.pts[0];SIMCUT=TEC.cut.k;r=sim(p0,{x:v0.vx,y:v0.vy,z:v0.vz});SIMCUT=0;ctN=TEC.cut.k;}
  if(type==='stop'){const t0=(r.pts.find(q=>q.z*dir>0)||r.pts[0]).t,A=0.07,W=2*Math.PI*2.6;for(const q of r.pts){if(q.t<t0)continue;const u=q.t-t0,f=Math.min(1,u*4);q.x+=A*f*Math.sin(W*u);q.vx+=A*f*W*Math.cos(W*u);}r.land=r.pts[r.pts.length-1];}   // ゆらゆら揺れて落ちる
- let cxA=0;if((hasT(pl,'curve')||hasT(pl,'slice'))&&!stN&&Math.abs(ax)>0.2&&!['stop','long','short'].includes(type)){const v0=r.pts[0],a=(hasT(pl,'curve')?-1:1)*Math.sign(r.land.x-p0.x||ax)*8*TEC.curve.bulge/(r.land.t*r.land.t);const S=Math.abs(v0.vx)>0.5?(r.land.x-p0.x)/v0.vx:r.land.t*0.5;let vx=v0.vx,vz=v0.vz,r2=null;SIMCX=a;SIMCUT=ctN;for(let k=0;k<8;k++){r2=sim(p0,{x:vx,y:v0.vy,z:vz});const er=r2.land.x-r.land.x,ez=r.land.z-r2.land.z;if(Math.abs(er)<0.02&&Math.abs(ez)<0.03)break;vx-=er/S;vz*=1+0.9*ez/((r.land.z-p0.z)||1);}   // 空気で遅くなるぶんを見込んで、同じ場所に落ちるまで打ち出しを外へ向ける
+ let cxA=0;const bMan=hasT(pl,'curve')&&!pl.ai&&window.BENDFIX!==false,bnd=bMan&&ex?(ex.bend||0):0;if((hasT(pl,'curve')||hasT(pl,'slice'))&&!stN&&(bMan?Math.abs(bnd)>=0.3:Math.abs(ax)>0.2)&&!['stop','long','short'].includes(type)){const v0=r.pts[0],a=bMan?-pl.side*Math.sign(bnd)*8*TEC.curve.bulge*(0.5+0.7*(Math.abs(bnd)-0.3)/0.7)/(r.land.t*r.land.t):(hasT(pl,'curve')?-1:1)*Math.sign(r.land.x-p0.x||ax)*8*TEC.curve.bulge/(r.land.t*r.land.t);const S=Math.abs(v0.vx)>0.5?(r.land.x-p0.x)/v0.vx:r.land.t*0.5;let vx=v0.vx,vz=v0.vz,r2=null;SIMCX=a;SIMCUT=ctN;for(let k=0;k<8;k++){r2=sim(p0,{x:vx,y:v0.vy,z:vz});const er=r2.land.x-r.land.x,ez=r.land.z-r2.land.z;if(Math.abs(er)<0.02&&Math.abs(ez)<0.03)break;vx-=er/S;vz*=1+0.9*ez/((r.land.z-p0.z)||1);}   // 空気で遅くなるぶんを見込んで、同じ場所に落ちるまで打ち出しを外へ向ける
 SIMCX=0;SIMCUT=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<NETH))&&Math.abs(r2.land.x-r.land.x)<0.15){r=r2;cxA=a;}}
  const wbN=0;
  B.sg=SIMG;B.cx=cxA;B.stN=stN;B.wbN=wbN;B.ctN=ctN;SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;
@@ -1336,13 +1337,14 @@ function ptDown(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(phase===
  if(!mouse&&e.clientX<innerWidth*0.5){if(LP.on){STK.on=false;stkShow();}LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=performance.now();LP.jumped=false;LP.steer=false;
   if(P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj')&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}   // 二段ジャンプ：空中でもう1回タップ
   else if(LP.t0-(LP.lastTap||0)<320&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}return;}
- TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';}
+ TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;}
 function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointerType==='mouse'&&!TP.on)return;if(LP.on&&e.pointerId===LP.id){const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy;if(STK.on){STK.x=e.clientX;STK.y=e.clientY;stkShow();return;}
   if(LP.jumped){const L=Math.hypot(dx,dy),pl=P[0];if(!LP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&performance.now()-LP.t0<200&&!pl.ai){LP.steer=true;jSteer(pl,[dx/L,-dy/L]);}LP.fired=true;return;}
   if(!LP.fired&&Math.hypot(dx,dy)>=10&&!P[0].ai){LP.fired=true;tgtNull(0);STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=e.clientX;STK.y=e.clientY;stkShow();}return;}
  if(!TP.on||e.pointerId!==TP.id||P[0].ai)return;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy),S=Math.min(innerWidth,innerHeight);
  if(!TP.fired){if(len>=18){TP.fired=true;TP.kind=flick(0,dx,dy,len,(e.timeStamp||performance.now())-TP.t0>=170);}}
- else if(TP.kind==='swing'&&P[0].sw&&!P[0].sw.done)swPow(0,cl(len/S/0.45,0.15,1));}
+ else if(TP.kind==='swing'&&P[0].sw&&!P[0].sw.done){swPow(0,cl(len/S/0.45,0.15,1));if(hasT(P[0],'curve')&&len>30){let m=0;for(const q of TP.pts){const d=(dx*(q[1]-TP.sy)-dy*(q[0]-TP.sx))/len;if(Math.abs(d)>Math.abs(m))m=d;}const v=Math.round(cl(-m/(S*0.12),-1,1)*20)/20;if(v!==TP.bd){TP.bd=v;swBend(0,v);}}}
+ if(TP.pts&&TP.pts.length<80)TP.pts.push([e.clientX,e.clientY]);}
 function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&e.button===2&&rpUp(e))return;if(EDIT)return;if(LP.on&&e.pointerId===LP.id){LP.on=false;const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy,ln=Math.hypot(dx,dy),dur=performance.now()-LP.t0;
   if(STK.on){STK.on=false;stkShow();if(dur<220&&ln>=20&&!P[0].ai)footFlick(0,dx,dy);return;}
   if(LP.jumped){LP.jumped=false;return;}
@@ -2097,14 +2099,14 @@ requestAnimationFrame(frame);
    ・リプレイは、始めの状態と記録を同じ回に流し直して、試合をもう一度計算する（映像は保存しない）
    ・記録はこの端末（IndexedDB）に、新しい50試合まで残す */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',RV=4;   // 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
+ const $=id=>document.getElementById(id),INK='#170a2e',RV=5;   // 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
  const RR=Math.random.bind(Math);let SR=null,ON=0;
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  Math.random=()=>ON&&SR?SR():RR();
  const TK=1/120;let ACC=0,TICK=0,REC=null,RP=null;const INQ=[];window.__RP=null;
  /* 入力・通信を、次の回の頭へ回す */
  const enc=x=>x&&typeof x==='object'&&P.includes(x)?{__p:P.indexOf(x)}:x,dec=x=>x&&typeof x==='object'&&x.__p!=null?P[x.__p]:x;
- const FN0={},FC={gesture:'g',footFlick:'f',doJump:'j',jSteer:'d',feint:'e',tgtNull:'t',swPow:'w'};
+ const FN0={},FC={gesture:'g',footFlick:'f',doJump:'j',jSteer:'d',feint:'e',tgtNull:'t',swPow:'w',swBend:'b'};
  for(const name in FC){const f0=window[name];if(typeof f0!=='function')continue;FN0[FC[name]]=f0;
   window[name]=function(...a){if(ON||(!REC&&!RP))return f0.apply(this,a);if(RP)return;INQ.push([FC[name],JSON.parse(JSON.stringify(a.map(enc)))]);};}
  const QNET=new Set(['lobby','start','again','ping','pong','againReq']);const onNet0=window.onNet;
@@ -2115,7 +2117,7 @@ requestAnimationFrame(frame);
  const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  const sm0=window.startMatch;
- window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
+ window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
