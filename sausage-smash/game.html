@@ -1515,9 +1515,9 @@ function netStep(dt){if(!NET||!NET.ok)return;netT+=dt;pingT+=dt;if(pingT>1){ping
  if(NET.multi&&NET.host&&P[3]){const a=[];for(let k=1;k<4;k++)if(P[k].ai){const w=wv(P[k]);a.push([k,+P[k].x.toFixed(3),+P[k].z.toFixed(3),w[0],w[1]]);}if(a.length)NET.send({t:'pc',a});}}
 
 /* ---------- 毎コマ ---------- */
-let LITE=0,slow=0,LAND=false,camZ=3.5,camL=0;
+let LITE=0,slow=0,LAND=false,camZ=3.5,camL=0;const MOBQ=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);   // スマホは描く細かさを1.5倍までにする（熱くならないように）
 let RW=0,RH=0;function resize(){const cvE=document.getElementById('cv'),w=(cvE&&cvE.clientWidth)||innerWidth,h=(cvE&&cvE.clientHeight)||innerHeight;RW=w;RH=h;   // 実際に見えている大きさで描く
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,[2,1.25,0.85][LITE]));renderer.setSize(w,h,false);camera.aspect=w/h;
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,[MOBQ?1.5:2,1.25,0.85][LITE]));renderer.setSize(w,h,false);camera.aspect=w/h;
  LAND=w>=h;const hf=CAM?30:w<h?13.7:9;camera.fov=LAND&&!CAM?(window.__CAMF||46):cl(2*Math.atan(Math.tan(hf*Math.PI/180)/camera.aspect)*180/Math.PI,28,80);camera.updateProjectionMatrix();}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,300);setTimeout(resize,800);});if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
 function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
@@ -1531,7 +1531,9 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
  if(phase==='point'){endT+=dt;if(endT>0.85){if(window.PRAC)window.pracNext();else toServe();}}}
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
-function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
+let lastDraw=0;
+/* 熱くならないように：試合中は1秒に60回まで（120回の画面では1回おき）、ホームは30回、ほかの画面で3Dが隠れている間は描かない */
+function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/11';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
@@ -2464,7 +2466,7 @@ requestAnimationFrame(frame);
   else{if(pb&&pb.textContent!=='プレイ'){pb.textContent='プレイ';pb.style.fontSize='';}}}
  /* 毎フレーム：仲間の位置と名前の札 */
  let lastOn=false;
- (function loop(){requestAnimationFrame(loop);const show=PT.on&&home();
+ (function loop(){requestAnimationFrame(loop);if(!PT.on&&!lastOn&&!window.HX.some(q=>q.x!==400))return;const show=PT.on&&home();
   if(show!==lastOn){lastOn=show;ptDraw();if(!show)window.dispatchEvent(new Event('ptoff'));}
   const hx=window.HX;let html='';
   hx.forEach((q,i)=>{if(show&&q.pm&&typeof P!=='undefined'){q.x=q.bx=P[0].x+HXO[i];q.z=P[0].z+1.1;q.tx=q.x;q.tz=q.z;
