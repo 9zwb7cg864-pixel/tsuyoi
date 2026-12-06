@@ -1290,7 +1290,7 @@ function endPoint(w){if(window.PRAC){window.pracPoint(w);return;}hitFx.visible=t
  else{say(w===0?'あなたの得点':'相手の得点',900);}}
 
 /* ---------- 操作：タップ＝そこへ動く、フリック＝振る ---------- */
-function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1.7?'side':dy<0?'up':'down',g=g0==='up'&&held?'clear':g0==='down'&&held?'hdown':g0,ax=g==='side'?Math.sign(dx):cl(Math.atan2(dx,Math.max(1,ady))/(50*Math.PI/180),-1,1),pw=cl(len/S/0.45,0.15,1),dn=g==='down'||g==='hdown'||(g==='side'&&dy>adx*0.2);   /* 下向きのフリックは、横に寝ていても必ず「指の動きの逆向き」へ飛ばす */
+function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1.7?'side':dy<0?'up':'down',g=g0==='up'&&held?'clear':g0==='down'&&held?'hdown':g0,ax=g==='side'?Math.sign(dx):cl(Math.atan2(dx,Math.max(1,ady))/(50*Math.PI/180),-1,1),pw=cl(len/S/0.45,0.15,1),dn=g==='down'||g==='hdown'||(g==='side'&&dy>0);   /* 下向きのフリックは、横に寝ていても必ず「指の動きの逆向き」へ飛ばす（少しでも下に傾いた横フリックも逆。上に傾いた横フリックは指の向き） */
  if(phase!=='serve'&&phase!=='rally')return'none';gesture(i,g,dn?-ax:ax,pw);return'swing';}
 const RC=new THREE.Raycaster(),NDC=new THREE.Vector2();
 function tapMove(i,cxp,cyp){if(phase!=='rally')return;const pl=P[i];NDC.set(cxp/innerWidth*2-1,-(cyp/innerHeight)*2+1);RC.setFromCamera(NDC,camera);const o=RC.ray.origin,d=RC.ray.direction;if(Math.abs(d.y)<1e-4)return;const k=-o.y/d.y;if(k<=0)return;
