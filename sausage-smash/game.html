@@ -1017,7 +1017,7 @@ function initAudio(){if(ac){try{if(ac.state!=='running')ac.resume();}catch(e){}r
 function sfx(k,vol,rate,delay){if(!ac||!SB[k])return;const t=ac.currentTime+(delay||0),s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[k];s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(ac.destination);s.start(t);}
 const pick=a=>a[Math.floor(Math.random()*a.length)],HIT_SOFT=['h1','h2','h3','h5'],HIT_HARD=['h0','h4','h7','h6'];
 function hitSound(type,q,power,js){const r=0.94+Math.random()*0.12;
- if(type==='smash'||type==='kill'){const h=pick(HIT_HARD);sfx(h,1,1);if(js){sfx(h,0.7,0.97,0.006);sfx('h0',1,0.42,0.02);sfx('h4',0.7,0.3,0.06);}}
+ if(type==='smash'||type==='kill'){const h=pick(HIT_HARD);sfx(h,1,1);if(js){sfx(h,0.7,0.97,0.006);sfx('h0',0.35,0.42,0.02);sfx('h4',0.2,0.3,0.06);}}
  else if(type==='halfsmash'){sfx(pick(HIT_HARD),0.8,1.02);}
  else if(['net','drop','sdrop','cut','spinnet','stop','block','cblock'].includes(type)){sfx(pick(HIT_SOFT),0.45,r*1.08);}
  else sfx(pick(type==='clear'||type==='long'?HIT_HARD:HIT_SOFT),0.6+0.35*(power||0.5),r);
