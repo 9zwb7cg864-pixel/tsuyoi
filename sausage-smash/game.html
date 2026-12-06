@@ -23,7 +23,8 @@
 <script>/* スマホとタブレットは、ホーム画面に追加したアイコンから開いた時だけ遊べる。ブラウザで直接ここを開いた時は、案内のある入口へ戻す（判定は入口のページと同じ） */
 (function(){try{var ua=navigator.userAgent||'',isA=/Android/i.test(ua),isI=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),mm=function(x){try{return window.matchMedia&&matchMedia(x).matches;}catch(e){return false;}};
  var mobile=isA||isI||mm('(pointer:coarse)'),alone=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)');
- if(mobile&&!alone&&!/[?&](dev|novenue|edit)=1/.test(location.search)){var q=location.search.slice(1).replace(/(^|&)(t=\d+|stay=1)/g,'').replace(/^&/,'');location.replace('./'+(q?'?'+q:''));}}catch(e){}})();</script>
+ var inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Twitter|BytedanceWebview/i.test(ua);
+ if(mobile&&!alone&&!inApp&&!/[?&](dev|novenue|edit|stay)=1/.test(location.search)){var q=location.search.slice(1).replace(/(^|&)(t=\d+|stay=1)/g,'').replace(/^&/,'');location.replace('./'+(q?'?'+q:''));}}catch(e){}})();</script>
 <script>/* 縦のままでも横長に描く。画面の向きをロックしていても、本体を横に持てばそのまま遊べる。
    画面全体を90度回し、画面の大きさと触った位置は、回した後の向きで返す（この後の処理は横長の画面として動く） */
 (function(){const d=document.documentElement,g=(o,k)=>{const x=Object.getOwnPropertyDescriptor(o,k);return x&&x.get&&x.configurable?x:null;};
