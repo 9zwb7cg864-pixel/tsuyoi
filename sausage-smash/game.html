@@ -2173,7 +2173,7 @@ requestAnimationFrame(frame);
   $('start').classList.add('hide');document.body.classList.remove('menu');$('res').classList.add('hide');rpUI(true);startMatch(d.sv);if(at)rpSeek(at,true);}
  function rpStop(){if(!RP)return;const bk=RP.back||'Y';if(RP.bye)try{RP.bye();}catch(e){}RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;rpUI(false);goHome();window.u2Show&&window.u2Show(bk);}
  function rpSeek(to,fast){if(!RP)return;const d=RP.d;to=Math.max(0,Math.min(RP.live?RP.known:d.ticks,Math.round(to)));
-  if(to<TICK){const s=RP.spd;RP.spd=s;rpStart(d,0);}RP.seek=true;$('rpL').textContent='読み込み中…';
+  if(to<TICK){const s=RP.spd;RP.spd=s;rpStart(d,0);}RP.seek=true;if(!drag)$('rpL').textContent='読み込み中…';
   const go=()=>{if(!RP)return;let n=0;while(TICK<to&&n<2500&&!RP.end){tick();n++;}if(TICK<to&&!RP.end){setTimeout(go,0);return;}RP.seek=false;ACC=0;rpBar();};go();}
  /* 客席を歩いて見る：自分の画面のカメラを動かすだけ（相手には何も送らないので、観戦される側は重くならない）
     客席は四方の斜面：横はコートの中心から8.6m、端は11.2m先から始まり、9m先まで高さ1.3m→7.2mに上がる。目の高さは斜面の上1.5m */
@@ -2202,24 +2202,36 @@ requestAnimationFrame(frame);
  const up=e=>{const p=PTR[e.pointerId];if(!p)return;if(p.walk)STND.mv=[0,0];delete PTR[e.pointerId];};OV.addEventListener('pointerup',up);OV.addEventListener('pointercancel',up);
  addEventListener('keydown',e=>{if(STND.on){STND.kb[e.code]=1;if(/^(Arrow|Key[WASD])/.test(e.code))e.preventDefault();}});addEventListener('keyup',e=>{STND.kb[e.code]=0;});
  /* リプレイの操作の帯 */
- const st=document.createElement('style');st.textContent='#rpb{position:fixed;z-index:40;left:calc(10px + var(--sal));right:calc(10px + var(--sar));bottom:calc(8px + var(--sab));display:none;align-items:center;gap:8px;font:400 15px "LIL",system-ui,sans-serif;color:#fff;white-space:nowrap}#rpb.on{display:flex}'+
-  '#rpb button{flex:none;border:3px solid '+INK+';border-radius:12px;background:linear-gradient(180deg,#5b35b8,#3a1f7c);color:#fff;font:400 15px "LIL",system-ui,sans-serif;height:38px;min-width:42px;padding:0 10px;box-shadow:0 3px 0 '+INK+';text-shadow:0 2px 0 '+INK+'}#rpb button.on{background:linear-gradient(180deg,#ffe066,#ffb400);color:'+INK+';text-shadow:none}#rpb #rpX{background:linear-gradient(180deg,#ff6b7a,#e8253c)}'+
-  '#rpb.lv button:not(#rpX):not(#rpV):not(#rpW),#rpb.lv input{display:none}#rpb.lv #rpL{flex:1;text-align:left;padding-left:6px}#rpb input{flex:1;min-width:60px;accent-color:#ffd23f;height:28px}#rpL{flex:none;min-width:86px;text-align:right;text-shadow:0 2px 0 '+INK+'}#rpT{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(54px + var(--sab));display:none;font:400 13px "LIL",system-ui,sans-serif;color:#ffe066;letter-spacing:2px;text-shadow:0 2px 0 '+INK+'}#rpT.on{display:block}';
+ const st=document.createElement('style');st.textContent='#rpb{position:fixed;z-index:40;left:calc(10px + var(--sal));right:calc(10px + var(--sar));bottom:calc(8px + var(--sab));display:none;flex-direction:column;align-items:stretch;gap:4px;font:400 15px "LIL",system-ui,sans-serif;color:#fff;white-space:nowrap}#rpb.on{display:flex}'+
+  '#rpb button{flex:none;border:3px solid '+INK+';border-radius:12px;background:linear-gradient(180deg,#5b35b8,#3a1f7c);color:#fff;font:400 15px "LIL",system-ui,sans-serif;height:34px;min-width:40px;padding:0 9px;font-size:14px;box-shadow:0 3px 0 '+INK+';text-shadow:0 2px 0 '+INK+'}#rpb button.on{background:linear-gradient(180deg,#ffe066,#ffb400);color:'+INK+';text-shadow:none}#rpb #rpX{background:linear-gradient(180deg,#ff6b7a,#e8253c)}'+
+  '#rpb .r1,#rpb .r2{display:flex;align-items:center;gap:6px}#rpb .sp{flex:1}#rpSk{flex:1;position:relative;height:36px;touch-action:none;cursor:pointer}#rpSk i,#rpSk b{position:absolute;left:0;top:12px;height:12px;border-radius:7px}#rpSk i{right:0;background:rgba(23,10,46,.8);border:2px solid '+INK+';top:10px}#rpSk b{background:linear-gradient(180deg,#ffe066,#ffb400);width:0}#rpSk u{position:absolute;top:2px;left:0;width:32px;height:32px;margin-left:-16px;border-radius:50%;background:#fff;border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';box-sizing:border-box}'+'#rpb.lv button:not(#rpX):not(#rpV):not(#rpW),#rpb.lv #rpSk{display:none}#rpb.lv #rpL{flex:1;text-align:left;padding-left:6px}#rpL{flex:none;min-width:92px;text-align:right;text-shadow:0 2px 0 '+INK+'}#rpT{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sab));display:none;font:400 13px "LIL",system-ui,sans-serif;color:#ffe066;letter-spacing:2px;text-shadow:0 2px 0 '+INK+'}#rpT.on{display:block}';
  document.head.appendChild(st);
- const bar=document.createElement('div');bar.id='rpb';bar.innerHTML='<button id="rpX">閉じる</button><button id="rpP">||</button><button data-s="0.25">1/4</button><button data-s="0.5">1/2</button><button data-s="1" class="on">×1</button><button data-s="2">×2</button><input id="rpS" type="range" min="0" max="1000" value="0"><span id="rpL"></span><button id="rpW">客席</button><button id="rpV">動画で保存</button><button id="rpC" style="display:none">この場面を送る</button>';document.body.appendChild(bar);
- /* 持ち主の端末だけ：いまの場面をリプレイの記録ごと預けて6けたの番号を出す */
- const CLU='https://bocch.9zwb7cg864.workers.dev/ss-v1-clip/put';let clBusy=false;
+ const bar=document.createElement('div');bar.id='rpb';bar.innerHTML='<div class="r1"><div id="rpSk"><i></i><b></b><u></u></div><span id="rpL"></span></div><div class="r2"><button id="rpX">閉じる</button><button id="rpP">||</button><button data-s="0.25">1/4</button><button data-s="0.5">1/2</button><button data-s="1" class="on">×1</button><button data-s="2">×2</button><span class="sp"></span><button id="rpW">客席</button><button id="rpV">動画で保存</button><button id="rpC" style="display:none">データで保存</button></div>';document.body.appendChild(bar);
+ /* 持ち主の端末だけ：試合の記録といま見ている位置をファイルにして保存する（iPhone などは共有の画面から保存・送信） */
+ let clBusy=false;
  setInterval(()=>{const b=$('rpC');if(b)b.style.display=RP&&!RP.live&&window.__owDbg&&__owDbg.isOwn()?'':'none';},1000);
- async function rpClip(b){if(clBusy||!RP||RP.live)return;clBusy=true;const o=b.textContent;b.textContent='送っています…';
-  try{const r=await fetch(CLU,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({d:RP.d,tk:TICK,at:Date.now(),v:VERL()})});const j=r.ok?await r.json():null;b.textContent=j&&j.code?'番号 '+j.code:'送れませんでした';}catch(e){b.textContent='送れませんでした';}
-  setTimeout(()=>{b.textContent=o;clBusy=false;},60000);}
+ async function rpClip(b){if(clBusy||!RP||RP.live)return;clBusy=true;const o=b.textContent;
+  const z=n=>String(n).padStart(2,'0'),t=new Date(),nm='sausage-smash-replay-'+t.getFullYear()+z(t.getMonth()+1)+z(t.getDate())+'-'+z(t.getHours())+z(t.getMinutes())+'.json';
+  const txt=JSON.stringify({d:RP.d,tk:TICK,at:Date.now(),v:VERL()});let ok=false;
+  try{const f=new File([txt],nm,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nm});ok=true;}}catch(e){if(e&&e.name==='AbortError'){clBusy=false;return;}}
+  if(!ok){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);ok=true;}catch(e){}}
+  b.textContent=ok?'保存しました':'保存できませんでした';setTimeout(()=>{b.textContent=o;clBusy=false;},2500);}
  const tag=document.createElement('div');tag.id='rpT';tag.textContent='REPLAY';document.body.appendChild(tag);
  for(const t of['pointerdown','pointerup','touchstart','click'])bar.addEventListener(t,e=>e.stopPropagation());
  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!RP)return;if(b.id==='rpX'){rpStop();return;}if(b.id==='rpV'){rpExport();return;}if(b.id==='rpC'){rpClip(b);return;}if(b.id==='rpW'){STND.set(!STND.on);b.classList.toggle('on',STND.on);return;}if(b.id==='rpP'){if(RP.end){rpSeek(0);RP.end=false;RP.pause=false;}else RP.pause=!RP.pause;rpBar();return;}
   if(b.dataset.s){RP.spd=+b.dataset.s;for(const x of bar.querySelectorAll('[data-s]'))x.classList.toggle('on',x===b);}});
- const sl=()=>$('rpS');let drag=false;bar.addEventListener('input',e=>{if(e.target.id==='rpS')drag=true;});bar.addEventListener('change',e=>{if(e.target.id==='rpS'&&RP){drag=false;rpSeek(+e.target.value/1000*RP.d.ticks);}});
+ /* 位置の棒：指で押さえたまま動かすと、その場面へ続けて飛ぶ（画面を回している時は縦の動きを横として読む） */
+ const SK=bar.querySelector('#rpSk');let drag=false,dTo=0,dAt=0;
+ const skSet=f=>{f=Math.max(0,Math.min(1,f));SK.querySelector('b').style.width=(f*100)+'%';SK.querySelector('u').style.left=(f*100)+'%';};
+ const skF=e=>{let x=0;for(let el=SK;el;el=el.offsetParent)x+=el.offsetLeft;return (e.clientX-x)/Math.max(1,SK.offsetWidth);};   // 画面を回している時も clientX は横の位置に直してある
+ const skGo=(e,end)=>{if(!RP||RP.live)return;const f=Math.max(0,Math.min(1,skF(e)));dTo=f*RP.d.ticks;skSet(f);$('rpL').textContent=fm(dTo)+' / '+fm(RP.d.ticks);const now=performance.now();
+  if(end||(!RP.seek&&now-dAt>70&&Math.abs(dTo-TICK)>4)){dAt=now;rpSeek(dTo);}};
+ SK.addEventListener('pointerdown',e=>{if(!RP||RP.live)return;drag=true;try{SK.setPointerCapture(e.pointerId);}catch(x){}skGo(e);e.preventDefault();});
+ SK.addEventListener('pointermove',e=>{if(drag)skGo(e);});
+ const skUp=e=>{if(!drag)return;drag=false;const go=()=>{if(RP&&RP.seek){setTimeout(go,30);return;}if(RP)rpSeek(dTo);};go();};
+ SK.addEventListener('pointerup',skUp);SK.addEventListener('pointercancel',skUp);
  const fm=t=>{const s=Math.floor(t/120);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
- function rpBar(){if(!RP||RP.seek)return;if(RP.live){$('rpL').textContent=RP.end?'試合が終わりました':(RP.who||'')+' を観戦中';return;}$('rpP').textContent=RP.end?'▶ もう一度':RP.pause?'▶':'||';if(!drag)sl().value=Math.round(1000*Math.min(1,TICK/Math.max(1,RP.d.ticks)));$('rpL').textContent=fm(Math.min(TICK,RP.d.ticks))+' / '+fm(RP.d.ticks);}
+ function rpBar(){if(!RP||RP.seek)return;if(RP.live){$('rpL').textContent=RP.end?'試合が終わりました':(RP.who||'')+' を観戦中';return;}$('rpP').textContent=RP.end?'▶ もう一度':RP.pause?'▶':'||';if(drag)return;skSet(Math.min(1,TICK/Math.max(1,RP.d.ticks)));$('rpL').textContent=fm(Math.min(TICK,RP.d.ticks))+' / '+fm(RP.d.ticks);}
  function rpUI(on){if(!on&&STND.on){STND.set(false);}const w=$('rpW');if(w)w.classList.toggle('on',STND.on);bar.classList.toggle('on',on);tag.classList.toggle('on',on);const lv=!!(RP&&RP.live);bar.classList.toggle('lv',lv);tag.textContent=lv?'LIVE':'REPLAY';if(on)rpBar();}
  window.ssReplay=id=>tx('readonly',s=>s.get(id)).then(d=>{if(d)rpStart(d,0);});
  const sr0=window.showResult;window.showResult=function(){if(RP){RP.end=true;rpBar();return;}return sr0.apply(this,arguments);};
