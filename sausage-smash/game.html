@@ -165,7 +165,7 @@ const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 let STY=Q.get('style')||'sausage';
 const CAMY=Q.get('camy')!==null?+Q.get('camy'):10;const SHOW=Q.get('demo')==='show',PRO=Q.get('demo')==='pro'||SHOW||Q.get('cpu')==='pro',DEMO=Q.get('demo')==='1'||Q.get('demo')==='pro'||SHOW,DBG=Q.get('pose'),CAM=Q.get('cam');
 const NETMIN=0.35;   // ネットから35cmより近くでは打てない（ネットに触れるため）
-const BS=1.3,MR=1.3;window.__SK=0.9;window.__JK=0.9;let shake=0;let HW=3.37;const HWS=3.37,HWD=3.97,HL=6.7,NETH=1.55,G=9.8,KD=G/(6.8*6.8),REACH=1.45,IDEAL=0.12;
+const BS=1.3,MR=1.3;window.__SK=0.72;window.__JK=0.72;   /* スマッシュ・ジャンプスマッシュの速さ（古いリプレイは0.9で再生） */let shake=0;let HW=3.37;const HWS=3.37,HWD=3.97,HL=6.7,NETH=1.55,G=9.8,KD=G/(6.8*6.8),REACH=1.45,IDEAL=0.12;
 /* 調整画面で変えられる数値（?edit=1）。この端末に保存した値があれば上書き */
 const TU0={stW:0.41,lead:0.115,stepBase:0.34,stepMin:0.12,stepH:0.05,runCrouch:0,runLeanF:0.007,runLeanS:0.028,
  arrLen:.4,arrLenFast:.4,dipDepth:0.015,lgMax:1.44,hopH:0.09,hopW:0.65,
@@ -1044,7 +1044,7 @@ function feint(i){const pl=P[i],o=foe(i);if(pl.sw&&!pl.sw.done||pl.feintB===B.fi
  const I=intercept(i);pl.prepC=I?{x:pl.side*(I.p.x-pl.x),y:I.p.y,z:-pl.side*(I.p.z-pl.z)}:{x:.3,y:2.2,z:.3};
  if(o.ai&&Math.random()<(hasS(pl,'swc')?BDC.swc.fool:0.5)){const hi=I&&I.p.y>1.5,C=toL(o,o.x,o.z),sx=(Math.random()<0.5?-1:1)*0.9;o.tgt=hi?[sx,Math.min(C[1],-1.2)]:[sx,1.1];o.lgDone=true;o.fooled=T;BdEv(pl,'WRONGFOOT',{});}}
 /* タイミングを0〜100点に。85点以上＝PERFECT、55点以上＝GOOD、それ未満は早い／遅い */
-function tScore(e,k){const a=Math.abs(e)*(k||1);let s;if(a<=0.01)s=100;else if(a<=0.05)s=100-(a-0.01)/0.04*15;else if(a<=0.115)s=85-(a-0.05)/0.065*30;else s=Math.max(0,55-(a-0.115)/0.185*45);return Math.round(s);}
+function tScore(e,k){const a=Math.abs(e)*(k||1);let s;if(a<=0.01)s=100;else if(a<=0.05)s=100-(a-0.01)/0.04*15;else if(a<=0.115)s=85-(a-0.05)/0.065*30;else s=Math.max(0,55-(a-0.115)/0.185*45);return window.SC10===false?Math.round(s):Math.round(s*10)/10;}   // 0.1刻み（古いリプレイは整数で再生）
 function scCat(sc,late){return sc>=85?'PERFECT':sc>=55?'GOOD':late?'LATE':'EARLY';}
 const SC0={PERFECT:95,GOOD:70,EARLY:35,LATE:35};
 /* CPUの強さ（0 やさしい・1 ふつう・2 つよい・3 すごくつよい・4 プロ）。4 はプロ用の打ち方（pl.pro）を使う
@@ -1180,7 +1180,7 @@ function swingStep(i){const pl=P[i],sw=pl.sw;if(!sw||sw.done||T<sw.tc)return;sw.
  if(!B.live||!inc(i))return;
  if(B.pos.z*pl.side<NETMIN*0.85)return;   // ネットに近すぎる球・相手側にある球は打てない（ネットに触れるため）
  const col={PERFECT:'#ffd23f',GOOD:'#7CFF3a',EARLY:'#ff8a5a',LATE:'#ff8a5a'}[sw.q];
- if(!pl.ai||DEMO)pop(sw.sc+' '+sw.q,col,V(sw.c.x,sw.c.y+0.35,sw.c.z));
+ if(!pl.ai||DEMO)pop((Math.round(sw.sc*10)/10).toFixed(1)+' '+sw.q,col,V(sw.c.x,sw.c.y+0.35,sw.c.z));
  fire(i,{x:sw.c.x,y:sw.c.y,z:sw.c.z},sw.type,sw.ax,sw.power,sw.q,sw);}
 /* CPU：同じステップで動く */
 /* プロのCPU：くじではなく状況で球を選ぶ（相手が崩れたら決め、そうでなければ4隅に動かす。自分が苦しければ高い球で立て直す） */
@@ -2077,7 +2077,7 @@ requestAnimationFrame(frame);
    ・リプレイは、始めの状態と記録を同じ回に流し直して、試合をもう一度計算する（映像は保存しない）
    ・記録はこの端末（IndexedDB）に、新しい50試合まで残す */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',RV=1;
+ const $=id=>document.getElementById(id),INK='#170a2e',RV=2;   // 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍
  const RR=Math.random.bind(Math);let SR=null,ON=0;
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  Math.random=()=>ON&&SR?SR():RR();
@@ -2095,7 +2095,7 @@ requestAnimationFrame(frame);
  const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  const sm0=window.startMatch;
- window.startMatch=function(sv){const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
+ window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
