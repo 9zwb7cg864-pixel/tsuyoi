@@ -2366,14 +2366,13 @@ requestAnimationFrame(frame);
 </script>
 <script>
 /* ===== ひろとさん専用：CPUの学習に使う試合を書き出す画面 =====
-   ・合言葉を一度入れた端末にだけ、ホームの右に「学習」ボタンが出る（?owner=合言葉 で開くか、ホームで右下の版の表示のあたりを2秒長押し）
-   ・合言葉そのものはどこにも置かず、照合用の値だけを持つ
+   ・持ち主の端末にだけ、ホームの右に「学習」ボタンが出る
    ・試合を選んで「書き出す」と、入力の記録ごと1つのファイルになる（CPUの学習用。サーバーには送らない） */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',HX='43c7dabb950556149cd68ebc1e162a89a608698ee464591b15be81f3c75fb9dd',OK='ss-owner',SENT='ss-own-sent';
+ const $=id=>document.getElementById(id),INK='#170a2e',HX='43c7dabb950556149cd68ebc1e162a89a608698ee464591b15be81f3c75fb9dd',OK='ss-owner2',SENT='ss-own-sent';
  const hash=async c=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ss-owner:'+c));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');};
- const isOwn=()=>{try{return localStorage.getItem(OK)===HX;}catch(e){return false;}};
- async function tryCode(c){c=String(c||'').trim().toLowerCase();if(!c)return false;if(await hash(c)!==HX)return false;try{localStorage.setItem(OK,HX);}catch(e){}mount();return true;}
+ let OWN=false;const isOwn=()=>OWN;   // 端末に残した言葉を、開くたびに照合し直す（照合用の値を書き込むだけでは通らない）
+ async function tryCode(c){c=String(c||'').trim().toLowerCase();if(!c)return false;if(await hash(c)!==HX)return false;OWN=true;try{localStorage.setItem(OK,c);localStorage.removeItem('ss-owner');}catch(e){}const mt=()=>{mount();if(!$('vZ'))setTimeout(mt,300);};mt();if(window.rkOwn)rkOwn();return true;}
  let sent={};try{sent=JSON.parse(localStorage.getItem(SENT)||'{}')||{};}catch(e){}
  const saveSent=()=>{try{localStorage.setItem(SENT,JSON.stringify(sent));}catch(e){}};
  const sel=new Set();let list=[];
@@ -2413,11 +2412,7 @@ requestAnimationFrame(frame);
    if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){try{await navigator.share({files:[file]});done();}catch(e){$('uZn').textContent='やめました';}return;}
    const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);done();}
   catch(e){console.warn('own out',e);$('uZn').textContent='書き出せませんでした';}}
- /* 合言葉の入口 */
- {const m=location.search.match(/[?&]owner=([^&]+)/);if(m)tryCode(decodeURIComponent(m[1])).then(ok=>{if(ok&&history.replaceState)history.replaceState(null,'',location.pathname);});}
- let lp=null;addEventListener('pointerdown',e=>{if(phase!=='menu'||isOwn())return;if(e.clientX<innerWidth-140||e.clientY<innerHeight-44)return;lp=setTimeout(()=>{lp=null;const c=prompt('合言葉');if(c)tryCode(c).then(ok=>{if(!ok)alert('ちがいます');});},2000);},true);
- for(const t of['pointerup','pointercancel','pointermove'])addEventListener(t,e=>{if(lp&&(t!=='pointermove'||Math.abs(e.movementX)+Math.abs(e.movementY)>6)){clearTimeout(lp);lp=null;}},true);
- if(isOwn())setTimeout(mount,0);
+ {const m=location.search.match(/[?&]owner=([^&]+)/);if(m){if(history.replaceState)history.replaceState(null,'',location.pathname);tryCode(decodeURIComponent(m[1]));}else{let c=null;try{c=localStorage.getItem(OK);}catch(e){}if(c)tryCode(c);}}
  window.__owDbg={tryCode,isOwn,act,get sel(){return sel;},get list(){return list;}};
 })();
 </script>
@@ -2490,10 +2485,12 @@ requestAnimationFrame(frame);
   def:pl=>1-pv(pl,'def')});
 
  /* 持ち物：PRF.rk = {own:{番号:枚数}, eq:装備中の番号} */
- const inv=()=>{if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};if(!PRF.rk.own[0])PRF.rk.own[0]=1;if(!PRF.rk.own[PRF.rk.eq])PRF.rk.eq=0;return PRF.rk;};
+ const inv=()=>{if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};if(window.__owDbg&&__owDbg.isOwn())for(const r of RK)if(!PRF.rk.own[r.id])PRF.rk.own[r.id]=1;   // 持ち主の端末は全部
+ if(!PRF.rk.own[0])PRF.rk.own[0]=1;if(!PRF.rk.own[PRF.rk.eq])PRF.rk.eq=0;return PRF.rk;};
  const vis=pl=>{const R=pl&&pl.rig;if(!R||typeof mkRacket!=='function')return;const id=pl.rkt|0;if(R.rkId===id&&R.rhead)return;
   const v=R.rhead?R.rhead.visible:true,pos=R.rhead?R.rhead.position.clone():null,q=R.rhead?R.rhead.quaternion.clone():null;if(R.rhead)scene.remove(R.rhead);
   R.rhead=own(()=>mkRacket(lookOf(id),R.rkCol));R.rhead.visible=v;if(pos){R.rhead.position.copy(pos);R.rhead.quaternion.copy(q);}R.rkId=id;};
+ window.rkOwn=()=>{inv();if(typeof pfSave==='function')pfSave();const V=$('vRk');if(V&&V.classList.contains('on'))draw();};
  window.rkUse=(pl,id)=>{if(!pl)return;id=id|0;pl.rkt=RK[id]?id:0;vis(pl);};
  /* CPUの強さに合わせたラケット（公民館・部活＝ノーマル、県代表・日本代表＝レア、世界王者＝スーパーレア） */
  const pick=r=>{const a=RK.filter(x=>x.r===r&&!x.std);return a[Math.floor(RND()*a.length)].id;};
