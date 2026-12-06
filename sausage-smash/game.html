@@ -2346,14 +2346,14 @@ requestAnimationFrame(frame);
  let pt=null;function pollAll(){for(const f of FR)poll(f.id,false);}
  /* ---- 観戦する側 ---- */
  let WC=null;
- function watch(f){if(WC){try{WC.close();}catch(e){}WC=null;}ST[f.id]={s:'wchk'};draw();
+ function watch(f,back){back=back||'G';const nt=(id,t)=>back==='G'?note(id,t):lvMsg(t);if(WC){try{WC.close();}catch(e){}WC=null;}ST[f.id]={s:'wchk'};if(back==='G')draw();
   const bye=()=>{if(WC){try{WC.close();}catch(e){}WC=null;}};
   WC=ask(f.id,{t:'watch',n:PRF.name,rk:(PRF.rk&&PRF.rk.eq)|0},(m,c)=>{if(!m||!m.t)return;
-   if(m.t==='wh'){if(cur()!=='G'&&!window.ssLive.on)return;window.u2Hide&&window.u2Hide();window.ssLive.start(m.d,m.tk,{back:'G',who:f.n,bye});}
+   if(m.t==='wh'){if(cur()!==back&&!window.ssLive.on)return;window.u2Hide&&window.u2Hide();window.ssLive.start(m.d,m.tk,{back,who:f.n,bye});}
    else if(m.t==='we')window.ssLive.feed(m.ev||[],m.tk||0);
    else if(m.t==='wend')window.ssLive.over();
-   else if(m.t==='wno'){ST[f.id]={s:'on'};note(f.id,'いまは試合をしていません');bye();}
-   else if(m.t==='wfull'){note(f.id,'観戦できるのは4人までです');bye();}},()=>{ST[f.id]={s:'off'};note(f.id,'つながりませんでした');},'w');}
+   else if(m.t==='wno'){ST[f.id]={s:'on'};nt(f.id,'いまは試合をしていません');bye();}
+   else if(m.t==='wfull'){nt(f.id,'観戦できるのは4人までです');bye();}},()=>{ST[f.id]={s:'off'};nt(f.id,'つながりませんでした');},'w');}
  /* ---- さそう帯 ---- */
  const st=document.createElement('style');st.textContent='#frInv{position:fixed;z-index:60;left:50%;top:calc(72px + var(--sat,0px));transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:8px 10px 8px 16px;border:3px solid '+INK+';border-radius:16px;background:linear-gradient(180deg,#6a3fd0,#3e2190);box-shadow:0 5px 0 '+INK+';font:400 16px "LIL",system-ui,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 0 '+INK+'}#frInv.on{display:flex}#frInv button{border:3px solid '+INK+';border-radius:12px;height:40px;padding:0 14px;font:400 16px "LIL",system-ui,sans-serif;box-shadow:0 3px 0 '+INK+'}#frInv .y{background:linear-gradient(180deg,#ffe066,#ffb400);color:'+INK+'}#frInv .n{background:linear-gradient(180deg,#8a80a8,#5d5577);color:#fff;text-shadow:0 2px 0 '+INK+'}';document.head.appendChild(st);
  const IV=document.createElement('div');IV.id='frInv';document.body.appendChild(IV);let ivT=null,ivRoom='';
@@ -2385,6 +2385,43 @@ requestAnimationFrame(frame);
   else if(c==='rm'){rmArm=id;draw();setTimeout(()=>{if(rmArm===id){rmArm='';if(cur()==='G')draw();}},3000);}
   else if(c==='rmok'){FR=FR.filter(x=>x.id!==id);rmArm='';frSave();draw();}};
  window.frDraw=open;
+
+ /* ---- 今やっている試合の一覧（観戦ボタン）：試合中は15秒ごとに中継サーバーへ知らせ、観る人は一覧から選んで直接つなぐ ----
+    知らせるのは、CPUと遊んでいる人と、部屋を作った人だけ（同じ試合が二重に並ばないように）。練習・チュートリアル・リプレイ・観戦中は知らせない */
+ const LVU='https://bocch.9zwb7cg864.workers.dev/ss-v1-live/';let lvOn=false,lvT=0;
+ function lvInfo(){const R=window.__rpDbg;if(!R||!R.REC||R.REC.done||R.RP||window.PRAC||window.TUT||window.SCR||window.DEMO)return null;if(NET&&!NET.host)return null;if(typeof phase==='undefined'||phase==='menu')return null;
+  const lv=q=>q&&q.cl!=null&&typeof LVN!=='undefined'?'CPU（'+LVN[q.cl]+'）':'CPU';let n;
+  if(NET&&NET.multi){const r=NET.roster||[];n=[[0,2],[1,3]].map(t=>t.map(q=>r[q]||lv(P[q])).join('・'));}
+  else if(NET)n=[PRF.name,MODE==='rand'?'ランダムの相手':'フレンド'];
+  else if(DBL)n=[PRF.name+'・'+lv(P[2]),lv(P[1])+'・'+lv(P[3])];
+  else n=[PRF.name,lv(P[1])];
+  return {id:ME,n,md:MODE,dbl:!!DBL,s:[pts[0]|0,pts[1]|0],w:W.length};}
+ function lvBeat(){const d=lvInfo();if(d){lvOn=true;try{fetch(LVU+'beat',{method:'POST',body:JSON.stringify(d),keepalive:true});}catch(e){}}else if(lvOn){lvOn=false;try{fetch(LVU+'end',{method:'POST',body:JSON.stringify({id:ME}),keepalive:true});}catch(e){}}}
+ setInterval(()=>{const d=lvInfo();if(!!d!==lvOn||(d&&Date.now()-lvT>15000)){lvT=Date.now();lvBeat();}},2000);
+ /* 一覧の画面 */
+ let lvList=[],lvTm=null,lvM='';
+ function lvMsg(t){lvM=t;lvDraw();setTimeout(()=>{if(lvM===t){lvM='';lvDraw();}},4000);}
+ function lvMount(){if($('vLv'))return true;const Y=$('vY'),H=$('vH');if(!Y||!H)return false;
+  const hb=document.createElement('div');hb.className='up ua ug ucl tp uR';hb.dataset.a='go:Lv';hb.style.cssText='top:218px;width:80px;height:66px';
+  hb.innerHTML='<img class="uim" src="ui/ic_hist.webp?v=1" style="width:38px;height:38px"><span class="uo2" style="font-size:12px;line-height:16px">観戦</span>';H.appendChild(hb);
+  const z=document.querySelector('[data-a="go:Z"]');if(z)z.style.right='calc(max(14px,var(--sar)) + 92px)';
+  const V=document.createElement('div');V.className='uv ubg';V.id='vLv';const hdr=Y.firstElementChild.cloneNode(true);
+  for(const n of hdr.querySelectorAll('*'))if(n.childNodes.length===1&&n.textContent==='試合の履歴')n.textContent='いまの試合を観戦';V.appendChild(hdr);{const tt=Y.children[1]&&Y.children[1].cloneNode(true);if(tt){tt.textContent='いまの試合を観戦';V.appendChild(tt);}}
+  const L=document.createElement('div');L.className='ua';L.id='uLvl';L.style.cssText='left:50%;transform:translateX(-50%);top:66px;bottom:8px;width:720px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 10px;display:flex;flex-direction:column;gap:9px';V.appendChild(L);
+  Y.parentNode.appendChild(V);
+  V.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;e.stopPropagation();const x=lvList.find(q=>q.id===b.dataset.lv);if(!x)return;if(x.id===ME){lvMsg('自分の試合です');return;}lvMsg('つないでいます…');watch({id:x.id,n:x.n.join(' vs ')},'Lv');});
+  new MutationObserver(()=>{if(V.classList.contains('on')){lvLoad();clearInterval(lvTm);lvTm=setInterval(()=>{if(!V.classList.contains('on')){clearInterval(lvTm);return;}lvLoad();},5000);}}).observe(V,{attributes:true,attributeFilter:['class']});return true;}
+ function lvLoad(){fetch(LVU+'list',{cache:'no-store'}).then(r=>r.json()).then(a=>{lvList=Array.isArray(a)?a:[];lvDraw();}).catch(()=>{lvList=null;lvDraw();});}
+ function lvDraw(){const L=$('uLvl');if(!L)return;const MN={cpu:'CPUマッチ',rand:'ランダムマッチ',friend:'フレンドマッチ'};
+  let h=lvM?'<div class="uo2" style="text-align:center;font-size:14px;color:#ffe066">'+esc(lvM)+'</div>':'';
+  if(lvList===null)h+='<div class="uo2" style="text-align:center;margin-top:50px;font-size:16px">読み込めませんでした</div>';
+  else if(!lvList.length)h+='<div class="uo2" style="text-align:center;margin-top:50px;font-size:17px">いまは誰も試合をしていません</div><div class="uo1" style="text-align:center;margin-top:8px;font-size:13px;color:#cfc6f2">試合が始まると、ここに出ます</div>';
+  else h+=lvList.map(x=>{const mine=x.id===ME,full=x.w>=4;return '<div class="up ug" style="flex:none;height:62px;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px">'+
+   '<div style="flex:1;min-width:0"><div class="uo2" style="font-size:16px;line-height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.n[0]||'')+' <span style="color:#ffe066">vs</span> '+esc(x.n[1]||'')+'</div><div class="uo1" style="font-size:12px;line-height:16px;color:#cfc6f2">'+(MN[x.md]||'')+'・'+(x.dbl?'ダブルス':'シングルス')+(x.w?'・'+x.w+'人が観戦中':'')+'</div></div>'+
+   '<div class="uo3" style="flex:none;width:86px;font-size:24px;text-align:center">'+(x.s[0]|0)+'-'+(x.s[1]|0)+'</div>'+
+   (mine?'<div class="uo1" style="flex:none;width:96px;text-align:center;font-size:12px">自分の試合</div>':full?'<div class="uo1" style="flex:none;width:96px;text-align:center;font-size:12px">満員</div>':'<div class="up ug uy uc tp" data-lv="'+x.id+'" style="flex:none;width:96px;height:42px;font-size:16px;color:'+INK+'"><span>観戦</span></div>')+'</div>';}).join('');
+  L.innerHTML=h;}
+ {const t=setInterval(()=>{if(lvMount())clearInterval(t);},400);}
  /* ---- パーティ（最大4人）：さそった人がリーダー。ホームで横に並び、リーダーがモードを選び、全員が「準備OK」で始まる ----
     リーダー：さそった相手からのつながり（label 'pt'）を受けて名簿を配る。メンバー：リーダーにつなぎっぱなしにする
     モード：vs1＝メンバー同士1対1、vs2＝メンバー同士2対2（空き席CPU）、coop＝2人で組んでCPU2体と、rnd2＝2人で組んでランダムマッチ */
@@ -2677,7 +2714,7 @@ requestAnimationFrame(frame);
   const hb=document.createElement('div');hb.className='up ua ug ucl tp uL';hb.dataset.a='go:Rk';hb.style.cssText='top:234px;width:80px;height:66px';
   hb.innerHTML='<img class="uim" id="kHi" style="width:44px;height:44px;margin-top:-4px"><span class="uo2" style="font-size:12px;line-height:14px">ラケット</span>';H.appendChild(hb);
   const V=document.createElement('div');V.className='uv ubg';V.id='vRk';const hdr=Y.firstElementChild.cloneNode(true);
-  for(const n of hdr.querySelectorAll('*'))if(n.childNodes.length===1&&n.textContent==='試合の履歴')n.textContent='ラケット';V.appendChild(hdr);
+  for(const n of hdr.querySelectorAll('*'))if(n.childNodes.length===1&&n.textContent==='試合の履歴')n.textContent='ラケット';V.appendChild(hdr);{const tt=Y.children[1]&&Y.children[1].cloneNode(true);if(tt){tt.textContent='ラケット';V.appendChild(tt);}}
   V.insertAdjacentHTML('beforeend',
    '<div class="up ua ug" style="left:calc(max(14px,var(--sal)) + 4px);top:62px;bottom:12px;width:300px;padding:8px 12px;display:flex;flex-direction:column;align-items:center">'+
     '<div id="kRr" class="uo1" style="font-size:12px;padding:1px 10px;border:2.5px solid '+INK+';border-radius:9px;color:#fff"></div>'+
