@@ -19,7 +19,7 @@
  /* 入口の計測：初めて来た端末の初日だけ、各段階を1回ずつ */
  var ent=false;{var e=LS.g('ss-ent');if(e===null&&!LS.g('ss-fd')){LS.s('ss-ent',jd());ent=true;}else ent=e===jd();}
  function once(k,o,b){if(!ent||LS.g('ss-e-'+k))return;LS.s('ss-e-'+k,'1');send(o,b);}
- var game=/game\.html$/.test(location.pathname);
+ var game=/game(\.html)?$/.test(location.pathname);
  window.ssStat={send:send,first:first,once:once,ent:function(){return ent;},
   feat:function(f){send({ft:f});}};
  if(OFF)return;

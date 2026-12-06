@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8">
+<html lang="ja"><head>
+<meta charset="utf-8"><script src="mig.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sausage Smash</title>
 <link rel="manifest" href="manifest.json">
@@ -1026,7 +1027,7 @@ function shotType(g,c,hitter){const y=c.y,dn=Math.abs(c.z),rcv=B.live&&RCV.inclu
  return y>=1.55?'drop':'net';}
 function hitFxShow(p0,type,q,js){hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='halfsmash'||type==='kill'?0xff7a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);
  if(js){stopT=0.07;shake=Math.max(shake,0.5);}else if(type==='smash'){stopT=0.04;shake=Math.max(shake,0.26);}}
-function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;
+function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[type]&&Math.abs(p0.z)<2.2?(B.netK||0)+1:0;
  if(pl.jmp&&pl.jmp.read&&Math.abs(p0.z)<3&&p0.y>=1.2&&(type==='kill'||type==='push'))type=p0.y>=1.65&&Math.hypot(p0.x-pl.x,p0.z-pl.z)<=0.95?'kill':'push';   // 読みで跳んだ時は、打つ瞬間に球の真下近くまで入れていれば叩き
  if(type==='smash'&&ex&&ex.g&&power<0.3&&!inAir(pl))type='halfsmash';   // 打つ瞬間までのフリックが短いスマッシュは弱めのスマッシュ（ジャンプ中はしない）
  const sc=ex&&ex.sc!=null?ex.sc:(SC0[q]||70),press=ex&&ex.press||0;
@@ -1076,7 +1077,7 @@ SIMCX=0;SIMCUT=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<N
  B.sg=SIMG;B.cx=cxA;B.stN=stN;B.wbN=wbN;B.ctN=ctN;SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;
  B.traj=r;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.fireT=T;B.js=js;B.weak=weak;B.press=press;B.opPress=BC.opPress;if(MS){MS.rally++;if(i===0&&type!=='long'&&type!=='short'){MS.shots++;if(sc>=85)MS.perf++;if(js)MS.jsN++;}}B.wait=0;B.type=type;B.svc=type==='long'||type==='short'?SVC:0;hist.length=0;phase='rally';bdRally();for(const f of foes(i))bdOppShot(f,press);
  const base=js?LOCK_J:(LOCK[type]||LOCK.serve);pl.lockBase=ex&&ex.kind==='slide'?1.0:js&&pl.jmp&&pl.jmp.side?0.95:base*(0.6+0.8*power);pl.lockBase+=press*0.4;pl.lockBase*=BC.lockK;pl.lock=Math.max(pl.lock,pl.lockBase);
- const FO=foes(i),oi=ownerOf(i),o=P[oi];B.own=oi;B.rcvr=B.svc?RCVR:-1;for(const f of FO){f.split=0.24;f.plan=null;}if(pl.ai)pl.retAt=T+(pl.ace?0.12:0.3)+press*0.4;if(pl.ace){const lz=Math.abs(r.land.z),lx=toL(pl,r.land.x,0)[0];pl.aceBase=[cl(lx*0.18,-0.5,0.5),js||type==='smash'||type==='halfsmash'?0.75:lz<2.6?0.95:type==='drive'||type==='push'?0.45:0.05];}   // o＝この球を取りに行く相手
+ const FO=foes(i),oi=ownerOf(i),o=P[oi];B.own=oi;B.rcvr=B.svc?RCVR:-1;for(const f of FO){f.split=0.24;f.plan=null;}if(pl.ai)pl.retAt=T+(pl.ace?0.12:0.3)+press*0.4;if(pl.ace){const lz=Math.abs(r.land.z),lx=toL(pl,r.land.x,0)[0];const X=pl.nnx;pl.aceBase=[cl(lx*0.18,-0.5,0.5),js||type==='smash'||type==='halfsmash'?(X?X[1]:0.75):lz<2.6?(X?X[2]:0.95):type==='drive'||type==='push'?(X?X[3]:0.45):(X?X[4]:0.05)];}   // o＝この球を取りに行く相手
  // 逆を突かれる：相手が動いている向きと反対へ打つと、一歩目が遅れる（同じコーナーへの連打も効く）
  {const L=toL(o,r.land.x,r.land.z),dx=L[0]-o.lx,dz=L[1]-o.lz,dd=Math.hypot(dx,dz),v=Math.hypot(o.lvx||0,o.lvz||0);o.wfT=0;
   if(v>1.2&&dd>0.6){const cs=(o.lvx*dx+o.lvz*dz)/(v*dd);if(cs<-0.25){const sev=cl(v/VMAX,0,1)*cl((-cs-0.25)/0.6,0,1);if(sev>0.15){o.wfT=T+0.12+0.3*sev;o.wfK=0.35;if(o.ai)o.fooled=T;}}}}if(hasS(pl,'swc')&&pl.feintT!=null&&T-pl.feintT<BDC.swc.win&&!(o.wfT>T)){o.wfT=T+0.12+0.3*BDC.swc.wf;o.wfK=0.35;if(o.ai)o.fooled=T;}   // スイートチリ：フェイント直後の球は逆を突く
@@ -1119,6 +1120,7 @@ function swingStep(i){const pl=P[i],sw=pl.sw;if(!sw||sw.done||T<sw.tc)return;sw.
  if(!sw.hit)return;
  if(sw.serve){const tx=(pts[tm(i)]%2===0?-1:1)*pl.side*0.45;pl.hitDone=false;fire(i,sw.c,sw.type,tx,0.3,'GOOD');return;}
  if(!B.live||!inc(i))return;
+ if(B.pos.z*pl.side<NETMIN*0.85)return;   // ネットに近すぎる球・相手側にある球は打てない（ネットに触れるため）
  const col={PERFECT:'#ffd23f',GOOD:'#7CFF3a',EARLY:'#ff8a5a',LATE:'#ff8a5a'}[sw.q];
  if(!pl.ai||DEMO)pop(sw.sc+' '+sw.q,col,V(sw.c.x,sw.c.y+0.35,sw.c.z));
  fire(i,{x:sw.c.x,y:sw.c.y,z:sw.c.z},sw.type,sw.ax,sw.power,sw.q,sw);}
@@ -1177,16 +1179,25 @@ function aRisk(i,p0,type,js,r){const pl=P[i],lock=js?0.55:type==='smash'?0.32:0.
  for(const fz of[1.25,HL-0.7])for(const fx of[-1,1]){const x=fx*(HW-0.55),z=pl.side*fz,d=Math.max(0,Math.hypot(x-p0.x,z-p0.z)-REACH*0.85),need=lock+d/(VMAX*0.9),
   fl=ofs?ofs+0.1*(fz>3?1:0):fz<3?0.78:1.25,m=need-(r.t+fl);if(m>w)w=m;}
  return w*cl(r.sl/0.35,0,1);}
+/* 学習した補正（pl.nn）：球ごとの特徴12個 → 16 → 1。手で作った損得から引く。pl.nnx＝[選び方のばらつき, 戻る位置4つ] */
+const NNF=12,NNH=16;
+function nnOut(W,f){let o=W[NNF*NNH+NNH+NNH];for(let h=0;h<NNH;h++){let a=W[NNF*NNH+h];for(let j=0;j<NNF;j++)a+=W[h*NNF+j]*f[j];o+=W[NNF*NNH+NNH+h]*Math.tanh(a);}return o;}
+const aceSc=()=>Math.random()<0.03?Math.round(70+20*Math.random()):Math.round(100-8*Math.random());   // 世界王者の質：ほぼ満点、まれに少し乱れる
+const FAST={smash:1,halfsmash:1,kill:1,push:1,drive:1},SHORT={net:1,spinnet:1,stop:1,block:1,cblock:1,drop:1,sdrop:1,cut:1},HIGH={clear:1,lift:1,highlift:1};
 function aceChoose(i,p0,dt,jump){const pl=P[i],FO=foes(i).filter(Boolean);let C=[],seen={};
  const sx=SIMCX,sg=SIMG;SIMCX=0;SIMG=1;
  for(const g of ACE.GS){const type0=shotType(g,p0,i);for(const ax of ACE.AX)for(const pw of ACE.PW){let type=type0;const js=jump&&type==='smash';if(type==='smash'&&pw<0.3&&!jump)type='halfsmash';
    const key=type+(js?'J':'')+ax+'/'+(['net','spinnet','stop','kill'].includes(type)?0:pw);if(seen[key])continue;seen[key]=1;
-   const tr=aShot(i,p0,type,ax,pw,js);if(!tr||!aOK(tr))continue;const L=tr.land;if(Math.abs(L.x)>HW-0.08||L.z*pl.side>0||Math.abs(L.z)>HL-0.1||Math.abs(L.z)<0.5)continue;
-   let sl=-9,y=0,rr=null;for(const o of FO){const r=aReach(o,tr,dt);if(r.sl>sl){sl=r.sl;y=r.y;rr=r;}}
-   let sc=sl+(rr?aRisk(i,p0,type,js,rr)*1.2:0);if(sl>0.05){if(y>1.9)sc+=0.35+0.25*(y-1.9);else if(y>1.4)sc+=0.12;}
+   const tr=aShot(i,p0,type,ax,pw,js);if(!tr||!aOK(tr))continue;const L=tr.land;if(L.y>0.1||L.t>6)continue;if(Math.abs(L.x)>HW-0.08||L.z*pl.side>0||Math.abs(L.z)>HL-0.1||Math.abs(L.z)<0.5)continue;
+   let sl=-9,y=0,rr=null,oo=FO[0];for(const o of FO){const r=aReach(o,tr,dt);if(r.sl>sl){sl=r.sl;y=r.y;rr=r;oo=o;}}
+   const rk=rr?aRisk(i,p0,type,js,rr):0;let sc=sl+rk*1.2;if(sl>0.05){if(y>1.9)sc+=0.35+0.25*(y-1.9);else if(y>1.4)sc+=0.12;}
    if(sl<-0.08)sc-=0.3;   // 届かない球（決め球）はさらに良い
+   if(SHORT[type]&&B.netK)sc+=0.07*B.netK*B.netK;   // ネット前の打ち合いが続くほど、もう一度ネットへ返すのを避ける
+   if(pl.nn){const L2=tr.land,f=[cl(sl,-1,2),y/2.7,cl(rk,0,2),L2.t/BS/2,Math.abs(L2.z)/HL,Math.abs(L2.x)/HW,js?1:0,FAST[type]?1:0,SHORT[type]?1:0,HIGH[type]?1:0,p0.y/2.7,Math.abs(L2.x-oo.x)/HW];sc-=nnOut(pl.nn,f);}
    C.push({g,ax,power:pw,type,js,sc,sl});}}
- SIMCX=sx;SIMG=sg;if(!C.length)return null;C.sort((a,b)=>a.sc-b.sc);const top=C.filter(c=>c.sc<=C[0].sc+0.04);return top[Math.floor(Math.random()*top.length)];}
+ SIMCX=sx;SIMG=sg;if(!C.length)return null;C.sort((a,b)=>a.sc-b.sc);
+ if(pl.nnx){const tp=0.01+Math.abs(pl.nnx[0]);let Z=0;for(const c of C){c.w=Math.exp(-(c.sc-C[0].sc)/tp);Z+=c.w;}let r=Math.random()*Z;for(const c of C){r-=c.w;if(r<=0)return c;}return C[0];}
+ const top=C.filter(c=>c.sc<=C[0].sc+0.04);return top[Math.floor(Math.random()*top.length)];}
 function planAI(i){const pl=P[i],a=B.traj.pts,react=clv(pl).RA+(pl.fooled&&T-pl.fooled<0.8?0.08:0)+(pl.wfT&&T<pl.wfT?pl.wfT-T:0)*0.6;let best=null;{const L=B.traj.land;if(L.z*pl.side<=0||Math.abs(L.x)>HW+0.05||Math.abs(L.z)>HL+0.05){pl.plan={tgt:null,t0:1e9,tc:1e9};return;}}
  if(RCV.includes(B.type)){const C=toL(pl,pl.x,pl.z);let rb=null;                                     // スマッシュを受ける：その場で届く所で受ける
   for(const p of a){if(p.t<B.t||p.z*pl.side<1.2||p.y<0.3||p.y>1.8)continue;const L=toL(pl,p.x,p.z),dl=Math.hypot(L[0]-C[0],L[1]-C[1]),av=(p.t-B.t)/BS-0.15;
@@ -1194,7 +1205,7 @@ function planAI(i){const pl=P[i],a=B.traj.pts,react=clv(pl).RA+(pl.fooled&&T-pl.
   const CH=clv(pl).CH,ch=pl.pro||pl.ace?1:B.js?CH[0]:B.type==='smash'?CH[1]:CH[2];
   if(!rb||Math.random()>ch){pl.plan={tgt:null,t0:1e9,tc:1e9};return;}
   const r=Math.random(),g=pl.pro?(LONG()?(r<0.2?'tap':r<0.85?'clear':'up'):r<0.5?'tap':r<0.9?'clear':'up'):r<0.45?'tap':r<0.7?'clear':r<0.9?'up':'hdown',k=rb.dl>1e-3?Math.max(0,rb.dl-REACH*0.6)/rb.dl:0;
-  const sc=pl.ace?100:pl.pro?proSc():aiSc(pl),q=pl.ace?'PERFECT':scCat(sc,Math.random()<0.5);
+  const sc=pl.ace?aceSc():pl.pro?proSc():aiSc(pl),q=scCat(sc,Math.random()<0.5);
   pl.plan={rv:true,ace:pl.ace?1:0,sc,tgt:[C[0]+(rb.L[0]-C[0])*k,C[1]+(rb.L[1]-C[1])*k],t0:B.t+0.1*BS,tc:rb.p.t,p:rb.p,g,ax:(Math.random()*2-1)*(LONG()?0.5:1),q,power:0.5};return;}
  for(const p of a){if(p.t<B.t||p.z*pl.side<NETMIN||p.y<0.35||p.y>2.7)continue;const L=toL(pl,p.x,p.z),C=toL(pl,pl.x,pl.z),d=Math.max(0,Math.hypot(L[0]-C[0],L[1]-C[1])-REACH*0.7);
   if((p.t-B.t)/BS>=(pl.ace?0.06:pl.pro?0.12:react)+d/(VMAX*(pl.ace?0.92:pl.pro?(LONG()?1.25:0.8):clv(pl).VK))+(pl.ace?0.03:pl.pro?(LONG()?0.04:0.12):clv(pl).MG)){best={p,L,id:null,mg:d};break;}}
@@ -1203,7 +1214,7 @@ function planAI(i){const pl=P[i],a=B.traj.pts,react=clv(pl).RA+(pl.fooled&&T-pl.
  const o=foe(i),y=best.p.y,rnd=Math.random();let g;
  const r2=Math.random();if(y>=1.85)g=rnd<0.3?'up':rnd<0.55?'clear':rnd<0.72?'hdown':r2<0.5?'down':'side';else if(y>=0.95)g=rnd<0.4?'up':rnd<0.7?'clear':rnd<0.85?'down':'hdown';else g=(Math.abs(best.p.z)<2.6&&rnd<0.5)?(r2<0.6?'down':'hdown'):'clear';
  const away=o.x>0.3?-1:o.x<-0.3?1:(Math.random()<0.5?-1:1),sc=aiSc(pl),q=scCat(sc,Math.random()<0.5);
- if(pl.ace){pl.plan={sc:100,ace:1,jump:best.p.y>=1.95,tgt:best.tgt,id:best.id,t0:B.t+0.06*BS,tc:best.p.t,p:best.p,g:'up',ax:0,q:'PERFECT',power:0.8};return;}
+ if(pl.ace){{const s2=aceSc();pl.plan={sc:s2,ace:1,jump:best.p.y>=1.95,tgt:best.tgt,id:best.id,t0:B.t+0.06*BS,tc:best.p.t,p:best.p,g:'up',ax:0,q:scCat(s2,Math.random()<0.5),power:0.8};}return;}
  if(pl.pro){const c=proPick(i,best.p,best.mg),s2=proSc();pl.plan={sc:s2,jump:c.jump,tgt:best.tgt,id:best.id,t0:B.t+0.12*BS,tc:best.p.t,p:best.p,g:c.g,ax:c.ax,q:scCat(s2,Math.random()<0.5),power:c.power};return;}
  if(g==='up'&&y>=1.9&&Math.random()<0.5)best.jump=true;pl.plan={sc,jump:best.jump,tgt:best.tgt,id:best.id,t0:B.t+react*BS,tc:best.p.t,p:best.p,g,ax:cl(away*(0.45+Math.random()*0.5),-1,1),q,power:0.3+Math.random()*0.6};}
 function aiStep(i,dt){const pl=P[i];if(pl.retAt&&T>=pl.retAt&&!(pl.sw&&!pl.sw.done)){pl.retAt=0;pl.tgt=DBL&&pl.form?pl.form:pl.ace&&pl.aceBase?pl.aceBase:[0,0.2];pl.lgDone=true;}
