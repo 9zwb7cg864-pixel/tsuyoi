@@ -1153,11 +1153,11 @@ SIMCX=0;SIMCUT=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<N
  hitSound(type,q,power,js);
  if(NET&&NET.ok&&(i===0||(NET.multi&&NET.host&&pl.ai))){const v=r.pts[0];NET.send({t:'hit',hs:NET.host?i:NET.seat,p:{x:p0.x,y:p0.y,z:p0.z},v:{x:v.vx,y:v.vy,z:v.vz},type,js,weak,q,pr:+press.toFixed(2),op:+BC.opPress.toFixed(2),wf:B.wf||0,sg:B.sg||1,cx:+(B.cx||0).toFixed(3),st:B.stN||0,wb:B.wbN?1:0,ct:B.ctN||0});}}
 function interceptR(i,R){const pl=P[i],a=B.traj.pts;for(let k=Math.max(0,Math.floor(B.t*120));k<a.length;k++){const p=a[k];if(p.z*pl.side<NETMIN||p.y<0.3||p.y>3.3)continue;const d=Math.hypot(p.x-pl.x,p.z-pl.z);if(d<=R)return{d,p,tc:p.t};}return null;}
-function intercept(i){const pl=P[i],a=B.traj.pts;let near=null,first=null;
+function intercept(i){const pl=P[i],a=B.traj.pts;let near=null,first=null,low=null;
  let t0=-1;if(window.NETFIX!==false){const kc=a.findIndex(q=>q.z*pl.side>=NETMIN);if(kc>=0)t0=a[kc].t+0.1*BS;}   // ネット際の球：ネットを越えて0.1秒たつまでは打つ基準にしない（越えた瞬間に振ってPERFECT）
- for(let k=Math.max(0,Math.floor(B.t*120));k<a.length;k++){const p=a[k];if(p.z*pl.side<NETMIN||p.y<0.3||p.y>(pl.jmp?2.75+(pl.jmp.n2?(pl.jmp.base||0)*0.5+(pl.jmp.h||JH):JH)*0.9:2.75))continue;
-  const d=Math.hypot(p.x-pl.x,p.z-pl.z);if(!near||d<near.d)near={d,p,tc:p.t};if(!first&&d<=0.95&&p.t>=t0)first={d,p,tc:p.t};}
- return first||near;}
+ for(let k=Math.max(0,Math.floor(B.t*120));k<a.length;k++){const p=a[k];if(p.z*pl.side<NETMIN||p.y<(window.LOWFIX!==false?0.18:0.3)||p.y>(pl.jmp?2.75+(pl.jmp.n2?(pl.jmp.base||0)*0.5+(pl.jmp.h||JH):JH)*0.9:2.75))continue;
+  const d=Math.hypot(p.x-pl.x,p.z-pl.z);if(!near||d<near.d)near={d,p,tc:p.t};if(!first&&d<=0.95&&p.t>=t0)first={d,p,tc:p.t};if(first&&!low&&d<=0.95&&p.t>=t0&&(p.vy||0)<0&&p.y<=0.9)low={d,p,tc:p.t};}
+ const r=first||near;if(r&&first&&low&&low!==first)r.low=low;return r;}   // low：落ちてきた球を腰より下で拾う点（振ったときの判定だけで使う）
 function beginSwing(i,g,ax,power,c,tcT,q,type,sc0){const pl=P[i];
  const lc={x:pl.side*(c.x-pl.x),y:c.y,z:-pl.side*(c.z-pl.z)};
   let sc=null,press=0;if(q!==null&&type!=='long'&&type!=='short'){sc=RKF.sw(pl,sc0!=null?sc0:(SC0[q]||70));press=pressOf(pl,lc,c,sc,q==='LATE')*(B.live&&RCV.includes(B.type)&&inc(i)?bdMod(pl,'rcvPress'):1);press=Math.min(1,press+(B.live&&inc(i)?B.opPress||0:0));press=BdEv(pl,'PRESS',{press}).press;if(B.live&&RCV.includes(B.type)&&inc(i))press*=RKF.def(pl);press*=sxRecv(pl,i);if(window.SCR)press=0;if(hasT(pl,'leap')&&pl.jmp)press*=TEC.leap.press;type=degrade(type,hasT(pl,'wrist')&&type==='smash'?press*TEC.wrist.press:press);}
@@ -1167,7 +1167,8 @@ function gesture(i,g,ax,power,buf){const pl=P[i];if(pl.sw&&!pl.sw.done)return;if
   beginSwing(i,g,0,0.3,c,T+(type==='long'?0.22:0.20),'GOOD',type);pl.sw.serve=true;return;}
  if(phase!=='rally')return;
  if(DBL&&B.live&&B.svc&&B.rcvr>=0&&i!==B.rcvr)return;   // ダブルス：サーブを返せるのはレシーバーだけ
- if(B.live&&inc(i)){const sjI=pl.jmp&&pl.jmp.side?interceptR(i,REACH+0.45):null,I=sjI||intercept(i);if(I){const dt=(I.tc-B.t)/BS;
+ if(B.live&&inc(i)){const sjI=pl.jmp&&pl.jmp.side?interceptR(i,REACH+0.45):null,I0=sjI||intercept(i),I=I0&&I0.low&&window.LOWFIX!==false&&Math.abs((I0.low.tc-B.t)/BS-IDEAL)<Math.abs((I0.tc-B.t)/BS-IDEAL)?I0.low:I0;if(I){const dt=(I.tc-B.t)/BS;   // 高い所で早く触る点と、低い所で拾う点の、振った瞬間に近いほうで判定する
+
    const rv=RCV.includes(B.type),RX=pl.jmp&&pl.jmp.read&&Math.abs(I.p.z)<3?0.55:0,RCH=REACH+RX+(pl.jmp&&pl.jmp.side?0.45:0)+(rv?0.35+(sxOf(pl)==='kabe'?SXC.kabeR*(pl.sx||0):0):0);if(buf&&dt>IDEAL+0.06)return;if(!buf&&!rv&&pl.jmp&&dt>IDEAL+0.06&&inc(i)){pl.buf={g,ax,power,t:T};return;}if((I.d<=RCH||(I.d<=RCH+1&&dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)&&BdEv(pl,'REACH',{over:I.d-RCH}).ok))&&dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)){   // 届かなくても、トッピングが届かせることがある
 const e=buf&&pl.buf?(T+dt-IDEAL)-pl.buf.t:dt-IDEAL;let sc=tScore(e,rv?0.4:1);if(RX&&I.d>RCH-RX)sc=Math.min(sc,Math.round(60-55*(I.d-(RCH-RX))/RX));const q=scCat(sc,e<0);   // ジャンプ中の予約も、実際にフリックした瞬間のずれで点を付ける
     const c=dt<0?{x:B.pos.x,y:Math.max(0.3,B.pos.y),z:B.pos.z}:I.p;beginSwing(i,g,ax,power,c,T+Math.max(0,dt),q,shotType(g,c,i),sc);pl.sw.late=e<0;return;}
@@ -2095,7 +2096,7 @@ requestAnimationFrame(frame);
    ・リプレイは、始めの状態と記録を同じ回に流し直して、試合をもう一度計算する（映像は保存しない）
    ・記録はこの端末（IndexedDB）に、新しい50試合まで残す */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',RV=3;   // 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
+ const $=id=>document.getElementById(id),INK='#170a2e',RV=4;   // 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
  const RR=Math.random.bind(Math);let SR=null,ON=0;
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  Math.random=()=>ON&&SR?SR():RR();
@@ -2113,7 +2114,7 @@ requestAnimationFrame(frame);
  const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  const sm0=window.startMatch;
- window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
+ window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
