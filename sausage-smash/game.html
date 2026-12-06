@@ -2217,7 +2217,7 @@ requestAnimationFrame(frame);
   if(!ok){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);ok=true;}catch(e){}}
   b.textContent=ok?'保存しました':'保存できませんでした';setTimeout(()=>{b.textContent=o;clBusy=false;},2500);}
  const tag=document.createElement('div');tag.id='rpT';tag.textContent='REPLAY';document.body.appendChild(tag);
- for(const t of['pointerdown','pointerup','touchstart','click'])bar.addEventListener(t,e=>e.stopPropagation());
+ for(const t of['pointerdown','pointerup','touchstart','click'])bar.addEventListener(t,e=>e.stopPropagation());bar.addEventListener('pointerdown',()=>{try{initAudio();}catch(e){}});
  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!RP)return;if(b.id==='rpX'){rpStop();return;}if(b.id==='rpV'){rpExport();return;}if(b.id==='rpC'){rpClip(b);return;}if(b.id==='rpW'){STND.set(!STND.on);b.classList.toggle('on',STND.on);return;}if(b.id==='rpP'){if(RP.end){rpSeek(0);RP.end=false;RP.pause=false;}else RP.pause=!RP.pause;rpBar();return;}
   if(b.dataset.s){RP.spd=+b.dataset.s;for(const x of bar.querySelectorAll('[data-s]'))x.classList.toggle('on',x===b);}});
  /* 位置の棒：指で押さえたまま動かすと、その場面へ続けて飛ぶ（画面を回している時は縦の動きを横として読む） */
@@ -2233,7 +2233,7 @@ requestAnimationFrame(frame);
  const fm=t=>{const s=Math.floor(t/120);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
  function rpBar(){if(!RP||RP.seek)return;if(RP.live){$('rpL').textContent=RP.end?'試合が終わりました':(RP.who||'')+' を観戦中';return;}$('rpP').textContent=RP.end?'▶ もう一度':RP.pause?'▶':'||';if(drag)return;skSet(Math.min(1,TICK/Math.max(1,RP.d.ticks)));$('rpL').textContent=fm(Math.min(TICK,RP.d.ticks))+' / '+fm(RP.d.ticks);}
  function rpUI(on){if(!on&&STND.on){STND.set(false);}const w=$('rpW');if(w)w.classList.toggle('on',STND.on);bar.classList.toggle('on',on);tag.classList.toggle('on',on);const lv=!!(RP&&RP.live);bar.classList.toggle('lv',lv);tag.textContent=lv?'LIVE':'REPLAY';if(on)rpBar();}
- window.ssReplay=id=>tx('readonly',s=>s.get(id)).then(d=>{if(d)rpStart(d,0);});
+ window.ssReplay=id=>{try{initAudio();}catch(e){}return tx('readonly',s=>s.get(id)).then(d=>{if(d)rpStart(d,0);});};   // 押した瞬間に音を使える状態にする（iPhoneは押した時しか音を出せない）
  const sr0=window.showResult;window.showResult=function(){if(RP){RP.end=true;rpBar();return;}return sr0.apply(this,arguments);};
  const gh0=window.goHome;window.goHome=function(){if(RP&&!RP._out){const r=RP;r._out=1;RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;rpUI(false);}REC=null;return gh0.apply(this,arguments);};
 
@@ -2424,7 +2424,7 @@ requestAnimationFrame(frame);
  window.frAct=function(a){const k=a.split(':'),c=k[0],id=k[1],f=FR.find(x=>x.id===id);
   if(c==='add')addTyped();
   else if(c==='send'){const url=location.origin+location.pathname+'?f='+ME;try{if(navigator.share)navigator.share({title:'Sausage Smash',text:'フレンド番号 '+fmt(ME),url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>{$('uGs').textContent='リンクをコピーしました';});}catch(e){}}
-  else if(c==='w'&&f)watch(f);
+  else if(c==='w'&&f){try{initAudio();}catch(e){}watch(f);}
   else if(c==='i'&&f){if(PT.on&&!PT.lead){note(id,'さそえるのはリーダーだけです');return;}if(PT.on&&PT.mem.length>=4){note(id,'パーティは4人までです');return;}if(PT.mem.some(x=>x.id===id)){note(id,'もうパーティにいます');return;}if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}ask(id,{t:'pinv',id:ME,n:PRF.name},()=>note(id,'さそいました'),()=>note(id,'とどきませんでした'));}
   else if(c==='rm'){rmArm=id;draw();setTimeout(()=>{if(rmArm===id){rmArm='';if(cur()==='G')draw();}},3000);}
   else if(c==='rmok'){FR=FR.filter(x=>x.id!==id);rmArm='';frSave();draw();}};
@@ -2454,7 +2454,7 @@ requestAnimationFrame(frame);
   for(const n of hdr.querySelectorAll('*'))if(n.childNodes.length===1&&n.textContent==='試合の履歴')n.textContent='いまの試合を観戦';V.appendChild(hdr);{const tt=Y.children[1]&&Y.children[1].cloneNode(true);if(tt){tt.textContent='いまの試合を観戦';V.appendChild(tt);}}
   const L=document.createElement('div');L.className='ua';L.id='uLvl';L.style.cssText='left:50%;transform:translateX(-50%);top:66px;bottom:8px;width:720px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 6px 10px;display:flex;flex-direction:column;gap:9px';V.appendChild(L);
   Y.parentNode.appendChild(V);
-  V.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;e.stopPropagation();const x=lvList.find(q=>q.id===b.dataset.lv);if(!x)return;if(x.id===ME){lvMsg('自分の試合です');return;}lvMsg('つないでいます…');watch({id:x.id,n:x.n.join(' vs ')},'Lv');});
+  V.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;e.stopPropagation();const x=lvList.find(q=>q.id===b.dataset.lv);if(!x)return;if(x.id===ME){lvMsg('自分の試合です');return;}lvMsg('つないでいます…');try{initAudio();}catch(e){}watch({id:x.id,n:x.n.join(' vs ')},'Lv');});
   new MutationObserver(()=>{if(V.classList.contains('on')){lvLoad();clearInterval(lvTm);lvTm=setInterval(()=>{if(!V.classList.contains('on')){clearInterval(lvTm);return;}lvLoad();},5000);}}).observe(V,{attributes:true,attributeFilter:['class']});return true;}
  function lvLoad(){fetch(LVU+'list',{cache:'no-store'}).then(r=>r.json()).then(a=>{lvList=Array.isArray(a)?a:[];lvDraw();}).catch(()=>{lvList=null;lvDraw();});}
  function lvDraw(){const L=$('uLvl');if(!L)return;const MN={cpu:'CPUマッチ',rand:'ランダムマッチ',friend:'フレンドマッチ'};
