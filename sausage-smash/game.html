@@ -1408,7 +1408,7 @@ function mkNet(host,code,hk){hk=hk||{};const n={host,code,conn:null,conns:[],pee
     lobby();return;}
    if(m.t==='seat'){const to=m.to;if(!n.started&&[1,2,3].includes(to)&&!n.conns.some(x=>x.seat===to)){n.roster[to]=n.roster[c.seat];n.roster[c.seat]=null;c.seat=to;lobby();}return;}
    if(m.t==='ping'){try{c.send({t:'pong',a:m.a});}catch(e){}return;}
-   if(m.t==='againReq'){if(phase==='over'){$('res').classList.add('hide');n.send({t:'again'});startMatch(0);}return;}
+   if(m.t==='againReq'){if(n.rand){agIn(c.seat);return;}if(phase==='over'){$('res').classList.add('hide');n.send({t:'again'});startMatch(0);}return;}
    if(['p','j','hit','bld','f'].includes(m.t))n.send(m,c);   // ほかの人へ回す
    onNet(m);});
   c.on('close',()=>{const i=n.conns.indexOf(c);if(i<0)return;n.conns.splice(i,1);const nm=n.roster[c.seat];n.roster[c.seat]=null;if(!n.started){lobby();return;}
@@ -1424,7 +1424,7 @@ function mkNet(host,code,hk){hk=hk||{};const n={host,code,conn:null,conns:[],pee
    ・相手チームの人から届いた座標は、前後左右を反転して受け取る（nFlip）
    ・CPUは部屋を作った人の端末が動かし、位置・ジャンプ・打った球を送る。点の判定も部屋を作った人の端末がする */
 const nL=q=>(q-(NET?NET.seat:0)+4)%4,nFlip=q=>(((q^(NET?NET.seat:0))&1)===1);
-function netStart(){const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
+function netStart(){agReset();const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
  if(mu){for(let q=0;q<4;q++){const pl=P[nL(q)];pl.netPos=null;if(q===NET.seat){pl.ai=false;pl.isNet=false;}else if(NET.human[q]){pl.ai=false;pl.isNet=true;}else{pl.ai=!!NET.host;pl.isNet=!NET.host;if(NET.host)lvSet(pl,(NET.clv||[])[q]!=null?NET.clv[q]:cpuLv());}}startMatch(NET.seat&1);}
  else{P[1].ai=false;P[1].isNet=true;startMatch(NET.host?0:1);}}
 /* ---------- 成長・リーグ・ミッション（この端末に保存） ---------- */
@@ -1478,7 +1478,16 @@ function showResult(win){if(DEMO)return;const m=MS||{shots:0,perf:0,jsN:0,smPts:
  $('res').classList.remove('hide');}
 function homePose(){const q=P[0];if(!q)return;q.jmp=null;q.buf=null;q.sld=null;q.dip=q.dipD=0;q.lvx=q.lvz=q.vx=q.vz=0;q.sta=1;resetPl(q);q.tx=q.x;q.tz=q.z;}   // ホームではいつもコートの決まった位置で構えて立つ
 function goHome(){homePose();if(PX)for(const q of PX){q.ai=true;q.isNet=false;q.netPos=null;}dblSet(false);RM=0;if(NET){NET.close();NET=null;}P[1].ai=true;P[1].isNet=false;P[1].netPos=null;phase='menu';B.live=false;$('res').classList.add('hide');$('score').classList.add('hide');$('hint').classList.add('hide');$('nst').textContent='';homeDraw();$('start').classList.remove('hide');$('start').classList.add('hs');document.body.classList.add('menu');}
-$('rAgain').onclick=()=>{$('res').classList.add('hide');if(NET&&NET.ok&&NET.multi){if(NET.host){NET.send({t:'again'});startMatch(0);}else{$('res').classList.remove('hide');NET.send({t:'againReq'});}}else if(NET&&NET.ok){NET.send({t:'again'});startMatch(NET.host?0:1);}else if(NET){goHome();}else startMatch();};
+/* ランダムマッチの「もう一度」：全員が押したら始まる（ダブルスはチームごとに1人。パーティはリーダーが押す）。決めるのは部屋を作った側 */
+const AG={me:0,op:0,r:{}};
+function agUI(){const b=document.querySelector('[data-a="again"]');if(!b)return;const sp=b.querySelector('span');if(!sp||(window.PT&&PT.on&&!PT.lead))return;const on=NET&&NET.rand&&phase==='over',t=!on?'もう一度':AG.me?'相手を待っています':AG.op?'もう一度（相手OK）':'もう一度';
+ if(sp.textContent!==t){sp.textContent=t;sp.style.fontSize=t==='もう一度'?'':'15px';b.classList.toggle('ugy',!!(on&&AG.me));b.classList.toggle('uy',!(on&&AG.me));}}
+setInterval(()=>{if(NET&&NET.rand)agUI();},300);
+function agReset(){AG.me=0;AG.op=0;AG.r={};}
+function agAll(){const H=NET.human||[1,0,0,0];if(!NET.multi)return !!(AG.r[0]&&AG.r[1]);if(NET.pair){for(const t of[[0,2],[1,3]])if(t.some(q=>H[q])&&!t.some(q=>AG.r[q]))return false;return true;}for(let q=0;q<4;q++)if(H[q]&&!AG.r[q])return false;return true;}
+function agCheck(){if(!NET||!NET.host)return;if(agAll()){if(phase!=='over')return;agReset();$('res').classList.add('hide');NET.send({t:'again'});startMatch(0);return;}NET.send({t:'againRdy',r:Object.keys(AG.r).map(Number)});agUI();}
+function agIn(seat){AG.r[seat]=1;if(seat&1)AG.op=1;agCheck();}
+$('rAgain').onclick=()=>{if(NET&&NET.ok&&NET.rand&&phase==='over'){if(AG.me)return;AG.me=1;if(NET.host){AG.r[0]=1;agCheck();}else NET.send({t:'againReq'});agUI();return;}$('res').classList.add('hide');if(NET&&NET.ok&&NET.multi){if(NET.host){NET.send({t:'again'});startMatch(0);}else{$('res').classList.remove('hide');NET.send({t:'againReq'});}}else if(NET&&NET.ok){NET.send({t:'again'});startMatch(NET.host?0:1);}else if(NET){goHome();}else startMatch();};
 $('rHome').onclick=goHome;
 /* ランダムマッチ：待ち合わせ番号に誰かが待っていれば入り、いなければ自分が待つ（サーバーなし） */
 function rmTry(code){return new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;res(r);}};const n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f('busy'),onStart:()=>f('ok')});n.rand=true;NET=n;setTimeout(()=>f(n.started?'ok':'busy'),5000);}).then(r=>{if(r!=='ok'&&NET){NET.close();NET=null;}return r;});}
@@ -1498,8 +1507,10 @@ $('mJoin').addEventListener('click',()=>{const c=$('mCode').value.trim();if(!/^\
 {const q=Q.get('room');if(q&&/^\d{4}$/.test(q)){$('mCode').value=q;$('nst').textContent='部屋 '+q+' に入るには「入る」を押してください';}}
 function onNet(m){if(!m||!m.t)return;if(m.t==='lobby'){NET.multi=true;NET.seat=m.you;NET.roster=m.r;if(Array.isArray(m.cl))NET.clv=m.cl.map(v=>Math.max(0,Math.min(4,v|0)));window.u2Lobby&&window.u2Lobby();return;}
  if(m.t==='start'){if(m.mu){NET.multi=true;NET.seat=m.you;NET.human=m.h;NET.roster=m.r||NET.roster;}netStart();return;}
+ if(m.t==='againReq'&&NET&&NET.host&&!NET.multi&&NET.rand){agIn(1);return;}
+ if(m.t==='againRdy'){const r=Array.isArray(m.r)?m.r:[];AG.op=NET.multi?r.some(q=>(q&1)!==(NET.seat&1)):r.includes(0);agUI();return;}
  const MU=!!(NET&&NET.multi),fs=m.fs||0,o=MU?P[nL(fs)]:P[1];if(MU&&(!o||!DBL))return;
- if(m.t==='again'){$('res').classList.add('hide');startMatch(MU?(NET.seat&1):(NET.host?0:1));}
+ if(m.t==='again'){agReset();$('res').classList.add('hide');startMatch(MU?(NET.seat&1):(NET.host?0:1));}
  else if(m.t==='ping')NET.send({t:'pong',a:m.a});
  else if(m.t==='pong'){const x=Math.min(0.3,(performance.now()-m.a)/2000);NET.lat=NET.latN?NET.lat*0.7+x*0.3:x;NET.latN=(NET.latN||0)+1;NET.ms=Math.round(NET.lat*2000);}
  else if(m.t==='p'){if(MU&&o===P[0])return;if(m.k!=null){if(m.k<=(o.netK||0)&&(o.netK||0)-m.k<1e4)return;o.netK=m.k;}const f=MU&&!nFlip(fs)?1:-1;o.netPos={x:f*m.x,z:f*m.z,vx:f*(m.vx||0),vz:f*(m.vz||0),at:T};o.sta=m.s;}
