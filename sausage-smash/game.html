@@ -945,6 +945,8 @@ function mkGhosts(pl,col){pl.gh=[];for(let g=0;g<5;g++){const m=new THREE.MeshBa
 function tgtNull(i,g){if(g&&stepGhost(P[i]))return;P[i].tgt=null;}
 function swPow(i,v){const w=P[i].sw;if(w&&!w.done)w.power=Math.max(w.power,v);}
 function swBend(i,v){const w=P[i].sw;if(w&&!w.done)w.bend=v;}
+function swAim(i,g,ax){const pl=P[i],w=pl.sw;if(pl.buf&&!(w&&!w.done)){pl.buf.g=g;pl.buf.ax=ax;return;}if(!w||w.done||w.serve||w.q===null||w.kind==='slide'||w.type==='long'||w.type==='short')return;
+ if(g!==w.g){const c=w.c,lc={x:pl.side*(c.x-pl.x),y:c.y,z:-pl.side*(c.z-pl.z)};let type=shotType(g,c,i);type=degrade(type,hasT(pl,'wrist')&&type==='smash'?(w.press||0)*TEC.wrist.press:(w.press||0));if(type!==w.type){const SP=swingPoses(lc,type,!!pl.jmp&&!pl.jmp.side);w.S=SP;w.kind=SP.cat;w.type=type;}w.g=g;}w.ax=ax;}
 function stepGhost(pl){if(pl.stepGT&&T<pl.stepGT&&Math.hypot(pl.lvx||0,pl.lvz||0)>2)return true;if(pl.sg)for(const G of pl.sg)if(T-G.t<0.24)return true;return false;}
 /* ステップの白い残像：その瞬間のソーセージの形を写し取り、白く半透明にして薄れさせる */
 function sauGhost(pl,dt){const R=pl.rig,S=R.sau;if(!S||!S.pos)return;
@@ -1296,7 +1298,8 @@ function endPoint(w){if(window.PRAC){window.pracPoint(w);return;}hitFx.visible=t
  else{say(w===0?'あなたの得点':'相手の得点',900);}}
 
 /* ---------- 操作：タップ＝そこへ動く、フリック＝振る ---------- */
-function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1.7?'side':dy<0?'up':'down',g=g0==='up'&&held?'clear':g0==='down'&&held?'hdown':g0,ax=g==='side'?Math.sign(dx):cl(Math.atan2(dx,Math.max(1,ady))/(50*Math.PI/180),-1,1),pw=cl(len/S/0.45,0.15,1),dn=g==='down'||g==='hdown'||(g==='side'&&dy>0);   /* 下向きのフリックは、横に寝ていても必ず「指の動きの逆向き」へ飛ばす（少しでも下に傾いた横フリックも逆。上に傾いた横フリックは指の向き） */
+function flickG(dx,dy,held){const adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1.7?'side':dy<0?'up':'down',g=g0==='up'&&held?'clear':g0==='down'&&held?'hdown':g0,ax=g==='side'?Math.sign(dx):cl(Math.atan2(dx,Math.max(1,ady))/(50*Math.PI/180),-1,1),dn=g==='down'||g==='hdown'||(g==='side'&&dy>0);return[g,dn?-ax:ax];}
+function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),G=flickG(dx,dy,held),g=G[0],ax=G[1],pw=cl(len/S/0.45,0.15,1),dn=false;   /* 下向きのフリックは、横に寝ていても必ず「指の動きの逆向き」へ飛ばす（少しでも下に傾いた横フリックも逆。上に傾いた横フリックは指の向き） */
  if(phase!=='serve'&&phase!=='rally')return'none';gesture(i,g,dn?-ax:ax,pw);return'swing';}
 const RC=new THREE.Raycaster(),NDC=new THREE.Vector2();
 function tapMove(i,cxp,cyp){if(phase!=='rally')return;const pl=P[i];NDC.set(cxp/innerWidth*2-1,-(cyp/innerHeight)*2+1);RC.setFromCamera(NDC,camera);const o=RC.ray.origin,d=RC.ray.direction;if(Math.abs(d.y)<1e-4)return;const k=-o.y/d.y;if(k<=0)return;
@@ -1337,12 +1340,13 @@ function ptDown(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(phase===
  if(!mouse&&e.clientX<innerWidth*0.5){if(LP.on){STK.on=false;stkShow();}LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=performance.now();LP.jumped=false;LP.steer=false;
   if(P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj')&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}   // 二段ジャンプ：空中でもう1回タップ
   else if(LP.t0-(LP.lastTap||0)<320&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}return;}
- TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;}
+ TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;}
 function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointerType==='mouse'&&!TP.on)return;if(LP.on&&e.pointerId===LP.id){const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy;if(STK.on){STK.x=e.clientX;STK.y=e.clientY;stkShow();return;}
   if(LP.jumped){const L=Math.hypot(dx,dy),pl=P[0];if(!LP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&performance.now()-LP.t0<200&&!pl.ai){LP.steer=true;jSteer(pl,[dx/L,-dy/L]);}LP.fired=true;return;}
   if(!LP.fired&&Math.hypot(dx,dy)>=10&&!P[0].ai){LP.fired=true;tgtNull(0);STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=e.clientX;STK.y=e.clientY;stkShow();}return;}
  if(!TP.on||e.pointerId!==TP.id||P[0].ai)return;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy),S=Math.min(innerWidth,innerHeight);
- if(!TP.fired){if(len>=18){TP.fired=true;TP.kind=flick(0,dx,dy,len,(e.timeStamp||performance.now())-TP.t0>=170);}}
+ if(TP.fired&&TP.aim&&(P[0].buf||(P[0].sw&&!P[0].sw.done))){const G=flickG(dx,dy,TP.held);if(G[0]!==TP.aim[0]||Math.abs(G[1]-TP.aim[1])>0.05){swAim(0,G[0],G[1]);TP.aim=G;}TP.mx=Math.max(TP.mx||0,len);if(len<TP.mx*0.9)TP.aim=null;}
+ if(!TP.fired){if(len>=18){TP.fired=true;TP.held=(e.timeStamp||performance.now())-TP.t0>=170;TP.kind=flick(0,dx,dy,len,TP.held);TP.aim=TP.kind==='swing'&&hasT(P[0],'curve')&&phase==='rally'?flickG(dx,dy,TP.held):null;}}
  else if(TP.kind==='swing'&&P[0].sw&&!P[0].sw.done){swPow(0,cl(len/S/0.45,0.15,1));if(hasT(P[0],'curve')&&len>30){let m=0;for(const q of TP.pts){const d=(dx*(q[1]-TP.sy)-dy*(q[0]-TP.sx))/len;if(Math.abs(d)>Math.abs(m))m=d;}const v=Math.round(cl(-m/(S*0.12),-1,1)*20)/20;if(v!==TP.bd){TP.bd=v;swBend(0,v);}}}
  if(TP.pts&&TP.pts.length<80)TP.pts.push([e.clientX,e.clientY]);}
 function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&e.button===2&&rpUp(e))return;if(EDIT)return;if(LP.on&&e.pointerId===LP.id){LP.on=false;const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy,ln=Math.hypot(dx,dy),dur=performance.now()-LP.t0;
@@ -2106,7 +2110,7 @@ requestAnimationFrame(frame);
  const TK=1/120;let ACC=0,TICK=0,REC=null,RP=null;const INQ=[];window.__RP=null;
  /* 入力・通信を、次の回の頭へ回す */
  const enc=x=>x&&typeof x==='object'&&P.includes(x)?{__p:P.indexOf(x)}:x,dec=x=>x&&typeof x==='object'&&x.__p!=null?P[x.__p]:x;
- const FN0={},FC={gesture:'g',footFlick:'f',doJump:'j',jSteer:'d',feint:'e',tgtNull:'t',swPow:'w',swBend:'b'};
+ const FN0={},FC={gesture:'g',footFlick:'f',doJump:'j',jSteer:'d',feint:'e',tgtNull:'t',swPow:'w',swBend:'b',swAim:'a'};
  for(const name in FC){const f0=window[name];if(typeof f0!=='function')continue;FN0[FC[name]]=f0;
   window[name]=function(...a){if(ON||(!REC&&!RP))return f0.apply(this,a);if(RP)return;INQ.push([FC[name],JSON.parse(JSON.stringify(a.map(enc)))]);};}
  const QNET=new Set(['lobby','start','again','ping','pong','againReq']);const onNet0=window.onNet;
