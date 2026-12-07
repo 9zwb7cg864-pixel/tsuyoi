@@ -1095,7 +1095,7 @@ function hitFxShow(p0,type,q,js){if(js)boomShow(p0,q==='PERFECT');hitFx.visible=
 function FLK(pl,type){if(window.FLOWFIX===false||type==='long'||type==='short')return 1;const F=TEC.flow;return (1+F.r*cl(((bdN||0)-F.n0)/F.n1,0,1))*(znOK(pl)&&pl.zn>=F.zn?F.z:1);}   // ラリーが続くほど両方の球が速くなる。PERFECTを続けた人（ゾーン）はさらに速い
 const znOK=pl=>!pl.ai||(window.ZNAIFIX!==false&&pl.cl!=null&&pl.cl>=3);   // ゾーンに入れるのは人と、強いCPU（日本代表・世界王者）
 function rkHit(hi,perf){if(window.RKBFIX===false||!B.live||!B.zb||B.hitter<0||tm(B.hitter)===tm(hi))return;const pl=P[hi];if(!pl||perf)return;pl.rkD=(pl.rkD||0)+1;const at=V(pl.x,2.3,pl.z),RM=window.RKBMAX||2;
- if(pl.rkD<RM){sfx('h0',0.8,0.6);pop('CRACK '+pl.rkD+'/'+RM,'#ff8a5a',at);return;}
+ if(pl.rkD<RM){sfx('h0',0.8,0.6);pop('CRACK!','#ff8a5a',at);return;}
  sfx('h0',1,0.45);shake=Math.max(shake,0.5);if(!pl.rkS){pl.rkS=1;pl.rkD=0;if(window.rkUse&&pl.rkSp!=null)rkUse(pl,pl.rkSp);pop('BROKEN! SPARE','#ff4a4a',at);return;}
  pop('BROKEN!','#ff2414',at);rkLose(tm(hi));}   // ゾーン中のジャンプスマッシュをPERFECT以外で受けると傷が入る。2回で壊れて予備に替わり、予備も壊れたら負け
 function rkLose(t){if(phase==='over')return;const w=1-t;phase='over';B.live=false;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);setTimeout(()=>showResult(w===0),1500);if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
@@ -2839,6 +2839,31 @@ requestAnimationFrame(frame);
  function gClose(){const G=$('kGa');G.className='';G.dataset.ready='';draw();home();}
  /* ホームの準備ができてから付ける */
  const t0=setInterval(()=>{if(typeof PRF==='undefined'||typeof P==='undefined'||!P[0]||!P[0].rig)return;try{inv();rkUse(P[0],inv().eq);}catch(e){}if(mount())clearInterval(t0);},300);
+})();
+
+/* ===== 試合中の上の帯に、ラケットの壊れ具合（メイン・予備・ヒビの数）を出す ===== */
+(function(){
+ const $=id=>document.getElementById(id),INK='#170a2e',TH={};
+ const th=id=>{id=id|0;if(TH[id]===undefined){try{TH[id]=window.rkThumb?rkThumb(id):'';}catch(e){TH[id]='';}}return TH[id];};
+ const css=document.createElement('style');css.textContent=
+  '.rkH{display:flex;gap:6px;margin-top:3px;pointer-events:none}#tvB .rkH{justify-content:flex-end}'+
+  '.rkH .s{position:relative;width:30px;height:30px;border-radius:8px;background:rgba(23,10,46,.55);border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center}'+
+  '.rkH .s.on{border-color:#ffe066;background:rgba(255,224,102,.18)}.rkH .s img{width:26px;height:26px;transform:rotate(-30deg)}'+
+  '.rkH .s.x img{opacity:.25;filter:grayscale(1)}.rkH .s.x:after{content:"×";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff4a4a;font:900 24px/1 sans-serif;text-shadow:0 0 2px '+INK+',0 0 2px '+INK+'}'+
+  '.rkH .p{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:flex;gap:3px}.rkH .p i{width:10px;height:10px;border-radius:50%;background:#fff;border:1.5px solid '+INK+'}.rkH .p i.c{background:#ff4a4a}'+
+  '.rkH .s.hit{animation:rkHit .5s}@keyframes rkHit{0%{transform:scale(1.5)}100%{transform:scale(1)}}';
+ document.head.appendChild(css);
+ const last={};
+ function slot(id,cracks,on,broken,RM){return '<div class="s'+(on?' on':'')+(broken?' x':'')+'"><img src="'+th(id)+'">'+(broken?'':'<div class="p">'+Array.from({length:RM},(_,k)=>'<i class="'+(k<cracks?'c':'')+'"></i>').join('')+'</div>')+'</div>';}
+ function upd(){if(typeof P==='undefined'||!$('tvA'))return;const show=window.RKBFIX!==false&&typeof phase!=='undefined'&&phase!=='menu';const RM=window.RKBMAX||2;
+  for(const [t,box] of [[0,'tvA'],[1,'tvB']]){let h=$('rkH'+t);if(!h){h=document.createElement('div');h.id='rkH'+t;h.className='rkH';$(box).appendChild(h);}
+   if(!show){h.style.display='none';continue;}h.style.display='flex';
+   const q=P.find((x,i)=>x&&(i&1)===t);if(!q){h.innerHTML='';continue;}
+   if(!q.rkS)q.__rkM=q.rkt|0;const mid=q.__rkM!=null?q.__rkM:(q.rkt|0),sid=q.rkS?(q.rkt|0):(q.rkSp!=null?q.rkSp|0:mid),d=q.rkD|0,lost=q.rkS&&phase==='over'&&d>=RM;
+   const key=[mid,sid,q.rkS?1:0,d,lost?1:0].join(',');if(last[t]===key)continue;const was=last[t];last[t]=key;
+   h.innerHTML=slot(mid,q.rkS?RM:d,!q.rkS,!!q.rkS,RM)+slot(sid,q.rkS?d:0,!!q.rkS,lost,RM);
+   if(was)for(const e of h.querySelectorAll('.s.on,.s.x'))e.classList.add('hit');}}
+ setInterval(()=>{try{upd();}catch(e){}},150);
 })();
 </script>
 <script>
