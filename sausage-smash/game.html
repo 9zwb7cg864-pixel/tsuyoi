@@ -1032,7 +1032,7 @@ function updScore(){$('score').innerHTML=`あなた<b>${pts[0]}</b>-<b>${pts[1]}
    ・打つまでは、どちらも動けない（移動・ジャンプは打ち合いの間だけ）
    ・対角のサービスコート（ショートサービスラインより奥、センターラインの向こう側）に落ちなければフォルト */
 let SVC=1;   // サーブを入れるコートの側（+1＝xが正の側、-1＝負の側）
-function toServe(){phase='serve';if(pts[0]+pts[1]===0)for(const q of P){q.zn=0;q.glowT=0;}if(MS)MS.rally=0;SHOWT=12+Math.floor(Math.random()*14);for(const q of P)q.sta=Math.min(bdMod(q,'staMax'),(q.sta??1)+STC.rest);bdReset();bdN=0;B.live=false;serveT=0;
+function toServe(){phase='serve';if(pts[0]+pts[1]===0)for(const q of P){q.zn=0;q.glowT=0;q.rkD=0;q.rkS=0;}B.zb=false;if(MS)MS.rally=0;SHOWT=12+Math.floor(Math.random()*14);for(const q of P)q.sta=Math.min(bdMod(q,'staMax'),(q.sta??1)+STC.rest);bdReset();bdN=0;B.live=false;serveT=0;
  for(const pl of P)resetPl(pl);
  {const st=tm(server),c=pts[st]%2===0?0:1,e=c?-1:1;SVC=-P[server].side*e;RCVR=DBL?SVP[1-st][c]:1-server;   // c＝サーブを打つコート（0＝右、1＝左）
   P.forEach((pl,k)=>{pl.form=null;let lx,lz;
@@ -1091,11 +1091,17 @@ function shotType(g,c,hitter){const y=c.y,dn=Math.abs(c.z),rcv=B.live&&RCV.inclu
 function hitFxShow(p0,type,q,js){if(js)boomShow(p0,q==='PERFECT');hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='halfsmash'||type==='kill'?0xff7a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);
  if(js){stopT=0.07;shake=Math.max(shake,0.5);}else if(type==='smash'){stopT=0.04;shake=Math.max(shake,0.26);}}
 function FLK(pl,type){if(window.FLOWFIX===false||type==='long'||type==='short')return 1;const F=TEC.flow;return (1+F.r*cl(((bdN||0)-F.n0)/F.n1,0,1))*(!pl.ai&&pl.zn>=F.zn?F.z:1);}   // ラリーが続くほど両方の球が速くなる。PERFECTを続けた人（ゾーン）はさらに速い
+function rkHit(hi,perf){if(window.RKBFIX===false||!B.live||!B.zb||B.hitter<0||tm(B.hitter)===tm(hi))return;const pl=P[hi];if(!pl||perf)return;pl.rkD=(pl.rkD||0)+1;const at=V(pl.x,2.3,pl.z);
+ if(pl.rkD<3){sfx('h0',0.8,0.6);pop('CRACK '+pl.rkD+'/3','#ff8a5a',at);return;}
+ sfx('h0',1,0.45);shake=Math.max(shake,0.5);if(!pl.rkS){pl.rkS=1;pl.rkD=0;pop('BROKEN! SPARE','#ff4a4a',at);return;}
+ pop('BROKEN!','#ff2414',at);rkLose(tm(hi));}   // ゾーン中のジャンプスマッシュをPERFECT以外で受けると傷が入る。3回で壊れて予備に替わり、予備も壊れたら負け
+function rkLose(t){if(phase==='over')return;const w=1-t;phase='over';B.live=false;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);setTimeout(()=>showResult(w===0),1500);if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
 function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[type]&&Math.abs(p0.z)<2.2?(B.netK||0)+1:0;
  if(pl.jmp&&pl.jmp.read&&Math.abs(p0.z)<3&&p0.y>=1.2&&(type==='kill'||type==='push'))type=p0.y>=1.65&&Math.hypot(p0.x-pl.x,p0.z-pl.z)<=0.95?'kill':'push';   // 読みで跳んだ時は、打つ瞬間に球の真下近くまで入れていれば叩き
  if(type==='smash'&&ex&&ex.g&&power<0.3&&!inAir(pl))type='halfsmash';
  const LP=lvp(pl);if(LP&&LP.smx&&(type==='smash'||type==='halfsmash')&&!inAir(pl)&&Math.random()<LP.smx)type=Math.random()<0.5?'clear':'drop';   // 弱い段階はスマッシュを打ち切れずに逃げる   // 打つ瞬間までのフリックが短いスマッシュは弱めのスマッシュ（ジャンプ中はしない）
  const sc=ex&&ex.sc!=null?ex.sc:(SC0[q]||70),press=ex&&ex.press||0;
+ if(type!=='long'&&type!=='short')rkHit(i,sc>=85);if(phase==='over')return;
  if(window.FLOWFIX!==false&&!pl.ai&&type!=='long'&&type!=='short'){const z0=pl.zn||0;pl.zn=sc>=85?z0+1:0;if(pl.zn===TEC.flow.zn){pl.znT=T;sfx('h0',0.7,1.25);pop('ZONE','#ffd23f',V(p0.x,p0.y+1.1,p0.z));}}
  const qk=sc>=85?0.9+0.1*(sc-85)/15:sc>=55?0.7+0.2*(sc-55)/30:0.3+0.4*sc/55;let st=1-0.35*press;
  if(ex&&ex.kind){if(ex.kind==='hb')st*=Math.min(1,0.72+RKF.hb(pl));if(ex.kind==='slide')st*=0.6;if(ex.kind==='rth')st*=0.92;if(ex.kind==='bk')st*=0.88;if(ex.kind==='ft')st*=0.62;if(ex.stretch>1.0)st*=1-(ex.stretch-1.0)*1.1;}   // 踏み込みで届く範囲は質を落とさない（走る速さは崩れ度で数える）
@@ -1146,7 +1152,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
 SIMCX=0;SIMCUT=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<NETH))&&Math.abs(r2.land.x-r.land.x)<0.15){r=r2;cxA=a;}}
  const wbN=0;
  B.sg=SIMG;B.cx=cxA;B.stN=stN;B.wbN=wbN;B.ctN=ctN;SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;
- B.traj=r;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.fireT=T;B.js=js;B.weak=weak;B.press=press;B.opPress=BC.opPress;if(MS){MS.rally++;if(i===0&&type!=='long'&&type!=='short'){MS.shots++;if(sc>=85)MS.perf++;if(js)MS.jsN++;}}B.wait=0;B.type=type;B.svc=type==='long'||type==='short'?SVC:0;hist.length=0;phase='rally';bdRally();for(const f of foes(i))bdOppShot(f,press);
+ B.traj=r;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.fireT=T;B.js=js;B.zb=!!(js&&!pl.ai&&window.FLOWFIX!==false&&(pl.zn||0)>=TEC.flow.zn);B.weak=weak;B.press=press;B.opPress=BC.opPress;if(MS){MS.rally++;if(i===0&&type!=='long'&&type!=='short'){MS.shots++;if(sc>=85)MS.perf++;if(js)MS.jsN++;}}B.wait=0;B.type=type;B.svc=type==='long'||type==='short'?SVC:0;hist.length=0;phase='rally';bdRally();for(const f of foes(i))bdOppShot(f,press);
  const base=js?LOCK_J:(LOCK[type]||LOCK.serve);pl.lockBase=ex&&ex.kind==='slide'?1.0:js&&pl.jmp&&pl.jmp.side?0.95:base*(0.6+0.8*power);pl.lockBase+=press*0.4;pl.lockBase*=BC.lockK;if(js&&hasT(pl,'rejump'))pl.lockBase*=TEC.rejump.lock;pl.lock=Math.max(pl.lock,pl.lockBase);
  const FO=foes(i),oi=ownerOf(i),o=P[oi];B.own=oi;B.rcvr=B.svc?RCVR:-1;for(const f of FO){f.split=0.24;f.plan=null;}if(pl.ai)pl.retAt=T+(pl.ace?0.12:0.3)+press*0.4;if(pl.ace){const lz=Math.abs(r.land.z),lx=toL(pl,r.land.x,0)[0];const X=pl.nnx;pl.aceBase=[cl(lx*0.18,-0.5,0.5),js||type==='smash'||type==='halfsmash'?(X?X[1]:0.75):lz<2.6?(X?X[2]:0.95):type==='drive'||type==='push'?(X?X[3]:0.45):(X?X[4]:0.05)];}   // o＝この球を取りに行く相手
  // 逆を突かれる：相手が動いている向きと反対へ打つと、一歩目が遅れる（同じコーナーへの連打も効く）
@@ -1520,15 +1526,15 @@ function onNet(m){if(!m||!m.t)return;if(m.t==='lobby'){NET.multi=true;NET.seat=m
  else if(m.t==='j'){const q=MU?P[nL(m.q??fs)]:o;if(q!==P[0]||!MU)doJump(q,m.sd,m.d||null);}
  else if(m.t==='jd'){const q=MU?P[nL(m.q??fs)]:o;if(q&&(q!==P[0]||!MU)&&q.jmp)jSteer0(q,m.d);}
  else if(m.t==='f'){if(o!==P[0]||!MU){o.feintT=T;o.prepC={x:.3,y:2.2,z:.3};}}
- else if(m.t==='hit'&&MU){if(phase!=='rally'&&phase!=='serve')return;const hi=nL(m.hs??fs),fl=nFlip(fs),p0=fl?flp(m.p):m.p,v=fl?flp(m.v):m.v;if(hi===0)return;SIMG=m.sg||1;SIMCX=(fl?-1:1)*(m.cx||0);SIMSTOP=+m.st||0;SIMCUT=+m.ct||0;const r=sim(p0,v);SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(m.wb)wobTraj(r,(fl?-1:1)*TEC.wob.a);
-  const sv=m.type==='long'||m.type==='short';B.traj=r;B.t=Math.min(r.land.t*0.5,NET.lat*BS);B.live=true;B.hitter=hi;B.fireT=T;B.type=m.type;B.jr=m.jr|0;if(P[hi]&&m.zn!=null)P[hi].zn=m.zn|0;if(B.jr)P[1].glowT=T;if(B.jr&&P[hi])P[hi].glowT=T;B.js=m.js;B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=sv?SVC:0;B.rcvr=sv?RCVR:-1;B.wait=0;hist.length=0;phase='rally';if(MS)MS.rally++;
+ else if(m.t==='hit'&&MU){if(phase!=='rally'&&phase!=='serve')return;const hi=nL(m.hs??fs),fl=nFlip(fs),p0=fl?flp(m.p):m.p,v=fl?flp(m.v):m.v;if(hi===0)return;if(m.type!=='long'&&m.type!=='short')rkHit(hi,m.q==='PERFECT');if(phase==='over')return;SIMG=m.sg||1;SIMCX=(fl?-1:1)*(m.cx||0);SIMSTOP=+m.st||0;SIMCUT=+m.ct||0;const r=sim(p0,v);SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(m.wb)wobTraj(r,(fl?-1:1)*TEC.wob.a);
+  const sv=m.type==='long'||m.type==='short';B.traj=r;B.t=Math.min(r.land.t*0.5,NET.lat*BS);B.live=true;B.hitter=hi;B.fireT=T;B.type=m.type;B.jr=m.jr|0;if(P[hi]&&m.zn!=null)P[hi].zn=m.zn|0;B.zb=!!(m.js&&window.FLOWFIX!==false&&(m.zn|0)>=TEC.flow.zn);if(B.jr)P[1].glowT=T;if(B.jr&&P[hi])P[hi].glowT=T;B.js=m.js;B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=sv?SVC:0;B.rcvr=sv?RCVR:-1;B.wait=0;hist.length=0;phase='rally';if(MS)MS.rally++;
   bdRally();for(const f of foes(hi)){bdOppShot(f,m.pr||0);f.split=0.24;f.plan=null;}
   const oi=ownerOf(hi);B.own=oi;if(P[oi].ai)planAI(oi);formAfter(hi,m.type,m.js);   // 部屋を作った人の端末では、CPUの担当ならCPUが取りに行く
   landM.position.x=r.land.x;landM.position.z=r.land.z;landM.visible=tm(hi)===1;landM.material.color.set(oi!==0?0x7fe3ff:0xffd23f);
   {const q=P[hi];if(!(q.sw&&!q.sw.done)){beginSwing(hi,'up',0,0.6,{x:p0.x,y:p0.y,z:p0.z},T+0.03,'GOOD',m.type);q.sw.hit=false;}}
   hitFxShow(p0,m.type,m.q,m.js);hitSound(m.type,m.q,0.7,m.js);}
- else if(m.t==='hit'){const p0=flp(m.p),v=flp(m.v);SIMG=m.sg||1;SIMCX=-(m.cx||0);SIMSTOP=+m.st||0;SIMCUT=+m.ct||0;const r=sim(p0,v);SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(m.wb)wobTraj(r,-TEC.wob.a);
-  B.traj=r;B.t=Math.min(r.land.t*0.5,NET.lat*BS);B.live=true;B.hitter=1;B.fireT=T;B.type=m.type;B.jr=m.jr|0;B.js=m.js;B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=m.type==='long'||m.type==='short'?SVC:0;B.rcvr=B.svc?RCVR:-1;if(m.wf){P[0].wfT=T+m.wf;P[0].wfK=0.35;}bdRally();bdOppShot(P[0],m.pr||0);B.wait=0;hist.length=0;phase='rally';
+ else if(m.t==='hit'){if(m.type!=='long'&&m.type!=='short')rkHit(1,m.q==='PERFECT');if(phase==='over')return;const p0=flp(m.p),v=flp(m.v);SIMG=m.sg||1;SIMCX=-(m.cx||0);SIMSTOP=+m.st||0;SIMCUT=+m.ct||0;const r=sim(p0,v);SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(m.wb)wobTraj(r,-TEC.wob.a);
+  B.traj=r;B.t=Math.min(r.land.t*0.5,NET.lat*BS);B.live=true;B.hitter=1;B.fireT=T;B.type=m.type;B.jr=m.jr|0;B.js=m.js;if(m.zn!=null)P[1].zn=m.zn|0;B.zb=!!(m.js&&window.FLOWFIX!==false&&(m.zn|0)>=TEC.flow.zn);B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=m.type==='long'||m.type==='short'?SVC:0;B.rcvr=B.svc?RCVR:-1;if(m.wf){P[0].wfT=T+m.wf;P[0].wfK=0.35;}bdRally();bdOppShot(P[0],m.pr||0);B.wait=0;hist.length=0;phase='rally';
   P[0].split=0.24;landM.position.x=r.land.x;landM.position.z=r.land.z;landM.visible=true;
   if(!(o.sw&&!o.sw.done)){beginSwing(1,'up',0,0.6,{x:p0.x,y:p0.y,z:p0.z},T+0.03,'GOOD',m.type);o.sw.hit=false;}
   hitFxShow(p0,m.type,m.q,m.js);hitSound(m.type,m.q,0.7,m.js);}
@@ -2122,7 +2128,7 @@ requestAnimationFrame(frame);
    ・リプレイは、始めの状態と記録を同じ回に流し直して、試合をもう一度計算する（映像は保存しない）
    ・記録はこの端末（IndexedDB）に、新しい50試合まで残す */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',RV=7;   // 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
+ const $=id=>document.getElementById(id),INK='#170a2e',RV=8;   // 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
  const RR=Math.random.bind(Math);let SR=null,ON=0;
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  Math.random=()=>ON&&SR?SR():RR();
@@ -2140,12 +2146,12 @@ requestAnimationFrame(frame);
  const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  const sm0=window.startMatch;
- window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;   // リプレイは、記録した時に入っていたかどうかで決める
+ window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;   // リプレイは、記録した時に入っていたかどうかで決める
   const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
-  REC={rv:RV,fl:window.FLOWFIX?1:0,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
+  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?1:0,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
    pl:P.map(q=>({ai:!!q.ai,isNet:!!q.isNet,pro:!!q.pro,ace:!!q.ace,lv:q.lv!=null?q.lv:1,tech:(q.tech||[]).slice(),rk:q.rkt|0,cl:q.cl!=null?q.cl:null})),tu:Object.assign({},TU),sx:JSON.parse(JSON.stringify(SEQX)),me:PRF.name,ev:[],ls:'0',lk:'0,0'};};
  const VERL=()=>{const m=(($('fps')&&$('fps').textContent)||'').match(/版[\d/a-z]+/);return m?m[0]:'';};
  /* 1回分の計算 */
