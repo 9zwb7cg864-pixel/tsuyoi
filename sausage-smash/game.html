@@ -1042,7 +1042,8 @@ function toServe(){phase='serve';if(pts[0]+pts[1]===0)for(const q of P){q.itS={}
    pl.lx=lx;pl.lz=lz;pl.x=pl.bx+pl.side*lx;pl.z=pl.bz-pl.side*lz;});}
  const sp=P[server];B.pos={x:sp.x+sp.side*0.25,y:1.0,z:sp.z-sp.side*0.45};B.hitter=-1;hist.length=0;
  if(server===0)say('あなたのサーブ　上＝ロング／横＝ショート',1600);}
-function startMatch(sv){document.body.classList.remove('menu');if(window.SCR&&window.scrReset)scrReset();if(!window.__RP&&!window.SCR)for(const q of P)if(q)q.ace=false;if(!NET&&!DEMO&&!window.__RP&&!window.SCR){const L=cpuLv();for(const q of P)if(q)q.cl=null;const LD=DBL&&MODE==='cpu'?cpuLvD():null;for(const i of[1,3])if(P[i]&&P[i].ai)lvSet(P[i],LD?LD[i===1?1:2]:L);if(P[2]){if(LD&&P[2].ai)lvSet(P[2],LD[0]);else{P[2].lv=1;P[2].pro=false;P[2].ace=false;}}}pts=window.SCR?SCR.def.start.slice():[0,0];MS={shots:0,perf:0,jsN:0,smPts:0,rally:0,maxR:0};$('res').classList.add('hide');for(const q of P)q.sta=1;SVP=NET&&NET.multi?(NET.seat&1?[[nL(1),nL(3)],[nL(0),nL(2)]]:[[nL(0),nL(2)],[nL(1),nL(3)]]):[[0,2],[1,3]];server=DBL?SVP[sv||0][0]:(sv||0);bdApply();updScore();$('score').classList.remove('hide');if(!DEMO)$('hint').classList.remove('hide');toServe();}
+function startMatch(sv){document.body.classList.remove('menu');if(NET&&!NET.stub&&!window.__RP&&!window.SCR&&!DEMO&&window.enUse)enUse();   // 人との試合はエナジーを1使う
+ if(window.SCR&&window.scrReset)scrReset();if(!window.__RP&&!window.SCR)for(const q of P)if(q)q.ace=false;if(!NET&&!DEMO&&!window.__RP&&!window.SCR){const L=cpuLv();for(const q of P)if(q)q.cl=null;const LD=DBL&&MODE==='cpu'?cpuLvD():null;for(const i of[1,3])if(P[i]&&P[i].ai)lvSet(P[i],LD?LD[i===1?1:2]:L);if(P[2]){if(LD&&P[2].ai)lvSet(P[2],LD[0]);else{P[2].lv=1;P[2].pro=false;P[2].ace=false;}}}pts=window.SCR?SCR.def.start.slice():[0,0];MS={shots:0,perf:0,jsN:0,smPts:0,rally:0,maxR:0};$('res').classList.add('hide');for(const q of P)q.sta=1;SVP=NET&&NET.multi?(NET.seat&1?[[nL(1),nL(3)],[nL(0),nL(2)]]:[[nL(0),nL(2)],[nL(1),nL(3)]]):[[0,2],[1,3]];server=DBL?SVP[sv||0][0]:(sv||0);bdApply();updScore();$('score').classList.remove('hide');if(!DEMO)$('hint').classList.remove('hide');toServe();}
 
 const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,sdrop:.12,cut:.12,net:.08,spinnet:.08,stop:.06,block:.08,cblock:.08,serve:.15,miss:.3};
 const RCV=['smash','halfsmash','kill','push'];   // 叩かれた球は受ける球として扱う（届く範囲が広い）
@@ -1999,7 +2000,7 @@ requestAnimationFrame(frame);
   else if(c==='ty'){mode=pm;dbl=v==='1';try{localStorage.setItem('ssMode',mode);localStorage.setItem('ssDbl',dbl?'1':'0');}catch(e){}show('H');}
   else if(c==='tut'){show('H');if(window.tutStart)window.tutStart();}
   else if(c==='skipTut'){try{localStorage.setItem('ssTut','1');}catch(e){}show('H');act('play');}
-  else if(c==='play'){let seen=true;try{seen=localStorage.getItem('ssTut')==='1';}catch(e){}if(!seen){show('W');return;}if(mode==='cpu'){dblSet(dbl);$('go').click();}else if(mode==='rand')act('rand');else show('F');}
+  else if(c==='play'){let seen=true;try{seen=localStorage.getItem('ssTut')==='1';}catch(e){}if(!seen){show('W');return;}if(mode==='cpu'){dblSet(dbl);$('go').click();}else if(window.enOK&&!enOK()){}else if(mode==='rand')act('rand');else show('F');}
   else if(c==='cpu'){stop();show('H');dblSet(dbl);$('go').click();}
   else if(c==='rand'){show('N');randUI(1);randomMatch();}
   else if(c==='quitR'){stop();show('H');}
@@ -2576,7 +2577,7 @@ requestAnimationFrame(frame);
  document.addEventListener('click',e=>{if(!PT.on)return;const t=e.target.closest&&e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;
   if(a==='go:D'){e.stopPropagation();e.preventDefault();if(!PT.lead){ptMsg('モードはリーダーが選びます');return;}
    MD.innerHTML='<div><div class="bx">'+Object.keys(MDN).map(k=>{const d=MDN[k],ok=PT.mem.length>=d[2]&&PT.mem.length<=d[3];return '<div class="c'+(k===PT.md?' on':'')+(ok?'':' ng')+'" data-m="'+k+'">'+d[0]+'<small>'+d[1]+'（'+(d[2]===d[3]?d[2]+'人':d[2]+'〜'+d[3]+'人')+'）</small></div>';}).join('')+'</div><div style="text-align:center;margin-top:12px;font-size:12px;opacity:.8">CPUの強さは「試合の形をえらぶ」で決めたダブルスのCPUの強さを使います</div></div>';MD.classList.add('on');return;}
-  if(a==='play'){e.stopPropagation();e.preventDefault();ptPlay();return;}},true);
+  if(a==='play'){e.stopPropagation();e.preventDefault();if(window.enOK&&!enOK())return;ptPlay();return;}},true);
  /* 装備したラケットが変わったらリーダーに伝える */
  setInterval(()=>{if(!PT.on)return;const rk=(PRF.rk&&PRF.rk.eq)|0,me=PT.mem.find(x=>x.id===ME);if(me&&me.rk!==rk){me.rk=rk;if(PT.lead)ptCast();else if(PT.lc){try{PT.lc.send({t:'prk',rk});}catch(e){}}}ptDraw();},1500);
  /* 試合後の「もう一度」はリーダーだけ。ほかの人はリーダーが押すのを待つ（押されると一緒に次の試合が始まる） */
@@ -3122,6 +3123,40 @@ requestAnimationFrame(frame);
  /* ラケット・ソースの画面は作られる順番が決まっていないので、もどる先と、ホームのボタンを見張って合わせる */
  setInterval(()=>{if(!$('vGr'))return;for(const [v,b] of [['vRk','go:Rk'],['vS','go:S']]){const k=document.querySelector('#'+v+' [data-a="go:H"]');if(k)k.dataset.a='go:Gr';const h=document.querySelector('#vH [data-a="'+b+'"]');if(h&&h.style.display!=='none')h.style.display='none';}},500);
  window.__grDbg={inv,SH,GT,draw,act,get tab(){return tab;}};
+})();
+
+/* ===== エナジー：人との試合（ランダム・フレンド）を始めると1つ減る。20分で1つ戻る。最大5。動画ボタンで全部戻る（今はボタンを押すだけ） ===== */
+(function(){
+ const $=id=>document.getElementById(id),INK='#170a2e',MAX=5,REG=20*60*1000,KEY='ssEn';
+ const load=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY));}catch(e){}const now=Date.now();if(!o||typeof o.n!=='number'||!(o.t>0))o={n:MAX,t:now};
+  if(o.n>=MAX){o.n=MAX;o.t=now;}else{const k=Math.floor((now-o.t)/REG);if(k>0){o.n=Math.min(MAX,o.n+k);o.t=o.n>=MAX?now:o.t+k*REG;}}return o;};
+ const save=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
+ const left=o=>o.n>=MAX?0:Math.max(0,REG-(Date.now()-o.t)),mmss=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+ window.enGet=()=>{const o=load();save(o);return o;};
+ window.enUse=()=>{const o=load();if(o.n>=MAX)o.t=Date.now();o.n=Math.max(0,o.n-1);save(o);draw();};
+ window.enFull=()=>{save({n:MAX,t:Date.now()});draw();};
+ window.enOK=()=>{if(load().n>0)return true;open();return false;};
+ /* ホーム右上（コインの左）の表示 */
+ function mount(){if($('uEn'))return true;const H=$('vH');if(!H)return false;const co=H.querySelector('.uco');if(!co)return false;
+  const e=document.createElement('div');e.id='uEn';e.className='up ua ud uc tp';e.style.cssText='top:10px;height:40px;padding:0 12px 0 8px;gap:6px;border-radius:20px;font-size:19px';
+  e.innerHTML='<img src="ui/energy.webp?v=1" style="width:30px;height:30px;margin:-4px -2px -4px -4px;filter:drop-shadow(0 0 1px rgba(255,255,255,.8))"><span class="uo2" id="uEnN">5/5</span><span class="uo1" id="uEnT" style="font-size:11px;color:#7fe3ff"></span>';
+  e.addEventListener('click',ev=>{ev.stopPropagation();open();});H.appendChild(e);
+  const D=document.createElement('div');D.id='enD';D.style.cssText='position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;background:rgba(10,4,24,.82);font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
+  D.innerHTML='<div class="up ug" style="position:relative;width:340px;padding:18px 20px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:18px">'+
+   '<div class="uo3" style="font-size:24px">エナジー</div><img src="ui/energy.webp?v=1" style="width:84px;height:84px;margin:-4px 0 -6px"><div class="uo3" id="enDN" style="font-size:30px;color:#ffe066">0 / 5</div>'+
+   '<div class="uo1" id="enDT" style="font-size:13px;line-height:18px;text-align:center;color:#e4dcff"></div>'+
+   '<div class="up ug uy uc tp" id="enAd" style="width:250px;height:46px;font-size:17px;margin-top:6px;color:'+INK+'"><span>▶ 動画を見て全回復</span></div>'+
+   '<div class="up ub uc tp" id="enX" style="width:250px;height:38px;font-size:15px"><span class="uo2">とじる</span></div></div>';
+  document.body.appendChild(D);D.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===D)D.style.display='none';});
+  $('enX').addEventListener('click',ev=>{ev.stopPropagation();D.style.display='none';});
+  $('enAd').addEventListener('click',ev=>{ev.stopPropagation();enFull();try{if(window.sfx)sfx('point');}catch(e){}D.style.display='none';});   // 今は押すだけで全回復（動画は後で）
+  return true;}
+ function open(){mount();const D=$('enD');if(!D)return;D.style.display='flex';draw();}
+ function draw(){const o=load();const N=$('uEnN');if(N){N.textContent=o.n+'/'+MAX;$('uEnT').textContent=o.n<MAX?mmss(left(o)):'';
+   const e=$('uEn'),co=$('vH').querySelector('.uco').parentNode,r=parseFloat(getComputedStyle(co).right)||68;e.style.right=(r+co.offsetWidth+8)+'px';}
+  const D=$('enD');if(D&&D.style.display==='flex'){$('enDN').textContent=o.n+' / '+MAX;$('enDT').innerHTML=(o.n<1?'人との試合をするにはエナジーが必要です。<br>':'ランダム・フレンドの試合で1つ使います。<br>')+(o.n<MAX?'次の回復まで '+mmss(left(o))+'（20分で1つ）':'満タンです');}}
+ const mt=()=>{if(!mount())setTimeout(mt,500);else draw();};mt();setInterval(draw,1000);
+ window.__enDbg={load,MAX,REG};
 })();
 </script>
 <script src="st.js?v=1"></script>
