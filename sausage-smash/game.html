@@ -24,7 +24,7 @@
 (function(){try{var ua=navigator.userAgent||'',isA=/Android/i.test(ua),isI=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),mm=function(x){try{return window.matchMedia&&matchMedia(x).matches;}catch(e){return false;}};
  var mobile=isA||isI||mm('(pointer:coarse)'),alone=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)');
  var inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Twitter|BytedanceWebview/i.test(ua);
- if(mobile&&!alone&&!inApp&&!/[?&](dev|novenue|edit|stay)=1/.test(location.search)){var q=location.search.slice(1).replace(/(^|&)(t=\d+|stay=1)/g,'').replace(/^&/,'');location.replace('./'+(q?'?'+q:''));}}catch(e){}})();</script>
+ if(/[?&]gate=1/.test(location.search)&&mobile&&!alone&&!inApp&&!/[?&](dev|novenue|edit|stay)=1/.test(location.search)){var q=location.search.slice(1).replace(/(^|&)(t=\d+|stay=1)/g,'').replace(/^&/,'');location.replace('./'+(q?'?'+q:''));}}catch(e){}})();</script>
 <script>/* 縦のままでも横長に描く。画面の向きをロックしていても、本体を横に持てばそのまま遊べる。
    画面全体を90度回し、画面の大きさと触った位置は、回した後の向きで返す（この後の処理は横長の画面として動く） */
 (function(){const d=document.documentElement,g=(o,k)=>{const x=Object.getOwnPropertyDescriptor(o,k);return x&&x.get&&x.configurable?x:null;};
@@ -1477,7 +1477,12 @@ if(DEMO){const b=document.createElement('button');b.textContent='🔊 タップ�
 $('pName').onclick=()=>{const n=prompt('名前（12文字まで）',PRF.name);if(n&&n.trim()){PRF.name=n.trim().slice(0,12);pfSave();homeDraw();}};
 $('hHelp').onclick=()=>$('help').classList.remove('hide');$('helpX').onclick=()=>$('help').classList.add('hide');
 /* 試合の結果 */
-function showResult(win){if(DEMO)return;const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__dp=e;});   // ホーム画面に追加の案内：ブラウザで遊んでいる時だけ、試合の結果の下に出す
+function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||'',isI=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isA=/Android/i.test(ua),mm=x=>{try{return matchMedia(x).matches;}catch(e){return false;}},alone=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)'),inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Twitter|BytedanceWebview/i.test(ua);
+ if(!(isI||isA)||alone||window.DEMO){el.style.display='none';return;}
+ el.innerHTML=inApp?(isI?'Safari':'Chrome')+'で開いて「ホーム画面に追加」すると、全画面で遊べます':isI?'共有ボタン →「ホーム画面に追加」で、全画面で遊べます':window.__dp?'<div id="rA2b" class="up ug ub uc tp" style="width:200px;height:40px;font-size:15px;margin-bottom:4px"><span class="uo2">ホーム画面に追加</span></div>全画面で遊べます':'右上の「︙」→「ホーム画面に追加」で、全画面で遊べます';
+ el.style.display='block';const b=$('rA2b');if(b)b.onclick=()=>{try{window.__dp.prompt();window.__dp=null;}catch(e){}if(window.ssStat)ssStat.feat('a2rc');};if(window.ssStat)ssStat.feat('a2r');}
+function showResult(win){if(DEMO)return;setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
  const xp=20+my*2+(win?30:0),lpd=MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp);
  PRF.lp=Math.max(0,PRF.lp+lpd);const lg1=lgOf(PRF.lp),up=addXp(xp);PRF.coin+=coin;PRF.games++;if(win)PRF.wins++;
  for(const q of PRF.ms.list){if(q.c)continue;q.p+=({perf:m.perf,smp:m.smPts,mt:1,win:win?1:0,r10:m.maxR>=10?1:0,js:m.jsN,pts:my})[q.id]||0;}pfSave();
@@ -1927,7 +1932,8 @@ requestAnimationFrame(frame);
    '<div class="uc" style="gap:10px"><div class="up ug" style="padding:2px 10px;font-size:14px"><span class="uo2 uel unm" style="display:block;max-width:92px"></span></div><div class="up uc uw" style="height:50px;border-radius:12px;overflow:hidden;font-size:34px;color:'+INK+';font-weight:400"><span class="uy uc" id="rA2" style="min-width:54px;height:100%;padding:0 4px"></span><span class="uc" id="rB2" style="min-width:54px;height:100%;padding:0 4px;border-left:3px solid '+INK+'"></span></div><div class="up ug" style="padding:2px 10px;font-size:14px"><span class="uo2" id="rO2"></span></div></div></div>'+
   '<div class="ua" id="rS2" style="right:max(14px,var(--sar));top:22px;width:412px;display:flex;gap:8px"></div>'+
   '<div class="up ua ug" id="rG2" style="right:max(14px,var(--sar));top:104px;width:412px;height:124px;padding:10px 14px;display:flex;flex-direction:column;justify-content:space-around"></div>'+
-  '<div class="ua uc" style="right:max(14px,var(--sar));width:412px;bottom:20px;gap:14px"><div class="up ug uy uc tp" data-a="again" style="width:200px;height:54px;font-size:22px"><span class="uo3">もう一度</span></div><div class="up ug ub uc tp" data-a="home" style="width:160px;height:54px;font-size:20px"><span class="uo2">ホームへ</span></div></div></div>';
+  '<div class="ua uo2" id="rHm" style="left:calc(max(14px,var(--sal)) + 6px);bottom:22px;width:330px;font-size:14px;line-height:20px;color:#ffe9a8;display:none"></div>'+
+   '<div class="ua uc" style="right:max(14px,var(--sar));width:412px;bottom:20px;gap:14px"><div class="up ug uy uc tp" data-a="again" style="width:200px;height:54px;font-size:22px"><span class="uo3">もう一度</span></div><div class="up ug ub uc tp" data-a="home" style="width:160px;height:54px;font-size:20px"><span class="uo2">ホームへ</span></div></div></div>';
  $('res').appendChild(R);
  const fit=()=>{const w=innerWidth,h=innerHeight,s=Math.min(w/844,h/390);for(const id of['u2s','u2rs']){const e=$(id);e.style.width=(w/s)+'px';e.style.height=(h/s)+'px';e.style.transform='scale('+s+')';}};fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
  const MN={cpu:'CPUマッチ',rand:'ランダムマッチ',friend:'フレンドマッチ'};let mode='cpu',cur='H',jc='',room='',dbl=false;try{const m=localStorage.getItem('ssMode');if(MN[m])mode=m;dbl=localStorage.getItem('ssDbl')==='1';}catch(e){}
