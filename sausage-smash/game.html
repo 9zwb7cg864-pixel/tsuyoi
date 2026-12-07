@@ -1091,10 +1091,10 @@ function shotType(g,c,hitter){const y=c.y,dn=Math.abs(c.z),rcv=B.live&&RCV.inclu
 function hitFxShow(p0,type,q,js){if(js)boomShow(p0,q==='PERFECT');hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='halfsmash'||type==='kill'?0xff7a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);
  if(js){stopT=0.07;shake=Math.max(shake,0.5);}else if(type==='smash'){stopT=0.04;shake=Math.max(shake,0.26);}}
 function FLK(pl,type){if(window.FLOWFIX===false||type==='long'||type==='short')return 1;const F=TEC.flow;return (1+F.r*cl(((bdN||0)-F.n0)/F.n1,0,1))*(!pl.ai&&pl.zn>=F.zn?F.z:1);}   // ラリーが続くほど両方の球が速くなる。PERFECTを続けた人（ゾーン）はさらに速い
-function rkHit(hi,perf){if(window.RKBFIX===false||!B.live||!B.zb||B.hitter<0||tm(B.hitter)===tm(hi))return;const pl=P[hi];if(!pl||perf)return;pl.rkD=(pl.rkD||0)+1;const at=V(pl.x,2.3,pl.z);
- if(pl.rkD<3){sfx('h0',0.8,0.6);pop('CRACK '+pl.rkD+'/3','#ff8a5a',at);return;}
+function rkHit(hi,perf){if(window.RKBFIX===false||!B.live||!B.zb||B.hitter<0||tm(B.hitter)===tm(hi))return;const pl=P[hi];if(!pl||perf)return;pl.rkD=(pl.rkD||0)+1;const at=V(pl.x,2.3,pl.z),RM=window.RKBMAX||2;
+ if(pl.rkD<RM){sfx('h0',0.8,0.6);pop('CRACK '+pl.rkD+'/'+RM,'#ff8a5a',at);return;}
  sfx('h0',1,0.45);shake=Math.max(shake,0.5);if(!pl.rkS){pl.rkS=1;pl.rkD=0;pop('BROKEN! SPARE','#ff4a4a',at);return;}
- pop('BROKEN!','#ff2414',at);rkLose(tm(hi));}   // ゾーン中のジャンプスマッシュをPERFECT以外で受けると傷が入る。3回で壊れて予備に替わり、予備も壊れたら負け
+ pop('BROKEN!','#ff2414',at);rkLose(tm(hi));}   // ゾーン中のジャンプスマッシュをPERFECT以外で受けると傷が入る。2回で壊れて予備に替わり、予備も壊れたら負け
 function rkLose(t){if(phase==='over')return;const w=1-t;phase='over';B.live=false;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);setTimeout(()=>showResult(w===0),1500);if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
 function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[type]&&Math.abs(p0.z)<2.2?(B.netK||0)+1:0;
  if(pl.jmp&&pl.jmp.read&&Math.abs(p0.z)<3&&p0.y>=1.2&&(type==='kill'||type==='push'))type=p0.y>=1.65&&Math.hypot(p0.x-pl.x,p0.z-pl.z)<=0.95?'kill':'push';   // 読みで跳んだ時は、打つ瞬間に球の真下近くまで入れていれば叩き
@@ -2146,12 +2146,12 @@ requestAnimationFrame(frame);
  const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  const sm0=window.startMatch;
- window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;   // リプレイは、記録した時に入っていたかどうかで決める
+ window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;   // リプレイは、記録した時に入っていたかどうかで決める
   const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
-  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?1:0,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
+  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?2:0,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
    pl:P.map(q=>({ai:!!q.ai,isNet:!!q.isNet,pro:!!q.pro,ace:!!q.ace,lv:q.lv!=null?q.lv:1,tech:(q.tech||[]).slice(),rk:q.rkt|0,cl:q.cl!=null?q.cl:null})),tu:Object.assign({},TU),sx:JSON.parse(JSON.stringify(SEQX)),me:PRF.name,ev:[],ls:'0',lk:'0,0'};};
  const VERL=()=>{const m=(($('fps')&&$('fps').textContent)||'').match(/版[\d/a-z]+/);return m?m[0]:'';};
  /* 1回分の計算 */
