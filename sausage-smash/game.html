@@ -823,7 +823,7 @@ function locoStep(pl,dt,sw){let dx=0,dz=0,mag=0;const sliding=!!pl.sld||!!pl.net
   else if(!pl.ai&&pl===P[0]&&(KB.x||KB.z)&&!stepGhost(pl)){const d=Math.hypot(KB.x,KB.z);dx=KB.x/d;dz=KB.z/d;mag=0.5;}}
  if(sj){if(pl.jmp.dir){dx=pl.jmp.dir[0];dz=pl.jmp.dir[1];mag=1;}else{dx=pl.jmp.side;dz=0;mag=1;}}
  if(sliding){dx=0;dz=0;mag=0;}
- pl.sta=Math.min(bdMod(pl,'staMax'),(pl.sta??1)+dt*(Math.hypot(pl.lvx,pl.lvz)<0.6?STC.regS:STC.regM)*bdMod(pl,'regen'));const stR=Math.min(1,pl.sta/bdMod(pl,'staMax')),stK=stR>=STC.lowAt?1:STC.lowK+(1-STC.lowK)*stR/STC.lowAt;pl.mv1=(pl.mv1||0)*Math.max(0,1-dt)+Math.hypot(pl.lvx,pl.lvz)*dt;if(pl.bld)BdEv(pl,'TICK',{});
+ pl.sta=Math.min(bdMod(pl,'staMax'),(pl.sta??1)+dt*(Math.hypot(pl.lvx,pl.lvz)<0.6?STC.regS:STC.regM)*bdMod(pl,'regen'));if(window.GRF&&pl.gr)GRF.tick(pl);const stR=Math.min(1,pl.sta/bdMod(pl,'staMax')),stK=stR>=STC.lowAt?1:STC.lowK+(1-STC.lowK)*stR/STC.lowAt;pl.mv1=(pl.mv1||0)*Math.max(0,1-dt)+Math.hypot(pl.lvx,pl.lvz)*dt;if(pl.bld)BdEv(pl,'TICK',{});
  const vm=sj?(pl.jmp.dir?TU.sjV*0.75:TU.sjV)*bdMod(pl,'drift'):VMAX*(pl.lock>0?(pl.pro&&LONG()?0.85:0.4):1)*(sw?0.3:1)*stK*(pl.jmp?0.12*bdMod(pl,'drift'):1)*(pl.pro&&LONG()?1.35:1),bR=(pl.bfx&&pl.bfx.runT>T?BDC.butter.spd:1)*(1+SXC.nebRun*sxNeb(pl)),tx=dx*mag*vm*bdMod(pl,'side')*bR,tz=dz*mag*vm*bdMod(pl,'fb')*bR,ex=tx-pl.lvx,ez=tz-pl.lvz,e=Math.hypot(ex,ez),sp0=Math.hypot(pl.lvx,pl.lvz);
  pl.accT=Math.max(0,pl.accT-dt);if(pl.accT<=0)pl.accK=1;const rate=(Math.hypot(tx,tz)>=sp0?ACC*bdMod(pl,'acc')*pl.accK*stK*(pl.wfT&&T<pl.wfT?pl.wfK:1):DEC*bdMod(pl,'dec'))*dt,k=e>rate?rate/e:1,ovx=pl.lvx,ovz=pl.lvz;pl.lvx+=ex*k;pl.lvz+=ez*k;
  {const X0=-HW-0.2,X1=HW+0.2,Z0=3.5-HL-0.4,Z1=3.1,lim=(v,p,a,b)=>v>0?Math.min(v,Math.max(0,b-p)*7):Math.max(v,-Math.max(0,p-a)*7);pl.lvx=lim(pl.lvx,pl.lx,X0,X1);pl.lvz=lim(pl.lvz,pl.lz,Z0,Z1);
@@ -1033,7 +1033,7 @@ function updScore(){$('score').innerHTML=`あなた<b>${pts[0]}</b>-<b>${pts[1]}
    ・打つまでは、どちらも動けない（移動・ジャンプは打ち合いの間だけ）
    ・対角のサービスコート（ショートサービスラインより奥、センターラインの向こう側）に落ちなければフォルト */
 let SVC=1;   // サーブを入れるコートの側（+1＝xが正の側、-1＝負の側）
-function toServe(){phase='serve';if(pts[0]+pts[1]===0)for(const q of P){q.zn=0;q.glowT=0;q.rkD=0;q.rkS=0;}B.zb=false;if(MS)MS.rally=0;SHOWT=12+Math.floor(Math.random()*14);for(const q of P)q.sta=Math.min(bdMod(q,'staMax'),(q.sta??1)+STC.rest);bdReset();bdN=0;B.live=false;serveT=0;
+function toServe(){phase='serve';if(pts[0]+pts[1]===0)for(const q of P){q.itS={};q.zn=0;q.glowT=0;q.rkD=0;q.rkS=0;}B.zb=false;if(MS)MS.rally=0;SHOWT=12+Math.floor(Math.random()*14);for(const q of P)q.sta=Math.min(bdMod(q,'staMax'),(q.sta??1)+STC.rest);bdReset();bdN=0;B.live=false;serveT=0;
  for(const pl of P)resetPl(pl);
  {const st=tm(server),c=pts[st]%2===0?0:1,e=c?-1:1;SVC=-P[server].side*e;RCVR=DBL?SVP[1-st][c]:1-server;   // c＝サーブを打つコート（0＝右、1＝左）
   P.forEach((pl,k)=>{pl.form=null;let lx,lz;
@@ -1104,7 +1104,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
  const LP=lvp(pl);if(LP&&LP.smx&&(type==='smash'||type==='halfsmash')&&!inAir(pl)&&Math.random()<LP.smx)type=Math.random()<0.5?'clear':'drop';   // 弱い段階はスマッシュを打ち切れずに逃げる   // 打つ瞬間までのフリックが短いスマッシュは弱めのスマッシュ（ジャンプ中はしない）
  const sc=ex&&ex.sc!=null?ex.sc:(SC0[q]||70),press=ex&&ex.press||0;
  if(type!=='long'&&type!=='short')rkHit(i,sc>=85);if(phase==='over')return;
- if(window.FLOWFIX!==false&&znOK(pl)&&type!=='long'&&type!=='short'){const z0=pl.zn||0;pl.zn=sc>=85?z0+1:0;if(pl.zn===TEC.flow.zn){pl.znT=T;sfx('h0',0.7,1.25);pop('ZONE','#ffd23f',V(p0.x,p0.y+1.1,p0.z));}}
+ if(window.FLOWFIX!==false&&znOK(pl)&&type!=='long'&&type!=='short'){const z0=pl.zn||0;pl.zn=sc>=85?z0+1:(window.GRF&&pl.gr?GRF.znMiss(pl,z0):0);if(window.GRF&&pl.gr)GRF.hit(pl,sc);if(pl.zn===TEC.flow.zn){pl.znT=T;sfx('h0',0.7,1.25);pop('ZONE','#ffd23f',V(p0.x,p0.y+1.1,p0.z));}}
  const qk=sc>=85?0.9+0.1*(sc-85)/15:sc>=55?0.7+0.2*(sc-55)/30:0.3+0.4*sc/55;let st=1-0.35*press;
  if(ex&&ex.kind){if(ex.kind==='hb')st*=Math.min(1,0.72+RKF.hb(pl));if(ex.kind==='slide')st*=0.6;if(ex.kind==='rth')st*=0.92;if(ex.kind==='bk')st*=0.88;if(ex.kind==='ft')st*=0.62;if(ex.stretch>1.0)st*=1-(ex.stretch-1.0)*1.1;}   // 踏み込みで届く範囲は質を落とさない（走る速さは崩れ度で数える）
  const js=type==='smash'&&inAir(pl)&&qk>0.5;if(js)st=Math.max(st,0.9);
@@ -1165,7 +1165,7 @@ SIMCX=0;SIMCUT=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<N
  landM.position.x=r.land.x;landM.position.z=r.land.z;landM.visible=tm(i)===1&&!P[0].ai;landM.material.color.set(DBL&&oi!==0?0x7fe3ff:0xffd23f);   // ダブルス：味方の担当の球は水色
  hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='halfsmash'||type==='kill'?0xff7a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);
  // 手応え：打つ瞬間に止める（PERFECTは長く）、PERFECTのジャンプスマッシュは直後をスローに、カメラを一瞬寄せる
- const PF=q==='PERFECT';if(js)boomShow(p0,PF);B.jr=JRc;if(JRc){pl.glowT=T;B.opPress=Math.min(1,(B.opPress||0)+TEC.jr.press*JRc);sfx('h0',0.9,0.82+0.06*(JRc-1));pop(JRc>1?'COUNTER x'+JRc:'COUNTER','#6ac4ff',V(p0.x,p0.y+0.75,p0.z));}
+ const PF=q==='PERFECT';if(js)boomShow(p0,PF);B.jr=JRc;if(JRc){if(window.GRF&&pl.gr)GRF.jrHit(pl);pl.glowT=T;B.opPress=Math.min(1,(B.opPress||0)+TEC.jr.press*JRc);sfx('h0',0.9,0.82+0.06*(JRc-1));pop(JRc>1?'COUNTER x'+JRc:'COUNTER','#6ac4ff',V(p0.x,p0.y+0.75,p0.z));}
  if(JRc){stopT=0.08;shake=Math.max(shake,0.4);camKick=0.7;}else if(js){stopT=PF?0.10:0.07;shake=Math.max(shake,PF?0.9:0.7);camKick=PF?1:0.8;if(PF){slowT=SLOWD;}}
  else if(type==='smash'){stopT=PF?0.07:0.04;shake=Math.max(shake,PF?0.38:0.26);camKick=PF?0.7:0.45;}
  else{if(PF)stopT=0.05;shake=Math.max(shake,PF?0.13:0.05);}{const tc=type==='smash'?0xff5a4a:type==='halfsmash'||type==='kill'?0xff8a5a:type==='clear'||type==='lift'||type==='long'?0xffd23f:type==='drive'?0x6ac4ff:0x7dffa8;for(const m of trail)m.material.color.set(tc);}
@@ -1179,7 +1179,7 @@ function intercept(i){const pl=P[i],a=B.traj.pts;let near=null,first=null,low=nu
  const r=first||near;if(r&&first&&low&&low!==first)r.low=low;return r;}   // low：落ちてきた球を腰より下で拾う点（振ったときの判定だけで使う）
 function beginSwing(i,g,ax,power,c,tcT,q,type,sc0){const pl=P[i];
  const lc={x:pl.side*(c.x-pl.x),y:c.y,z:-pl.side*(c.z-pl.z)};
-  let sc=null,press=0;if(q!==null&&type!=='long'&&type!=='short'){sc=RKF.sw(pl,sc0!=null?sc0:(SC0[q]||70));if(window.GRF&&pl.gr)sc=GRF.sc(pl,sc);press=pressOf(pl,lc,c,sc,q==='LATE')*(B.live&&RCV.includes(B.type)&&inc(i)?bdMod(pl,'rcvPress'):1);press=Math.min(1,press+(B.live&&inc(i)?B.opPress||0:0));press=BdEv(pl,'PRESS',{press}).press;if(B.live&&RCV.includes(B.type)&&inc(i))press*=RKF.def(pl);press*=sxRecv(pl,i);if(window.SCR)press=0;if(hasT(pl,'leap')&&pl.jmp)press*=TEC.leap.press;type=degrade(type,hasT(pl,'wrist')&&type==='smash'?press*TEC.wrist.press:press);}
+  let sc=null,press=0;if(q!==null&&type!=='long'&&type!=='short'){sc=RKF.sw(pl,sc0!=null?sc0:(SC0[q]||70));if(window.GRF&&pl.gr)sc=GRF.sc(pl,sc);press=pressOf(pl,lc,c,sc,q==='LATE')*(B.live&&RCV.includes(B.type)&&inc(i)?bdMod(pl,'rcvPress'):1);press=Math.min(1,press+(B.live&&inc(i)?B.opPress||0:0));press=BdEv(pl,'PRESS',{press}).press;if(B.live&&RCV.includes(B.type)&&inc(i))press*=RKF.def(pl);press*=sxRecv(pl,i);if(window.GRF)press=GRF.press(pl,press);if(window.SCR)press=0;if(hasT(pl,'leap')&&pl.jmp)press*=TEC.leap.press;type=degrade(type,hasT(pl,'wrist')&&type==='smash'?press*TEC.wrist.press:press);}
  if(pl.loco&&q!==null&&type!=='long'&&type!=='short')lunge(pl,lc,Math.max(tcT,T+0.02));const SP=swingPoses(lc,type,!!pl.jmp&&!pl.jmp.side);pl.sw={sc,press,kind:SP.cat,stretch:Math.hypot(lc.x,lc.z)/REACH,spd:Math.hypot(pl.lvx||0,pl.lvz||0),t0:T,tc:Math.max(tcT,T+0.02),S:SP,from:pl.cur||POSE.ready,g,ax,power,q,type,c,hit:q!==null,done:false};pl.lockBase=0.2;pl.tx=pl.x;pl.tz=pl.z;}
 function gesture(i,g,ax,power,buf){const pl=P[i];if(pl.sw&&!pl.sw.done)return;if(pl.missCD&&T<pl.missCD)return;   // 空振りの直後は少し振れない
  if(phase==='serve'){if(i!==server)return;const type=g==='up'||g==='clear'?'long':'short';const c={x:B.pos.x,y:B.pos.y,z:B.pos.z};
@@ -2875,34 +2875,86 @@ requestAnimationFrame(frame);
  const HD=[{r:'N',n:'なし',std:1,c:'#e9e4ff'},{r:'N',n:'キャップ',k:'cap',fit:[0.25,0.085,0.035,-1.5708]},{r:'N',n:'ニット帽',k:'knit',fit:[0.25,0.09,0,0]},{r:'N',n:'ハチマキ',k:'hachi',fit:[0.25,0.13,0,1.5708,0,1.5708]},{r:'N',n:'麦わら帽子',k:'straw',fit:[0.46,0.07,0,0]},{r:'N',n:'コック帽',k:'chef',fit:[0.27,0.06,0,-1.5708]},
   {r:'R',n:'シルクハット',k:'silk',fit:[0.3,0.075,0,0]},{r:'R',n:'パーティ帽',k:'party',fit:[0.19,0.035,0,0]},{r:'R',n:'カウボーイハット',k:'cow',fit:[0.42,0.2,0,-1.5708,0,0,1.025]},{r:'SR',n:'王冠',k:'crown',fit:[0.25,0.06,0,0]},{r:'SR',n:'天使の輪',k:'halo',fit:[0.22,-0.06,0,1.5708,0,1.5708]}];
  if(typeof Q!=='undefined'&&Q.get('hfit')){try{const o=JSON.parse(Q.get('hfit'));for(const x of HD)if(o[x.k])x.fit=o[x.k];}catch(e){}}
- SH.forEach((x,i)=>x.id=i);GT.forEach((x,i)=>x.id=i);HD.forEach((x,i)=>x.id=i);
- const LIST={sh:SH,gt:GT,hd:HD},KN={sh:'シューズ',gt:'ガット',hd:'被り物'};
+ /* 持ち物（ガチャなし・最初から全部。1つだけ持てる）。どれも「あるものを別の何かに変える」。k：効き方の名前 */
+ const IT=[{r:'N',n:'なし',std:1,i:'',d:'何も持たない'},
+  {n:'充電池',k:'bat',i:'🔋',d:'PERFECTで打つたびに、スタミナが少し戻る'},
+  {n:'導火線',k:'fuse',i:'🧨',d:'スタミナが減っているほど、強打が速くなる'},
+  {n:'避雷針',k:'light',i:'⚡',d:'カウンターを決めると、その場でゾーンに入る'},
+  {n:'重り',k:'weight',i:'🏋️',d:'ゾーン中のスマッシュを受けた相手は、スタミナが大きく減る'},
+  {n:'風車',k:'mill',i:'🌀',d:'ラリーが続いて球が速くなるほど、自分の足も速くなる'},
+  {n:'鏡',k:'mirror',i:'🪞',d:'相手の強打をPERFECTで返すと、返した球が速くなる'},
+  {n:'砂時計',k:'sand',i:'⏳',d:'ゾーンが切れても、PERFECT1回ですぐ戻れる'},
+  {n:'メトロノーム',k:'metro',i:'🎵',d:'同じショットを続けるほど、球が速くなる'},
+  {n:'サイコロ',k:'dice',i:'🎲',d:'違うショットを続けるほど、PERFECTが取りやすくなる'},
+  {n:'リベンジノート',k:'note',i:'📓',d:'続けて点を取られるほど、球が速くなる'},
+  {n:'磁石',k:'magnet',i:'🧲',d:'相手がゾーンのあいだ、PERFECTが取りやすくなる'},
+  {n:'保冷剤',k:'ice',i:'🧊',d:'スタミナが多いほどPERFECTが取りやすく、減るほど取りにくい'},
+  {n:'釣り竿',k:'fish',i:'🎣',d:'自分のドロップ・カット・ネット前を拾わせるたびに、相手のスタミナが減る'},
+  {n:'眼鏡',k:'glass',i:'👓',d:'硬いガットでも、PERFECTが狭くならない'},
+  {n:'靴ひも',k:'lace',i:'🧶',d:'シューズの持ち味が2倍になるかわりに、ステータスのスピードが効かない'},
+  {n:'天秤',k:'scale',i:'⚖️',d:'6点より低いステータスの弱さが半分になる'}];
+ IT.forEach(x=>{x.r=x.r||'N';});
+ const ITC={bat:0.06,fuse:0.12,weight:0.07,mill:0.12,mirror:{js:1.12,sm:1.08,dr:1.05},metro:[0.03,4],dice:[0.05,4],note:[0.04,4],magnet:0.75,ice:[1.15,0.4],fish:0.04};   // 調整用
+ SH.forEach((x,i)=>x.id=i);GT.forEach((x,i)=>x.id=i);HD.forEach((x,i)=>x.id=i);IT.forEach((x,i)=>x.id=i);
+ const LIST={sh:SH,gt:GT,hd:HD,it:IT},KN={sh:'シューズ',gt:'ガット',hd:'被り物',it:'持ち物'};
 
  /* 持ち物：PRF.gr={st:[5つ],sh:{own,eq},gt:{own,eq}} */
  const inv=()=>{let G=PRF.gr;if(!G||typeof G!=='object')G=PRF.gr={};
   if(!Array.isArray(G.st)||G.st.length!==5||G.st.some(v=>!(v>=0&&v<=MAX))||G.st.reduce((a,b)=>a+b,0)>TOTAL)G.st=[6,6,6,6,6];
+  if(!G.it||typeof G.it!=='object')G.it={own:{},eq:0};for(const x of IT)G.it.own[x.id]=1;if(!IT[G.it.eq])G.it.eq=0;   // 持ち物は全部持っている
   for(const k of ['sh','gt','hd']){if(!G[k]||typeof G[k]!=='object')G[k]={own:{0:1},eq:0};if(!G[k].own)G[k].own={0:1};G[k].own[0]=1;
    if(window.__owDbg&&__owDbg.isOwn())for(const x of LIST[k])G[k].own[x.id]=G[k].own[x.id]||1;   // 持ち主の端末は全部
    if(!G[k].own[G[k].eq]||!LIST[k][G[k].eq])G[k].eq=0;}
   return G;};
  const save=()=>{if(typeof pfSave==='function')pfSave();};
  /* 試合に持ち込む形（相手やリプレイにもこの形で渡す） */
- window.grMine=()=>{const G=inv();return{st:G.st.slice(),sh:G.sh.eq|0,gt:G.gt.eq|0,hd:G.hd.eq|0};};
+ window.grMine=()=>{const G=inv();return{st:G.st.slice(),sh:G.sh.eq|0,gt:G.gt.eq|0,hd:G.hd.eq|0,it:G.it.eq|0};};
  const ok=g=>g&&Array.isArray(g.st)&&g.st.length===5&&g.st.every(v=>v>=0&&v<=MAX)&&g.st.reduce((a,b)=>a+b,0)<=TOTAL;
- window.grFix=g=>ok(g)?{st:g.st.map(v=>v|0),sh:SH[g.sh|0]?g.sh|0:0,gt:GT[g.gt|0]?g.gt|0:0,hd:HD[g.hd|0]?g.hd|0:0}:null;
+ window.grFix=g=>ok(g)?{st:g.st.map(v=>v|0),sh:SH[g.sh|0]?g.sh|0:0,gt:GT[g.gt|0]?g.gt|0:0,hd:HD[g.hd|0]?g.hd|0:0,it:IT[g.it|0]?g.it|0:0}:null;
 
  /* ---------- 試合への効き方 ---------- */
  const lv=(x,k,T)=>{for(const[q,l]of x.tr||x.pk||[])if(q===k)return T[k][2][l];return 0;};
- const parts=pl=>{const g=pl&&pl.gr;if(!g)return null;return{s:g.st,sh:SH[g.sh|0]||SH[0],gt:GT[g.gt|0]||GT[0]};};
+ const parts=pl=>{const g=pl&&pl.gr;if(!g)return null;const k=itK(pl);let S=g.st;if(k==='scale')S=S.map(v=>v<6?6-(6-v)/2:v);if(k==='lace')S=[S[0],6,S[2],S[3],S[4]];return{k,self:P.indexOf(pl),s:S,sh:SH[g.sh|0]||SH[0],gt:GT[g.gt|0]||GT[0]};};
+ const itK=pl=>{const g=pl&&pl.gr;return g&&IT[g.it|0]?IT[g.it|0].k||'':'';},st=pl=>pl.itS||(pl.itS={}),
+  staR=pl=>Math.min(1,Math.max(0,(pl.sta??1)/(typeof bdMod==='function'?bdMod(pl,'staMax'):1))),
+  foe=pl=>{const i=P.indexOf(pl);return P.filter((q,j)=>q&&!q.isNet&&(j&1)!==(i&1));},inZone=q=>(q.zn||0)>=TEC.flow.zn,
+  ipop=(pl,t,c)=>{try{if(typeof pop==='function')pop(t,c,new THREE.Vector3(pl.x,2.2,pl.z));}catch(e){}},
+  SM=t=>t==='smash'||t==='halfsmash',DR=t=>t==='drive'||t==='push'||t==='kill',SOFT=t=>t==='drop'||t==='sdrop'||t==='cut'||t==='net'||t==='spinnet';
  window.GRF={
-  mul(pl,k){const P=parts(pl);if(!P)return 1;const [pw,sp,tc,sm,df]=P.s,S=P.sh,G=P.gt,s=x=>lv(S,x,STR),g=x=>lv(G,x,GTR);
-   switch(k){case 'acc':return (1+(sp-6)*0.03)*(1+s('acc'));case 'side':case 'fb':return (1+(sp-6)*0.02)*(1+s('run'));case 'air':return 1+s('jump');
+  it:itK,
+  /* 毎フレーム：続けて点を取られた数を数える（リベンジノート） */
+  tick(pl){if(itK(pl)!=='note'||typeof pts==='undefined')return;const S=st(pl),me=P.indexOf(pl)&1,a=pts[me],b=pts[1-me];if(S.pa==null){S.pa=a;S.pb=b;S.ls=0;}
+   if(a>S.pa)S.ls=0;else if(b>S.pb)S.ls=(S.ls||0)+1;S.pa=a;S.pb=b;},
+  /* 打った瞬間（sc：タイミング） */
+  hit(pl,sc){if(itK(pl)==='bat'&&sc>=85){const mx=typeof bdMod==='function'?bdMod(pl,'staMax'):1;pl.sta=Math.min(mx,(pl.sta??1)+ITC.bat);}},
+  /* PERFECT以外で打った時のゾーンの残り */
+  znMiss(pl,z0){return itK(pl)==='sand'&&z0>=TEC.flow.zn?TEC.flow.zn-1:0;},
+  /* カウンターを決めた時 */
+  jrHit(pl){if(itK(pl)==='light'&&!inZone(pl)&&(typeof znOK!=='function'||znOK(pl))){pl.zn=TEC.flow.zn;pl.znT=T;ipop(pl,'ZONE','#ffd23f');}},
+  /* 相手の球を打ち返す時（受けた側で動く）：重り・釣り竿 */
+  press(pl,p){if(!B.live||B.hitter<0||!P[B.hitter]||(B.hitter&1)===(P.indexOf(pl)&1))return p;const h=P[B.hitter],k=itK(h);
+   if(k==='weight'&&inZone(h)&&(B.js||SM(B.type))&&typeof spend==='function')spend(pl,ITC.weight);
+   if(k==='fish'&&SOFT(B.type)&&typeof spend==='function')spend(pl,ITC.fish);
+   return p;},
+  mul(pl,k){const P=parts(pl);if(!P)return 1;const [pw,sp,tc,sm,df]=P.s,S=P.sh,G=P.gt,x2=P.k==='lace'?2:1,s=x=>lv(S,x,STR)*x2,g=x=>lv(G,x,GTR);
+   let rn=1;if(P.k==='mill'&&typeof bdN!=='undefined'){const F=TEC.flow;rn=1+ITC.mill*Math.min(1,Math.max(0,((bdN||0)-F.n0)/F.n1));}
+   switch(k){case 'acc':return (1+(sp-6)*0.03)*(1+s('acc'))*rn;case 'side':case 'fb':return (1+(sp-6)*0.02)*(1+s('run'))*rn;case 'air':return 1+s('jump');
     case 'dec':return 1+s('grip');case 'regen':return 1+s('rec');case 'lock':return 1-s('lock');case 'staCost':return 1-(sm-6)*0.05;
     case 'rcvPress':return 1-(df-6)*0.06;case 'ctrl':return 1-g('ct');case 'netH':return 1-g('nt');}return 1;},
-  add(pl,k){const P=parts(pl);if(!P)return 0;return k==='slideR'?lv(P.sh,'slide',STR):0;},
-  spd(pl,type,js){const P=parts(pl);if(!P)return 1;const G=P.gt,sm=js||type==='smash'||type==='halfsmash';
-   return (1+(P.s[0]-6)*0.015)*(1+G.h*0.025)*(sm?1+lv(G,'sm',GTR):1)*(type==='drive'||type==='push'||type==='kill'?1+lv(G,'dr',GTR):1);},
-  sc(pl,sc){const P=parts(pl);if(!P||sc==null)return sc;const k=(1-(P.s[2]-6)*0.03)*(1+P.gt.h*0.05);return Math.max(0,Math.min(100,100-(100-sc)*k));}};
+  add(pl,k){const P=parts(pl);if(!P)return 0;return k==='slideR'?lv(P.sh,'slide',STR)*(P.k==='lace'?2:1):0;},
+  /* 球の速さ（打つ瞬間に1回だけ呼ばれる。メトロノーム・サイコロの数もここで数える） */
+  spd(pl,type,js){const P=parts(pl);if(!P)return 1;const G=P.gt,sm=js||SM(type),dr=DR(type),k=P.k;let m=1;
+   if(k==='metro'||k==='dice'){const S=st(pl),t=js?'js':type;if(S.lt===t){S.mn=(S.mn||0)+1;S.dn=0;}else{S.mn=0;S.dn=S.lt?(S.dn||0)+1:0;}S.lt=t;if(k==='metro')m*=1+ITC.metro[0]*Math.min(S.mn,ITC.metro[1]);}
+   if(k==='fuse'&&(sm||dr))m*=1+ITC.fuse*(1-staR(pl));
+   if(k==='note')m*=1+ITC.note[0]*Math.min(st(pl).ls||0,ITC.note[1]);
+   if(k==='mirror'&&pl.sw&&pl.sw.sc>=85&&B.live&&B.hitter>=0&&(B.hitter&1)!==(P.self&1))m*=B.js?ITC.mirror.js:SM(B.type)?ITC.mirror.sm:DR(B.type)?ITC.mirror.dr:1;
+   return m*(1+(P.s[0]-6)*0.015)*(1+G.h*0.025)*(sm?1+lv(G,'sm',GTR):1)*(dr?1+lv(G,'dr',GTR):1);},
+  /* PERFECTの取りやすさ（小さいほど取りやすい） */
+  sc(pl,sc){const P=parts(pl);if(!P||sc==null)return sc;const k=P.k,h=P.gt.h;let m=(1-(P.s[2]-6)*0.03)*(1+(k==='glass'?Math.min(0,h):h)*0.05);
+   if(k==='dice')m*=1-ITC.dice[0]*Math.min(st(pl).dn||0,ITC.dice[1]);
+   if(k==='magnet'&&foe(pl).some(inZone))m*=ITC.magnet;
+   if(k==='ice')m*=ITC.ice[0]-ITC.ice[1]*staR(pl);
+   return Math.max(0,Math.min(100,100-(100-sc)*m));}};
 
  /* ---------- 型の名前 ---------- */
  const TYPE={pw:'パワー型',sp:'スピード型',tc:'テクニック型',sm:'スタミナ型',df:'鉄壁型'};
@@ -2996,8 +3048,8 @@ requestAnimationFrame(frame);
     if(i===0&&menu&&$('gHi')&&$('gHi').dataset.s!==''+id){const u=sthumb(id);if(u){$('gHi').src=u;$('gHi').dataset.s=''+id;}}if(i===0&&menu&&$('gHr')&&window.rkThumb){const r=rkEqId();if($('gHr').dataset.s!==''+r){$('gHr').src=rkThumb(r);$('gHr').dataset.s=''+r;}}if((R.sau.shId|0)===id)continue;const old=R.sau.m.material.map;R.sau.m.material.map=id?shoeTex(id):SAU.tex;R.sau.m.material.needsUpdate=true;if(old&&old!==SAU.tex)old.dispose();R.sau.shId=id;}}catch(e){}},400);
  document.head.appendChild(css);
  let tab='st',sel=0;
- const icon=(k,x,big)=>{const sz=big?120:56;if(k==='hd'){const u=hthumb(x.id,big);return u?'<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">':'<div style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'" class="uo3">'+(big?'':'×')+'</div>';}if(k==='sh'){const u=sthumb(x.id,big);if(u)return '<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">';}return '<div class="gic'+(k==='gt'?' gstr':'')+'" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+sz+'px;height:'+sz+'px;background-color:'+x.c+';font-size:'+(big?64:30)+'px">'+(k==='sh'?'👟':'')+'</div>';};
- const desc=(k,x)=>{if(k==='hd')return x.std?'何もかぶらない':'見た目だけ（強さは変わらない）';if(k==='sh')return x.tr.length?x.tr.map(([t,l])=>'★ '+STR[t][1]+['','（強）','（最強）'][l]).join('<br>'):'持ち味なし';
+ const icon=(k,x,big)=>{const sz=big?120:56;if(k==='it'){if(!x.k)return '<div class="uo3" style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'">'+(big?'':'×')+'</div>';return '<img class="gim" src="ui/it_'+x.k+'.webp?v=1" style="'+(big?'position:relative;left:auto;top:auto;width:124px;height:124px;margin:2px 0 6px':'')+'">';}if(k==='hd'){const u=hthumb(x.id,big);return u?'<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">':'<div style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'" class="uo3">'+(big?'':'×')+'</div>';}if(k==='sh'){const u=sthumb(x.id,big);if(u)return '<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">';}return '<div class="gic'+(k==='gt'?' gstr':'')+'" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+sz+'px;height:'+sz+'px;background-color:'+x.c+';font-size:'+(big?64:30)+'px">'+(k==='sh'?'👟':'')+'</div>';};
+ const desc=(k,x)=>{if(k==='it')return x.d;if(k==='hd')return x.std?'何もかぶらない':'見た目だけ（強さは変わらない）';if(k==='sh')return x.tr.length?x.tr.map(([t,l])=>'★ '+STR[t][1]+['','（強）','（最強）'][l]).join('<br>'):'持ち味なし';
   return '硬さ：'+HARD[x.h+2]+(x.h>0?'（球が速い・PERFECTが狭い）':x.h<0?'（球が遅い・PERFECTが広い）':'')+(x.pk.length?'<br>'+x.pk.map(([t,l])=>'★ '+GTR[t][1]+(l?'（強）':'')).join('<br>'):'');};
  function mount(){if($('vGr'))return true;const Y=$('vY'),H=$('vH');if(!Y||!H)return false;
   /* ホームの「ギア」ボタン（ラケットの右） */
@@ -3008,9 +3060,10 @@ requestAnimationFrame(frame);
   V.insertAdjacentHTML('beforeend',
    '<div class="ua" id="gM" style="left:max(14px,var(--sal));right:max(14px,var(--sar));top:54px;bottom:6px">'+
     '<div style="position:absolute;left:calc(50% - 140px);top:0;width:280px;bottom:88px;border:3px solid '+INK+';border-radius:16px;background:linear-gradient(180deg,rgba(120,90,220,.55),rgba(60,36,150,.55));box-shadow:0 4px 0 '+INK+'"></div>'+
-    '<canvas id="gBody" style="position:absolute;left:calc(50% - 140px);top:0;width:280px;height:calc(100% - 88px)"></canvas>'+
+    '<canvas id="gBody" style="position:absolute;left:calc(50% - 140px);top:58px;width:280px;height:calc(100% - 148px)"></canvas>'+
     '<div class="gslot tp" id="gS_rk" data-k="o:rk" style="left:calc(50% - 290px);top:0"></div><div class="gslot tp" id="gS_gt" data-k="o:gt" style="left:calc(50% - 290px);top:calc((100% - 88px)/3 + 1px)"></div><div class="gslot tp" id="gS_so" data-k="o:so" style="left:calc(50% - 290px);bottom:88px"></div>'+
-    '<div class="gslot tp" id="gS_hd" data-k="o:hd" style="left:calc(50% + 152px);top:0"></div><div class="gslot tp" id="gS_sh" data-k="o:sh" style="left:calc(50% + 152px);top:calc((100% - 88px)/3 + 1px)"></div><div class="up ud gslot" id="gS_ty" style="left:calc(50% + 152px);bottom:88px;justify-content:center;gap:2px;padding:0"></div>'+    '<div id="gSt" style="position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;gap:8px"></div></div>'+
+    '<div class="gslot tp" id="gS_hd" data-k="o:hd" style="left:calc(50% + 152px);top:0"></div><div class="gslot tp" id="gS_sh" data-k="o:sh" style="left:calc(50% + 152px);top:calc((100% - 88px)/3 + 1px)"></div><div class="gslot tp" id="gS_it" data-k="o:it" style="left:calc(50% + 152px);bottom:88px"></div>'+
+    '<div id="gS_ty" style="position:absolute;left:calc(50% - 134px);width:268px;top:6px;display:flex;flex-direction:column;align-items:center;pointer-events:none"></div><div id="gS_lf" style="position:absolute;left:calc(50% - 134px);width:268px;top:52px;display:flex;align-items:center;justify-content:center;gap:10px"></div>'+    '<div id="gSt" style="position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;gap:8px"></div></div>'+
    '<div class="up ua ug" id="gL" style="left:calc(max(14px,var(--sal)) + 4px);top:62px;bottom:12px;width:300px;padding:8px 12px;display:flex;flex-direction:column;align-items:center"></div>'+
    '<div class="ua" style="left:calc(max(14px,var(--sal)) + 320px);right:max(14px,var(--sar));top:62px;height:40px;display:flex;align-items:center;gap:8px">'+
     '<div class="uo3" id="gTt" style="font-size:20px"></div>'+
@@ -3025,22 +3078,23 @@ requestAnimationFrame(frame);
   return true;}
  function slot(k,lb,nm,r,img){const e=$('gS_'+k),R=RAR[r];e.style.background=R.bg;e.innerHTML='<span class="lb uo1" style="font-size:11px;line-height:18px;padding:0 9px">'+lb+'</span>'+img+'<span class="uo1" style="position:relative;font-size:11px;line-height:14px;max-width:126px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+nm+'</span>';}
  function draw(){const I=inv(),st=tab==='st';
-  for(const e of document.querySelectorAll('.uco'))e.textContent=PRF.coin;$('gM').style.display=st?'':'none';$('gL').style.display=st?'none':'flex';$('gR').style.display=st?'none':'';$('gRow').style.display=st?'none':'flex';$('gTt').textContent=st?'':KN[tab];
+  for(const e of document.querySelectorAll('.uco'))e.textContent=PRF.coin;$('gM').style.display=st?'':'none';$('gL').style.display=st?'none':'flex';$('gR').style.display=st?'none':'';$('gRow').style.display=st?'none':'flex';$('gGb').style.visibility=tab==='it'?'hidden':'visible';$('gTt').textContent=st?'':KN[tab];
   const L=$('gL'),R=$('gR');
   if(st){const s=I.st,left=TOTAL-s.reduce((a,b)=>a+b,0),sh=SH[I.sh.eq],gt=GT[I.gt.eq],hd=HD[I.hd.eq],rk=window.RKD&&RKD[rkEqId()];
    if(rk)slot('rk','ラケット',rk.n,rk.r,'<img src="'+rkThumb(rk.id)+'">');slot('gt','ガット',gt.n,gt.r,icon('gt',gt));slot('sh','シューズ',sh.n,sh.r,icon('sh',sh));slot('hd','被り物',hd.n,hd.r,icon('hd',hd));
    {const so=typeof tkMine==='function'&&tkMine()[0],sq=so&&typeof TECHS!=='undefined'&&TECHS.find(x=>x.id===so);slot('so','ソース',sq?sq.n:'なし','N',sq?'<img src="ui/sx_'+sq.id+'.webp?v=1" style="filter:none">':'<div class="uo3" style="position:absolute;top:18px;font-size:24px;opacity:.6">×</div>');$('gS_so').style.background=sq?'linear-gradient(180deg,#ff8a5a,#e0482a)':'';}
-   $('gS_ty').innerHTML='<div class="uo1" style="font-size:10px;line-height:12px;opacity:.8">あなたの型</div><div class="uo3" style="font-size:16px;line-height:19px;color:#ffe066;white-space:nowrap">'+grType()+'</div>'+
-     '<div class="uo2" style="font-size:11px;line-height:14px">残り <span style="color:#ffe066;font-size:15px">'+left+'</span> 点</div><div class="up ub uc tp" data-k="reset" style="width:84%;height:22px;font-size:10px;border-radius:8px;margin-top:2px"><span class="uo1">全部6に戻す</span></div>';
+   {const it=IT[I.it.eq]||IT[0];slot('it','持ち物',it.n,'N',it.std?'<div class="uo3" style="position:absolute;top:18px;font-size:24px;opacity:.6">×</div>':'<img src="ui/it_'+it.k+'.webp?v=1">');$('gS_it').style.background=it.std?'':'linear-gradient(180deg,#7dd87d,#2f9a5a)';}
+   $('gS_ty').innerHTML='<div class="uo1" style="font-size:10px;line-height:12px;opacity:.85">あなたの型</div><div class="uo3" style="font-size:18px;line-height:22px;color:#ffe066;white-space:nowrap">'+grType()+'</div>';
+   $('gS_lf').innerHTML='<div class="uo2" style="font-size:12px">残り <span style="color:#ffe066;font-size:16px">'+left+'</span> 点</div><div class="up ub uc tp" data-k="reset" style="height:24px;padding:0 10px;font-size:11px;border-radius:8px"><span class="uo1">全部6に戻す</span></div>';
    $('gSt').innerHTML=
     ST.map(([k,n,d],i)=>'<div class="up ud scard"><div class="uo2" style="font-size:12px;line-height:14px;white-space:nowrap">'+n+'</div><div class="sbar" style="width:100%;flex:none;gap:2px">'+Array.from({length:MAX},(_,j)=>'<i style="'+(j<s[i]?'background:'+['#ff6b7a','#ffd23f','#7fe3ff','#7dff9a','#c08aff'][i]:'')+'"></i>').join('')+'</div>'+
      '<div style="display:flex;align-items:center;gap:6px"><div class="up ud uc tp sbtn" data-k="d:'+i+'"><span class="uo3">−</span></div><div class="uo3" style="width:24px;text-align:center;font-size:18px">'+s[i]+'</div><div class="up ud uc tp sbtn" data-k="u:'+i+'"><span class="uo3">＋</span></div></div></div>').join('');
    if(!braf)braf=requestAnimationFrame(bodyLoop);return;}
   const Ls=LIST[tab],x=Ls[sel]||Ls[0],own=!!I[tab].own[sel],RR=RAR[x.r];
-  L.innerHTML='<div class="uo1" style="font-size:12px;padding:1px 10px;border:2.5px solid '+INK+';border-radius:9px;color:#fff;background:'+RR.bg+'">'+RR.n+'</div>'+(own?icon(tab,x,true):'<div style="height:130px"></div>')+
+  L.innerHTML='<div class="uo1" style="'+(tab==='it'?'visibility:hidden;':'')+'font-size:12px;padding:1px 10px;border:2.5px solid '+INK+';border-radius:9px;color:#fff;background:'+RR.bg+'">'+RR.n+'</div>'+(own?icon(tab,x,true):'<div style="height:130px"></div>')+
    '<div class="uo3" style="font-size:20px;line-height:24px">'+(own?x.n:'？？？')+'</div><div class="uo1" style="width:100%;font-size:12px;line-height:17px;color:#ffe9a8;margin-top:8px;white-space:normal">'+(own?desc(tab,x):'ガチャで手に入れよう')+'</div>'+
    '<div class="up ug uc tp '+(own&&I[tab].eq!==sel?'ub':'ugy')+'" data-k="eq" style="width:180px;height:40px;font-size:15px;margin-top:auto"><span class="uo2">'+(own?(I[tab].eq===sel?'装備中':'装備する'):'まだ持っていない')+'</span></div>';
-  $('gHave').textContent='持っている '+Object.keys(I[tab].own).length+' / '+Ls.length;R.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:12px 10px">'+
+  $('gHave').style.visibility=tab==='it'?'hidden':'visible';$('gHave').textContent='持っている '+Object.keys(I[tab].own).length+' / '+Ls.length;R.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:12px 10px">'+
    Ls.map(y=>{const o=!!I[tab].own[y.id],Y=RAR[y.r];return '<div class="gcell tp '+(o?'':'lock ')+(y.id===sel?'on':'')+'" data-k="s:'+y.id+'" style="'+(o?'background:'+Y.bg:'')+'">'+(o?icon(tab,y):'<span class="uo3" style="position:absolute;top:20px;font-size:30px;opacity:.5">？</span>')+
     (I[tab].eq===y.id?'<span class="eq">装備中</span>':'')+'<span class="uo1" style="position:relative;font-size:9px;line-height:11px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(o?y.n:Y.n)+'</span></div>';}).join('')+'</div>';}
  function msg(t){const E=$('gGb');const h=E.innerHTML;E.innerHTML='<span style="font-size:12px">'+t+'</span>';setTimeout(()=>{E.innerHTML=h;},1800);}
