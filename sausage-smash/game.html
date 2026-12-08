@@ -3208,7 +3208,7 @@ requestAnimationFrame(frame);
  const $=id=>document.getElementById(id),INK='#170a2e';
  let API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';
  {const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))API=decodeURIComponent(m[1]);}
- const AK='ss-acct',SKIP=/^(ss-acct|ss-owner|ssReplay|ssExport)$/;
+ const AK='ss-acct',SKIP=/^(ss-acct|ss-owner|ssReplay|ssExport|ss-pt)$/;
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  let W=null,busy=false,lastSave='';
  const PACKS=[['p120',120,60,''],['p610',610,320,'+5%'],['p1220',1220,680,'+10%'],['p3060',3060,1800,'+18%'],['p6100',6100,3800,'+25%']];
@@ -3227,7 +3227,10 @@ requestAnimationFrame(frame);
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ss/.test(k)||SKIP.test(k))continue;o[k]=localStorage.getItem(k);}return o;}
  async function push(force){if(!A||!W)return;try{if(typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
-  const o=snap(),t=JSON.stringify(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o});if(j.ok)lastSave=t;}
+  const o=snap(),t=JSON.stringify(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o});if(j.ok){lastSave=t;setPT(j.pt);}}
+ const getPT=()=>+(localStorage.getItem('ss-pt')||0),setPT=v=>{try{localStorage.setItem('ss-pt',String(v|0));}catch(e){}};
+ /* ほかの端末で新しく保存されていたら、それを読み込む（ホームにいる時だけ。読み込んだら開き直す） */
+ function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(typeof phase!=='undefined'&&phase!=='menu')return false;applySnap(W.p);setPT(W.pt);lastSave='';toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),700);return true;}
  function applySnap(p){if(!p||typeof p!=='object')return;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,p[k]);}catch(e){}}
 
  /* ---- サーバーで買ったもの（キャラ・ギア）を手元の持ち物にも入れる ---- */
@@ -3242,6 +3245,7 @@ requestAnimationFrame(frame);
  async function boot(){if(skipMode())return;
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lastSave='';push(true);}
   else{const j=await call('me');if(j._s===401){toast('このデータは別の端末に引き継がれました');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;}
+  if(pull())return;
   own();draw();if(!W.daily)setTimeout(daily,3500);grantSR();
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ 💎60 ジェム（ショップでガチャが引けます）');}}catch(e){}
   if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0;const t=setInterval(async()=>{n++;await refresh();if((W.gem|0)>g0||W.pass!==p0){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
@@ -3287,7 +3291,7 @@ requestAnimationFrame(frame);
    const lv=PRF.lv|0;if(lv>(W.rank|0)){const g0=W.gem|0,first=!W.rank;const j=await call('rank',{lv});if(j.id){W=j;if(!first&&(W.gem|0)>g0)toast('ランクアップ！ +'+((W.gem|0)-g0)+' ジェム');}}}
   await push(false);}finally{busy=false;draw();}},20000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W){const o=snap(),t=JSON.stringify(o);if(t!==lastSave&&t.length<30000){try{fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify({id:A.id,sec:A.sec,p:o})});lastSave=t;}catch(e){}}}
-  else if(document.visibilityState==='visible'&&A)refresh();});
+  else if(document.visibilityState==='visible'&&A)refresh().then(()=>pull());});
 
  /* ---- 見た目の部品 ---- */
  const gemI=(s)=>'<span style="font-size:'+(s||18)+'px;line-height:1;filter:drop-shadow(0 1px 0 '+INK+')">💎</span>';
@@ -3435,17 +3439,17 @@ requestAnimationFrame(frame);
    modal('<div class="uo3" style="font-size:20px">解放しますか？</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[x.r]+'">'+(g==='rk'?thumbRk(x.id):'<span style="font-size:52px">'+({sh:'👟',gt:'🧵',hd:'🎩'})[g]+'</span>')+'</div><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[x.r]+'</div><div style="display:flex;align-items:center;gap:6px;margin:6px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">'+GEM[x.r]+'</span></div>'+btn('解放する','gx:'+g+':'+id,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('gx:')){const[,g,id]=k.split(':');const j=await call('buy',{kind:g,k:id});close();if(j.id){W=j;own();toast('解放しました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
   if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
-  if(k==='hkMake'){const pw=($('hkPw').value||'').trim();if(pw.length<4){$('hkMsg').textContent='合言葉は4文字以上にしてください';return;}await push(true);const j=await call('code',{pw});if(j.code){$('hkOut').innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div class="uo3" style="font-size:26px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+j.code+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center">このコードと合言葉をメモしてください。<br>新しい端末で使うと、このコードは使えなくなります。</div>';}else $('hkMsg').textContent='うまくいきませんでした';return;}
+  if(k==='hkMake'){const pw=($('hkPw').value||'').trim();if(pw.length<4){$('hkMsg').textContent='合言葉は4文字以上にしてください';return;}await push(true);const j=await call('code',{pw});if(j.code){$('hkOut').innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div class="uo3" style="font-size:26px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+j.code+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。</div>';}else $('hkMsg').textContent='うまくいきませんでした';return;}
   if(k==='hkTake'){const code=($('hkCode').value||'').trim(),pw=($('hkPw2').value||'').trim();if(!code||!pw){$('hkMsg2').textContent='コードと合言葉を入れてください';return;}
-   if(!el.dataset.ok){el.dataset.ok='1';$('hkMsg2').textContent='この端末のデータは上書きされます。よければもう一度押してください';return;}
-   const j=await call('take',{code,pw});if(j.id){setA({id:j.id,sec:j.sec});applySnap(j.p);lastSave='';$('hkMsg2').textContent='引き継ぎました。読み込み直します…';setTimeout(()=>location.reload(),900);}
+   if(!el.dataset.ok){el.dataset.ok='1';$('hkMsg2').textContent='この端末の今のデータは、つないだ先のデータに置きかわります。よければもう一度押してください';return;}
+   const j=await call('take',{code,pw});if(j.id){setA({id:j.id,sec:j.sec});applySnap(j.p);setPT(j.pt);lastSave='';$('hkMsg2').textContent='つなぎました。読み込み直します…';setTimeout(()=>location.reload(),900);}
    else $('hkMsg2').textContent=j.err==='wait'?'しばらくしてからお試しください':'コードか合言葉が違います';el.dataset.ok='';return;}
  }
  const inp=(id,ph,ty)=>'<input id="'+id+'" type="'+(ty||'text')+'" placeholder="'+ph+'" autocomplete="off" style="width:240px;height:34px;margin-top:6px;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:700 15px system-ui;color:'+INK+';background:#fff;outline:none">';
- function HK(){return '<div class="uo3" style="font-size:20px">引き継ぎ</div>'+
-  '<div class="uo2" style="font-size:14px;margin-top:10px;align-self:flex-start">この端末から引き継ぐ</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">合言葉を決めて、引き継ぎコードを出します</div>'+inp('hkPw','合言葉（4文字以上）')+btn('コードを出す','hkMake','ub',200,36,14)+'<div class="uo1" id="hkMsg" style="font-size:12px;color:#ffb0b0;min-height:16px"></div><div id="hkOut" style="display:flex;flex-direction:column;align-items:center;gap:2px"></div>'+
+ function HK(){return '<div class="uo3" style="font-size:20px">引き継ぎ・連携</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center">つないだ端末どうしで、コイン・装備・ジェム・キャラが同じになります</div>'+
+  '<div class="uo2" style="font-size:14px;margin-top:10px;align-self:flex-start">この端末のコードを出す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">合言葉を決めて、引き継ぎコードを出します</div>'+inp('hkPw','合言葉（4文字以上）')+btn('コードを出す','hkMake','ub',200,36,14)+'<div class="uo1" id="hkMsg" style="font-size:12px;color:#ffb0b0;min-height:16px"></div><div id="hkOut" style="display:flex;flex-direction:column;align-items:center;gap:2px"></div>'+
   '<div style="width:100%;height:3px;background:'+INK+';opacity:.5;margin:10px 0"></div>'+
-  '<div class="uo2" style="font-size:14px;align-self:flex-start">この端末に引き継ぐ</div>'+inp('hkCode','引き継ぎコード')+inp('hkPw2','合言葉')+btn('引き継ぐ','hkTake','uy',200,36,14)+'<div class="uo1" id="hkMsg2" style="font-size:12px;color:#ffb0b0;min-height:16px;text-align:center"></div>'+btn('とじる','x','ugy',140,32,13);}
+  '<div class="uo2" style="font-size:14px;align-self:flex-start">この端末をつなぐ</div>'+inp('hkCode','引き継ぎコード')+inp('hkPw2','合言葉')+btn('つなぐ','hkTake','uy',200,36,14)+'<div class="uo1" id="hkMsg2" style="font-size:12px;color:#ffb0b0;min-height:16px;text-align:center"></div>'+btn('とじる','x','ugy',140,32,13);}
  function LAW(){const r=(a,b)=>'<tr><td style="padding:4px 8px 4px 0;vertical-align:top;white-space:nowrap;color:#ffe066">'+a+'</td><td style="padding:4px 0">'+b+'</td></tr>';
   return '<div class="uo3" style="font-size:18px">特定商取引法に基づく表記</div><table class="uo1" style="font-size:11px;line-height:15px;margin-top:8px;border-collapse:collapse;width:100%">'+
    r('販売事業者','kairo')+r('運営責任者・住所・電話番号','請求があれば遅滞なく開示します')+r('お問い合わせ','sausagesmash.com の「?」からお問い合わせください')+
@@ -3454,7 +3458,7 @@ requestAnimationFrame(frame);
    r('動作環境','最新のスマートフォン・パソコンのブラウザ')+'</table>'+btn('とじる','x','ub',160);}
 
  const mt=()=>{if(!mountHome()){setTimeout(mt,500);return;}mount();draw();boot();};mt();
- window.__spDbg={get W(){return W;},get A(){return A;},refresh,push,call,open,CH};
+ window.__spDbg={get W(){return W;},get A(){return A;},refresh,push,call,open,CH,pull};
 })();
 </script>
 <script>
