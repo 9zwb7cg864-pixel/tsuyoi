@@ -3219,6 +3219,7 @@ requestAnimationFrame(frame);
   {k:'wiener',n:'ウインナー',c:'#f0a35e',a:'パリッ',d:'ネット前で触ると肉汁が1滴たまる（最大3滴）。ためた分だけ次の1打が大きく曲がる',w:'奥から打つと皮が破れて、肉汁がリセットされる'},
   {k:'bologna',n:'ボロニア',c:'#e98a9a',a:'輪切り',d:'体を輪切りにして分身を置ける。分身は1回だけ球を返す。切るほど足は速く、球は軽くなる',w:'1点終わるまで薄いまま'}];
  const CH_ON=true;
+ const CH_SOON={bologna:1};   /* 近日公開（まだ買えない） */
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
  const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;return j;}catch(e){return {_s:0,err:'net'};}};
@@ -3357,7 +3358,7 @@ requestAnimationFrame(frame);
  function chPick(){if(!W){toast('読み込み中です。少し待ってください');return;}const eq=chEq();
   let h='<div class="uo3" style="font-size:20px;margin-bottom:8px">キャラを選ぶ</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">';
   for(const c of CHA){const have=c.k==='sausage'||chHave(c.k),on=eq===c.k;
-   const sub=on?'<span style="color:#7dff9a">使用中</span>':have?'<span style="color:#fff">使う</span>':(c.k==='frank'&&W.xc&&!W.xg?'<span style="color:#ffd23f">𝕏で無料</span>':'<span style="color:#ffd23f">'+gemI(12)+'300</span>');
+   const sub=on?'<span style="color:#7dff9a">使用中</span>':have?'<span style="color:#fff">使う</span>':(CH_SOON[c.k]?'<span style="color:#bbb">近日公開</span>':(c.k==='frank'&&W.xc&&!W.xg?'<span style="color:#ffd23f">𝕏で無料</span>':'<span style="color:#ffd23f">'+gemI(12)+'300</span>'));
    h+='<div class="up ucl" data-k="'+(on?'x':have?'use:'+c.k:(c.k==='frank'&&W.xc&&!W.xg?'xco':'cd:'+c.k))+'" style="width:118px;padding:8px 4px;gap:4px;border-radius:12px;cursor:pointer;'+(on?'border-color:#7dff9a;':'')+(have?'':'filter:saturate(.55)')+'">'+chIco(c.k,64)+'<span class="uo2" style="font-size:13px;white-space:nowrap">'+c.n+'</span><span class="uo1" style="font-size:12px">'+sub+'</span></div>';}
   h+='</div><div class="up ug uc uo2" data-k="x" style="margin:10px auto 0;width:120px;height:36px;border-radius:9px;font-size:14px">とじる</div>';
   modal(h,690);}
@@ -3408,7 +3409,7 @@ requestAnimationFrame(frame);
      return '<div class="up ug tp" data-k="cd:'+c.k+'" style="width:190px;height:118px;display:flex;align-items:center;gap:8px;padding:8px">'+
       '<img src="ui/ch_'+c.k+'.webp?v=1" style="width:72px;height:72px;border-radius:12px;border:3px solid '+INK+';background:'+c.c+';object-fit:cover">'+
       '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="uo3" style="font-size:16px;white-space:nowrap">'+c.n+'</div><div class="up uk uc uo1" style="align-self:flex-start;padding:1px 8px;border-radius:9px;font-size:11px;box-shadow:none">'+c.a+'</div>'+
-      (eq?'<div class="up ud uc" style="height:28px;font-size:13px;box-shadow:none"><span class="uo2">使用中</span></div>':have?'<div class="up ub uc" style="height:28px;font-size:13px;box-shadow:none"><span class="uo2">使う</span></div>':'<div class="up uy uc" style="height:28px;font-size:15px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(14)+'<span>300</span></div>')+'</div></div>';}).join('')+
+      (eq?'<div class="up ud uc" style="height:28px;font-size:13px;box-shadow:none"><span class="uo2">使用中</span></div>':have?'<div class="up ub uc" style="height:28px;font-size:13px;box-shadow:none"><span class="uo2">使う</span></div>':CH_SOON[c.k]?'<div class="up ud uc" style="height:28px;font-size:13px;box-shadow:none"><span class="uo2">近日公開</span></div>':'<div class="up uy uc" style="height:28px;font-size:15px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(14)+'<span>300</span></div>')+'</div></div>';}).join('')+
      (chEq()!=='sausage'?'<div class="up ug uc tp" data-k="use:sausage" style="height:34px;padding:0 12px;font-size:13px;align-self:center"><span class="uo2">ソーセージに戻す</span></div>':'')+'</div>'+
     sec('ガチャ','ノーマル75%・レア21%・スーパーレア4%')+'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+GEARK.map(([k,n])=>'<div class="up '+(gk===k?'ub':'ug')+' uc tp" data-k="g:'+k+'" style="height:34px;padding:0 14px;font-size:14px"><span class="uo2">'+n+'</span></div>').join('')+
      '<span style="flex:1"></span><div class="up uk uc tp" data-k="ga:1" style="height:44px;padding:0 16px;gap:4px;font-size:16px"><span class="uo2">ガチャ</span>'+gemI(16)+'<span class="uo2">20</span></div><div class="up uk uc tp" data-k="ga:10" style="height:44px;padding:0 16px;gap:4px;font-size:16px"><span class="uo2">10連</span>'+gemI(16)+'<span class="uo2">200</span></div></div>'+
@@ -3490,10 +3491,10 @@ requestAnimationFrame(frame);
    const j=await call('buy',{kind:'of',k:i});close();if(j.id){W=j;own();toast('買いました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
   if(k.startsWith('cd:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;const have=chHave(c.k),eq=chEq()===c.k;
    modal('<img src="ui/ch_'+c.k+'.webp?v=1" style="width:110px;height:110px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:22px;margin-top:6px">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin:4px 0 8px">'+c.a+'</div><div class="uo1" style="font-size:13px;line-height:18px;width:100%;white-space:normal">'+c.d+'</div><div class="uo1" style="font-size:12px;line-height:17px;width:100%;white-space:normal;color:#ffb0b0;margin-top:6px">弱点：'+c.w+'</div>'+
-    (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):btn(gemI(16)+'300 で買う','ch:'+c.k,'uy',200))+btn('とじる','x','ugy',140,34,13));return;}
+    (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):CH_SOON[c.k]?btn('近日公開','x','ud',200):btn(gemI(16)+'300 で買う','ch:'+c.k,'uy',200))+btn('とじる','x','ugy',140,34,13));return;}
   if(k==='xco'){close();xcOpen();return;}
   if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]||chHave(c)){if(c!=='sausage')PRF.ch.own[c]=1;PRF.ch.eq=c;pfSave();push(true);close();toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
-  if(k.startsWith('ch:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;
+  if(k.startsWith('ch:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;if(CH_SOON[c.k]){toast(c.n+'は近日公開です');return;}
    modal('<div class="uo3" style="font-size:20px">'+c.n+'を買いますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">300</span></div>'+btn('買う','cb:'+c.k,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('cb:')){const j=await call('buy',{kind:'ch',k:k.slice(3)});close();if(j.id){W=j;own();PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}body();return;}
   if(k.startsWith('gb:')){const[,g,id]=k.split(':'),x=gearList(g).find(y=>String(y.id)===id);if(!x)return;
