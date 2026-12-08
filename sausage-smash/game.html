@@ -2301,7 +2301,7 @@ requestAnimationFrame(frame);
    const nm=j?op:me,sv=server===j;g.font='900 15px '+FJ;let tx=j?px+pw-10:px+10;if(sv){const dx=j?px+pw-15:px+15;g.beginPath();g.arc(dx,y0+14,5.5,0,7);g.fillStyle='#ffc400';g.fill();g.lineWidth=2;g.strokeStyle=INK;g.stroke();tx=j?px+pw-27:px+27;}
    txt(nm,tx,y0+14,'900 15px '+FJ,'#fff',1.8,j?'right':'left');
    const v=Math.max(0,Math.min(1,P[j].sta??1)),bx=px+8,bw=pw-16,by=y0+27;g.beginPath();g.roundRect(bx,by,bw,12,6);g.fillStyle='#1a0d33';g.fill();g.lineWidth=2.5;g.strokeStyle=INK;g.stroke();
-   if(v>0.01){const fw=(bw-4)*v,fx=j?bx+2:bx+2+(bw-4)-fw;g.beginPath();g.roundRect(fx,by+2,fw,8,3);g.fillStyle=v<0.3?grad(by,12,'#ff8a7a','#e8253c'):j?grad(by,12,'#7fe3ff','#1aa8e0'):grad(by,12,'#ffe066','#ffb400');g.fill();}}
+   if(v>0.01){const fw=(bw-4)*v,fx=j?bx+2:bx+2+(bw-4)-fw;g.beginPath();g.roundRect(fx,by+2,fw,8,3);g.fillStyle=v<0.3?grad(by,12,'#ff8a7a','#e8253c'):j?grad(by,12,'#7fe3ff','#1aa8e0'):grad(by,12,'#ffe066','#ffb400');g.fill();}try{if(window.CHF&&CHF.hud)CHF.hud(g,j,px,y0,pw,txt,FJ);}catch(e){}}
   const WN=window.scrWin?scrWin():11,mp=w=>phase!=='over'&&pts[w]+1>=WN&&(pts[w]+1-pts[1-w]>=2||pts[w]+1>=(WN===21?30:15));if(mp(0)||mp(1))txt('MATCH POINT',cx,y0+72,'400 14px '+FJ,'#ff8a7a',2.2,'center');
   {const cp=window.scrCap&&scrCap();if(cp)txt(cp,cx,y0+(mp(0)||mp(1)?92:72),'900 13px '+FJ,'#fff',2,'center');}
   /* ラリー数・スマッシュの速さ・大きい文字 */
@@ -3312,25 +3312,27 @@ requestAnimationFrame(frame);
   b.addEventListener('click',ev=>{ev.stopPropagation();open('shop');});H.appendChild(b);return true;}
  /* ---- ホーム：Xキャンペーンの入り口（フランクフルト） ---- */
  /* いまはオーナーの端末だけ：入り口を出し、フランクフルトも試せる */
- function xcOn(){return !!(window.__owDbg&&__owDbg.isOwn());}
- function chHave(k){return !!W&&((W.chars||[]).includes(k)||xcOn());}
+ function isOwn(){return !!(window.__owDbg&&__owDbg.isOwn());}
+ function xcOn(){return true;}
+ function chHave(k){return !!W&&((W.chars||[]).includes(k)||isOwn());}
  function xcBan(){const H=$('vH');if(!H)return;let b=$('uXc');const show=xcOn()&&CH_ON&&W&&W.xc&&!W.xg&&!(W.chars||[]).includes('frank');
-  if(!show){if(b)b.remove();return;}if(b)return;
-  b=document.createElement('div');b.id='uXc';b.className='up ua tp';
-  b.style.cssText='display:flex;align-items:center;top:62px;left:50%;transform:translateX(-50%);width:420px;height:74px;padding:0 14px 0 6px;gap:8px;border-radius:14px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid #ffd23f;box-shadow:0 4px 0 #8a6a00,0 0 18px rgba(255,210,63,.55);cursor:pointer;animation:xcP 1.6s ease-in-out infinite';
-  b.innerHTML='<style>@keyframes xcP{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}</style>'+
-   '<img src="ui/ch_frank.webp" style="width:60px;height:60px;border-radius:10px;object-fit:cover;flex:none">'+
-   '<div style="flex:1;display:flex;flex-direction:column;align-items:flex-start;line-height:1.15">'+
-   '<span class="uo2" style="font-size:13px;color:#fff">𝕏 で感想をポストするだけ！</span>'+
-   '<span class="uo2" style="font-size:21px;color:#ffd23f">新キャラ フランクフルト解放</span></div>'+
-   '<span class="up uy uc" style="flex:none;padding:4px 10px;border-radius:9px;font-size:15px;font-weight:900;color:'+INK+'">無料</span>';
-  b.addEventListener('click',ev=>{ev.stopPropagation();xcOpen();});H.appendChild(b);}
+  if(!show){if(b)b.remove();return;}
+  /* まだ見ていない人には、ホームで大きく出す（×で閉じたら、ミッションの上に小さく残す） */
+  let seen=1;try{seen=localStorage.getItem('ss-xseen')?1:0;}catch(e){}
+  const home=H.classList.contains('on')||getComputedStyle(H).display!=='none';
+  if(!seen&&home&&!$('lbD')&&typeof phase!=='undefined'&&phase==='menu'){try{localStorage.setItem('ss-xseen','1');}catch(e){}xcOpen();return;}
+  const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;
+  if(!b){b=document.createElement('div');b.id='uXc';b.className='up tp';
+   b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid #ffd23f;box-shadow:0 3px 0 #8a6a00;cursor:pointer;white-space:nowrap';
+   b.innerHTML='<img src="ui/ch_frank.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" style="font-size:10.5px;color:#fff">𝕏 で感想をポスト</span><span class="uo2" style="font-size:14px;color:#ffd23f">フランクフルト解放</span></div>';
+   b.addEventListener('click',ev=>{ev.stopPropagation();xcOpen();});H.appendChild(b);}
+  const L=ms.offsetLeft+ms.offsetWidth-180;b.style.left=Math.max(ms.offsetLeft+92,L)+'px';b.style.top=(ms.offsetTop-52)+'px';}
  function xcStep(){try{return +(localStorage.getItem('ss-xs')||0);}catch(e){return 0;}}
  function xcSet(n){try{localStorage.setItem('ss-xs',String(n));}catch(e){}}
  function xcOpen(msg){if(!W)return;const st=xcStep(),c=CH.find(x=>x.k==='frank');
   const box=(n,on,done,title,body)=>'<div style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:9px 10px;border-radius:10px;margin-top:7px;background:'+(on?'rgba(255,210,63,.16)':'rgba(255,255,255,.05)')+';border:2px solid '+(on?'#ffd23f':'transparent')+';opacity:'+(on||done?1:.55)+'">'+
    '<span class="up uc" style="flex:none;width:30px;height:30px;border-radius:50%;font-size:17px;font-weight:900;background:'+(done?'#3ccf6e':on?'#ffd23f':'#555')+';color:'+INK+'">'+(done?'✓':n)+'</span><div style="flex:1;min-width:0"><div class="uo2" style="font-size:16px">'+title+'</div><div style="font-size:12.5px;line-height:1.5;opacity:.9;margin-top:2px">'+body+'</div></div></div>';
-  let h='<div style="width:100%;white-space:normal">'+
+  let h='<div style="width:100%;white-space:normal;position:relative"><div data-k="x" class="up ug uc uo2" style="position:absolute;right:-6px;top:-6px;width:34px;height:34px;border-radius:50%;font-size:18px;z-index:2">✕</div>'+
    '<div style="display:flex;align-items:center;gap:10px"><img src="ui/ch_frank.webp" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none">'+
    '<div style="text-align:left"><div class="uo2" style="font-size:19px;color:#ffd23f">𝕏 で感想をポストして<br>フランクフルトを解放！</div><div style="font-size:12px;opacity:.85;margin-top:3px">能力「焼き加減」：強い球を打つほど焼けて、球が速くなる</div></div></div>'+
    box(1,st<1,st>=1,'𝕏 で感想をポストする',(st<1?'下のボタンで投稿画面が開きます。<b>感想を自由に書いて</b>そのまま投稿してください。<br>「#'+W.xc+'」は確認に使うので消さないでね。':'投稿できたら、次は②へ。')+(st<1?'<div class="up uy uc" data-k="xs" style="margin-top:8px;height:40px;border-radius:9px;font-size:16px;font-weight:900;color:'+INK+'">𝕏 で投稿画面を開く</div>':'<div data-k="xs" style="margin-top:4px;font-size:12px;text-decoration:underline;cursor:pointer">もう一度開く</div>'))+
@@ -3558,21 +3560,16 @@ requestAnimationFrame(frame);
  function wdHit(pl){try{const v=at(pl).clone();v.y=2.3;const p=v.project(camera);if(p.z>1)return;const e=document.createElement('div');e.className='pop';e.textContent='WELL DONE!!';
   e.style.cssText+=';color:#ffcf5a;font-size:40px!important;left:'+((p.x+1)/2*innerWidth)+'px;top:'+((1-p.y)/2*innerHeight)+'px;text-shadow:-3px 0 #5a2a0a,3px 0 #5a2a0a,0 -3px #5a2a0a,0 3px #5a2a0a,0 0 18px #ff8a2a';
   document.body.appendChild(e);setTimeout(()=>e.remove(),800);if(typeof sfx==='function'){sfx('js',0.3,0.85);}}catch(e){}}
- /* フランクフルト：焼き加減のゲージ（頭の上にいつも出す） */
- const GZ={};const ZC=['#ff9fb0','#ff9a4a','#c8682a'];
- function gz(i){let g=GZ[i];if(g)return g;g=document.createElement('div');g.style.cssText='position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-100%);display:none;flex-direction:column;align-items:center;gap:2px;font-family:"PKF",system-ui,sans-serif';
-  const w=CHC.fLv[2]/115*100;
-  g.innerHTML='<span style="font-size:13px;letter-spacing:1px;color:#fff;text-shadow:-2px 0 #000,2px 0 #000,0 -2px #000,0 2px #000"></span><div style="position:relative;width:86px;height:11px;border:2px solid #170a2e;border-radius:6px;overflow:hidden;background:#2a1a10">'+
-   '<div style="position:absolute;left:'+w.toFixed(1)+'%;right:0;top:0;bottom:0;background:repeating-linear-gradient(45deg,#3a2a22 0 4px,#1a120e 4px 8px)"></div><div class="f" style="position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px"></div>'+
-   [CHC.fLv[0],CHC.fLv[1],CHC.fLv[2]].map(x=>'<div style="position:absolute;left:'+(x/115*100).toFixed(1)+'%;top:0;bottom:0;width:2px;background:#170a2e"></div>').join('')+'</div>';
-  document.body.appendChild(g);return GZ[i]=g;}
- const LBJ=['RARE','MEDIUM','WELL DONE','BURNT'];
- (function loop(){requestAnimationFrame(loop);try{if(typeof P==='undefined'||typeof camera==='undefined')return;const play=typeof phase!=='undefined'&&phase!=='menu';
-  for(let i=0;i<4;i++){const pl=P[i],on=play&&pl&&cid(pl)===2;if(!on){if(GZ[i])GZ[i].style.display='none';continue;}
-   const g=gz(i),s=S(pl),v=at(pl).clone();v.y=2.55;const p=v.project(camera);if(p.z>1){g.style.display='none';continue;}
-   g.style.display='flex';g.style.left=((p.x+1)/2*innerWidth)+'px';g.style.top=((1-p.y)/2*innerHeight)+'px';
-   const l=fLv(s),f=g.querySelector('.f'),t=g.firstChild;f.style.width=Math.min(100,s.heat/115*100).toFixed(1)+'%';f.style.background=s.burnt?'#555':ZC[Math.min(2,l)];
-   if(t.textContent!==LBJ[l]){t.textContent=LBJ[l];t.style.color=s.burnt?'#bbb':ZC[Math.min(2,l)];}}}catch(e){}})();
+ /* フランクフルト：焼き加減のゲージ（上の名前の欄の中に出す） */
+ const ZC=['#ff9fb0','#ff9a4a','#c8682a'],LBJ=['RARE','MEDIUM','WELL DONE','BURNT'];
+ window.CHF.hud=function(g,j,px,y0,pw,txt,FJ){const pl=P[j];if(!pl||cid(pl)!==2||phase==='menu')return;const s=S(pl),l=fLv(s),c=s.burnt?'#9a9a9a':ZC[Math.min(2,l)];
+  const W=84,x=j?px+10:px+pw-10-W,y=y0+62;
+  txt(LBJ[l],j?x:x+W,y-9,'900 11px '+FJ,c,1.8,j?'left':'right');
+  g.beginPath();g.roundRect(x,y,W,10,5);g.fillStyle='#2a1a10';g.fill();
+  const bz=x+W*CHC.fLv[2]/115;g.fillStyle='#4a3a32';g.fillRect(bz,y+1,x+W-bz-1,8);
+  const f=Math.min(1,s.heat/115);if(f>0.01){g.beginPath();g.roundRect(x+1.5,y+1.5,(W-3)*f,7,3);g.fillStyle=c;g.fill();}
+  g.fillStyle='#170a2e';for(const t of CHC.fLv)g.fillRect(x+W*t/115-1,y,2,10);
+  g.beginPath();g.roundRect(x,y,W,10,5);g.lineWidth=2;g.strokeStyle='#170a2e';g.stroke();};
  /* 見た目：輪切り（床に立てた薄い円盤）とフランクフルトの焼け色 */
  let SLG=null,SLM=null,SLO=null;
  function slOff(pl){if(pl.chM){for(const m of pl.chM)scene.remove(m);pl.chM=null;}}
