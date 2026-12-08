@@ -121,7 +121,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
         <div class="t"><div class="l">今日遊んだ人</div><div class="v" id="kToday">—</div><div id="kTodayD"></div></div>
         <div class="t"><div class="l">今日開いた人</div><div class="v" id="kOpen">—</div><div id="kOpenD"></div></div>
         <div class="t"><div class="l">新しく来た人（直近7日）</div><div class="v" id="kNew">—</div><div class="s" id="kNewS"></div></div>
-        <div class="t"><div class="l">翌日また来た率（7日）</div><div class="v" id="kRet">—</div><div class="s" id="kRetS"></div></div>
+        <div class="t"><div class="l">翌日また来た率（遊んだ人・7日）</div><div class="v" id="kRet">—</div><div class="s" id="kRetS"></div></div>
         <div class="t"><div class="l">ホームに追加した人（累計）</div><div class="v" id="kA2">—</div><div class="s" id="kA2S"></div></div>
       </div>
     </section>
@@ -129,7 +129,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
     <!-- 継続率 -->
     <section>
       <div class="sh"><h2>継続率</h2><span class="hint">初めて開いた日ごと</span></div>
-      <div class="cTop" style="margin-bottom:10px"><div class="note" id="coFrom" style="margin:0"></div><div class="seg" id="coSeg"><button data-k="a" class="on">開いた全員</button><button data-k="b">初日に遊んだ人</button></div></div>
+      <div class="cTop" style="margin-bottom:10px"><div class="note" id="coFrom" style="margin:0"></div><div class="seg" id="coSeg"><button data-k="b" class="on">初日に遊んだ人</button><button data-k="a">開いた全員</button></div></div>
       <div class="tiles four">
         <div class="t"><div class="l">D1（翌日に来た）</div><div class="v" id="co1">—</div><div class="goal" id="co1g"></div><div class="s" id="co1s"></div></div>
         <div class="t"><div class="l">D7（7日後に来た）</div><div class="v" id="co7">—</div><div class="goal" id="co7g"></div><div class="s" id="co7s"></div></div>
@@ -280,7 +280,7 @@ async function load(){
    '<p>人数は端末（ブラウザ）ごとに数えます。同じ人がスマホとパソコンで遊ぶと2人になります。<b>iPhone は、Safari で開いた時とホーム画面のアイコンから開いた時が別の端末として数えられます</b>（保存場所が別のため）。そのため iPhone の人は「開いた人」「初めて来た人」に2回入ることがあります。</p>',
    '<p><b>遊んだ人（DAU）</b>：その日に1試合以上終えたか、試合・練習の時間がある端末。<b>開いた人</b>：入口かゲームを開いた端末（スマホで「ホーム画面に追加」の案内だけ見た人も入ります）。<b>初めて来た人</b>：その日に初めて開いて4秒以上いた端末。表の「全」はすぐ帰った人も含めた数。</p>',
    '<p><b>試合</b>：最後まで終わった試合を1回と数えます。オンライン対戦は部屋を作った人だけが数えるので、1試合は1回です。プレイ時間は試合中と練習中の時間で、リプレイと観戦は入れていません。</p>',
-   '<p><b>次の日にまた来た</b>：直近7日（今日を除く）に初めて来た人のうち、翌日にも開いた割合。</p>',
+   '<p><b>次の日にまた来た</b>：直近7日（今日を除く）に初めて来て、その日に1試合でも遊んだ人のうち、翌日にも開いた割合。</p>',
    '<p><b>来た場所・国・端末・言語</b>：初めて来た端末の初日だけ。「直接」はリンク元がわからない来方（ブックマーク・URLの入力・LINEやXのアプリから開いたときなど）も含みます。リンクに ?ref=x や ?ref=line などを付けると、来た場所がはっきりわかります。国は接続している場所から判定します。</p>',
    '<p><b>入口の細かい流れ</b>：初めて来た端末の初日だけ、各段階を1回ずつ数えます。「離れる」はタブを閉じた・別のアプリに切り替えたときで、あとで戻ってきた人も入ります。</p>',
    '<p><b>機能の使われ方</b>：回数は押すたびに数え、「使った人」はその機能を初めて使った端末の数です。</p>'].join('');
@@ -291,7 +291,7 @@ const USER_S=[['players','遊んだ人','#3987e5','遊んだ'],['visitors','開�
 $('uLeg').innerHTML=USER_S.map(([,l,c])=>'<span><i style="background:'+c+'"></i>'+l+'</span>').join('');
 $('uRng').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;URNG=+b.dataset.n;[...$('uRng').children].forEach(x=>x.classList.toggle('on',x===b));drawU()});
 // 継続率：co[初日]={n,p,a:{日:人},b:{日:人}}。a は開いた全員、b は初日に遊んだ人
-let COK='a';
+let COK='b';
 function drawCo(){const co=window.__co||{},today=new Date((window.__coNow||Date.now())+9*3600e3).toISOString().slice(0,10);
   const age=d=>Math.round((Date.parse(today)-Date.parse(d))/864e5),ks=Object.keys(co).sort().reverse();
   const base=c=>COK==='a'?c.n||0:c.p||0,got=(c,k)=>((COK==='a'?c.a:c.b)||{})[k]||0;
@@ -304,6 +304,8 @@ function drawCo(){const co=window.__co||{},today=new Date((window.__coNow||Date.
     const v=100*r/n;el.innerHTML=(v<10?Math.round(v*10)/10:Math.round(v))+'<small>%</small>';
     g.className='goal '+(v>=G[k][0]?'ok':'ng');g.textContent=(v>=G[k][0]?'目安に届いた（':'目安より下（')+(G[k][0]===G[k][1]?G[k][0]:G[k][0]+'〜'+G[k][1])+'%）';
     sv.textContent=fmt(n)+'人のうち '+fmt(r)+'人'}
+  {let n=0,r=0;for(const d of ks){const a=age(d);if(a>=2&&a<=8){n+=co[d].p||0;r+=((co[d].b||{})[1])||0;}}
+   $('kRet').innerHTML=n?Math.round(100*r/n)+'<small>%</small>':'—';$('kRetS').textContent=n?'初日に遊んだ'+fmt(n)+'人のうち '+fmt(r)+'人（今日来た人は除く）':'まだ記録がありません';}
   {let n=0;for(const d of ks)n+=base(co[d]);$('coN').innerHTML=fmt(n)+'<small>人</small>';$('coNs').textContent=COK==='a'?'初めて開いた端末（この仕組みを入れた後）':'そのうち初日に1局でも遊んだ端末'}
   const C=[1,3,7,14,30],tb=$('coTbl');
   if(!ks.length){tb.innerHTML='<tbody><tr><td class="na">まだ記録がありません。明日から数字が出ます</td></tr></tbody>';return}
