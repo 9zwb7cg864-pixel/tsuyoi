@@ -3280,7 +3280,7 @@ requestAnimationFrame(frame);
   e.addEventListener('click',ev=>{ev.stopPropagation();open('gem');});H.appendChild(e);
   const b=document.createElement('div');b.className='up ua ug ucl tp uR';b.id='uShop';b.style.cssText='top:218px;width:80px;height:66px';
   b.innerHTML='<div style="height:38px;display:flex;align-items:center;font-size:30px">🛒</div><span class="uo2" style="font-size:12px;line-height:16px">ショップ</span>';
-  b.addEventListener('click',ev=>{ev.stopPropagation();open('gem');});H.appendChild(b);return true;}
+  b.addEventListener('click',ev=>{ev.stopPropagation();open('shop');});H.appendChild(b);return true;}
  function draw(){if(!mountHome())return;const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て全回復';if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
@@ -3288,7 +3288,7 @@ requestAnimationFrame(frame);
  setInterval(draw,1000);
 
  /* ---- ショップの画面 ---- */
- let tab='gem',gk='rk';
+ let tab='shop',gk='rk';
  function mount(){if($('vSp'))return true;const Y=$('vY');if(!Y)return false;
   const V=document.createElement('div');V.className='uv ubg';V.id='vSp';
   V.innerHTML='<div class="up ua ug ub uc tp uL" data-a="go:H" style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ もどる</span></div>'+
@@ -3306,13 +3306,33 @@ requestAnimationFrame(frame);
  function modal(h){if(!mount())return;$('spMi').innerHTML=h;$('spM').style.display='flex';if(!$('vSp').classList.contains('on')){/* ホームなどから出すとき */const V=$('vSp');V.classList.add('on');V.dataset.tmp='1';}}
  function close(){$('spM').style.display='none';const V=$('vSp');if(V&&V.dataset.tmp){V.dataset.tmp='';V.classList.remove('on');}}
 
- function tabs(){const T=[['gem','ジェム'],['ch','キャラ'],['gr','ギア'],['pass','月パス']];
+ function tabs(){const T=[['shop','ショップ'],['gr','すべてのギア'],['gem','ジェム・月パス']];
   $('spTabs').innerHTML=T.map(([k,n])=>'<div class="up '+(tab===k?'uy':'ug')+' uc tp" data-k="t:'+k+'" style="flex:1;max-width:150px;height:38px;font-size:16px;'+(tab===k?'color:'+INK:'')+'"><span class="'+(tab===k?'':'uo2')+'">'+n+'</span></div>').join('')+
    '<span style="flex:1"></span><div class="up ug uc tp" data-k="hikitsugi" style="height:38px;padding:0 12px;font-size:13px"><span class="uo2">引き継ぎ</span></div>';}
  function body(){if(!$('vSp'))return;$('spG').textContent=W?(W.gem|0).toLocaleString():'-';tabs();const B=$('spB');let h='';
   if(!W){B.innerHTML='<div class="uo2" style="text-align:center;margin-top:60px">読み込み中…</div>';return;}
   const foot='<div style="display:flex;justify-content:center;gap:18px;margin-top:14px"><span class="uo1 tp" data-k="law" style="font-size:11px;text-decoration:underline">特定商取引法に基づく表記</span><span class="uo1 tp" data-k="odds" style="font-size:11px;text-decoration:underline">ガチャの確率</span><span class="uo1 tp" data-k="limit" style="font-size:11px;text-decoration:underline">年齢と上限</span></div>';
-  if(tab==='gem'){h='<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+PACKS.map(([k,y,g,b])=>
+  if(tab==='shop'){const OF=W.of||[],O=W.chars||[],now=new Date(Date.now()+9*3600e3),left=86400-((now.getUTCHours()*3600+now.getUTCMinutes()*60+now.getUTCSeconds())),hh=Math.floor(left/3600),mm=Math.floor(left%3600/60);
+   const sec=(t,r)=>'<div style="display:flex;align-items:baseline;gap:10px;margin:4px 4px 8px"><span class="uo3" style="font-size:20px">'+t+'</span><span class="uo1" style="font-size:12px;color:#ffe066">'+(r||'')+'</span></div>';
+   const cur=(o,sz)=>o.cur==='gem'?gemI(sz):'<i class="ucn" style="width:'+sz+'px;height:'+sz+'px"></i>';
+   h=sec('今日のおすすめ','2割引・あと '+hh+'時間'+mm+'分で入れ替え')+'<div style="display:flex;gap:10px;flex-wrap:wrap">'+OF.map((o,i)=>{const L=o.kind==='rk'?(window.RKD||[]):window.__grDbg?__grDbg.LIST[o.kind]:[],x=L.find(y=>String(y.id)===String(o.id));if(!x)return '';const have=ownedG(o.kind,o.id);
+     return '<div class="up tp" data-k="of:'+i+'" style="width:190px;height:178px;background:'+RBG[o.r]+';display:flex;flex-direction:column;align-items:center;padding:8px 6px 8px">'+
+      '<div class="up uk uc uo1" style="position:absolute;top:-10px;left:-8px;padding:2px 8px;border-radius:10px;font-size:12px;box-shadow:none">20%OFF</div>'+
+      '<div class="uo1" style="font-size:11px;color:#fff;margin-left:52px;align-self:flex-start">'+RN[o.r]+'・'+({rk:'ラケット',sh:'シューズ',gt:'ガット',hd:'被り物'})[o.kind]+'</div>'+
+      '<div style="height:76px;width:100%;display:flex;align-items:center;justify-content:center">'+(o.kind==='rk'?thumbRk(x.id):'<span style="font-size:44px">'+({sh:'👟',gt:'🧵',hd:'🎩'})[o.kind]+'</span>')+'</div>'+
+      '<div class="uo2" style="font-size:14px;line-height:16px;text-align:center;height:32px;overflow:hidden">'+x.n+'</div><span style="flex:1"></span>'+
+      (have?'<div class="up ugy uc" style="width:150px;height:32px;font-size:14px;box-shadow:none"><span class="uo2">持っている</span></div>':
+       '<div class="up uy uc" style="width:150px;height:32px;font-size:16px;gap:4px;color:'+INK+';box-shadow:none"><s style="font-size:11px;opacity:.6">'+o.base+'</s>'+cur(o,16)+'<span>'+o.price+'</span></div>')+'</div>';}).join('')+'</div>'+
+    sec('キャラ','強さはそろえてあり、得意なことが違います')+'<div style="display:flex;gap:10px;flex-wrap:wrap">'+CH.map(c=>{const have=O.includes(c.k),eq=chEq()===c.k;
+     return '<div class="up ug tp" data-k="cd:'+c.k+'" style="width:190px;height:118px;display:flex;align-items:center;gap:8px;padding:8px">'+
+      '<img src="ui/ch_'+c.k+'.webp?v=1" style="width:72px;height:72px;border-radius:12px;border:3px solid '+INK+';background:'+c.c+';object-fit:cover">'+
+      '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="uo3" style="font-size:16px;white-space:nowrap">'+c.n+'</div><div class="up uk uc uo1" style="align-self:flex-start;padding:1px 8px;border-radius:9px;font-size:11px;box-shadow:none">'+c.a+'</div>'+
+      (eq?'<div class="up ud uc" style="height:28px;font-size:13px;box-shadow:none"><span class="uo2">使用中</span></div>':have?'<div class="up ub uc" style="height:28px;font-size:13px;box-shadow:none"><span class="uo2">使う</span></div>':'<div class="up uy uc" style="height:28px;font-size:15px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(14)+'<span>300</span></div>')+'</div></div>';}).join('')+
+     (chEq()!=='sausage'?'<div class="up ug uc tp" data-k="use:sausage" style="height:34px;padding:0 12px;font-size:13px;align-self:center"><span class="uo2">ソーセージに戻す</span></div>':'')+'</div>'+
+    sec('ガチャ','ノーマル75%・レア21%・スーパーレア4%')+'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+GEARK.map(([k,n])=>'<div class="up '+(gk===k?'ub':'ug')+' uc tp" data-k="g:'+k+'" style="height:34px;padding:0 14px;font-size:14px"><span class="uo2">'+n+'</span></div>').join('')+
+     '<span style="flex:1"></span><div class="up uk uc tp" data-k="ga:1" style="height:44px;padding:0 16px;gap:4px;font-size:16px"><span class="uo2">ガチャ</span>'+gemI(16)+'<span class="uo2">20</span></div><div class="up uk uc tp" data-k="ga:10" style="height:44px;padding:0 16px;gap:4px;font-size:16px"><span class="uo2">10連</span>'+gemI(16)+'<span class="uo2">200</span></div></div>'+
+     '<div class="uo1" style="font-size:11px;color:#e4dcff;margin:6px 4px 0">10連はレア以上が1つ確定。かぶったものはコインに変わります</div>'+foot;}
+  else if(tab==='gem'){h='<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+PACKS.map(([k,y,g,b])=>
     '<div class="up ug tp" data-k="'+(W.links?'buy:'+k:'soon')+'" style="width:142px;height:196px;display:flex;flex-direction:column;align-items:center;padding:10px 6px 8px">'+
      (b?'<div class="up uk uc uo1" style="position:absolute;top:-10px;right:-8px;padding:2px 8px;border-radius:10px;font-size:12px;box-shadow:none">おまけ '+b+'</div>':'')+
      '<div style="height:84px;display:flex;align-items:center;justify-content:center">'+gemI(Math.min(70,36+String(g).length*7))+'</div>'+
@@ -3332,7 +3352,7 @@ requestAnimationFrame(frame);
      '<div class="uo2" style="font-size:12px;line-height:14px;text-align:center;height:28px;overflow:hidden">'+x.n+'</div><span style="flex:1"></span>'+
      '<div class="up uy uc" style="width:90px;height:26px;font-size:14px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(13)+'<span>'+GEM[x.r]+'</span></div></div>').join('')+'</div>'
      :'<div class="uo2" style="text-align:center;margin-top:40px">ぜんぶ持っています！</div>')+foot;}
-  else if(tab==='pass'){h='<div style="display:flex;justify-content:center"><div class="up ug" style="width:420px;padding:16px 18px;display:flex;flex-direction:column;align-items:center">'+
+  if(tab==='gem'||tab==='pass'){h=(tab==='gem'?h.replace(foot,''):'')+'<div style="display:flex;justify-content:center;margin-top:16px"><div class="up ug" style="width:420px;padding:16px 18px;display:flex;flex-direction:column;align-items:center">'+
     '<div class="uo3" style="font-size:26px;color:#ffe066">月パス</div><div class="uo2" style="font-size:16px;margin-top:2px">¥480 / 月</div>'+
     '<div style="display:flex;gap:10px;margin:12px 0 6px">'+
      '<div class="up ud ucl" style="width:170px;height:96px;gap:4px"><img src="ui/energy.webp?v=1" style="width:40px;height:40px"><span class="uo2" style="font-size:13px;line-height:16px;text-align:center">動画を見ずに<br>エナジー全回復</span></div>'+
@@ -3341,6 +3361,7 @@ requestAnimationFrame(frame);
      :(W.links?btn('月パスを始める','buy:pass','uy',240,44,18):btn('近日スタート','soon','ugy',240,44,16)))+
     '<div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;margin-top:10px;text-align:center">毎月自動で更新されます。いつでも解約でき、解約しても期限までは使えます。</div></div></div>'+foot;}
   B.innerHTML=h;}
+ function ownedG(k,id){if(typeof PRF==='undefined')return false;if(k==='rk')return !!(PRF.rk&&PRF.rk.own&&PRF.rk.own[id]);if(!window.__grDbg)return false;__grDbg.inv();return !!PRF.gr[k].own[id];}
  function chEq(){return typeof PRF!=='undefined'&&PRF.ch&&PRF.ch.own&&PRF.ch.own[PRF.ch.eq]?PRF.ch.eq:'sausage';}
  function gearList(k){if(typeof PRF==='undefined')return [];
   if(k==='rk'){const own=(PRF.rk&&PRF.rk.own)||{0:1};return (window.RKD||[]).filter(r=>!r.std&&!own[r.id]);}
@@ -3374,7 +3395,15 @@ requestAnimationFrame(frame);
    if(j.err==='limit'){toast('今月の上限に達しています（あと ¥'+(j.left|0).toLocaleString()+'）');return;}
    if(j.err==='already'){toast('月パスはもう有効です');return;}
    toast(j.err==='not ready'?'ただいま準備中です':'うまくいきませんでした。もう一度お試しください');return;}
-  if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]){PRF.ch.eq=c;pfSave();push(true);toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
+  if(k.startsWith('of:')){const i=+k.slice(3),o=(W.of||[])[i];if(!o||ownedG(o.kind,o.id))return;const L=o.kind==='rk'?(window.RKD||[]):__grDbg.LIST[o.kind],x=L.find(y=>String(y.id)===String(o.id));if(!x)return;
+   modal('<div class="uo3" style="font-size:20px">買いますか？</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[o.r]+'">'+(o.kind==='rk'?thumbRk(x.id):'<span style="font-size:52px">'+({sh:'👟',gt:'🧵',hd:'🎩'})[o.kind]+'</span>')+'</div><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[o.r]+'・2割引</div><div style="display:flex;align-items:center;gap:6px;margin:6px 0">'+(o.cur==='gem'?gemI(22):'<i class="ucn" style="width:22px;height:22px"></i>')+'<span class="uo3" style="font-size:22px">'+o.price+'</span></div>'+btn('買う','ob:'+i,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
+  if(k.startsWith('ob:')){const i=+k.slice(3),o=(W.of||[])[i];if(!o)return;
+   if(o.cur==='coin'){if((PRF.coin|0)<o.price){close();toast('コインが足りません（あと '+(o.price-(PRF.coin|0))+'）');return;}PRF.coin-=o.price;if(o.kind==='rk'){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};PRF.rk.own[o.id]=1;}else{__grDbg.inv();PRF.gr[o.kind].own[o.id]=1;}pfSave();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}close();toast('買いました！ ビルドで装備できます');push(true);body();return;}
+   const j=await call('buy',{kind:'of',k:i});close();if(j.id){W=j;own();toast('買いました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
+  if(k.startsWith('cd:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;const have=(W.chars||[]).includes(c.k),eq=chEq()===c.k;
+   modal('<img src="ui/ch_'+c.k+'.webp?v=1" style="width:110px;height:110px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:22px;margin-top:6px">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin:4px 0 8px">'+c.a+'</div><div class="uo1" style="font-size:13px;line-height:18px;width:100%;white-space:normal">'+c.d+'</div><div class="uo1" style="font-size:12px;line-height:17px;width:100%;white-space:normal;color:#ffb0b0;margin-top:6px">弱点：'+c.w+'</div>'+
+    (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):btn('💎300 で買う','ch:'+c.k,'uy',200))+btn('とじる','x','ugy',140,34,13));return;}
+  if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]){PRF.ch.eq=c;pfSave();push(true);close();toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
   if(k.startsWith('ch:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;
    modal('<div class="uo3" style="font-size:20px">'+c.n+'を買いますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">300</span></div>'+btn('買う','cb:'+c.k,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('cb:')){const j=await call('buy',{kind:'ch',k:k.slice(3)});close();if(j.id){W=j;own();PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}body();return;}
