@@ -314,9 +314,10 @@ function drawCo(){const co=window.__co||{},today=new Date((window.__coNow||Date.
       const v=got(c,k)/n;return '<td class="h" style="--o:'+Math.min(.42,v*1.1).toFixed(2)+'"><b>'+Math.round(100*v)+'%</b><span class="sub">'+got(c,k)+'人</span></td>'}).join('')+'</tr>'}).join('')+'</tbody>'}
 document.addEventListener('click',e=>{const b=e.target.closest('#coSeg button');if(!b)return;COK=b.dataset.k;for(const x of document.querySelectorAll('#coSeg button'))x.classList.toggle('on',x===b);drawCo()});
 function drawU(){const days=window.__days||{};const svg=$('uChart'),tip=$('uTip');let ks=Object.keys(days).sort();if(URNG)ks=ks.slice(-URNG);
- const W=svg.clientWidth||600,H=240,L=30,R=66,T=10,B=24;svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ const W=svg.clientWidth||600,H=240,T=10,B=24;svg.setAttribute('viewBox','0 0 '+W+' '+H);
  if(!ks.length){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" fill="#a29c8c" font-size="13" text-anchor="middle">まだ記録がありません</text>';return}
- const mx=Math.max(1,...ks.flatMap(k=>USER_S.map(([f])=>days[k][f]||0)));const step=mx<=5?1:mx<=10?2:mx<=25?5:mx<=50?10:mx<=100?20:mx<=250?50:100;const top=Math.ceil(mx/step)*step;
+ const mx=Math.max(1,...ks.flatMap(k=>USER_S.map(([f])=>days[k][f]||0)));const step=mx<=5?1:mx<=10?2:mx<=25?5:mx<=50?10:mx<=100?20:mx<=250?50:mx<=500?100:mx<=1250?250:mx<=2500?500:1000;const top=Math.ceil(mx/step)*step;
+ const dg=String(top).length,L=Math.max(30,dg*7+12),R=Math.max(66,48+dg*7);
  const x=i=>L+(ks.length===1?(W-L-R)/2:i*(W-L-R)/(ks.length-1)),y=v=>T+(H-T-B)*(1-v/top);
  let g='';for(let v=0;v<=top;v+=step)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="rgba(236,230,216,.07)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" fill="#736e62" font-size="11" text-anchor="end">'+v+'</text>';
  const every=Math.max(1,Math.ceil(ks.length/6));ks.forEach((k,i)=>{if(i%every===0||i===ks.length-1)g+='<text x="'+x(i)+'" y="'+(H-6)+'" fill="#736e62" font-size="11" text-anchor="middle">'+(+k.slice(5,7))+'/'+(+k.slice(8))+'</text>'});
