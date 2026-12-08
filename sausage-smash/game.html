@@ -3420,7 +3420,7 @@ requestAnimationFrame(frame);
   b.style.cssText='position:absolute;display:flex;align-items:center;gap:8px;padding:0 16px 0 '+(camp?'6':'16')+'px;border-radius:14px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid '+(camp?'#ffd23f':'#170a2e')+';box-shadow:0 4px 0 '+(camp?'#8a6a00':'#170a2e')+';cursor:pointer;white-space:nowrap;left:max(46px,var(--sal,0px));top:'+(ag.getBoundingClientRect().top-V.getBoundingClientRect().top)+'px;height:'+ag.offsetHeight+'px';}
  async function xsGem(){if(!W||W.xs)return;const j=await call('xshare');if(j.id){const g0=W.gem|0;W=j;if((W.gem|0)>g0)toast('ポストのお礼 +'+((W.gem|0)-g0)+' ジェム（1日1回）');draw();}else if(j.err==='done'){W.xs=1;}}
  setInterval(resX,400);
- function draw(){if(!mountHome())return;xcBan();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ function draw(){if(!mountHome())return;xcBan();rkBtn();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て全回復';if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
@@ -3578,6 +3578,62 @@ requestAnimationFrame(frame);
    r('引き渡しの時期','支払いが終わるとすぐ')+r('返品・キャンセル','デジタル商品のため、購入後の返品・返金はできません。月パスはいつでも解約でき、次の更新から請求されません')+
    r('動作環境','最新のスマートフォン・パソコンのブラウザ')+'</table>'+btn('とじる','x','ub',160);}
 
+
+ /* ---- ランキング（ランダム対戦のレート。シーズンは2か月） ---- */
+ const esc2=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ function rkBtn(){const H=$('vH');if(!H||$('uRk'))return;
+  const R=[...H.querySelectorAll('.uR')].find(e=>e.offsetHeight===66&&/履歴/.test(e.textContent));if(!R)return;
+  const b=document.createElement('div');b.className='up ua ug ucl tp uR';b.id='uRk';b.style.cssText='top:'+(R.offsetTop+R.offsetHeight+12)+'px;width:80px;height:66px';
+  b.innerHTML='<div style="height:38px;display:flex;align-items:center"><img src="ui/lb_ribbon.webp?v=1" style="width:44px;height:44px;object-fit:contain"></div><span class="uo2" style="font-size:12px;line-height:16px">ランキング</span>';
+  b.addEventListener('click',ev=>{ev.stopPropagation();rkOpen();});H.appendChild(b);}
+ function left(t){const d=Math.max(0,t-Date.now()/1000);return d>86400?Math.ceil(d/86400)+'日':Math.max(1,Math.ceil(d/3600))+'時間';}
+ const MED=['linear-gradient(180deg,#ffe46b,#f0a400)','linear-gradient(180deg,#f4f7fb,#a9b4c4)','linear-gradient(180deg,#f2b27a,#b8662a)'];
+ function rkMount(){if($('vRnk'))return true;const Y=$('vY');if(!Y)return false;
+  const V=document.createElement('div');V.className='uv ubg';V.id='vRnk';
+  V.innerHTML='<div class="up ua ug ub uc tp uL" data-a="go:H" style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ もどる</span></div>'+
+   '<div class="ua umid uo3" style="top:12px;font-size:24px;pointer-events:none">ランキング</div>'+
+   '<div class="up ua ud uc uR" id="rnSea" style="top:10px;height:40px;padding:0 14px;border-radius:20px;font-size:14px"></div>'+
+   '<div class="ua" id="rnL" style="left:max(14px,var(--sal));right:calc(max(14px,var(--sar)) + 232px);top:60px;bottom:66px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 4px"></div>'+
+   '<div class="ua" id="rnMe" style="left:max(14px,var(--sal));right:calc(max(14px,var(--sar)) + 232px);bottom:8px;height:54px;padding:0 4px"></div>'+
+   '<div class="up ug ua" id="rnR" style="right:max(14px,var(--sar));width:218px;top:60px;bottom:8px;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;overflow-y:auto"></div>';
+  Y.parentNode.appendChild(V);return true;}
+ function rkRow(i,x,me){const top=i<3&&i>=0;
+  return '<div class="up '+(me?'uy':'ug')+'" style="display:flex;align-items:center;gap:10px;height:50px;padding:0 14px 0 8px;margin-bottom:6px;border-radius:14px;box-sizing:border-box;'+(me?'color:'+INK+';':'')+'">'+
+   '<div class="'+(top||me?'':'uo2 ')+'uc" style="width:38px;height:38px;flex:none;border-radius:50%;font-weight:900;font-size:'+(i>=99?13:19)+'px;'+(top?'background:'+MED[i]+';color:'+INK+';border:2.5px solid '+INK+';box-sizing:border-box':'')+'">'+(i<0?'-':i+1)+'</div>'+
+   chIco(x.ch||'sausage',38)+
+   '<span class="'+(me?'':'uo2')+'" style="flex:1;min-width:0;font-size:17px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.nm||'NONAME')+(me?'（あなた）':'')+'</span>'+
+   '<span style="font-size:12px;font-weight:700;opacity:.85;white-space:nowrap">'+x.w+'勝 '+x.l+'敗</span>'+
+   '<span class="'+(me?'':'uo2')+'" style="min-width:64px;text-align:right;font-size:21px;font-weight:900;'+(me?'':'color:#ffd23f')+'">'+x.rt+'</span></div>';}
+ async function rkOpen(){if(!rkMount())return;if(window.u2Show)u2Show('Rnk');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vRnk');}
+  $('rnL').innerHTML='<div class="uo2" style="text-align:center;padding:40px;font-size:18px">読み込み中…</div>';$('rnMe').innerHTML='';
+  const j=await call('lb');if(!j.top){$('rnL').innerHTML='<div class="uo2" style="text-align:center;padding:40px">読み込めませんでした</div>';return;}
+  W=Object.assign(W||{},j);
+  $('rnSea').innerHTML='<span class="uo2">シーズン'+j.rs+'</span><span style="opacity:.85;margin-left:8px">あと '+left(j.rend)+'</span>';
+  $('rnL').innerHTML=j.top.length?j.top.map((x,i)=>rkRow(i,x,0)).join(''):'<div class="uo2" style="text-align:center;padding:40px;font-size:17px;line-height:1.8">まだ誰もいません<br><span style="font-size:14px">ランダム対戦で勝って一番乗りしよう！</span></div>';
+  $('rnMe').innerHTML=rkRow(j.my?j.my-1:-1,{nm:(typeof PRF!=='undefined'&&PRF.name)||'YOU',ch:chEq(),w:j.rw,l:j.rl,rt:j.rt},1);
+  const bd=j.band||[],cur=(bd.find(b=>j.rt>=b[0])||[0])[0];
+  $('rnR').innerHTML='<div class="uo2" style="font-size:17px;text-align:center">シーズン報酬</div><div style="font-size:11px;text-align:center;opacity:.85;line-height:1.4">シーズン終了時のレートで<br>ジェムがもらえる</div>'+
+   bd.map(b=>'<div class="up '+(b[0]===cur?'uy':'ud')+'" style="display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 12px;border-radius:12px;'+(b[0]===cur?'color:'+INK:'')+'"><span class="'+(b[0]===cur?'':'uo2')+'" style="font-size:15px;font-weight:900">'+b[0]+'〜</span><span style="display:flex;align-items:center;gap:4px;font-size:16px;font-weight:900">'+gemI(18)+b[1]+'</span></div>').join('')+
+   '<div style="font-size:10px;opacity:.8;line-height:1.45;margin-top:auto">ランダム対戦の勝ち負けでレートが上下<br>シーズン切り替えで1000との差が半分に</div>';}
+ window.__rkOpen=rkOpen;
+ /* 前のシーズンの結果（1回だけ見せる） */
+ let rrShown=false;
+ function rrShow(){if(rrShown||!W||!W.rrew||typeof phase==='undefined'||phase!=='menu')return;rrShown=true;const r=W.rrew;
+  modal('<div class="uo2" style="font-size:22px;text-align:center">シーズン'+r.s+' 終了！</div><div style="text-align:center;margin:10px 0;line-height:1.8">最終レート <b class="uo2" style="font-size:22px;color:#ffd23f">'+r.rt+'</b><br>'+r.w+'勝'+r.l+'敗</div>'+
+   (r.g?'<div class="uo2" style="text-align:center;font-size:20px">報酬 '+gemI(22)+' '+r.g+'</div>':'<div style="text-align:center">レート1100以上で報酬がもらえます</div>')+
+   '<div style="text-align:center;font-size:12px;opacity:.85;margin-top:8px">新しいシーズンが始まりました（レート '+W.rt+' から）</div><div style="text-align:center;margin-top:10px"><div class="up uy uc tp" data-k="x" style="display:inline-flex;height:42px;padding:0 30px;color:'+INK+'">OK</div></div>',360);
+  call('rrok').then(j=>{if(j.id){W=j;draw();}});}
+ /* 対戦：相手のアカウントを交換し、結果を両方から送る */
+ const rated=()=>typeof NET!=='undefined'&&NET&&NET.ok&&NET.rand&&!NET.multi&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO;
+ let rkLast=null,rkPend=null;
+ const ns0=window.netStart;window.netStart=function(){const r=ns0.apply(this,arguments);try{if(rated()&&A)NET.send({t:'rid',id:A.id});}catch(e){}return r;};
+ const on0=window.onNet;window.onNet=function(m){if(m&&m.t==='rid'){if(NET)NET.opId=String(m.id||'').slice(0,20);if(NET&&rated()&&A&&!NET.ridBack){NET.ridBack=1;NET.send({t:'rid',id:A.id});}return;}
+  if(m&&m.t==='rmid'){const k=String(m.m||'');if(rkLast&&Date.now()-rkLast.t<20000){rkSend(k,rkLast.win);rkLast=null;}else rkPend=k;return;}return on0.apply(this,arguments);};
+ async function rkSend(m,win){if(!A||!NET||!NET.opId)return;const j=await call('rate',{m,op:NET.opId,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});
+  if(j.id){W=j;if(j.d)toast('レート '+(j.d>0?'+':'')+j.d+'（'+j.rt+'）');else if(j.cap)toast('同じ相手とは1日5回までレートが動きます');}}
+ const sr1=window.showResult;window.showResult=function(win){const r=sr1.apply(this,arguments);try{if(rated()&&NET.opId){
+   if(NET.host){const m=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');NET.send({t:'rmid',m});rkSend(m,win);}
+   else if(rkPend){rkSend(rkPend,win);rkPend=null;}else rkLast={t:Date.now(),win};}}catch(e){}return r;};
  const mt=()=>{if(!mountHome()){setTimeout(mt,500);return;}mount();draw();boot();};mt();
  window.__spDbg={get W(){return W;},get A(){return A;},refresh,push,call,open,CH,pull};
 })();
