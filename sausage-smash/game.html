@@ -3345,6 +3345,22 @@ requestAnimationFrame(frame);
   modal(h,470);if(st>=1){const I=$('xcU');if(I)setTimeout(()=>I.scrollIntoView({block:'center'}),50);}}
  function xcText(){return '#ソーセージスマッシュ感想キャンペーン #'+W.xc+'\n\n\n\nhttps://sausagesmash.com';}
  const XE={url:'貼り付けたのが投稿のリンクではないようです。投稿の「共有」→「リンクをコピー」でコピーしたものを貼ってください',used:'このリンクはもう使われています',notfound:'投稿が見つかりませんでした。鍵アカウントだと確認できません。公開の投稿で試してください',nocode:'投稿の中に「#'+'CODE'+'」が見つかりませんでした。①のボタンから開いた投稿画面で投稿してください',xdown:'いま 𝕏 に確認できませんでした。少し待ってからもう一度押してください',wait:'試した回数が多すぎます。1時間ほど待ってください'};
+ /* ---- ビルド画面：キャラを選ぶ ---- */
+ const CHA=[{k:'sausage',n:'ソーセージ',c:'#c8682a',a:'ふつう'}].concat(CH);
+ function chIco(k,sz){return k==='sausage'?'<img src="ui/og.jpg" style="width:'+sz+'px;height:'+sz+'px;border-radius:10px;object-fit:cover;object-position:50% 72%;flex:none">':'<img src="ui/ch_'+k+'.webp?v=1" style="width:'+sz+'px;height:'+sz+'px;border-radius:10px;object-fit:cover;flex:none">';}
+ function chSlot(){const R=$('gS_rk');if(!R)return;const V=R.closest('.uv');if(!V)return;let e=$('gCh');
+  if(!e){e=document.createElement('div');e.id='gCh';e.className='up ua ug ucl tp';e.style.cssText='left:14px;top:62px;width:112px;padding:6px 4px 8px;gap:4px;border-radius:14px;cursor:pointer';
+   e.addEventListener('click',ev=>{ev.stopPropagation();chPick();});V.appendChild(e);}
+  const k=chEq(),c=CHA.find(x=>x.k===k)||CHA[0],h='<span class="uo1" style="font-size:12px">キャラ</span>'+chIco(k,72)+'<span class="uo2" style="font-size:13px;white-space:nowrap">'+c.n+'</span><span class="up uy uc" style="padding:1px 8px;border-radius:8px;font-size:11px;font-weight:900;color:'+INK+'">変える</span>';
+  if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=h;}}
+ function chPick(){if(!W){toast('読み込み中です。少し待ってください');return;}const eq=chEq();
+  let h='<div class="uo3" style="font-size:20px;margin-bottom:8px">キャラを選ぶ</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">';
+  for(const c of CHA){const have=c.k==='sausage'||chHave(c.k),on=eq===c.k;
+   const sub=on?'<span style="color:#7dff9a">使用中</span>':have?'<span style="color:#fff">使う</span>':(c.k==='frank'&&W.xc&&!W.xg?'<span style="color:#ffd23f">𝕏で無料</span>':'<span style="color:#ffd23f">💎300</span>');
+   h+='<div class="up ucl" data-k="'+(on?'x':have?'use:'+c.k:(c.k==='frank'&&W.xc&&!W.xg?'xco':'cd:'+c.k))+'" style="width:118px;padding:8px 4px;gap:4px;border-radius:12px;cursor:pointer;'+(on?'border-color:#7dff9a;':'')+(have?'':'filter:saturate(.55)')+'">'+chIco(c.k,64)+'<span class="uo2" style="font-size:13px;white-space:nowrap">'+c.n+'</span><span class="uo1" style="font-size:12px">'+sub+'</span></div>';}
+  h+='</div><div class="up ug uc uo2" data-k="x" style="margin:10px auto 0;width:120px;height:36px;border-radius:9px;font-size:14px">とじる</div>';
+  modal(h,690);}
+ setInterval(chSlot,500);
  function draw(){if(!mountHome())return;xcBan();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て全回復';if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
@@ -3474,6 +3490,7 @@ requestAnimationFrame(frame);
   if(k.startsWith('cd:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;const have=chHave(c.k),eq=chEq()===c.k;
    modal('<img src="ui/ch_'+c.k+'.webp?v=1" style="width:110px;height:110px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:22px;margin-top:6px">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin:4px 0 8px">'+c.a+'</div><div class="uo1" style="font-size:13px;line-height:18px;width:100%;white-space:normal">'+c.d+'</div><div class="uo1" style="font-size:12px;line-height:17px;width:100%;white-space:normal;color:#ffb0b0;margin-top:6px">弱点：'+c.w+'</div>'+
     (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):btn('💎300 で買う','ch:'+c.k,'uy',200))+btn('とじる','x','ugy',140,34,13));return;}
+  if(k==='xco'){close();xcOpen();return;}
   if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]||chHave(c)){if(c!=='sausage')PRF.ch.own[c]=1;PRF.ch.eq=c;pfSave();push(true);close();toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
   if(k.startsWith('ch:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;
    modal('<div class="uo3" style="font-size:20px">'+c.n+'を買いますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">300</span></div>'+btn('買う','cb:'+c.k,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
