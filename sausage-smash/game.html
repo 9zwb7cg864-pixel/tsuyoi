@@ -3250,7 +3250,31 @@ requestAnimationFrame(frame);
  const LBC=[0,50,60,70,80,90,100];   // ログインボーナスのコイン（1〜6日目）。7日目は10ジェム
  async function daily(){const j=await call('daily');if(!j.id)return;W=j;const s=j.streak|0;
   if(s>=1&&s<=6&&typeof PRF!=='undefined'){PRF.coin=(PRF.coin|0)+LBC[s];if(typeof pfSave==='function')pfSave();if(typeof homeDraw==='function')try{homeDraw();}catch(e){}}
-  draw();toast(s===7?'ログイン7日目！ +10 ジェム'+(j.got>10?'（月パス +10）':''):'ログイン '+s+' / 7日目　+'+LBC[s]+' コイン'+(j.got?'　月パス +'+j.got+' ジェム':''));}
+  draw();lbShow(s,j.got|0);}
+ /* ログインボーナスの画面（その日初めて開いた時） */
+ function lbShow(s,got){const P2=$('u2s')||document.body;let D=$('lbD');if(D)D.remove();D=document.createElement('div');D.id='lbD';
+  D.style.cssText='position:absolute;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(10,4,24,.82);font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
+  const ic=d=>d===7?'lb_chest':d<=2?'lb_coin1':d<=4?'lb_coin2':'lb_coin3';
+  const cell=d=>{const done=d<s,today=d===s,big=d===7;return '<div id="lbC'+d+'" class="up '+(today?'uy':done?'ugy':'ug')+'" style="position:relative;width:'+(big?118:82)+'px;height:126px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 4px;'+(today?'transform:scale(1.08);z-index:2;':'')+'">'+
+    '<div class="uo2" style="position:relative;z-index:1;font-size:12px;'+(today?'color:'+INK+';text-shadow:none;-webkit-text-stroke:0':'')+'">'+d+'日目</div>'+
+    (today?'<img src="ui/lb_rays.webp?v=1" class="lbr" style="position:absolute;z-index:0;left:50%;top:48%;width:150px;height:150px;margin:-75px 0 0 -75px;pointer-events:none">':'')+
+    '<img src="ui/'+ic(d)+'.webp?v=1" style="position:relative;z-index:1;width:'+(big?84:62)+'px;height:'+(big?72:54)+'px;object-fit:contain'+(done?';opacity:.55':'')+'">'+
+    '<div class="uo2" style="position:relative;z-index:1;font-size:14px;display:flex;align-items:center;gap:3px;'+(today?'color:'+INK+';text-shadow:none;-webkit-text-stroke:0':'')+'">'+(d===7?gemI(14)+'10':'<i class="ucn" style="width:14px;height:14px"></i>'+LBC[d])+'</div>'+
+    (done?'<img src="ui/lb_check.webp?v=1" style="position:absolute;width:56px;height:46px;top:34px;left:50%;margin-left:-28px">':'')+
+    (d===s+1?'<div class="up uk uc uo1" style="position:absolute;bottom:-12px;padding:1px 8px;border-radius:9px;font-size:11px;box-shadow:none">明日</div>':'')+'</div>';};
+  D.innerHTML='<div class="up ug" style="position:relative;width:760px;max-width:96%;padding:44px 16px 16px;display:flex;flex-direction:column;align-items:center;border-radius:18px">'+
+   '<div style="position:absolute;top:-34px;left:50%;width:360px;height:72px;margin-left:-180px;background:url(ui/lb_ribbon.webp?v=1) center/contain no-repeat;display:flex;align-items:center;justify-content:center"><span class="uo3" style="font-size:24px;margin-top:-8px">ログインボーナス</span></div>'+
+   '<div style="display:flex;gap:8px;align-items:center;margin:6px 0 14px">'+[1,2,3,4,5,6,7].map(cell).join('')+'</div>'+
+   '<div class="uo1" style="font-size:12px;color:#e4dcff;margin-bottom:8px">毎日来ると7日目に💎ジェム。1日休むと1日目に戻ります'+(got&&s!==7?'　（月パス +'+got+'💎）':'')+'</div>'+
+   '<div class="up uy uc tp" id="lbGo" style="width:240px;height:48px;font-size:20px;color:'+INK+'"><span>受け取る</span></div></div>';
+  P2.appendChild(D);
+  let sp=0;const rr=()=>{const r=D.querySelector('.lbr');if(!r||!D.isConnected)return;sp+=0.6;r.style.transform='rotate('+sp+'deg)';requestAnimationFrame(rr);};rr();
+  $('lbGo').addEventListener('click',ev=>{ev.stopPropagation();const c=$('lbC'+s),src=c&&c.querySelector('img:not(.lbr)'),to=s===7?$('uGem'):document.querySelector('#vH .uco');
+   try{if(window.sfx)sfx('point');}catch(e){}
+   if(src&&to){const a=src.getBoundingClientRect(),b=to.getBoundingClientRect();for(let i=0;i<6;i++){const f=document.createElement('img');f.src=s===7?'ui/lb_gems.webp?v=1':'ui/lb_coin1.webp?v=1';
+     f.style.cssText='position:fixed;z-index:99;width:40px;height:34px;left:'+(a.left+a.width/2-20)+'px;top:'+(a.top+a.height/2-17)+'px;transition:all .7s cubic-bezier(.5,-0.3,.6,1) '+(i*0.06)+'s;pointer-events:none';
+     document.body.appendChild(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.left=(b.left+b.width/2-14)+'px';f.style.top=(b.top+b.height/2-12)+'px';f.style.width='28px';f.style.height='24px';f.style.opacity='.4';}));setTimeout(()=>f.remove(),1100);}}
+   setTimeout(()=>{D.remove();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}draw();},s===7?900:700);});}
  async function grantSR(){if(!W||!W.sr||typeof PRF==='undefined'||!window.RKD)return;
   if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};const pool=RKD.filter(r=>r.r==='SR'),no=pool.filter(r=>!PRF.rk.own[r.id]),got=(no.length?no:pool)[Math.floor(Math.random()*(no.length?no:pool).length)];
   PRF.rk.own[got.id]=(PRF.rk.own[got.id]||0)+1;pfSave();const j=await call('srack');if(j.id)W=j;
