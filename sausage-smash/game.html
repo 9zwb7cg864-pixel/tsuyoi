@@ -1209,7 +1209,7 @@ function swingStep(i){const pl=P[i],sw=pl.sw;if(!sw||sw.done||T<sw.tc)return;sw.
 /* CPU：同じステップで動く */
 /* プロのCPU：くじではなく状況で球を選ぶ（相手が崩れたら決め、そうでなければ4隅に動かす。自分が苦しければ高い球で立て直す） */
 let SHOWT=18;const LONG=()=>SHOW&&MS&&MS.rally<SHOWT;   // 見せる観戦：決めるまでの長いラリー
-function proSc(){if(LONG())return Math.round(88+12*Math.random());const r=Math.random();return r<0.04?Math.round(30+30*Math.random()):Math.round(100-28*Math.pow(Math.random(),1.5));}   // 25球に1球くらいは乱れる
+function proSc(){if(LONG())return Math.round(88+12*Math.random());const r=Math.random();return r<0.04?Math.round(30+30*Math.random()):window.AISC2===false||SHOW?Math.round(100-28*Math.pow(Math.random(),1.5)):Math.round(100-35*Math.pow(Math.random(),1.4));}   // 日本代表：PERFECTは5割くらい   // 25球に1球くらいは乱れる
 function proPick(i,p,mg){const pl=P[i],o=foe(i),y=p.y,dn=Math.abs(p.z),od=Math.abs(o.z),R=Math.random();
  const ov=Math.hypot(o.lvx||0,o.lvz||0),oBad=o.lock>0.12||(o.wfT&&T<o.wfT)||ov>2.6,oFront=od<2.6,oDeep=od>4.6;
  const open=o.x>0.25?-1:o.x<-0.25?1:(R<0.5?-1:1),wf=Math.abs(o.lvx||0)>1.4?-Math.sign(o.side*o.lvx):0,aim=k=>cl((wf||open)*k*(LONG()?0.55:1),-1,1);
@@ -1264,7 +1264,7 @@ function aRisk(i,p0,type,js,r){const pl=P[i],lock=js?0.55:type==='smash'?0.32:0.
 /* 学習した補正（pl.nn）：球ごとの特徴12個 → 16 → 1。手で作った損得から引く。pl.nnx＝[選び方のばらつき, 戻る位置4つ] */
 const NNF=12,NNH=16;
 function nnOut(W,f){let o=W[NNF*NNH+NNH+NNH];for(let h=0;h<NNH;h++){let a=W[NNF*NNH+h];for(let j=0;j<NNF;j++)a+=W[h*NNF+j]*f[j];o+=W[NNF*NNH+NNH+h]*Math.tanh(a);}return o;}
-const aceSc=()=>Math.random()<0.03?Math.round(70+20*Math.random()):Math.round(100-8*Math.random());   // 世界王者の質：ほぼ満点、まれに少し乱れる
+const aceSc=()=>window.AISC2===false?(Math.random()<0.03?Math.round(70+20*Math.random()):Math.round(100-8*Math.random())):(Math.random()<0.03?Math.round(55+25*Math.random()):Math.round(100-27*Math.pow(Math.random(),1.4)));   // 世界王者：PERFECTは6割台（古いリプレイは前の決め方）   // 世界王者の質：ほぼ満点、まれに少し乱れる
 const FAST={smash:1,halfsmash:1,kill:1,push:1,drive:1},SHORT={net:1,spinnet:1,stop:1,block:1,cblock:1,drop:1,sdrop:1,cut:1},HIGH={clear:1,lift:1,highlift:1};
 function aceChoose(i,p0,dt,jump){const pl=P[i],FO=foes(i).filter(Boolean);let C=[],seen={};
  const sx=SIMCX,sg=SIMG;SIMCX=0;SIMG=1;
@@ -2155,12 +2155,12 @@ requestAnimationFrame(frame);
  const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  const sm0=window.startMatch;
- window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;   // リプレイは、記録した時に入っていたかどうかで決める
+ window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;   // リプレイは、記録した時に入っていたかどうかで決める
   const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);P[i].rkSp=c.rs!=null?c.rs:null;P[i].gr=c.gr&&window.grFix?grFix(c.gr):null;}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
-  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?2:0,cz:1,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
+  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?2:0,cz:1,as:1,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
    pl:P.map(q=>({ai:!!q.ai,isNet:!!q.isNet,pro:!!q.pro,ace:!!q.ace,lv:q.lv!=null?q.lv:1,tech:(q.tech||[]).slice(),rk:q.rkt|0,rs:q.rkSp!=null?q.rkSp:null,gr:q.gr||null,cl:q.cl!=null?q.cl:null})),tu:Object.assign({},TU),sx:JSON.parse(JSON.stringify(SEQX)),me:PRF.name,ev:[],ls:'0',lk:'0,0'};};
  const VERL=()=>{const m=(($('fps')&&$('fps').textContent)||'').match(/版[\d/a-z]+/);return m?m[0]:'';};
  /* 1回分の計算 */
