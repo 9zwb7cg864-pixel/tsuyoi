@@ -3309,7 +3309,40 @@ requestAnimationFrame(frame);
   const b=document.createElement('div');b.className='up ua ug ucl tp uL';b.id='uShop';b.style.cssText='top:234px;width:80px;height:66px';
   b.innerHTML='<div style="height:38px;display:flex;align-items:center;font-size:30px">🛒</div><span class="uo2" style="font-size:12px;line-height:16px">ショップ</span>';
   b.addEventListener('click',ev=>{ev.stopPropagation();open('shop');});H.appendChild(b);return true;}
- function draw(){if(!mountHome())return;const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ /* ---- ホーム：Xキャンペーンの入り口（フランクフルト） ---- */
+ /* いまはオーナーの端末だけ：入り口を出し、フランクフルトも試せる */
+ function xcOn(){return !!(window.__owDbg&&__owDbg.isOwn());}
+ function chHave(k){return !!W&&((W.chars||[]).includes(k)||(k==='frank'&&xcOn()));}
+ function xcBan(){const H=$('vH');if(!H)return;let b=$('uXc');const show=xcOn()&&CH_ON&&W&&W.xc&&!W.xg&&!(W.chars||[]).includes('frank');
+  if(!show){if(b)b.remove();return;}if(b)return;
+  b=document.createElement('div');b.id='uXc';b.className='up ua tp';
+  b.style.cssText='display:flex;align-items:center;top:62px;left:50%;transform:translateX(-50%);width:420px;height:74px;padding:0 14px 0 6px;gap:8px;border-radius:14px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid #ffd23f;box-shadow:0 4px 0 #8a6a00,0 0 18px rgba(255,210,63,.55);cursor:pointer;animation:xcP 1.6s ease-in-out infinite';
+  b.innerHTML='<style>@keyframes xcP{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}</style>'+
+   '<img src="ui/ch_frank.webp" style="width:60px;height:60px;border-radius:10px;object-fit:cover;flex:none">'+
+   '<div style="flex:1;display:flex;flex-direction:column;align-items:flex-start;line-height:1.15">'+
+   '<span class="uo2" style="font-size:13px;color:#fff">𝕏 で感想をポストするだけ！</span>'+
+   '<span class="uo2" style="font-size:21px;color:#ffd23f">新キャラ フランクフルト解放</span></div>'+
+   '<span class="up uy uc" style="flex:none;padding:4px 10px;border-radius:9px;font-size:15px;font-weight:900;color:'+INK+'">無料</span>';
+  b.addEventListener('click',ev=>{ev.stopPropagation();xcOpen();});H.appendChild(b);}
+ function xcStep(){try{return +(localStorage.getItem('ss-xs')||0);}catch(e){return 0;}}
+ function xcSet(n){try{localStorage.setItem('ss-xs',String(n));}catch(e){}}
+ function xcOpen(msg){if(!W)return;const st=xcStep(),c=CH.find(x=>x.k==='frank');
+  const box=(n,on,done,title,body)=>'<div style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:9px 10px;border-radius:10px;margin-top:7px;background:'+(on?'rgba(255,210,63,.16)':'rgba(255,255,255,.05)')+';border:2px solid '+(on?'#ffd23f':'transparent')+';opacity:'+(on||done?1:.55)+'">'+
+   '<span class="up uc" style="flex:none;width:30px;height:30px;border-radius:50%;font-size:17px;font-weight:900;background:'+(done?'#3ccf6e':on?'#ffd23f':'#555')+';color:'+INK+'">'+(done?'✓':n)+'</span><div style="flex:1;min-width:0"><div class="uo2" style="font-size:16px">'+title+'</div><div style="font-size:12.5px;line-height:1.5;opacity:.9;margin-top:2px">'+body+'</div></div></div>';
+  let h='<div style="width:100%;white-space:normal">'+
+   '<div style="display:flex;align-items:center;gap:10px"><img src="ui/ch_frank.webp" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none">'+
+   '<div style="text-align:left"><div class="uo2" style="font-size:19px;color:#ffd23f">𝕏 で感想をポストして<br>フランクフルトを解放！</div><div style="font-size:12px;opacity:.85;margin-top:3px">能力「焼き加減」：強い球を打つほど焼けて、球が速くなる</div></div></div>'+
+   box(1,st<1,st>=1,'𝕏 で感想をポストする',(st<1?'下のボタンで投稿画面が開きます。<b>感想を自由に書いて</b>そのまま投稿してください。<br>「#'+W.xc+'」は確認に使うので消さないでね。':'投稿できたら、次は②へ。')+(st<1?'<div class="up uy uc" data-k="xs" style="margin-top:8px;height:40px;border-radius:9px;font-size:16px;font-weight:900;color:'+INK+'">𝕏 で投稿画面を開く</div>':'<div data-k="xs" style="margin-top:4px;font-size:12px;text-decoration:underline;cursor:pointer">もう一度開く</div>'))+
+   box(2,st>=1,false,'投稿のリンクを貼る','投稿したら、その投稿の <b>共有</b>（↑のマーク）→ <b>リンクをコピー</b>。<br>コピーできたら、ここに戻って下の欄に貼り付けます。'+
+    (st>=1?'<div style="display:flex;gap:6px;margin-top:8px"><input id="xcU" placeholder="https://x.com/…/status/…" style="flex:1;min-width:0;font:inherit;font-size:14px;padding:8px;border-radius:8px;border:2px solid #ffd23f;background:#111;color:#fff" onclick="event.stopPropagation()"><div class="up ug uc uo2" data-k="xp" style="padding:0 10px;border-radius:8px;font-size:13px">貼り付け</div></div>'+
+     '<div class="up uy uc" data-k="xv" style="margin-top:8px;height:42px;border-radius:9px;font-size:16px;font-weight:900;color:'+INK+'">確認してフランクフルトをもらう</div>':''))+
+   (msg?'<div style="margin-top:9px;padding:8px 10px;border-radius:8px;background:rgba(255,90,70,.18);font-size:13px;text-align:left">'+msg+'</div>':'')+
+   '<div style="font-size:11px;opacity:.7;text-align:left;margin-top:9px;line-height:1.6">・もらえるのは1人1回です<br>・鍵アカウントの投稿は確認できません<br>・感想はほめる内容でなくてもOK。正直な感想をどうぞ</div>'+
+   '<div class="up ug uc uo2" data-k="x" style="margin:10px auto 0;width:120px;height:36px;border-radius:9px;font-size:14px">とじる</div></div>';
+  modal(h,470);if(st>=1){const I=$('xcU');if(I)setTimeout(()=>I.scrollIntoView({block:'center'}),50);}}
+ function xcText(){return '#ソーセージスマッシュ感想キャンペーン #'+W.xc+'\n\n\n\nhttps://sausagesmash.com';}
+ const XE={url:'貼り付けたのが投稿のリンクではないようです。投稿の「共有」→「リンクをコピー」でコピーしたものを貼ってください',used:'このリンクはもう使われています',notfound:'投稿が見つかりませんでした。鍵アカウントだと確認できません。公開の投稿で試してください',nocode:'投稿の中に「#'+'CODE'+'」が見つかりませんでした。①のボタンから開いた投稿画面で投稿してください',xdown:'いま 𝕏 に確認できませんでした。少し待ってからもう一度押してください',wait:'試した回数が多すぎます。1時間ほど待ってください'};
+ function draw(){if(!mountHome())return;xcBan();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て全回復';if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
@@ -3331,7 +3364,7 @@ requestAnimationFrame(frame);
   return true;}
  function open(t){if(!mount())return;tab=t||tab;if(window.u2Show)u2Show('Sp');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vSp');}body();if(!W)refresh();}
  window.spOpen=open;
- function modal(h){if(!mount())return;$('spMi').innerHTML=h;$('spM').style.display='flex';if(!$('vSp').classList.contains('on')){/* ホームなどから出すとき */const V=$('vSp');V.classList.add('on');V.dataset.tmp='1';}}
+ function modal(h,w){if(!mount())return;$('spMi').style.width=(w||380)+'px';$('spMi').innerHTML=h;$('spM').style.display='flex';if(!$('vSp').classList.contains('on')){/* ホームなどから出すとき */const V=$('vSp');V.classList.add('on');V.dataset.tmp='1';}}
  function close(){$('spM').style.display='none';const V=$('vSp');if(V&&V.dataset.tmp){V.dataset.tmp='';V.classList.remove('on');}}
 
  function tabs(){const T=[['shop','ショップ'],['gr','すべてのギア'],['gem','ジェム・月パス']];
@@ -3351,7 +3384,7 @@ requestAnimationFrame(frame);
       '<div class="uo2" style="font-size:14px;line-height:16px;text-align:center;height:32px;overflow:hidden">'+x.n+'</div><span style="flex:1"></span>'+
       (have?'<div class="up ugy uc" style="width:150px;height:32px;font-size:14px;box-shadow:none"><span class="uo2">持っている</span></div>':
        '<div class="up uy uc" style="width:150px;height:32px;font-size:16px;gap:4px;color:'+INK+';box-shadow:none"><s style="font-size:11px;opacity:.6">'+o.base+'</s>'+cur(o,16)+'<span>'+o.price+'</span></div>')+'</div>';}).join('')+'</div>'+
-    sec('キャラ','強さはそろえてあり、得意なことが違います')+'<div style="display:flex;gap:10px;flex-wrap:wrap">'+CH.map(c=>{const have=O.includes(c.k),eq=chEq()===c.k;
+    sec('キャラ','強さはそろえてあり、得意なことが違います')+'<div style="display:flex;gap:10px;flex-wrap:wrap">'+CH.map(c=>{const have=chHave(c.k),eq=chEq()===c.k;
      return '<div class="up ug tp" data-k="cd:'+c.k+'" style="width:190px;height:118px;display:flex;align-items:center;gap:8px;padding:8px">'+
       '<img src="ui/ch_'+c.k+'.webp?v=1" style="width:72px;height:72px;border-radius:12px;border:3px solid '+INK+';background:'+c.c+';object-fit:cover">'+
       '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="uo3" style="font-size:16px;white-space:nowrap">'+c.n+'</div><div class="up uk uc uo1" style="align-self:flex-start;padding:1px 8px;border-radius:9px;font-size:11px;box-shadow:none">'+c.a+'</div>'+
@@ -3367,7 +3400,7 @@ requestAnimationFrame(frame);
      '<div class="uo3" style="font-size:24px">'+g.toLocaleString()+'</div><div class="uo1" style="font-size:11px;color:#e4dcff">ジェム</div><span style="flex:1"></span>'+
      (W.links?'<div class="up uy uc" style="width:118px;height:36px;font-size:17px;color:'+INK+'">¥'+y.toLocaleString()+'</div>':'<div class="up ugy uc" style="width:118px;height:36px;font-size:13px"><span class="uo2">¥'+y.toLocaleString()+'・近日</span></div>')+'</div>').join('')+'</div>'+
     '<div class="uo1" style="text-align:center;font-size:12px;color:#e4dcff;margin-top:12px">はじめて合計 ¥1,220 以上買うと、スーパーレアのラケットを1本プレゼント'+(W.spent>=1220?'（受け取り済み）':'')+'</div>'+foot;}
-  else if(tab==='ch'){const O=W.chars||[];h='<div style="display:flex;gap:8px;justify-content:center">'+CH.map(c=>{const have=O.includes(c.k);return '<div class="up ug" style="width:188px;min-height:236px;white-space:normal;display:flex;flex-direction:column;align-items:center;padding:10px 10px 10px">'+
+  else if(tab==='ch'){const O=W.chars||[];h='<div style="display:flex;gap:8px;justify-content:center">'+CH.map(c=>{const have=chHave(c.k);return '<div class="up ug" style="width:188px;min-height:236px;white-space:normal;display:flex;flex-direction:column;align-items:center;padding:10px 10px 10px">'+
     '<div class="uc" style="width:64px;height:64px;border-radius:50%;border:3px solid '+INK+';background:'+c.c+';font-size:30px">🌭</div>'+
     '<div class="uo3" style="font-size:19px;margin-top:4px">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin:3px 0 6px">'+c.a+'</div>'+
     '<div class="uo1" style="font-size:12px;line-height:16px;width:100%">'+c.d+'</div><div class="uo1" style="font-size:11px;line-height:15px;width:100%;color:#ffb0b0;margin-top:4px">弱点：'+c.w+'</div><span style="flex:1"></span>'+
@@ -3397,6 +3430,13 @@ requestAnimationFrame(frame);
 
  async function act(k,el){
   if(k==='x'){close();return;}
+  if(k==='xs'){xcSet(1);const u='https://x.com/intent/post?text='+encodeURIComponent(xcText());window.open(u,'_blank');setTimeout(()=>xcOpen(),300);return;}
+  if(k==='xp'){try{const t=await navigator.clipboard.readText();const I=$('xcU');if(I)I.value=t.trim();}catch(e){toast('長押しして「ペースト」で貼ってください');}return;}
+  if(k==='xv'){const I=$('xcU'),u=I?I.value.trim():'';if(!u){toast('先に投稿のリンクを貼ってください');return;}el.style.opacity=.5;el.textContent='確認しています…';
+   const j=await call('xclaim',{url:u});
+   if(j.id){W=j;own();if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};PRF.ch.own.frank=1;PRF.ch.eq='frank';pfSave();push(true);close();xcBan();toast('フランクフルトが仲間になりました！ さっそく使ってみよう');return;}
+   if(j.err==='done'||j.err==='have'){if(j.id!==undefined)W=j;close();xcBan();toast('フランクフルトはもう持っています');return;}
+   xcOpen((XE[j.err]||'うまくいきませんでした。もう一度お試しください').replace('CODE',W.xc));const I2=$('xcU');if(I2)I2.value=u;return;}
   if(k==='soon'){toast('ジェムの購入はもうすぐ始まります');return;}
   if(k.startsWith('t:')){tab=k.slice(2);$('spB').scrollTop=0;body();return;}
   if(k.startsWith('g:')){gk=k.slice(2);body();return;}
@@ -3428,10 +3468,10 @@ requestAnimationFrame(frame);
   if(k.startsWith('ob:')){const i=+k.slice(3),o=(W.of||[])[i];if(!o)return;
    if(o.cur==='coin'){if((PRF.coin|0)<o.price){close();toast('コインが足りません（あと '+(o.price-(PRF.coin|0))+'）');return;}PRF.coin-=o.price;if(o.kind==='rk'){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};PRF.rk.own[o.id]=1;}else{__grDbg.inv();PRF.gr[o.kind].own[o.id]=1;}pfSave();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}close();toast('買いました！ ビルドで装備できます');push(true);body();return;}
    const j=await call('buy',{kind:'of',k:i});close();if(j.id){W=j;own();toast('買いました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
-  if(k.startsWith('cd:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;const have=(W.chars||[]).includes(c.k),eq=chEq()===c.k;
+  if(k.startsWith('cd:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;const have=chHave(c.k),eq=chEq()===c.k;
    modal('<img src="ui/ch_'+c.k+'.webp?v=1" style="width:110px;height:110px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:22px;margin-top:6px">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin:4px 0 8px">'+c.a+'</div><div class="uo1" style="font-size:13px;line-height:18px;width:100%;white-space:normal">'+c.d+'</div><div class="uo1" style="font-size:12px;line-height:17px;width:100%;white-space:normal;color:#ffb0b0;margin-top:6px">弱点：'+c.w+'</div>'+
     (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):btn('💎300 で買う','ch:'+c.k,'uy',200))+btn('とじる','x','ugy',140,34,13));return;}
-  if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]){PRF.ch.eq=c;pfSave();push(true);close();toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
+  if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]||chHave(c)){if(c!=='sausage')PRF.ch.own[c]=1;PRF.ch.eq=c;pfSave();push(true);close();toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
   if(k.startsWith('ch:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;
    modal('<div class="uo3" style="font-size:20px">'+c.n+'を買いますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">300</span></div>'+btn('買う','cb:'+c.k,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('cb:')){const j=await call('buy',{kind:'ch',k:k.slice(3)});close();if(j.id){W=j;own();PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}body();return;}
