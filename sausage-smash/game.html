@@ -3211,7 +3211,8 @@ requestAnimationFrame(frame);
  {const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))API=decodeURIComponent(m[1]);}
  const AK='ss-acct',SKIP=/^(ss-acct|ss-owner|ssReplay|ssExport|ss-pt)$/;
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
- let W=null,busy=false,lastSave='';
+ let W=null,busy=false,lastSave='',reloading=false;
+ const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>!SKIP.test(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
  const PACKS=[['p120',120,60,''],['p610',610,320,'+5%'],['p1220',1220,680,'+10%'],['p3060',3060,1800,'+18%'],['p6100',6100,3800,'+25%']];
  const CH=[
   {k:'chorizo',n:'チョリソー',c:'#e8452c',a:'辛さ',d:'当てるたびに相手のスタミナを削る。ゾーンがたまりやすい',w:'自分のスタミナの回復が遅い'},
@@ -3229,10 +3230,12 @@ requestAnimationFrame(frame);
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ss/.test(k)||SKIP.test(k))continue;o[k]=localStorage.getItem(k);}return o;}
  async function push(force){if(!A||!W)return;try{if(typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
-  const o=snap(),t=JSON.stringify(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o});if(j.ok){lastSave=t;setPT(j.pt);}}
+  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o});if(j.ok){lastSave=t;setPT(j.pt);}}
  const getPT=()=>+(localStorage.getItem('ss-pt')||0),setPT=v=>{try{localStorage.setItem('ss-pt',String(v|0));}catch(e){}};
  /* ほかの端末で新しく保存されていたら、それを読み込む（ホームにいる時だけ。読み込んだら開き直す） */
- function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(typeof phase!=='undefined'&&phase!=='menu')return false;applySnap(W.p);setPT(W.pt);lastSave='';toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),700);return true;}
+ function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);return false;}if(typeof phase!=='undefined'&&phase!=='menu')return false;
+  /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){setPT(W.pt);return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
+  applySnap(W.p);setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),700);return true;}
  function applySnap(p){if(!p||typeof p!=='object')return;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,p[k]);}catch(e){}}
 
  /* ---- サーバーで買ったもの（キャラ・ギア）を手元の持ち物にも入れる ---- */
@@ -3246,7 +3249,7 @@ requestAnimationFrame(frame);
  /* ---- 起動 ---- */
  async function boot(){if(skipMode())return;
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lastSave='';push(true);}
-  else{const j=await call('me');if(j._s===401){toast('このデータは別の端末に引き継がれました');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;}
+  else{const j=await call('me');if(j._s===401){toast('このデータは別の端末に引き継がれました');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);}
   if(pull())return;
   own();draw();if(!W.daily)setTimeout(daily,3500);grantSR();
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
@@ -3292,7 +3295,7 @@ requestAnimationFrame(frame);
    const L=PRF.ms&&PRF.ms.list;if(L&&L.length&&L.every(m=>m.c)&&!W.mission){const j=await call('mission');if(j.id){W=j;toast('今日のミッション全部達成！ +2 ジェム');}else if(j._s===409)W.mission=1;}
    const lv=PRF.lv|0;if(lv>(W.rank|0)){const g0=W.gem|0,first=!W.rank;const j=await call('rank',{lv});if(j.id){W=j;if(!first&&(W.gem|0)>g0)toast('ランクアップ！ +'+((W.gem|0)-g0)+' ジェム');}}}
   await push(false);}finally{busy=false;draw();}},20000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W){const o=snap(),t=JSON.stringify(o);if(t!==lastSave&&t.length<30000){try{fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify({id:A.id,sec:A.sec,p:o})});lastSave=t;}catch(e){}}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify({id:A.id,sec:A.sec,p:o})});lastSave=t;}catch(e){}}}
   else if(document.visibilityState==='visible'&&A)refresh().then(()=>pull());});
 
  /* ---- 見た目の部品 ---- */
@@ -3560,7 +3563,7 @@ requestAnimationFrame(frame);
   if(k==='hkMake'){const pw=($('hkPw').value||'').trim();if(pw.length<4){$('hkMsg').textContent='合言葉は4文字以上にしてください';return;}await push(true);const j=await call('code',{pw});if(j.code){$('hkOut').innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div class="uo3" style="font-size:26px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+j.code+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。</div>';}else $('hkMsg').textContent='うまくいきませんでした';return;}
   if(k==='hkTake'){const code=($('hkCode').value||'').trim(),pw=($('hkPw2').value||'').trim();if(!code||!pw){$('hkMsg2').textContent='コードと合言葉を入れてください';return;}
    if(!el.dataset.ok){el.dataset.ok='1';$('hkMsg2').textContent='この端末の今のデータは、つないだ先のデータに置きかわります。よければもう一度押してください';return;}
-   const j=await call('take',{code,pw});if(j.id){setA({id:j.id,sec:j.sec});applySnap(j.p);setPT(j.pt);lastSave='';$('hkMsg2').textContent='つなぎました。読み込み直します…';setTimeout(()=>location.reload(),900);}
+   const j=await call('take',{code,pw});if(j.id){setA({id:j.id,sec:j.sec});applySnap(j.p);setPT(j.pt);reloading=true;lastSave='';$('hkMsg2').textContent='つなぎました。読み込み直します…';setTimeout(()=>location.reload(),900);}
    else $('hkMsg2').textContent=j.err==='wait'?'しばらくしてからお試しください':'コードか合言葉が違います';el.dataset.ok='';return;}
  }
  const inp=(id,ph,ty)=>'<input id="'+id+'" type="'+(ty||'text')+'" placeholder="'+ph+'" autocomplete="off" style="width:240px;height:34px;margin-top:6px;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:700 15px system-ui;color:'+INK+';background:#fff;outline:none">';
