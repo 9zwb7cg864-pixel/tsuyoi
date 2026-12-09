@@ -2442,12 +2442,12 @@ requestAnimationFrame(frame);
  /* ---- 問い合わせ ---- */
  const pend={};   // 番号 → 失敗時の処理
  function miss(e){const m=String(e&&e.message||'').match(/u(\d{8})/);if(m&&pend[m[1]]){const f=pend[m[1]];delete pend[m[1]];f();}}
- function ask(id,msg,ok,ng,label,_w){if(!ME_P||!meOK){if((_w|0)<8){lsCheck();setTimeout(()=>ask(id,msg,ok,ng,label,(_w|0)+1),1000);return null;}ng&&ng();return null;}let done=false;const fin=(f,x)=>{if(done)return;done=true;delete pend[id];clearTimeout(to);f&&f(x);};
-  const to=setTimeout(()=>{fin(ng);try{c.close();}catch(e){}},9000);pend[id]=()=>fin(ng);
+ function ask(id,msg,ok,ng,label,_w){if(!ME_P||!meOK){if((_w|0)<8){lsCheck();setTimeout(()=>ask(id,msg,ok,ng,label,(_w|0)+1),1000);return null;}flog('nolisten');ng&&ng();return null;}let done=false;const fin=(f,x)=>{if(done)return;done=true;delete pend[id];clearTimeout(to);f&&f(x);};
+  const to=setTimeout(()=>{flog('to');fin(ng);try{c.close();}catch(e){}},9000);pend[id]=()=>{flog('unavail');fin(ng);};
   let c;try{c=ME_P.connect(PID(id),{reliable:true,serialization:'json',label:label||'q'});}catch(e){fin(ng);return null;}
-  c.on('open',()=>{try{c.send(msg);}catch(e){}});c.on('data',m=>{if(label==='w'){clearTimeout(to);delete pend[id];done=true;ok&&ok(m,c);return;}fin(ok,m);setTimeout(()=>{try{c.close();}catch(e){}},300);});c.on('error',()=>fin(ng));return c;}
+  c.on('open',()=>{if(!ask.ok1){ask.ok1=1;flog('ok');}try{c.send(msg);}catch(e){}});c.on('data',m=>{if(label==='w'){clearTimeout(to);delete pend[id];done=true;ok&&ok(m,c);return;}fin(ok,m);setTimeout(()=>{try{c.close();}catch(e){}},300);});c.on('error',()=>{flog('cerr');fin(ng);});return c;}
  function poll(id,add){ST[id]=ST[id]&&ST[id].s!=='chk'?ST[id]:{s:'chk'};
-  ask(id,{t:'hi',id:ME,n:PRF.name,add:add?1:0},m=>{if(m&&m.t==='st'){const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));ST[id]={s:m.s||'on',at:Date.now()};if(cur()==='G')draw();}},()=>{ST[id]={s:'off',at:Date.now()};if(cur()==='G')draw();});}
+  ask(id,{t:'hi',id:ME,n:PRF.name,add:add?1:0},m=>{if(m&&m.t==='st'){const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));ST[id]={s:m.s||'on',at:Date.now()};if(cur()==='G')draw();}},()=>{const o=ST[id];if(o&&o.sv&&o.s!=='off'&&Date.now()-o.at<30000)return;ST[id]={s:'off',at:Date.now()};if(cur()==='G')draw();});}
  let pt=null;function pollAll(){for(const f of FR)poll(f.id,false);}
  /* ---- 観戦する側 ---- */
  let WC=null;
@@ -2483,12 +2483,23 @@ requestAnimationFrame(frame);
   i.value='';i.blur();s.textContent='さがしています…';ST[v]={s:'chk'};
   ask(v,{t:'hi',id:ME,n:PRF.name,add:1},m=>{if(m&&m.t==='st'){frAdd(v,ngSafe(String(m.n||'').slice(0,12)));ST[v]={s:m.s||'on'};s.textContent=ngSafe(String(m.n||'フレンド'))+' を追加しました';draw();}},()=>{s.textContent='申請を送っています…';fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){frAdd(v,'（申請中）');ST[v]={s:'off',at:Date.now()};s.innerHTML='申請を送りました<br>相手がゲームを開いたときに追加されます';draw();}else s.innerHTML='送れませんでした<br>番号を確かめてもう一度どうぞ';});});}
  function fApi(a,b){let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(m[1]);return fetch(u+a,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>null);}
- function fPull(){if(!/^\d{8}$/.test(ME))return;fApi('fpull',{me:ME}).then(j=>{if(!j||!j.q||!j.q.length)return;const ns=[];j.q.forEach(x=>{const f=frAdd(String(x.f),ngSafe(String(x.n||'').slice(0,12))||'フレンド');if(f)ns.push(f.n);});if(ns.length){try{toast(ns.slice(0,2).join('・')+(ns.length>2?' ほか':'')+' とフレンドになりました');}catch(e){}if(cur()==='G')draw();}});}
+ let fsT=0,fsBusy=false,flN=0;
+ function flog(e){if(flN++>=6)return;fApi('flog',{e});}
+ function fSync(){if(!/^\d{8}$/.test(ME)||fsBusy)return;fsBusy=true;fsT=Date.now();
+  fApi('fsync',{me:ME,s:myState(),ids:FR.map(f=>f.id)}).then(j=>{fsBusy=false;if(!j)return;let ch=false;const ns=[];
+   for(const x of (j.q||[])){const id=String(x.f||''),n=ngSafe(String(x.n||'').slice(0,12));if(!/^\d{8}$/.test(id))continue;
+    if(x.k==='inv'){const f=frAdd(id,n||undefined);if(f&&!PT.on)invShow(f.n,'',id);continue;}
+    const had=FR.some(f=>f.id===id),f=frAdd(id,n||'フレンド');if(!f)continue;ch=true;
+    if(x.k!=='acc'){fApi('freq',{to:id,from:ME,n:PRF.name,k:'acc'});if(!had)ns.push(f.n);}}
+   const now=Date.now();for(const id in (j.st||{})){const v=j.st[id],o=ST[id];if(v!=='off'){ST[id]={s:v,at:now,sv:1};ch=true;}else if(!o||o.s==='chk'||o.sv||now-(o.at||0)>20000){ST[id]={s:'off',at:now,sv:1};ch=true;}}
+   if(ns.length){try{toast(ns.slice(0,2).join('・')+(ns.length>2?' ほか':'')+' とフレンドになりました');}catch(e){}}
+   if(ch&&cur()==='G')draw();});}
+ setInterval(()=>{if(document.visibilityState!=='visible')return;if(Date.now()-fsT>=(cur()==='G'?7000:20000))fSync();},3000);
  window.frAct=function(a){const k=a.split(':'),c=k[0],id=k[1],f=FR.find(x=>x.id===id);
   if(c==='add')addTyped();
   else if(c==='send'){const url=location.origin+location.pathname+'?f='+ME;try{if(navigator.share)navigator.share({title:'Sausage Smash',text:'フレンド番号 '+fmt(ME),url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>{$('uGs').textContent='リンクをコピーしました';});}catch(e){}}
   else if(c==='w'&&f){try{initAudio();}catch(e){}watch(f);}
-  else if(c==='i'&&f){if(PT.on&&!PT.lead){note(id,'さそえるのはリーダーだけです');return;}if(PT.on&&PT.mem.length>=4){note(id,'パーティは4人までです');return;}if(PT.mem.some(x=>x.id===id)){note(id,'もうパーティにいます');return;}if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}ask(id,{t:'pinv',id:ME,n:PRF.name},()=>note(id,'さそいました'),()=>note(id,'とどきませんでした'));}
+  else if(c==='i'&&f){if(PT.on&&!PT.lead){note(id,'さそえるのはリーダーだけです');return;}if(PT.on&&PT.mem.length>=4){note(id,'パーティは4人までです');return;}if(PT.mem.some(x=>x.id===id)){note(id,'もうパーティにいます');return;}if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}ask(id,{t:'pinv',id:ME,n:PRF.name},()=>note(id,'さそいました'),()=>{fApi('freq',{to:id,from:ME,n:PRF.name,k:'inv'}).then(j=>note(id,j&&j.ok?'さそいました':'とどきませんでした'));});}
   else if(c==='rm'){rmArm=id;draw();setTimeout(()=>{if(rmArm===id){rmArm='';if(cur()==='G')draw();}},3000);}
   else if(c==='rmok'){FR=FR.filter(x=>x.id!==id);rmArm='';frSave();draw();}};
  window.frDraw=open;
@@ -2634,7 +2645,7 @@ requestAnimationFrame(frame);
 
  window.__frKill=h=>{try{h?ME_P.destroy():ME_P.disconnect();}catch(e){}};
  window.__frDbg={pid:()=>ME_P?(ME_P.id+" d"+ME_P.destroyed+" x"+ME_P.disconnected+" o"+ME_P.open):"none",get ME(){return ME;},get FR(){return FR;},ST,W,get ok(){return meOK;},poll,watch,myState};
- listen();setTimeout(fPull,2500);
+ listen();setTimeout(fSync,1500);
  /* 受付の見張り：スマホでアプリを裏に回すと切れるので、切れていたらつなぎ直す／作り直す */
  function lsCheck(){if(!window.Peer)return;const P=ME_P,now=Date.now();
   if(!P||P.destroyed){if(now>=lsWait)listen();return;}
@@ -2642,7 +2653,7 @@ requestAnimationFrame(frame);
   if(P.disconnected&&now-lsAt>4000){try{P.reconnect();}catch(e){}if(now-lsAt>15000)listen();return;}
   if(!meOK&&now-lsAt>15000)listen();}
  setInterval(lsCheck,4000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{lsCheck();if(cur()==='G')pollAll();},600);});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>{lsCheck();fSync();if(cur()==='G')pollAll();},600);});
  window.addEventListener('online',()=>setTimeout(lsCheck,800));
  /* 招待リンク（?f=番号） */
  {const q=Q.get('f');if(q&&/^\d{8}$/.test(q)&&q!==ME){let n=0;const t=setInterval(()=>{if(meOK||++n>40){clearInterval(t);if(window.u2Show)window.u2Show('G');const i=$('uGi');if(i){i.value=q;addTyped();}}},250);}}
