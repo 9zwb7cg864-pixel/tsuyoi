@@ -1424,7 +1424,7 @@ const PCFG={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','s
 window.ssIce=(()=>{let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const q=location.search.match(/[?&]acct=([^&]+)/);if(q&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(q[1]);
  const t=new Promise(r=>setTimeout(r,3000));return Promise.race([t,fetch(u+'turn',{method:'POST',body:'{}'}).then(r=>r.json()).then(j=>{if(j&&Array.isArray(j.ice)&&j.ice.length){PCFG.config.iceServers=PCFG.config.iceServers.concat(j.ice);window.ssIceOK=1;}}).catch(()=>{})]);})();
 const FASTT=['p','pc'];
-function mkNet(host,code,hk){hk=hk||{};const n={host,code,conn:null,conns:[],peer:null,ok:false,lat:0.05,multi:false,seat:0,roster:[null,null,null,null],human:[1,0,0,0],
+function mkNet(host,code,hk){hk=hk||{};const n={t0:Date.now(),host,code,conn:null,conns:[],peer:null,ok:false,lat:0.05,multi:false,seat:0,roster:[null,null,null,null],human:[1,0,0,0],
   send(m,ex){if(!n.ok)return;if(n.multi&&m.fs==null)m.fs=n.seat;const fa=FASTT.includes(m.t),pk=c=>fa&&c&&c.fast&&c.fast.open?c.fast:c;if(fa&&m.k==null)m.k=++n.k;try{if(n.multi&&host){for(const c of n.conns)if(c!==ex)pk(c).send(m);}else if(n.conn){const c=fa&&n.fast&&n.fast.open?n.fast:n.conn;c.send(m);}}catch(e){}},k:0,
   close(){n.ok=false;try{n.peer&&n.peer.destroy();}catch(e){}}};
  if(!window.Peer){$('nst').textContent='通信の部品を読み込めませんでした';return n;}
@@ -1449,7 +1449,7 @@ function mkNet(host,code,hk){hk=hk||{};const n={host,code,conn:null,conns:[],pee
   c.on('close',()=>{const i=n.conns.indexOf(c);if(i<0)return;n.conns.splice(i,1);const nm=n.roster[c.seat];n.roster[c.seat]=null;if(!n.started){lobby();return;}
    const q=P[c.seat];if(q){q.ai=true;q.isNet=false;q.netPos=null;}n.human[c.seat]=0;say((nm||'相手')+'が抜けました',2500);});};
  const attach=c=>{n.conn=c;c.on('open',()=>{n.ok=true;if(host){hk.bind&&hk.bind(n);n.send({t:'start'});netStart();}else{try{c.send({t:'hello',n:PRF.name,pt:window.PTID||''});}catch(e){}}});c.on('data',m=>{if(m&&m.t==='start'){hk.bind&&hk.bind(n);hk.onStart&&hk.onStart();}onNet(m);});c.on('close',()=>{n.ok=false;if(!n.started){if(host)n.conn=null;hk.onClose&&hk.onClose();window.u2Closed&&window.u2Closed();return;}say('相手との接続が切れました',3000);});};
- const err=e=>{if(hk.onErr){hk.onErr(e);return;}$('nst').textContent=e&&e.type==='peer-unavailable'?'部屋 '+code+' が見つかりません':'つながりません：'+((e&&(e.type||e.message))||'');};
+ const err=e=>{if(hk.onErr){hk.onErr(e);return;}try{window.ssFlog&&ssFlog('room_'+(host?'h_':'j_')+((e&&e.type)||'x'));}catch(x){}$('nst').textContent=e&&e.type==='peer-unavailable'?'部屋 '+code+' が見つかりません':'つながりません：'+((e&&(e.type||e.message))||'');};
  const fastIn=c=>{c.on('data',m=>{if(!m||!m.t)return;if(n.multi&&host){const mc=n.conns.find(x=>x.peer===c.peer);if(!mc||mc.seat==null)return;m.fs=mc.seat;n.send(m,mc);}onNet(m);});};
  if(host){n.peer=new Peer(PREFIX+code,PCFG);n.peer.on('open',()=>{if(n.multi)n.ok=true;hk.onOpen&&hk.onOpen();});n.peer.on('connection',c=>{if(c.label==='fast'){c.on('open',()=>{const mc=n.multi?n.conns.find(x=>x.peer===c.peer):(n.conn&&n.conn.peer===c.peer?n.conn:null);if(mc)mc.fast=c;});fastIn(c);return;}if(n.multi){attachM(c);return;}if(n.conn){c.on('open',()=>c.close());return;}attach(c);});}
  else{n.peer=new Peer(PCFG);n.peer.on('open',()=>{attach(n.peer.connect(PREFIX+code,{reliable:true,serialization:'json'}));try{const f=n.peer.connect(PREFIX+code,{reliable:false,serialization:'json',label:'fast'});f.on('open',()=>{n.fast=f;n.conn&&(n.conn.fast=f);});fastIn(f);}catch(e){}});}
@@ -2028,7 +2028,7 @@ requestAnimationFrame(frame);
      '<div style="flex:1;min-width:0"><div class="uo2 uel" style="font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis">vs '+(m.opp||'')+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#cfc6f2">最長ラリー '+(m.maxR||0)+'　PERFECT '+(m.perf||0)+'　'+ln+'</div></div>'+
      '<div class="up ug ub uc tp" data-a="rp:'+d.id+'" style="flex:none;width:118px;height:44px;font-size:16px"><span class="uo2">リプレイ</span></div></div>';}).join('');}).catch(()=>{L.innerHTML='<div class="uo2" style="font-size:15px;text-align:center;margin-top:60px">履歴を読み込めませんでした</div>';});}
  function show(v){cur=v;if(v==='T')drawT();if(v==='Y')drawY();if(v==='G'&&window.frDraw)window.frDraw();if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
- window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;};
+ window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
  const stop=()=>{RM=0;if(NET){NET.close();NET=null;}$('nst').textContent='';};
  function randUI(found){$('uNs').textContent=found===0?'見つかりませんでした':'さがしています…';$('uNb').style.visibility=found===0?'hidden':'visible';$('uNt').textContent=found===0?'もう一度さがすか、CPUマッチで遊べます':'見つからない時はCPUマッチに切りかえられます';$('uNa').innerHTML=found===0?btn('rand','uy','もう一度',150)+btn('cpu','uk','CPUマッチ',150)+btn('quitR','ur','やめる',120):btn('quitR','ur','やめる',140);}
  function join(){if(jc.length!==4){$('uJs').textContent='4けたの番号を入れてください';return;}$('uJs').textContent='部屋 '+jc+' に入っています…';initAudio();goFull();startNet(false,jc);}
@@ -2465,7 +2465,7 @@ requestAnimationFrame(frame);
  const st=document.createElement('style');st.textContent='#frInv{position:fixed;z-index:60;left:50%;top:calc(72px + var(--sat,0px));transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:8px 10px 8px 16px;border:3px solid '+INK+';border-radius:16px;background:linear-gradient(180deg,#6a3fd0,#3e2190);box-shadow:0 5px 0 '+INK+';font:400 16px "LIL",system-ui,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 0 '+INK+'}#frInv.on{display:flex}#frInv button{border:3px solid '+INK+';border-radius:12px;height:40px;padding:0 14px;font:400 16px "LIL",system-ui,sans-serif;box-shadow:0 3px 0 '+INK+'}#frInv .y{background:linear-gradient(180deg,#ffe066,#ffb400);color:'+INK+'}#frInv .n{background:linear-gradient(180deg,#8a80a8,#5d5577);color:#fff;text-shadow:0 2px 0 '+INK+'}';document.head.appendChild(st);
  const IV=document.createElement('div');IV.id='frInv';document.body.appendChild(IV);let ivT=null,ivRoom='';
  for(const t of['pointerdown','pointerup','touchstart'])IV.addEventListener(t,e=>e.stopPropagation());
- let ivLead='';function invShow(n,room,lid){if(phase!=='menu'||NET||(window.ssLive&&window.ssLive.on))return;ivRoom=room;ivLead=lid||'';IV.innerHTML='<span>'+esc(n)+(lid?' からパーティにさそわれました':' からさそわれました')+'</span><button class="y" data-v="1">入る</button><button class="n" data-v="0">あとで</button>';IV.classList.add('on');clearTimeout(ivT);ivT=setTimeout(()=>IV.classList.remove('on'),30000);}
+ let ivLead='';function invShow(n,room,lid){if(NET&&!NET.started&&!NET.ok&&NET.t0&&Date.now()-NET.t0>12000){try{NET.close();}catch(e){}NET=null;}if(phase!=='menu'||NET||(window.ssLive&&window.ssLive.on))return;ivRoom=room;ivLead=lid||'';IV.innerHTML='<span>'+esc(n)+(lid?' からパーティにさそわれました':' からさそわれました')+'</span><button class="y" data-v="1">入る</button><button class="n" data-v="0">あとで</button>';IV.classList.add('on');clearTimeout(ivT);ivT=setTimeout(()=>IV.classList.remove('on'),30000);}
  IV.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();IV.classList.remove('on');if(b.dataset.v==='1'){if(ivLead){ptJoin(ivLead);return;}if(window.u2Join)window.u2Join(ivRoom);}});
  /* ---- 画面 ---- */
  const cur=()=>window.u2Cur?window.u2Cur():'';const NOTE={};
@@ -2486,7 +2486,8 @@ requestAnimationFrame(frame);
   ask(v,{t:'hi',id:ME,n:PRF.name,add:1},m=>{if(m&&m.t==='st'){frAdd(v,ngSafe(String(m.n||'').slice(0,12)));ST[v]={s:m.s||'on'};s.textContent=ngSafe(String(m.n||'フレンド'))+' を追加しました';draw();}},()=>{s.textContent='申請を送っています…';fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){frAdd(v,'（申請中）');ST[v]={s:'off',at:Date.now()};s.innerHTML='申請を送りました<br>相手がゲームを開いたときに追加されます';draw();}else s.innerHTML='送れませんでした<br>番号を確かめてもう一度どうぞ';});});}
  function fApi(a,b){let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(m[1]);return fetch(u+a,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>null);}
  let fsT=0,fsBusy=false,flN=0;
- function flog(e){if(flN++>=6)return;fApi('flog',{e});}
+ function flog(e){if(flN++>=12)return;fApi('flog',{e:e+(window.ssIceOK?'':'_noice')});}
+ window.ssFlog=flog;
  function fSync(){if(!/^\d{8}$/.test(ME)||fsBusy)return;fsBusy=true;fsT=Date.now();
   fApi('fsync',{me:ME,s:myState(),ids:FR.map(f=>f.id)}).then(j=>{fsBusy=false;if(!j)return;let ch=false;const ns=[];
    for(const x of (j.q||[])){const id=String(x.f||''),n=ngSafe(String(x.n||'').slice(0,12));if(!/^\d{8}$/.test(id))continue;
@@ -2562,7 +2563,8 @@ requestAnimationFrame(frame);
   c.on('close',()=>{if(c.pid&&PT.cs[c.pid]===c)ptDrop(c.pid);});}
  function ptDrop(id){delete PT.cs[id];PT.mem=PT.mem.filter(x=>x.id!==id);if(PT.mem.length<=1){ptSet(false);return;}if(PT.wait){PT.wait=false;for(const x of PT.mem)x.r=false;}ptCast();}
  /* メンバー側：リーダーにつなぐ */
- function ptJoin(lid,ln){if(!ME_P||!meOK){ptMsg('つながりませんでした');return;}if(PT.on)ptLeave(true);
+ function ptJoin(lid,ln,_w){if(!ME_P||!meOK){if((_w|0)<8){lsCheck();setTimeout(()=>ptJoin(lid,ln,(_w|0)+1),1000);return;}flog('pj_nolisten');ptMsg('つながりませんでした');return;}
+  if(NET&&!NET.started&&!NET.ok){try{NET.close();}catch(e){}NET=null;}if(PT.on)ptLeave(true);
   let c;try{c=ME_P.connect(PID(lid),{reliable:true,serialization:'json',label:'pt'});}catch(e){ptMsg('つながりませんでした');return;}
   PT.lc=c;c.on('open',()=>{try{c.send({t:'pj',id:ME,n:PRF.name,rk:(PRF.rk&&PRF.rk.eq)|0});}catch(e){}});
   c.on('data',m=>{if(!m||!m.t||PT.lc!==c)return;
@@ -2571,7 +2573,8 @@ requestAnimationFrame(frame);
    if(m.t==='pfull'){ptMsg('パーティに入れませんでした');ptSet(false);return;}
    if(m.t==='pend'){ptMsg('パーティが解散しました');ptSet(false);}});
   c.on('close',()=>{if(PT.lc===c){if(PT.on)ptMsg('パーティが解散しました');ptSet(false);}});
-  c.on('error',()=>{if(PT.lc===c){ptMsg('つながりませんでした');ptSet(false);}});}
+  c.on('error',()=>{if(PT.lc===c){flog('pj_err');ptMsg('つながりませんでした');ptSet(false);}});
+  setTimeout(()=>{if(PT.lc===c&&!c.open){flog('pj_to');ptMsg('つながりませんでした');PT.lc=null;try{c.close();}catch(e){}ptSet(false);}},15000);}
  function ptLeave(quiet){if(!PT.on)return;if(PT.lead){for(const id in PT.cs){try{PT.cs[id].send({t:'pend'});setTimeout(()=>{try{PT.cs[id]&&PT.cs[id].close();}catch(e){}},300);}catch(e){}}PT.cs={};}else if(PT.lc){try{PT.lc.send({t:'pl'});}catch(e){}const c=PT.lc;PT.lc=null;setTimeout(()=>{try{c.close();}catch(e){}},300);}if(!quiet)ptMsg(PT.lead?'パーティを解散しました':'パーティを抜けました');ptSet(false);}
  /* 準備OKと開始（リーダー） */
  const okN=()=>{const d=MDN[PT.md];return PT.mem.length>=d[2]&&PT.mem.length<=d[3];};
