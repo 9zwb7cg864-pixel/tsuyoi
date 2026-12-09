@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=3;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=4;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3834,10 +3834,11 @@ requestAnimationFrame(frame);
  window.__rkOpen=rkOpen;
  /* ===== クラン：作る・探す・入る・メンバー・チャット（入口はフレンド画面の左上） ===== */
  const CL_C=['#ff5a5a','#ff9a3c','#ffd23f','#7dff9a','#2fd3c0','#4ad8ff','#4a7dff','#9a6bff','#ff7ad1','#ffffff','#8a84a8','#2a1b4d'];
- const CL_E=['🌭','🏸','🔥','⚡','⭐','👑','💎','🐉','🦅','🐺','🦁','🐯','🐻','🐼','🐸','🦊','🐱','🐶','🍀','🌸','🌙','☀️','❄️','🌊','💀','👻','🤖','👽','🎯','🚀','⚔️','🛡️','🏆','🎮','🍔','🍕','🍣','🍜','🥇','💥'];
+ const CL_N=24;   /* マーク：ui/cl_marks.webp（6列×4行、白い形。色はゲーム側で付ける） */
  const CL_SH=['polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)','circle(50%)','inset(0 round 22%)','polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)','polygon(50% 0,100% 50%,50% 100%,0 50%)','polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)'];
  const clBg=(p,a,b)=>[a,'linear-gradient(90deg,'+a+' 50%,'+b+' 50%)','repeating-linear-gradient(0deg,'+a+' 0 25%,'+b+' 25% 50%)','repeating-linear-gradient(45deg,'+a+' 0 18%,'+b+' 18% 36%)','conic-gradient('+a+' 0 25%,'+b+' 0 50%,'+a+' 0 75%,'+b+' 0)','radial-gradient(circle,'+b+' 0 40%,'+a+' 41%)'][p]||a;
- function emb(e,sz){e=e||{};return '<div data-nt="1" style="flex:none;width:'+sz+'px;height:'+sz+'px;filter:drop-shadow(0 0 1.5px '+INK+') drop-shadow(0 2px 0 '+INK+')"><div style="width:100%;height:100%;clip-path:'+CL_SH[e.sh|0]+';background:'+clBg(e.pt|0,CL_C[e.c1|0],CL_C[e.c2|0])+';display:flex;align-items:center;justify-content:center;font-size:'+Math.round(sz*.48)+'px;line-height:1">'+(CL_E[e.e|0]||'')+'</div></div>';}
+ function clMk(i,c,sz){if(i==null||i<0)return '';i=(i|0)%CL_N;const m='url(ui/cl_marks.webp?v=1)',p=(i%6)*20+'% '+((i/6|0)*100/3).toFixed(3)+'%';return '<i style="display:block;width:'+sz+'px;height:'+sz+'px;background:'+CL_C[(c|0)%12]+';-webkit-mask:'+m+' '+p+'/600% 400% no-repeat;mask:'+m+' '+p+'/600% 400% no-repeat;filter:drop-shadow(0 1px 0 rgba(23,10,46,.55))"></i>';}
+ function emb(e,sz){e=e||{};return '<div data-nt="1" style="flex:none;width:'+sz+'px;height:'+sz+'px;filter:drop-shadow(0 0 1.5px '+INK+') drop-shadow(0 2px 0 '+INK+')"><div style="width:100%;height:100%;clip-path:'+CL_SH[e.sh|0]+';background:'+clBg(e.pt|0,CL_C[e.c1|0],CL_C[e.c2|0])+';display:flex;align-items:center;justify-content:center;">'+clMk(e.e,e.c3==null?9:e.c3,Math.round(sz*.58))+'</div></div>';}
  let CLN=null,CLQ='',clL=null,clChat=[],clSince=0,clTick=0,clEd=null,clBusy=false;
  const clMe=()=>({nm:(typeof PRF!=='undefined'&&PRF.name)||'',fid:(window.__frDbg&&__frDbg.ME)||'',ch:chEq()});
  const clCall=(a,b)=>call(a,Object.assign(clMe(),b||{}));
@@ -3893,7 +3894,7 @@ requestAnimationFrame(frame);
     '<div style="display:flex;gap:6px;margin-top:4px">'+clBtn('やめる','x','ug',68,36)+(isNew?'<div class="up uy uc tp" data-c="mk" style="width:96px;height:36px;font-size:14px;gap:4px;color:'+INK+'"><span>作る</span>'+gemI(13)+'<span>30</span></div>':clBtn('保存','sv','uy',84,36))+'</div><div class="uo1" id="clEr" style="font-size:11px;color:#ffb0b0;min-height:14px;text-align:center"></div></div>'+
    '<div style="flex:1;min-width:0">'+lab('形')+sw('sh',6,i=>emb({sh:i,pt:0,c1:e.c1,c2:e.c2,e:-1},26))+lab('模様')+sw('pt',6,i=>emb({sh:2,pt:i,c1:e.c1,c2:e.c2,e:-1},26))+
     lab('色1')+sw('c1',12,i=>'<i style="display:block;width:17px;height:17px;border-radius:5px;border:2px solid '+INK+';background:'+CL_C[i]+'"></i>')+lab('色2')+sw('c2',12,i=>'<i style="display:block;width:17px;height:17px;border-radius:5px;border:2px solid '+INK+';background:'+CL_C[i]+'"></i>')+
-    lab('マーク')+'<div data-nt="1" style="display:flex;gap:2px;flex-wrap:wrap">'+CL_E.map((x,i)=>'<div class="tp" data-c="ed:e:'+i+'" style="width:26px;height:25px;display:flex;align-items:center;justify-content:center;font-size:17px;border-radius:8px;border:2.5px solid '+(e.e===i?'#ffe066':'transparent')+'">'+x+'</div>').join('')+'</div></div></div>';}
+    lab('マークの色')+sw('c3',12,i=>'<i style="display:block;width:17px;height:17px;border-radius:5px;border:2px solid '+INK+';background:'+CL_C[i]+'"></i>')+lab('マーク')+'<div style="display:flex;gap:1px;flex-wrap:wrap">'+Array.from({length:CL_N},(_,i)=>'<div class="tp" data-c="ed:e:'+i+'" style="width:25px;height:25px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(23,10,46,.45);border:2.5px solid '+(e.e===i?'#ffe066':'transparent')+'">'+clMk(i,9,20)+'</div>').join('')+'</div></div></div>';}
  function clEdShow(isNew){const nm=$('clNm')?$('clNm').value:'';clModal(clEdHtml(isNew),560);if($('clNm'))$('clNm').value=nm;clEd.isNew=isNew;}
  const CLERR={name:'その名前は使えません',taken:'その名前はもう使われています',gem:'ジェムが足りません',full:'このクランは満員です',invite:'招待コードが必要です',none:'クランが見つかりません',fast:'少し待ってから送ってください'};
  async function clAct(c,el){const k=c.split(':');
@@ -3901,8 +3902,8 @@ requestAnimationFrame(frame);
   if(k[0]==='ed'){if(k[1]==='jm')clEd.jm=+k[2];else clEd.em[k[1]]=+k[2];clEdShow(clEd.isNew);return;}
   if(clBusy)return;clBusy=true;try{
   if(k[0]==='find'){await clFind($('clQ')?$('clQ').value:'');clDraw();}
-  else if(k[0]==='new'){clEd={em:{sh:0,pt:1,c1:0,c2:2,e:0},jm:0};clEdShow(true);}
-  else if(k[0]==='set'){clEd={em:Object.assign({},CLN.em),jm:CLN.jm};clEdShow(false);}
+  else if(k[0]==='new'){clEd={em:{sh:0,pt:1,c1:0,c2:2,c3:9,e:0},jm:0};clEdShow(true);}
+  else if(k[0]==='set'){clEd={em:Object.assign({c3:9},CLN.em),jm:CLN.jm};clEdShow(false);}
   else if(k[0]==='mk'){const j=await clCall('cl_new',{name:$('clNm').value,em:clEd.em,jm:clEd.jm});if(j.clan){CLN=j.clan;if(W)W.gem=j.gem;draw();clClose();clChat=[];clSince=0;clDraw();toast('クランを作りました');}else $('clEr').textContent=CLERR[j.err]||'うまくいきませんでした';}
   else if(k[0]==='sv'){const j=await clCall('cl_set',{em:clEd.em,jm:clEd.jm});if(j.clan){CLN=j.clan;clClose();clDraw();}}
   else if(k[0]==='join'||k[0]==='code'){const j=await clCall('cl_join',k[0]==='join'?{cid:k[1]}:{ic:$('clIc').value});
