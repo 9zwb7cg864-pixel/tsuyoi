@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=8;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=9;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3912,16 +3912,16 @@ requestAnimationFrame(frame);
   const head=(t,sub)=>'<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="uo2" style="font-size:14px;font-weight:900">⚔ '+t+'</span><span style="flex:1"></span>'+(sub||'')+'<span class="uo1" style="font-size:12px;opacity:.75">ⓘ</span></div>';
   if(!w.op){if(w.on)return box(head('クラン戦')+'<div class="uo1" style="font-size:12px;color:#cfc6f2">'+(CLN.mem.length<w.min?'メンバーが2人以上になると、次の週から参加できます':'今週は相手のクランがいません')+'</div>');
    return box(head('次のクラン戦')+'<div class="uo2" data-nt="1" style="font-size:15px;font-weight:900">'+clT(w.nx)+' 〜</div>');}
-  const s=w.s|0,o=w.os|0,res=s>o?'勝ち':s<o?'負け':'引き分け',col=s>o?'#7dff9a':s<o?'#ff8a8a':'#ffe066';
+  const s=w.s|0,o=w.os|0,wr=w.w!=null?w.w:Math.sign(s-o),res=wr>0?'勝ち':wr<0?'負け':'引き分け',col=wr>0?'#7dff9a':wr<0?'#ff8a8a':'#ffe066',tie=s===o&&(s>0||o>0)?'<div style="display:flex;gap:6px;margin-top:3px"><span class="uo1" style="font-size:11px;color:#cfc6f2">同点：1勝以上した人数</span><span class="uo2" data-nt="1" style="font-size:12px;font-weight:900">'+(w.p|0)+' - '+(w.op2|0)+'</span></div>':'';
   const vs='<div style="display:flex;align-items:center;gap:8px">'+emb(CLN.em,30)+'<span class="uo3" data-nt="1" style="font-size:22px;color:'+(s>=o?'#ffe066':'#fff')+'">'+s+'</span><span class="uo2" style="font-size:13px">-</span><span class="uo3" data-nt="1" style="font-size:22px;color:'+(o>=s?'#ffe066':'#fff')+'">'+o+'</span>'+emb(w.op.em,30)+'<span class="uo2" data-nt="1" style="flex:1;min-width:0;font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(w.op.n)+'</span></div>';
-  if(w.on){const my=w.my<0?0:w.my|0;return box(head('クラン戦','<span class="uo1" style="font-size:11px;color:#cfc6f2">のこり</span><span class="uo2" data-nt="1" style="font-size:13px;font-weight:900">'+clLeft(w.en)+'</span>')+vs+
+  if(w.on){const my=w.my<0?0:w.my|0;return box(head('クラン戦','<span class="uo1" style="font-size:11px;color:#cfc6f2">のこり</span><span class="uo2" data-nt="1" style="font-size:13px;font-weight:900">'+clLeft(w.en)+'</span>')+vs+tie+
    '<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span class="uo1" style="font-size:11px;color:#cfc6f2">自分の勝ち</span><span class="uo2" data-nt="1" style="font-size:13px;font-weight:900">'+my+'/'+w.cap+'</span><div style="flex:1;height:7px;border-radius:4px;border:2px solid '+INK+';background:rgba(23,10,46,.6);overflow:hidden"><i style="display:block;height:100%;width:'+(my*100/w.cap)+'%;background:#ffd23f"></i></div></div>');}
-  return box(head('前回のクラン戦','<span class="uo2" style="font-size:13px;font-weight:900;color:'+col+'">'+res+'</span>')+vs+'<div style="display:flex;gap:6px;margin-top:4px"><span class="uo1" style="font-size:11px;color:#cfc6f2">次のクラン戦</span><span class="uo2" data-nt="1" style="font-size:12px;font-weight:900">'+clT(w.nx)+' 〜</span></div>');}
- function clWarHelp(){const w=CLW||{};const li=t=>'<div class="uo1" style="font-size:13px;line-height:19px;margin-bottom:6px;display:flex;gap:6px"><span>・</span><span>'+t+'</span></div>';
+  return box(head('前回のクラン戦','<span class="uo2" style="font-size:13px;font-weight:900;color:'+col+'">'+res+'</span>')+vs+tie+'<div style="display:flex;gap:6px;margin-top:4px"><span class="uo1" style="font-size:11px;color:#cfc6f2">次のクラン戦</span><span class="uo2" data-nt="1" style="font-size:12px;font-weight:900">'+clT(w.nx)+' 〜</span></div>');}
+ function clWarHelp(){const w=CLW||{};const li=t=>'<div class="uo1" style="font-size:13px;line-height:18px;margin-bottom:4px;display:flex;gap:6px"><span>・</span><span>'+t+'</span></div>';
   clModal('<div class="uo3" style="text-align:center;font-size:19px;margin-bottom:10px">⚔ クラン戦</div>'+
    li('毎週 土曜 0:00 〜 日曜 24:00（日本時間）')+(w.st?'<div class="uo1" data-nt="1" style="font-size:12px;color:#cfc6f2;margin:-4px 0 6px 14px">'+clT(w.on?w.st:w.nx)+' 〜 '+clT((w.on?w.st:w.nx)+172800)+'</div>':'')+
-   li('スコアの近いクランと対戦します')+li('メンバーがランダム対戦で勝った数の合計で勝負（1人10勝まで）')+li('勝ったクランで1勝以上した人は、ジェム10個もらえます')+li('メンバーが2人以上のクランが参加できます')+
-   '<div style="display:flex;justify-content:center;margin-top:8px">'+clBtn('とじる','x','ug',120,38)+'</div>',380);}
+   li('人数とスコアの近いクランと対戦します')+li('メンバーがランダム対戦で勝った数の合計で勝負')+li('1人の勝ちは10回まで数えます')+li('同点のときは、1勝以上した人が多いクランの勝ち')+li('勝ったクランで1勝以上した人に、ジェム10個')+li('メンバー2人以上のクランが参加できます')+
+   '<div style="display:flex;justify-content:center;margin-top:8px">'+clBtn('とじる','x','ug',120,38)+'</div>',470);}
  const CL_RN={0.5:'幹部',1:'副リーダー',2:'リーダー'};
  const clRole=r=>r?'<span class="up '+(r===0.5?'ub':'uk')+' uc" style="flex:none;padding:0 7px;height:18px;border-radius:9px;font-size:10px;font-weight:900;color:#fff;white-space:nowrap;box-shadow:none">'+CL_RN[r]+'</span>':'';
  async function clInfo(cid){clModal('<div class="uo2" style="text-align:center;padding:30px">読み込み中…</div>',520);const j=await clCall('cl_info',{cid});if($('clM').style.display==='none')return;const x=j.info;
