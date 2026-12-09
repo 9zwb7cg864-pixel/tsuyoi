@@ -20,6 +20,93 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#3a0d1e">
 
+<script>
+/* ===== 言語：日本語の画面を、選んだ言語に置きかえる =====
+   ・日本語のときは何もしない
+   ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
+   ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
+(function(){
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=1;
+ let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
+ const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
+ const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
+ let L=st&&OK.includes(st)?st:auto;if(!HAVE.includes(L))L='en';
+ window.ssLang=L;window.ssLangs=LS.filter(x=>HAVE.includes(x[0]));window.ssLangShow=!!st||auto!=='ja';
+ window.ssLangSet=l=>{try{localStorage.setItem('ss-lang',l);}catch(e){}location.reload();};
+ window.ssT=s=>s;
+ /* 言語を選ぶ窓：日本語以外の端末で初めて開いたときに1回出す。あとからは「あそびかた」の左下のボタンで変えられる */
+ function pick(first){let m=document.getElementById('lnM');if(m){m.remove();return;}
+  m=document.createElement('div');m.id='lnM';m.setAttribute('data-nt','1');m.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(18,5,26,.78);font-family:system-ui,sans-serif';
+  m.innerHTML='<div style="background:linear-gradient(180deg,#5b35b8,#3a1f7c);border:3px solid #170a2e;border-radius:16px;box-shadow:0 5px 0 #170a2e;padding:14px 18px;max-height:88%;overflow:auto;text-align:center"><div style="font-weight:900;font-size:18px;color:#fff;margin-bottom:8px">Language / 言語</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+   window.ssLangs.map(x=>'<button data-l="'+x[0]+'" style="min-width:150px;padding:9px 10px;border:3px solid #170a2e;border-radius:12px;box-shadow:0 3px 0 #170a2e;font-weight:900;font-size:15px;color:#170a2e;background:'+(x[0]===L?'linear-gradient(180deg,#ffe066,#ffb400)':'#fff')+'">'+x[1]+'</button>').join('')+'</div></div>';
+  m.addEventListener('pointerdown',e=>e.stopPropagation());
+  m.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b){if(e.target===m&&!first)m.remove();return;}const l=b.dataset.l;
+   if(l===L){try{localStorage.setItem('ss-lang',l);}catch(_){}m.remove();}else window.ssLangSet(l);});
+  document.body.appendChild(m);}
+ window.ssLangPick=pick;
+ if(window.ssLangShow){
+  const boot=()=>{if(!st)pick(1);
+   setInterval(()=>{const q=document.getElementById('uQt');if(!q||!q.children.length||document.getElementById('lnB'))return;
+    const b=document.createElement('div');b.id='lnB';b.className='up ug uc tp';b.setAttribute('data-nt','1');b.style.cssText='width:150px;height:40px;font-size:15px';b.innerHTML='<span class="uo2">🌐 Language</span>';
+    b.addEventListener('click',e=>{e.stopPropagation();pick(0);});q.appendChild(b);},600);};
+  if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);}
+ if(L==='ja')return;
+ document.documentElement.lang=L;
+ const JP=/[぀-ヿ一-鿿]/,JPG=/[぀-ヿ一-鿿]/g,esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ let D=null,R=[],FR=null,PN=0;const C=new Map();
+ const PM={'（':' (','）':') ','：':': ','！':'! ','？':'? ','　':'  ','、':', ','。':'. ','・':' · ','「':'"','」':'"','〜':'–','＝':' = ','＋':'+','／':' / ','…':'…'},PR=/[（）：！？　、。・「」〜＝＋／]/g;
+ function core(s){
+  if(D[s]!=null)return D[s];
+  let seg=[[0,s]];
+  for(const [re,rep] of R){const nx=[];for(const g of seg){if(g[0]){nx.push(g);continue;}let last=0,m;re.lastIndex=0;const str=g[1];
+    while((m=re.exec(str))){if(m.index>last)nx.push([0,str.slice(last,m.index)]);nx.push([1,rep.replace(/\$(\d)/g,(a,i)=>'\u0001'+(m[+i]||'')+'\u0002')]);last=m.index+m[0].length;if(!re.global||!m[0].length)break;}
+    if(last<str.length)nx.push([0,str.slice(last)]);}seg=nx;}
+  /* 言い回しの中に入った名前など（$1）は、もう一度ふつうの文字として訳す */
+  let out='',rest='';
+  const fr=t=>{if(D[t.trim()]!=null&&t.trim())return t.replace(t.trim(),D[t.trim()]);rest+=t.replace(FR,'');return t.replace(FR,m=>D[m]);};
+  for(const g of seg){if(!g[0]){out+=fr(g[1]);continue;}out+=g[1].split(/\u0001([^\u0002]*)\u0002/).map((p,i)=>i%2?fr(p):p).join('');}
+  const left=(rest.match(JPG)||[]).length;
+  if(left>12||out===s)return left>12?s:out;
+  return out;}
+ function tr(s){
+  if(!D||!s||!JP.test(s))return s;
+  let v=C.get(s);if(v!==undefined)return v;
+  const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);let o=core(m[2]);
+  if(PN&&o!==m[2])o=o.replace(PR,c=>PM[c]).replace(/ {2,}/g,'  ').replace(/ +([,.!?)])/g,'$1').replace(/\( /g,'(').trim();
+  v=m[1]+o+m[3];if(C.size>6000)C.clear();C.set(s,v);return v;}
+ window.ssT=tr;
+ const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1};
+ function tx(n){const p=n.parentNode;if(p&&(SKIP[p.nodeName]||(p.closest&&p.closest('[data-nt]'))))return;
+  const d=n.data;if(n.__tr===d||!JP.test(d))return;const t=tr(d);if(t!==d){n.__ja=d;n.__tr=t;n.data=t;if(p&&p.__ft!==t){p.__ft=t;FQ.add(p);if(!FT)FT=requestAnimationFrame(fit);}}}
+ /* 訳して長くなり、枠からはみ出した文字は、入るところまで小さくする（1つの文字につき1回だけ調べる） */
+ const FQ=new Set();let FT=0;
+ function fit(){FT=0;const a=[...FQ];FQ.clear();const w=[];
+  for(const e of a){if(!e.isConnected||e.nodeType!==1)continue;if(e.__fs!=null){e.style.fontSize=e.__fs;e.__fs=null;}
+   let b=e;for(let i=0;i<3&&b;i++,b=b.parentElement){const cw=b.clientWidth,sw=b.scrollWidth;if(cw>30&&sw>cw+2){w.push([e,cw/sw]);break;}const cs=getComputedStyle(b);if(cs.overflowX==='hidden'||cs.overflowX==='auto')break;}}
+  for(const [e,k] of w){const f=parseFloat(getComputedStyle(e).fontSize);if(f){e.__fs=e.style.fontSize||'';e.style.fontSize=Math.max(f*0.6,f*k*0.97).toFixed(1)+'px';}}}
+ const AT=['placeholder','title','aria-label'];
+ function el(e){for(const a of AT){const v=e.getAttribute&&e.getAttribute(a);if(v&&JP.test(v)){const t=tr(v);if(t!==v)e.setAttribute(a,t);}}}
+ function scan(r){if(r.nodeType===3){tx(r);return;}if(r.nodeType!==1||SKIP[r.nodeName])return;el(r);
+  const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while((n=w.nextNode())){if(n.nodeType===3)tx(n);else el(n);}}
+ /* 元の日本語を返す：ゲームの中に、画面の文字を読んで見分けている所があるため */
+ const orig=n=>n.__tr!=null&&n.__tr===n.data?n.__ja:n.data;
+ for(const [P,k] of [[Node.prototype,'textContent'],[HTMLElement.prototype,'innerText']]){const d=Object.getOwnPropertyDescriptor(P,k);if(!d||!d.get)continue;
+  Object.defineProperty(P,k,{configurable:true,enumerable:d.enumerable,set:d.set,get(){
+   if(this.nodeType===3)return orig(this);if(this.nodeType!==1)return d.get.call(this);
+   const v=d.get.call(this);return v?jaOf(this,v):v;}});}
+ function jaOf(e,v){let any=false,s='';const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(n.__tr!=null&&n.__tr===n.data)any=true;s+=orig(n);}return any?s:v;}
+ const CP=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;
+ if(CP)for(const k of ['fillText','strokeText','measureText']){const f=CP[k];CP[k]=function(t,...a){return f.call(this,typeof t==='string'?tr(t):t,...a);};}
+ for(const k of ['alert','confirm','prompt']){const f=window[k];window[k]=function(t,...a){return f.call(window,typeof t==='string'?tr(t):t,...a);};}
+ function start(j){D=j.d||{};PN=j.p|0;R=(j.r||[]).map(x=>[new RegExp(x[0],'g'),x[1]]);
+  const ks=Object.keys(D).filter(k=>k.length>=2).sort((a,b)=>b.length-a.length);FR=new RegExp(ks.map(esc).join('|'),'g');
+  const go=()=>{scan(document.documentElement);if(JP.test(document.title))document.title='Sausage Smash';
+   new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')tx(m.target);else if(m.type==='attributes')el(m.target);else for(const n of m.addedNodes)scan(n);}})
+    .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});};
+  if(document.body)go();else document.addEventListener('DOMContentLoaded',go);}
+ fetch('lang/'+L+'.json?v='+VER).then(r=>r.json()).then(start).catch(()=>{});
+})();
+</script>
 <script>/* スマホとタブレットは、ホーム画面に追加したアイコンから開いた時だけ遊べる。ブラウザで直接ここを開いた時は、案内のある入口へ戻す（判定は入口のページと同じ） */
 (function(){try{var ua=navigator.userAgent||'',isA=/Android/i.test(ua),isI=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),mm=function(x){try{return window.matchMedia&&matchMedia(x).matches;}catch(e){return false;}};
  var mobile=isA||isI||mm('(pointer:coarse)'),alone=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)');
@@ -3288,6 +3375,12 @@ requestAnimationFrame(frame);
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  let W=null,busy=false,lastSave='',reloading=false;
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>!SKIP.test(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
+ /* ---- 海外：東南アジア（インドネシア・ベトナム・タイ）は半額。値段の横に、その国の通貨の目安を出す ---- */
+ let FXR=null,RG='';
+ const yenOf=y=>RG==='sea'?Math.round(y/2):y;
+ const fxS=y=>{if(!FXR||!FXR.r)return '';try{const v=y*FXR.r,d=v<10?2:0;return '約 '+new Intl.NumberFormat(navigator.language||'en',{style:'currency',currency:FXR.c,maximumFractionDigits:d,minimumFractionDigits:0}).format(v);}catch(e){return '';}};
+ function rfnChk(t){let s=0;try{s=+(localStorage.getItem('ss-rfn')||0);}catch(e){}if(t<=s)return;try{localStorage.setItem('ss-rfn',String(t));}catch(e){}
+  setTimeout(()=>toast('このカードでは、この地域の値段は使えません。確認のあと、お金は全額返します'),800);}
  const PACKS=[['p120',120,60,''],['p610',610,320,'+5%'],['p1220',1220,680,'+10%'],['p3060',3060,1800,'+18%'],['p6100',6100,3800,'+25%']];
  const CH=[
   {k:'chorizo',n:'チョリソー',c:'#e8452c',a:'辛さ',d:'当てるたびに相手のスタミナを削る。ゾーンがたまりやすい',w:'自分のスタミナの回復が遅い'},
@@ -3298,7 +3391,7 @@ requestAnimationFrame(frame);
  const CH_SOON={bologna:1};   /* 近日公開（まだ買えない） */
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
- const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;return j;}catch(e){return {_s:0,err:'net'};}};
+ const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn)rfnChk(j.rfn);return j;}catch(e){return {_s:0,err:'net'};}};
  const setA=a=>{A=a;try{localStorage.setItem(AK,JSON.stringify(a));}catch(e){}};
  const skipMode=()=>!!(window.SCR||window.__RP||/[?&](scr|rp|demo)=/.test(location.search));
 
@@ -3592,7 +3685,7 @@ requestAnimationFrame(frame);
      (b?'<div class="up uk uc uo1" style="position:absolute;top:-10px;right:-8px;padding:2px 8px;border-radius:10px;font-size:12px;box-shadow:none">おまけ '+b+'</div>':'')+
      '<div style="height:84px;display:flex;align-items:center;justify-content:center">'+gemI(Math.min(70,36+String(g).length*7))+'</div>'+
      '<div class="uo3" style="font-size:24px">'+g.toLocaleString()+'</div><div class="uo1" style="font-size:11px;color:#e4dcff">ジェム</div><span style="flex:1"></span>'+
-     (W.links?'<div class="up uy uc" style="width:118px;height:36px;font-size:17px;color:'+INK+'">¥'+y.toLocaleString()+'</div>':'<div class="up ugy uc" style="width:118px;height:36px;font-size:13px"><span class="uo2">¥'+y.toLocaleString()+'・近日</span></div>')+'</div>').join('')+'</div>'+
+     (fxS(yenOf(y))?'<div class="uo1" style="font-size:11px;color:#e4dcff;margin-bottom:3px">'+fxS(yenOf(y))+'</div>':'')+(W.links?'<div class="up uy uc" style="width:118px;height:36px;font-size:17px;color:'+INK+'">'+(RG==='sea'?'<s style="font-size:11px;opacity:.6;margin-right:4px">¥'+y.toLocaleString()+'</s>':'')+'¥'+yenOf(y).toLocaleString()+'</div>':'<div class="up ugy uc" style="width:118px;height:36px;font-size:13px"><span class="uo2">¥'+yenOf(y).toLocaleString()+'・近日</span></div>')+'</div>').join('')+'</div>'+
     '<div class="uo1" style="text-align:center;font-size:12px;color:#e4dcff;margin-top:12px">はじめて合計 ¥1,220 以上買うと、スーパーレアのラケットを1本プレゼント'+(W.spent>=1220?'（受け取り済み）':'')+'</div>'+foot;}
   else if(tab==='ch'){const O=W.chars||[];h='<div style="display:flex;gap:8px;justify-content:center">'+CH.map(c=>{const have=chHave(c.k);return '<div class="up ug" style="width:188px;min-height:236px;white-space:normal;display:flex;flex-direction:column;align-items:center;padding:10px 10px 10px">'+
     '<div class="uc" style="width:64px;height:64px;border-radius:50%;border:3px solid '+INK+';background:'+c.c+';font-size:30px">🌭</div>'+
@@ -3608,7 +3701,7 @@ requestAnimationFrame(frame);
      '<div class="up uy uc" style="width:90px;height:26px;font-size:14px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(13)+'<span>'+GEM[x.r]+'</span></div></div>').join('')+'</div>'
      :'<div class="uo2" style="text-align:center;margin-top:40px">ぜんぶ持っています！</div>')+foot;}
   if(tab==='gem'||tab==='pass'){h=(tab==='gem'?h.replace(foot,''):'')+'<div style="display:flex;justify-content:center;margin-top:16px"><div class="up ug" style="width:420px;padding:16px 18px;display:flex;flex-direction:column;align-items:center">'+
-    '<div class="uo3" style="font-size:26px;color:#ffe066">月パス</div><div class="uo2" style="font-size:16px;margin-top:2px">¥480 / 月</div>'+
+    '<div class="uo3" style="font-size:26px;color:#ffe066">月パス</div><div class="uo2" style="font-size:16px;margin-top:2px">'+(RG==='sea'?'<s style="font-size:12px;opacity:.6;margin-right:6px">¥480</s>¥240 / 月':'¥480 / 月')+(fxS(yenOf(480))?'<span class="uo1" style="font-size:12px;color:#e4dcff;margin-left:8px">（'+fxS(yenOf(480))+'）</span>':'')+'</div>'+
     '<div style="display:flex;gap:10px;margin:12px 0 6px">'+
      '<div class="up ud ucl" style="width:170px;height:96px;gap:4px"><img src="ui/energy.webp?v=1" style="width:40px;height:40px"><span class="uo2" style="font-size:13px;line-height:16px;text-align:center">動画を見ずに<br>エナジー全回復</span></div>'+
      '<div class="up ud ucl" style="width:170px;height:96px;gap:4px">'+gemI(34)+'<span class="uo2" style="font-size:13px;line-height:16px;text-align:center">毎日ジェム10<br>（ログインで受け取り）</span></div></div>'+
