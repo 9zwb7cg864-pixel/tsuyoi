@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=4;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=5;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3392,7 +3392,7 @@ requestAnimationFrame(frame);
  const CH_SOON={bologna:1};   /* 近日公開（まだ買えない） */
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
- const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn)rfnChk(j.rfn);return j;}catch(e){return {_s:0,err:'net'};}};
+ const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
  const setA=a=>{A=a;try{localStorage.setItem(AK,JSON.stringify(a));}catch(e){}};
  const skipMode=()=>!!(window.SCR||window.__RP||/[?&](scr|rp|demo)=/.test(location.search));
 
@@ -3839,7 +3839,7 @@ requestAnimationFrame(frame);
  const clBg=(p,a,b)=>[a,'linear-gradient(90deg,'+a+' 50%,'+b+' 50%)','repeating-linear-gradient(0deg,'+a+' 0 25%,'+b+' 25% 50%)','repeating-linear-gradient(45deg,'+a+' 0 18%,'+b+' 18% 36%)','conic-gradient('+a+' 0 25%,'+b+' 0 50%,'+a+' 0 75%,'+b+' 0)','radial-gradient(circle,'+b+' 0 40%,'+a+' 41%)'][p]||a;
  function clMk(i,c,sz){if(i==null||i<0)return '';i=(i|0)%CL_N;const m='url(ui/cl_marks.webp?v=1)',p=(i%6)*20+'% '+((i/6|0)*100/3).toFixed(3)+'%';return '<i style="display:block;width:'+sz+'px;height:'+sz+'px;background:'+CL_C[(c|0)%12]+';-webkit-mask:'+m+' '+p+'/600% 400% no-repeat;mask:'+m+' '+p+'/600% 400% no-repeat;filter:drop-shadow(0 1px 0 rgba(23,10,46,.55))"></i>';}
  function emb(e,sz){e=e||{};return '<div data-nt="1" style="flex:none;width:'+sz+'px;height:'+sz+'px;filter:drop-shadow(0 0 1.5px '+INK+') drop-shadow(0 2px 0 '+INK+')"><div style="width:100%;height:100%;clip-path:'+CL_SH[e.sh|0]+';background:'+clBg(e.pt|0,CL_C[e.c1|0],CL_C[e.c2|0])+';display:flex;align-items:center;justify-content:center;">'+clMk(e.e,e.c3==null?9:e.c3,Math.round(sz*.58))+'</div></div>';}
- let CLN=null,CLQ='',clL=null,clChat=[],clSince=0,clTick=0,clEd=null,clBusy=false;
+ let CLW=null,CLWM={},CLN=null,CLQ='',clL=null,clChat=[],clSince=0,clTick=0,clEd=null,clBusy=false;
  const clMe=()=>({nm:(typeof PRF!=='undefined'&&PRF.name)||'',fid:(window.__frDbg&&__frDbg.ME)||'',ch:chEq()});
  const clCall=(a,b)=>call(a,Object.assign(clMe(),b||{}));
  const JMN=['誰でも入れる','承認が必要','招待コードだけ'];
@@ -3847,6 +3847,7 @@ requestAnimationFrame(frame);
   const V=document.createElement('div');V.className='uv ubg';V.id='vCl';
   V.innerHTML='<div class="up ua ug ub uc tp uL" data-a="go:G" style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ もどる</span></div>'+
    '<div class="ua umid uo3" style="top:12px;font-size:24px;pointer-events:none">クラン</div>'+
+   '<div class="up ua uk uc tp" data-c="rk" style="top:10px;right:max(14px,var(--sar));width:120px;height:40px;font-size:15px"><span class="uo2">ランキング</span></div>'+
    '<div class="ua" id="clB" style="left:max(14px,var(--sal));right:max(14px,var(--sar));top:60px;bottom:8px;display:flex;gap:10px"></div>'+
    '<div id="clM" style="position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(18,5,26,.72)"><div class="up ug" id="clMi" style="padding:14px 16px;box-sizing:border-box;max-height:94%;overflow-y:auto;white-space:normal"></div></div>';
   Y.parentNode.appendChild(V);
@@ -3859,7 +3860,7 @@ requestAnimationFrame(frame);
  const clIn=(id,ph,w,max)=>'<input id="'+id+'" maxlength="'+max+'" placeholder="'+ph+'" autocomplete="off" style="flex:1;min-width:0;width:'+w+'px;height:36px;box-sizing:border-box;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:900 15px system-ui,sans-serif;color:'+INK+';background:#fff;outline:none">';
  async function clOpen(){if(!clMount())return;if(window.u2Show)u2Show('Cl');$('clB').innerHTML='<div class="uo2" style="margin:60px auto;font-size:18px">読み込み中…</div>';
   const j=await clCall('cl_me');if(j._s!==200){$('clB').innerHTML='<div class="uo2" style="margin:60px auto">読み込めませんでした</div>';return;}
-  CLN=j.clan;CLQ=j.q||'';clChat=[];clSince=0;if(CLN)await clPull();else await clFind('');clDraw();}
+  CLN=j.clan;CLQ=j.q||'';CLW=j.war||null;CLWM=j.wm||{};if(CLW&&CLW.nw)clOff=CLW.nw-Date.now()/1000;clChat=[];clSince=0;if(CLN)await clPull();else await clFind('');clDraw();}
  async function clFind(q){const j=await clCall('cl_list',{q});clL=j.list||[];}
  async function clPull(){if(!CLN)return;const j=await clCall('cl_chat',{since:clSince});if(j.chat&&j.chat.length){clChat=clChat.concat(j.chat).slice(-100);clSince=clChat[clChat.length-1].i;return true;}if(j.err==='noclan'){CLN=null;await clFind('');clDraw();}return false;}
  function clRow(x){const full=x.c>=30;return '<div class="up ug" style="display:flex;align-items:center;gap:10px;height:54px;padding:0 10px;margin-bottom:6px;border-radius:14px;box-sizing:border-box">'+emb(x.em,38)+
@@ -3867,6 +3868,30 @@ requestAnimationFrame(frame);
    (full?'<span class="uo1" style="font-size:12px;opacity:.8">満員</span>':x.jm===2?'<span class="uo1" style="font-size:12px;opacity:.8">招待のみ</span>':CLQ===x.id?'<span class="uo1" style="font-size:12px;color:#ffe066">申請中です</span>':clBtn(x.jm===1?'申請する':'入る','join:'+x.id,'uy',86,34))+'</div>';}
  function clMsg(m){return '<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:5px;font-size:13px;line-height:17px"><span data-nt="1" style="flex:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900;color:'+(m.me?'#ffe066':'#7fe3ff')+'">'+esc2(m.nm)+'</span><span data-nt="1" style="flex:1;min-width:0;word-break:break-word;white-space:normal;color:#fff;font-weight:700">'+esc2(m.m)+'</span>'+(m.me?'':'<span class="tp" data-c="rep:'+m.i+'" style="flex:none;opacity:.45;font-size:12px;padding:0 4px">⚑</span>')+'</div>';}
  function clChatDraw(){const L=$('clCh');if(!L)return;const bot=L.scrollTop+L.clientHeight>L.scrollHeight-30;L.innerHTML=clChat.length?clChat.map(clMsg).join(''):'<div class="uo1" style="text-align:center;opacity:.7;margin-top:30px;font-size:13px">メッセージを書く</div>';if(bot)L.scrollTop=L.scrollHeight;}
+ const clT=t=>{const d=new Date(t*1000);return (d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+ let clOff=0;const clLeft=t=>{const x=Math.max(0,t-(Date.now()/1000+clOff)|0),h=x/3600|0,m=(x%3600)/60|0;return h+':'+String(m).padStart(2,'0');};
+ function clWarCard(){const w=CLW;if(!w)return '';const box=(inner,c)=>'<div class="up '+(c||'ud')+' tp" data-c="war" style="padding:7px 10px;margin-bottom:8px;border-radius:14px;white-space:normal">'+inner+'</div>';
+  const head=(t,sub)=>'<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="uo2" style="font-size:14px;font-weight:900">⚔ '+t+'</span><span style="flex:1"></span>'+(sub||'')+'<span class="uo1" style="font-size:12px;opacity:.75">ⓘ</span></div>';
+  if(!w.op){if(w.on)return box(head('クラン戦')+'<div class="uo1" style="font-size:12px;color:#cfc6f2">'+(CLN.mem.length<w.min?'メンバーが2人以上になると、次の週から参加できます':'今週は相手のクランがいません')+'</div>');
+   return box(head('次のクラン戦')+'<div class="uo2" data-nt="1" style="font-size:15px;font-weight:900">'+clT(w.nx)+' 〜</div>');}
+  const s=w.s|0,o=w.os|0,res=s>o?'勝ち':s<o?'負け':'引き分け',col=s>o?'#7dff9a':s<o?'#ff8a8a':'#ffe066';
+  const vs='<div style="display:flex;align-items:center;gap:8px">'+emb(CLN.em,30)+'<span class="uo3" data-nt="1" style="font-size:22px;color:'+(s>=o?'#ffe066':'#fff')+'">'+s+'</span><span class="uo2" style="font-size:13px">-</span><span class="uo3" data-nt="1" style="font-size:22px;color:'+(o>=s?'#ffe066':'#fff')+'">'+o+'</span>'+emb(w.op.em,30)+'<span class="uo2" data-nt="1" style="flex:1;min-width:0;font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(w.op.n)+'</span></div>';
+  if(w.on){const my=w.my<0?0:w.my|0;return box(head('クラン戦','<span class="uo1" style="font-size:11px;color:#cfc6f2">のこり</span><span class="uo2" data-nt="1" style="font-size:13px;font-weight:900">'+clLeft(w.en)+'</span>')+vs+
+   '<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span class="uo1" style="font-size:11px;color:#cfc6f2">自分の勝ち</span><span class="uo2" data-nt="1" style="font-size:13px;font-weight:900">'+my+'/'+w.cap+'</span><div style="flex:1;height:7px;border-radius:4px;border:2px solid '+INK+';background:rgba(23,10,46,.6);overflow:hidden"><i style="display:block;height:100%;width:'+(my*100/w.cap)+'%;background:#ffd23f"></i></div></div>');}
+  return box(head('前回のクラン戦','<span class="uo2" style="font-size:13px;font-weight:900;color:'+col+'">'+res+'</span>')+vs+'<div style="display:flex;gap:6px;margin-top:4px"><span class="uo1" style="font-size:11px;color:#cfc6f2">次のクラン戦</span><span class="uo2" data-nt="1" style="font-size:12px;font-weight:900">'+clT(w.nx)+' 〜</span></div>');}
+ function clWarHelp(){const w=CLW||{};const li=t=>'<div class="uo1" style="font-size:13px;line-height:19px;margin-bottom:6px;display:flex;gap:6px"><span>・</span><span>'+t+'</span></div>';
+  clModal('<div class="uo3" style="text-align:center;font-size:19px;margin-bottom:10px">⚔ クラン戦</div>'+
+   li('毎週 土曜 0:00 〜 日曜 24:00（日本時間）')+(w.st?'<div class="uo1" data-nt="1" style="font-size:12px;color:#cfc6f2;margin:-4px 0 6px 14px">'+clT(w.on?w.st:w.nx)+' 〜 '+clT((w.on?w.st:w.nx)+172800)+'</div>':'')+
+   li('スコアの近いクランと対戦します')+li('メンバーがランダム対戦で勝った数の合計で勝負（1人10勝まで）')+li('勝ったクランで1勝以上した人は、ジェム10個もらえます')+li('メンバーが2人以上のクランが参加できます')+
+   '<div style="display:flex;justify-content:center;margin-top:8px">'+clBtn('とじる','x','ug',120,38)+'</div>',380);}
+ let clRk=null;
+ function clRkRow(x){return '<div class="up '+(x.me?'uy':'ug')+'" style="display:flex;align-items:center;gap:8px;height:46px;padding:0 10px;margin-bottom:5px;border-radius:12px;'+(x.me?'color:'+INK:'')+'"><span class="'+(x.me?'':'uo3')+'" data-nt="1" style="flex:none;width:34px;text-align:center;font-size:'+(x.i<10?18:x.i<100?16:13)+'px;font-weight:900;color:'+(x.me?INK:['','#ffd23f','#e6e6f0','#ff9a3c'][x.i]||'#fff')+'">'+x.i+'</span>'+emb(x.em,32)+
+   '<span class="'+(x.me?'':'uo2')+'" data-nt="1" style="flex:1;min-width:0;font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.n)+'</span><span data-nt="1" style="flex:none;font-size:12px;opacity:.8">👥'+x.c+'</span><span data-nt="1" style="flex:none;width:58px;text-align:right;font-size:16px;font-weight:900;'+(x.me?'':'color:#ffd23f')+'">'+x.rs+'</span></div>';}
+ async function clRank(){clModal('<div class="uo2" style="text-align:center;padding:30px">読み込み中…</div>',520);const j=await clCall('cl_list',{rk:1});clRk=j;if($('clM').style.display==='none')return;
+  const L=j.list||[];clModal('<div style="display:flex;align-items:center;margin-bottom:8px"><span class="uo3" style="flex:1;font-size:19px">クランランキング</span>'+clBtn('とじる','x','ug',90,34)+'</div>'+
+   '<div class="uo1" style="font-size:11px;color:#cfc6f2;margin-bottom:8px">スコア＝メンバー上位10人のレートの合計</div>'+
+   '<div style="max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 2px">'+(L.length?L.map(clRkRow).join(''):'<div class="uo2" style="text-align:center;padding:30px">まだクランがありません</div>')+'</div>'+
+   (j.mine?'<div style="margin-top:6px">'+clRkRow(j.mine)+'</div>':''),520);}
  function clDraw(){const B=$('clB');if(!B)return;
   if(!CLN){B.innerHTML='<div style="flex:1;min-width:0;display:flex;flex-direction:column"><div style="display:flex;gap:8px;margin-bottom:8px">'+clIn('clQ','名前でさがす',200,12)+clBtn('クランをさがす','find','ub',130,36)+'</div>'+
     '<div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 4px">'+((clL||[]).length?clL.map(clRow).join(''):'<div class="uo2" style="text-align:center;padding:36px;line-height:1.8;font-size:16px">まだクランがありません<br><span style="font-size:13px">最初のクランを作ろう！</span></div>')+'</div></div>'+
@@ -3879,10 +3904,11 @@ requestAnimationFrame(frame);
   B.innerHTML='<div style="flex:none;width:300px;display:flex;flex-direction:column;min-height:0">'+
     '<div class="up ug" style="display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:8px;border-radius:14px">'+emb(CLN.em,46)+'<div style="flex:1;min-width:0"><div class="uo3" data-nt="1" style="font-size:17px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(CLN.n)+'</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px"><span class="uo1" style="flex:1;font-size:11px;color:#cfc6f2;white-space:nowrap">'+CLN.mem.length+'/30・スコア '+CLN.rs+'</span>'+
      (r===2?clBtn('設定','set','ug',50,24,11):'')+clBtn('抜ける','leave','ud',50,24,11)+'</div></div></div>'+
+    clWarCard()+
     '<div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 2px">'+
     (CLN.req||[]).map(q=>'<div class="up ud" style="display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;margin-bottom:5px;border-radius:12px"><span class="uo1" style="font-size:11px;color:#ffe066">申請</span><span class="uo2" data-nt="1" style="flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(q.nm)+'</span><span class="uo1" style="font-size:12px">'+q.rt+'</span>'+clBtn('○','ok:'+q.k,'uy',34,28,15)+clBtn('×','no:'+q.k,'ug',34,28,15)+'</div>').join('')+
     mem.map(m=>'<div class="up '+(m.me?'uy':'ug')+' tp" data-c="mem:'+m.k+'" style="display:flex;align-items:center;gap:8px;height:42px;padding:0 10px;margin-bottom:5px;border-radius:12px;'+(m.me?'color:'+INK:'')+'"><i style="flex:none;width:10px;height:10px;border-radius:50%;border:2px solid '+INK+';background:'+(m.me?'#7dff9a':DOT[m.on]||'#ffd23f')+'"></i>'+chIco(m.ch||'sausage',28)+
-     '<span class="'+(m.me?'':'uo2')+'" data-nt="1" style="flex:1;min-width:0;font-size:14px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(m.nm)+'</span>'+(m.r?'<span class="up uk uc" style="flex:none;padding:0 7px;height:18px;border-radius:9px;font-size:10px;font-weight:900;color:#fff;white-space:nowrap;box-shadow:none">'+RN[m.r]+'</span>':'')+'<span style="font-size:14px;font-weight:900;'+(m.me?'':'color:#ffd23f')+'">'+m.rt+'</span></div>').join('')+'</div></div>'+
+     '<span class="'+(m.me?'':'uo2')+'" data-nt="1" style="flex:1;min-width:0;font-size:14px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(m.nm)+'</span>'+(m.r?'<span class="up uk uc" style="flex:none;padding:0 7px;height:18px;border-radius:9px;font-size:10px;font-weight:900;color:#fff;white-space:nowrap;box-shadow:none">'+RN[m.r]+'</span>':'')+(CLW&&CLW.on&&CLW.op?'<span data-nt="1" style="flex:none;font-size:12px;font-weight:900;'+(CLWM[m.k]?'':'opacity:.45;')+'">⚔'+(CLWM[m.k]|0)+'</span>':'')+'<span style="font-size:14px;font-weight:900;'+(m.me?'':'color:#ffd23f')+'">'+m.rt+'</span></div>').join('')+'</div></div>'+
    '<div class="up ug" style="flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 10px;box-sizing:border-box;border-radius:14px"><div id="clCh" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0"></div><div style="display:flex;gap:6px;margin-top:6px">'+clIn('clIn','メッセージを書く',200,60)+clBtn('送る','say','uy',64,36)+'</div></div>';
   clChatDraw();const L=$('clCh');if(L)L.scrollTop=L.scrollHeight;}
  function clEdHtml(isNew){const e=clEd.em,sw=(k,n,f)=>'<div style="display:flex;gap:'+(n>6?1:5)+'px;flex-wrap:wrap;margin-bottom:4px">'+Array.from({length:n},(_,i)=>'<div class="tp" data-c="ed:'+k+':'+i+'" style="border-radius:8px;padding:1px;border:2.5px solid '+(e[k]===i?'#ffe066':'transparent')+'">'+f(i)+'</div>').join('')+'</div>';
@@ -3899,9 +3925,11 @@ requestAnimationFrame(frame);
  const CLERR={name:'その名前は使えません',taken:'その名前はもう使われています',gem:'ジェムが足りません',full:'このクランは満員です',invite:'招待コードが必要です',none:'クランが見つかりません',fast:'少し待ってから送ってください'};
  async function clAct(c,el){const k=c.split(':');
   if(k[0]==='x'){clClose();return;}
+  if(k[0]==='war'){clWarHelp();return;}
   if(k[0]==='ed'){if(k[1]==='jm')clEd.jm=+k[2];else clEd.em[k[1]]=+k[2];clEdShow(clEd.isNew);return;}
   if(clBusy)return;clBusy=true;try{
-  if(k[0]==='find'){await clFind($('clQ')?$('clQ').value:'');clDraw();}
+  if(k[0]==='rk'){await clRank();}
+  else if(k[0]==='find'){await clFind($('clQ')?$('clQ').value:'');clDraw();}
   else if(k[0]==='new'){clEd={em:{sh:0,pt:1,c1:0,c2:2,c3:9,e:0},jm:0};clEdShow(true);}
   else if(k[0]==='set'){clEd={em:Object.assign({c3:9},CLN.em),jm:CLN.jm};clEdShow(false);}
   else if(k[0]==='mk'){const j=await clCall('cl_new',{name:$('clNm').value,em:clEd.em,jm:clEd.jm});if(j.clan){CLN=j.clan;if(W)W.gem=j.gem;draw();clClose();clChat=[];clSince=0;clDraw();toast('クランを作りました');}else $('clEr').textContent=CLERR[j.err]||'うまくいきませんでした';}
@@ -3926,7 +3954,7 @@ requestAnimationFrame(frame);
   }finally{clBusy=false;}}
  setInterval(async()=>{const V=$('vCl');if(!V||!V.classList.contains('on')||!CLN||document.hidden)return;clTick++;
   if(await clPull())clChatDraw();
-  if(clTick%3===0&&$('clM').style.display==='none'){const j=await clCall('cl_me');if(j._s===200){const had=JSON.stringify([CLN.mem,CLN.req]);CLN=j.clan;if(!CLN){await clFind('');clDraw();}else if(JSON.stringify([CLN.mem,CLN.req])!==had){const v=$('clIn')?$('clIn').value:'',f=document.activeElement&&document.activeElement.id==='clIn';clDraw();if($('clIn')){$('clIn').value=v;if(f)$('clIn').focus();}}}}},4000);
+  if(clTick%3===0&&$('clM').style.display==='none'){const j=await clCall('cl_me');if(j._s===200){const had=JSON.stringify([CLN.mem,CLN.req,CLW&&Object.assign({},CLW,{nw:0}),CLWM]);CLN=j.clan;CLW=j.war||null;CLWM=j.wm||{};if(CLW&&CLW.nw)clOff=CLW.nw-Date.now()/1000;if(!CLN){await clFind('');clDraw();}else if(JSON.stringify([CLN.mem,CLN.req,CLW&&Object.assign({},CLW,{nw:0}),CLWM])!==had||clTick%15===0){const v=$('clIn')?$('clIn').value:'',f=document.activeElement&&document.activeElement.id==='clIn';clDraw();if($('clIn')){$('clIn').value=v;if(f)$('clIn').focus();}}}}},4000);
  function clBtnMount(){const G=$('vG');if(!G||$('uClB'))return;const b=document.createElement('div');b.className='up ua ug uk uc tp';b.id='uClB';b.style.cssText='top:10px;left:calc(max(14px,var(--sal)) + 104px);width:104px;height:40px;font-size:15px';b.innerHTML='<span class="uo2">クラン</span>';
   b.addEventListener('click',e=>{e.stopPropagation();clOpen();});G.appendChild(b);}
  setInterval(clBtnMount,700);
