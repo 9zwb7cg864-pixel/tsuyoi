@@ -3402,7 +3402,7 @@ requestAnimationFrame(frame);
    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid #ffd23f;box-shadow:0 3px 0 #8a6a00;cursor:pointer;white-space:nowrap';
    b.innerHTML='<img src="ui/ch_frank.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" style="font-size:10.5px;color:#fff">𝕏 で感想をポスト</span><span class="uo2" style="font-size:14px;color:#ffd23f">フランクフルト解放</span></div>';
    b.addEventListener('click',ev=>{ev.stopPropagation();xcOpen();});H.appendChild(b);}
-  const L=ms.offsetLeft+ms.offsetWidth-180;b.style.left=Math.max(ms.offsetLeft+92,L)+'px';b.style.top=(ms.offsetTop-52)+'px';}
+  banLay();}
  /* ---- 新キャラ案の募集：ホームの入口（ミッションの上。X感想の帯があればその上） ---- */
  const DC_URL='https://discord.gg/AusxzphP3Z';
  function ncBan(){const H=$('vH');if(!H)return;const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;let b=$('uNc');
@@ -3410,8 +3410,11 @@ requestAnimationFrame(frame);
    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#6f7cff,#4752c4);border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap';
    b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" style="font-size:10.5px;color:#fff">投票は公式Discordで</span><span class="uo2" style="font-size:14px;color:#ffe066">新キャラの案を送る</span></div>';
    b.addEventListener('click',ev=>{ev.stopPropagation();ncOpen();});H.appendChild(b);}
-  const x=$('uXc'),L=ms.offsetLeft+ms.offsetWidth-180;b.style.left=Math.max(ms.offsetLeft+92,L)+'px';
-  b.style.top=((x&&x.isConnected?x.offsetTop:ms.offsetTop)-52)+'px';}
+  banLay();}
+ /* 帯は1か所（ミッションの上・同じ幅）にまとめる。2枚あるときは5秒ごとに入れ替える */
+ function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
+  const k=Math.floor(Date.now()/5000)%bs.length;bs.forEach((b,i)=>{b.style.left=ms.offsetLeft+'px';b.style.top=(ms.offsetTop-52)+'px';b.style.width=ms.offsetWidth+'px';b.style.boxSizing='border-box';b.style.display=i===k?'flex':'none';});}
+ setInterval(banLay,1000);
  function ncOpen(){
   const st=(n,t)=>'<div style="display:flex;gap:10px;align-items:center;text-align:left;margin-top:7px;width:100%;box-sizing:border-box;padding-left:6px"><span class="up uc" style="flex:none;width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:900;background:#ffd23f;color:'+INK+'">'+n+'</span><span style="font-size:13.5px;line-height:1.45;white-space:normal">'+t+'</span></div>';
   modal('<div class="uo2" style="font-size:22px;text-align:center">新キャラ案 大募集！</div>'+
@@ -3508,7 +3511,29 @@ requestAnimationFrame(frame);
   b.style.cssText='position:absolute;display:flex;align-items:center;gap:8px;padding:0 16px 0 '+(camp?'6':'16')+'px;border-radius:14px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid '+(camp?'#ffd23f':'#170a2e')+';box-shadow:0 4px 0 '+(camp?'#8a6a00':'#170a2e')+';cursor:pointer;white-space:nowrap;left:max(46px,var(--sal,0px));top:'+(ag.getBoundingClientRect().top-V.getBoundingClientRect().top)+'px;height:'+ag.offsetHeight+'px';}
  async function xsGem(){if(!W||W.xs)return;const j=await call('xshare');if(j.id){const g0=W.gem|0;W=j;if((W.gem|0)>g0)toast('ポストのお礼 +'+((W.gem|0)-g0)+' ジェム（1日1回）');draw();}else if(j.err==='done'){W.xs=1;}}
  setInterval(resX,400);
- function draw(){if(!mountHome())return;xcBan();ncBan();rkBtn();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ /* ---- メール（運営からのお知らせ・プレゼント） ---- */
+ let ML=null,mlT=0;
+ const mlSeen=()=>{try{return JSON.parse(localStorage.getItem('ss-mail-seen')||'{}');}catch(e){return {};}};
+ const mlNew=()=>{if(!ML)return 0;const sn=mlSeen();return ML.filter(m=>!sn[m.id]||(m.g&&!m.got)).length;};
+ async function mlLoad(force){if(!A)return;if(!force&&Date.now()-mlT<120000)return;mlT=Date.now();const j=await call('mail',{fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&Array.isArray(j.mails)){ML=j.mails;mailBtn();}}
+ function mailBtn(){const H=$('vH');if(!H)return;let b=$('uMail');
+  if(!b){b=document.createElement('div');b.className='up ua ug ucl tp uR';b.id='uMail';b.style.cssText='top:244px;width:80px;height:56px';
+   b.innerHTML='<img class="uim" id="uMailI" src="ui/ic_mail.webp?v=1" style="width:32px;height:32px"><span class="uo2" style="font-size:12px;line-height:15px">メール</span><i class="ua uc ur" id="uMailB" style="display:none;right:-7px;top:-7px;min-width:20px;height:20px;border-radius:10px;border:2.5px solid '+INK+';font-size:11px;font-style:normal;z-index:2;color:#fff"></i>';
+   b.addEventListener('click',ev=>{ev.stopPropagation();mlOpen();});H.appendChild(b);}
+  const n=mlNew(),B=$('uMailB'),I=$('uMailI');if(B){B.style.display=n?'flex':'none';B.textContent=n||'';}
+  if(I){const u='ui/ic_mail'+(n?'_new':'')+'.webp?v=1';if(I.getAttribute('src')!==u)I.setAttribute('src',u);}}
+ const mlEsc=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ function mlHtml(){const L=ML||[];
+  const it=m=>{const d=new Date(m.t*1000+9*3600e3),dt=(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
+   return '<div style="background:rgba(0,0,0,.28);border-radius:12px;padding:10px 12px;margin-top:8px;text-align:left"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="uo2" style="font-size:15px;color:#ffe066">'+mlEsc(m.ti)+'</span><span class="uo1" style="font-size:10px;color:#c9c0ee;flex:none">'+dt+'</span></div>'+
+    '<div class="uo1" style="font-size:12px;line-height:18px;margin-top:4px;white-space:pre-wrap">'+mlEsc(m.bo)+'</div>'+
+    (m.g?'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px"><span class="uo2" style="font-size:14px;display:flex;align-items:center;gap:4px">'+gemI(18)+' '+m.g+'</span>'+(m.got?'<span class="uo1" style="font-size:12px;color:#9be37a">受け取りました</span>':btn('受け取る','mc:'+m.id,'uy',120,34,14))+'</div>':'')+'</div>';};
+  return '<div class="uo3" style="font-size:20px">メール</div><div style="max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:2px;padding-right:2px;width:100%;align-self:stretch">'+(L.length?L.map(it).join(''):'<div class="uo1" style="font-size:13px;color:#c9c0ee;padding:26px 0">まだメールはありません</div>')+'</div>'+btn('とじる','x','ub',160);}
+ async function mlOpen(){await mlLoad(true);modal(mlHtml(),440);const sn=mlSeen();(ML||[]).forEach(m=>sn[m.id]=1);try{localStorage.setItem('ss-mail-seen',JSON.stringify(sn));}catch(e){}mailBtn();}
+ async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
+  if(j&&(j.ok||j.err==='done')){if(m)m.got=1;if(j.ok){toast('ジェムを '+j.got+' 個受け取りました');try{if(window.sfx)sfx('point');}catch(e){}}}else toast('受け取れませんでした。もう一度どうぞ');
+  modal(mlHtml(),440);draw();}
+ function draw(){if(!mountHome())return;xcBan();ncBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て1回復';if(W.pass)ad.dataset.full='1';else delete ad.dataset.full;if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
@@ -3595,6 +3620,7 @@ requestAnimationFrame(frame);
 
  async function act(k,el){
   if(k==='x'){close();return;}
+  if(k.indexOf('mc:')===0){mlClaim(k.slice(3));return;}
   if(k==='xs'){xcSet(1);const u='https://x.com/intent/post?text='+encodeURIComponent(xcText());window.open(u,'_blank');setTimeout(()=>xcOpen(),300);return;}
   if(k==='xp'){try{const t=await navigator.clipboard.readText();const I=$('xcU');if(I)I.value=t.trim();}catch(e){toast('長押しして「ペースト」で貼ってください');}return;}
   if(k==='xv'){const I=$('xcU'),u=I?I.value.trim():'';if(!u){toast('先に投稿のリンクを貼ってください');return;}el.style.opacity=.5;el.textContent='確認しています…';
@@ -3670,9 +3696,9 @@ requestAnimationFrame(frame);
  /* ---- ランキング（ランダム対戦のレート。シーズンは2か月） ---- */
  const esc2=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  function rkBtn(){const H=$('vH');if(!H||$('uRk'))return;
-  const R=[...H.querySelectorAll('.uR')].find(e=>e.offsetHeight===66&&/履歴/.test(e.textContent));if(!R)return;
+  const R=[...H.querySelectorAll('.uR')].find(e=>e.offsetWidth===80&&/履歴/.test(e.textContent));if(!R)return;
   const b=document.createElement('div');b.className='up ua ug ucl tp uR';b.id='uRk';b.style.cssText='top:'+(R.offsetTop+R.offsetHeight+12)+'px;width:80px;height:66px';
-  b.innerHTML='<div style="height:38px;display:flex;align-items:center"><img src="ui/lb_ribbon.webp?v=1" style="width:44px;height:44px;object-fit:contain"></div><span class="uo2" style="font-size:12px;line-height:16px">ランキング</span>';
+  b.innerHTML='<img class="uim" src="ui/ic_rank.webp?v=1" style="width:38px;height:38px"><span class="uo2" style="font-size:12px;line-height:16px">ランキング</span>';
   b.addEventListener('click',ev=>{ev.stopPropagation();rkOpen();});H.appendChild(b);}
  function left(t){const d=Math.max(0,t-Date.now()/1000);return d>86400?Math.ceil(d/86400)+'日':Math.max(1,Math.ceil(d/3600))+'時間';}
  const MED=['linear-gradient(180deg,#ffe46b,#f0a400)','linear-gradient(180deg,#f4f7fb,#a9b4c4)','linear-gradient(180deg,#f2b27a,#b8662a)'];
@@ -3731,6 +3757,19 @@ requestAnimationFrame(frame);
  const mt=()=>{if(!mountHome()){setTimeout(mt,500);return;}mount();draw();boot();};mt();
  window.__spDbg={get W(){return W;},get A(){return A;},refresh,push,call,open,CH,pull};
 })();
+
+/* ===== ホームの並びをそろえる：左＝自分を強くする（ビルド・練習・ショップ）、右＝人とつながる（フレンド・ランキング・履歴・メール）、下の段＝ミッション・さそう・モード・プレイ ===== */
+(function(){const $=i=>document.getElementById(i);
+ const LT={'ビルド':68,'ソース':68,'練習':130,'ショップ':192},RT={'フレンド':58,'ランキング':120,'履歴':182,'観戦':182,'メール':244};
+ function lay(){const H=$('vH');if(!H)return;
+  for(const e of H.children){if(!e.classList||!e.classList.contains('up')||e.offsetWidth!==80&&e.style.width!=='80px')continue;const sp=e.querySelector('span.uo2');const t=sp?sp.textContent.trim():'';
+   const y=LT[t]!==undefined&&e.classList.contains('uL')?LT[t]:RT[t]!==undefined&&e.classList.contains('uR')?RT[t]:null;if(y===null)continue;
+   if(e.style.top!==y+'px')e.style.top=y+'px';if(e.style.height!=='56px'){e.style.height='56px';const im=e.querySelector('img,div');if(im&&im.tagName==='IMG'){im.style.width='32px';im.style.height='32px';}else if(im){im.style.height='32px';im.style.marginTop='0';im.style.transform='scale(.8)';im.style.transformOrigin='50% 60%';}if(sp){sp.style.lineHeight='15px';}}}
+  /* さそう：下の段（ミッションとモードのあいだ）へ */
+  const inv=[...H.children].find(e=>e.dataset&&e.dataset.a==='go:G'&&!e.classList.contains('up'));
+  if(inv&&!inv.dataset.lay){inv.dataset.lay='1';inv.className='up ua ug tp';inv.style.cssText='left:calc(max(14px,var(--sal)) + 246px);bottom:16px;width:112px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px';
+   inv.innerHTML='<span class="uo3" style="font-size:30px;line-height:30px;margin-top:-4px">+</span><span class="uo2" style="font-size:12px;line-height:15px">さそう</span>';}}
+ setInterval(lay,600);lay();})();
 </script>
 <script>
 /* ===== キャラの能力（チョリソー・フランクフルト・ウインナー・ボロニア） =====
