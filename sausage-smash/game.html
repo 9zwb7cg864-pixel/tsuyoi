@@ -2436,7 +2436,10 @@ requestAnimationFrame(frame);
  /* 観戦の送り手：0.25秒ごとに新しい分を送る */
  const recOut=R=>{const d={};for(const k in R)if(k!=='ev'&&k!=='ls'&&k!=='lk'&&k!=='done')d[k]=R[k];d.ev=R.ev.slice();return d;};
  function wPush(c){const D=window.__rpDbg,R=D&&D.REC,w=c.w;if(!c.open)return;
-  try{if(R&&R!==w.rec){w.rec=R;w.n=R.ev.length;w.ended=false;c.send({t:'wh',d:recOut(R),tk:D.TICK,n:PRF.name});return;}
+  try{if(R&&R!==w.rec){w.rec=R;w.n=R.ev.length;w.ended=false;const d=recOut(R),N=window.__whN||1200;
+    /* 試合の途中から見るとき、これまでの記録が大きいと1回では送れない（約256KBまで）。小分けにして先に送る */
+    if(d.ev.length>N){const all=d.ev;for(let i=0;i<all.length;i+=N)c.send({t:'whp',ev:all.slice(i,i+N)});d.ev=[];d.pc=1;}
+    c.send({t:'wh',d,tk:D.TICK,n:PRF.name});return;}
    if(R&&!w.ended){const ev=R.ev.slice(w.n);w.n=R.ev.length;c.send({t:'we',ev,tk:D.TICK});if(R.done){w.ended=true;c.send({t:'wend'});}return;}
    if(!R&&!w.ended&&w.rec){w.ended=true;c.send({t:'wend'});return;}
    if(!R&&!w.rec&&!w.told){w.told=1;c.send({t:'wno'});}}catch(e){}}
@@ -2452,11 +2455,12 @@ requestAnimationFrame(frame);
   ask(id,{t:'hi',id:ME,n:PRF.name,add:add?1:0},m=>{if(m&&m.t==='st'){const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));ST[id]={s:m.s||'on',at:Date.now()};if(cur()==='G')draw();}},()=>{const o=ST[id];if(o&&o.sv&&o.s!=='off'&&Date.now()-o.at<30000)return;ST[id]={s:'off',at:Date.now()};if(cur()==='G')draw();});}
  let pt=null;function pollAll(){for(const f of FR)poll(f.id,false);}
  /* ---- 観戦する側 ---- */
- let WC=null;
- function watch(f,back){back=back||'G';const nt=(id,t)=>back==='G'?note(id,t):lvMsg(t);if(WC){try{WC.close();}catch(e){}WC=null;}ST[f.id]={s:'wchk'};if(back==='G')draw();
+ let WC=null,WP=[];
+ function watch(f,back){back=back||'G';const nt=(id,t)=>back==='G'?note(id,t):lvMsg(t);if(WC){try{WC.close();}catch(e){}WC=null;}WP=[];ST[f.id]={s:'wchk'};if(back==='G')draw();
   const bye=()=>{if(WC){try{WC.close();}catch(e){}WC=null;}};
   WC=ask(f.id,{t:'watch',n:PRF.name,rk:(PRF.rk&&PRF.rk.eq)|0},(m,c)=>{if(c&&!WC)WC=c;if(!m||!m.t)return;
-   if(m.t==='wh'){if(cur()!==back&&!window.ssLive.on)return;window.u2Hide&&window.u2Hide();window.ssLive.start(m.d,m.tk,{back,who:f.n,bye});}
+   if(m.t==='whp'){WP=WP.concat(m.ev||[]);return;}
+   if(m.t==='wh'){if(m.d&&m.d.pc)m.d.ev=WP.concat(m.d.ev||[]);WP=[];if(cur()!==back&&!window.ssLive.on)return;window.u2Hide&&window.u2Hide();window.ssLive.start(m.d,m.tk,{back,who:f.n,bye});}
    else if(m.t==='we')window.ssLive.feed(m.ev||[],m.tk||0);
    else if(m.t==='wend')window.ssLive.over();
    else if(m.t==='wno'){ST[f.id]={s:'on'};nt(f.id,'いまは試合をしていません');bye();}
