@@ -117,6 +117,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
     <section style="margin-top:0">
       <div class="sh"><h2>いまの状況</h2><span class="hint">人数は端末ごと</span></div>
       <div class="tiles five">
+        <div class="t"><div class="l">いまオンライン</div><div class="v" id="kOn">—</div><div class="s" id="kOnS"></div></div>
         <div class="t"><div class="l">DAU（直近7日の平均）</div><div class="v" id="kDau">—</div><div id="kDauD"></div></div>
         <div class="t"><div class="l">今日遊んだ人</div><div class="v" id="kToday">—</div><div id="kTodayD"></div></div>
         <div class="t"><div class="l">今日開いた人</div><div class="v" id="kOpen">—</div><div id="kOpenD"></div></div>
@@ -224,7 +225,10 @@ function bars(id,rows,opt={}){const el=$(id);if(!rows.length){el.innerHTML='<div
   const tt=rows.reduce((a,[,v])=>a+v,0),mx=Math.max(...rows.map(([,v])=>v));
   el.innerHTML=rows.map(([n,v])=>'<div class="br"><span class="n">'+n+'</span><span class="c">'+fmt(v)+(opt.pct===false?'':'<em>'+pc(v,tt)+'</em>')+'</span><span class="tr"><i style="width:'+Math.max(2,Math.round(100*v/mx))+'%"></i></span></div>').join('')}
 
-async function load(){
+async function onl(){try{const j=await fetch('https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/online',{method:'POST',body:'{}',cache:'no-store'}).then(r=>r.json());
+  $('kOn').innerHTML=(j.all|0)+'<small>人</small>';const n=k=>j[k]|0;$('kOnS').textContent='試合中 '+n('match')+'・練習中 '+n('busy')+'・部屋 '+n('room')+'・ホーム '+n('on');}catch(e){}}
+setInterval(()=>{if(!$('main').hidden)onl();},30000);
+async function load(){onl();
   const r=await fetch(RELAY+'ss-v1-stats/view',{headers:{'X-Pass':PW},cache:'no-store'});
   if(r.status===401)throw 'pw';if(!r.ok)throw 'net';const j=await r.json();
   const t=j.tot||{},days=j.days||{},keys=Object.keys(days).sort().reverse(),D=k=>days[k]||{};
