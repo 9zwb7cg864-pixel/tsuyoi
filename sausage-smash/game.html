@@ -3626,12 +3626,16 @@ requestAnimationFrame(frame);
   const j=await call('lb');if(!j.top){$('rnL').innerHTML='<div class="uo2" style="text-align:center;padding:40px">読み込めませんでした</div>';return;}
   W=Object.assign(W||{},j);
   $('rnSea').innerHTML='<span class="uo2">シーズン'+j.rs+'</span><span style="opacity:.85;margin-left:8px">あと '+left(j.rend)+'</span>';
-  $('rnL').innerHTML=j.top.length?j.top.map((x,i)=>rkRow(i,x,0)).join(''):'<div class="uo2" style="text-align:center;padding:40px;font-size:17px;line-height:1.8">まだ誰もいません<br><span style="font-size:14px">ランダム対戦で勝って一番乗りしよう！</span></div>';
+  rnN=j.n;rnOff=j.top.length;rnBusy=false;$('rnL').innerHTML=j.top.length?j.top.map((x,i)=>rkRow(i,x,0)).join(''):'<div class="uo2" style="text-align:center;padding:40px;font-size:17px;line-height:1.8">まだ誰もいません<br><span style="font-size:14px">ランダム対戦で勝って一番乗りしよう！</span></div>';
   $('rnMe').innerHTML=rkRow(j.my?j.my-1:-1,{nm:(typeof PRF!=='undefined'&&PRF.name)||'YOU',ch:chEq(),w:j.rw,l:j.rl,rt:j.rt},1);
   const bd=j.band||[],cur=(bd.find(b=>j.rt>=b[0])||[0])[0];
   $('rnR').innerHTML='<div class="uo2" style="font-size:17px;text-align:center">シーズン報酬</div><div style="font-size:11px;text-align:center;opacity:.85;line-height:1.4">シーズン終了時のレートで<br>ジェムがもらえる</div>'+
    bd.map(b=>'<div class="up '+(b[0]===cur?'uy':'ud')+'" style="display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 12px;border-radius:12px;'+(b[0]===cur?'color:'+INK:'')+'"><span class="'+(b[0]===cur?'':'uo2')+'" style="font-size:15px;font-weight:900">'+b[0]+'〜</span><span style="display:flex;align-items:center;gap:4px;font-size:16px;font-weight:900">'+gemI(18)+b[1]+'</span></div>').join('')+
    '<div style="font-size:10px;opacity:.8;line-height:1.45;margin-top:auto">ランダム対戦の勝ち負けでレートが上下<br>シーズン切り替えで1000との差が半分に</div>';}
+ let rnN=0,rnOff=0,rnBusy=false;
+ async function rnMore(){if(rnBusy||rnOff>=rnN)return;rnBusy=true;const L=$('rnL');const j=await call('lb',{off:rnOff});
+  if(j.top&&j.top.length){L.insertAdjacentHTML('beforeend',j.top.map((x,i)=>rkRow(rnOff+i,x,0)).join(''));rnOff+=j.top.length;rnN=j.n;}rnBusy=false;}
+ document.addEventListener('scroll',e=>{const L=e.target;if(L&&L.id==='rnL'&&L.scrollTop+L.clientHeight>L.scrollHeight-300)rnMore();},true);
  window.__rkOpen=rkOpen;
  /* 前のシーズンの結果（1回だけ見せる） */
  let rrShown=false;
