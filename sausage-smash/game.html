@@ -3765,10 +3765,13 @@ requestAnimationFrame(frame);
   for(const e of H.children){if(!e.classList||!e.classList.contains('up')||e.offsetWidth!==80&&e.style.width!=='80px')continue;const sp=e.querySelector('span.uo2');const t=sp?sp.textContent.trim():'';
    const y=LT[t]!==undefined&&e.classList.contains('uL')?LT[t]:RT[t]!==undefined&&e.classList.contains('uR')?RT[t]:null;if(y===null)continue;
    if(e.style.top!==y+'px')e.style.top=y+'px';if(e.style.height!=='56px'){e.style.height='56px';const im=e.querySelector('img,div');if(im&&im.tagName==='IMG'){im.style.width='32px';im.style.height='32px';}else if(im){im.style.height='32px';im.style.marginTop='0';im.style.transform='scale(.8)';im.style.transformOrigin='50% 60%';}if(sp){sp.style.lineHeight='15px';}}}
-  /* さそう：下の段（ミッションとモードのあいだ）へ */
-  const inv=[...H.children].find(e=>e.dataset&&e.dataset.a==='go:G'&&!e.classList.contains('up'));
-  if(inv&&!inv.dataset.lay){inv.dataset.lay='1';inv.className='up ua ug tp';inv.style.cssText='left:calc(max(14px,var(--sal)) + 246px);bottom:16px;width:112px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px';
-   inv.innerHTML='<span class="uo3" style="font-size:30px;line-height:30px;margin-top:-4px">+</span><span class="uo2" style="font-size:12px;line-height:15px">さそう</span>';}}
+  /* さそう：上の段（名前の札のすぐ右）に小さく置く。下の段は、切り欠きのあるスマホだと幅が足りない */
+  const inv=[...H.children].find(e=>e.dataset&&e.dataset.a==='go:G'&&(!e.classList.contains('up')||e.dataset.lay));
+  const nm=[...H.children].find(e=>e.dataset&&e.dataset.a==='name');
+  if(inv&&nm&&nm.offsetWidth){if(!inv.dataset.lay){inv.dataset.lay='1';inv.className='up ua ug tp';
+    inv.style.cssText='top:16px;width:100px;height:38px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:19px';
+    inv.innerHTML='<span class="uo3" style="font-size:24px;line-height:24px;margin-top:-3px">+</span><span class="uo2" style="font-size:13px;line-height:16px">さそう</span>';}
+   const L=(nm.offsetLeft+nm.offsetWidth+10)+'px';if(inv.style.left!==L)inv.style.left=L;}}
  setInterval(lay,600);lay();})();
 </script>
 <script>
