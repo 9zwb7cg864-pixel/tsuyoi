@@ -1420,7 +1420,7 @@ const PREFIX='tsuyoi-badminton-';let NET=null;const flp=o=>({x:-o.x,y:o.y,z:-o.z
    ・位置は「順番を待たない」別の通り道で、1秒に30回、速さも付けて送る（届き損ねても後ろが待たされない）
    ・受け取った位置は、通信の遅れの分だけ先へ進めて表示する
    ・遅れは1秒ごとに測り、ならして使う */
-const PCFG={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};/* 中継（TURN）の一時パスをサーバーから受け取って足す。直接つながらない回線どうしでも、これで中継してつながる */
+const PCFG={debug:0,host:'bocch.9zwb7cg864.workers.dev',port:443,path:'/ss-v1-peer/',secure:true,pingInterval:10000,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};/* 中継（TURN）の一時パスをサーバーから受け取って足す。直接つながらない回線どうしでも、これで中継してつながる */
 window.ssIce=(()=>{let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const q=location.search.match(/[?&]acct=([^&]+)/);if(q&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(q[1]);
  const t=new Promise(r=>setTimeout(r,3000));return Promise.race([t,fetch(u+'turn',{method:'POST',body:'{}'}).then(r=>r.json()).then(j=>{if(j&&Array.isArray(j.ice)&&j.ice.length){PCFG.config.iceServers=PCFG.config.iceServers.concat(j.ice);window.ssIceOK=1;}}).catch(()=>{})]);})();
 const FASTT=['p','pc'];
