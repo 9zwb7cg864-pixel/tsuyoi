@@ -2464,7 +2464,9 @@ requestAnimationFrame(frame);
  function open(){draw();clearInterval(pt);pollAll();pt=setInterval(()=>{if(cur()!=='G'){clearInterval(pt);pt=null;return;}pollAll();},10000);}
  function addTyped(){const i=$('uGi'),s=$('uGs'),v=(i.value||'').replace(/\D/g,'');if(v.length!==8){s.textContent='8けたの番号を入れてください';return;}if(v===ME){s.textContent='自分の番号です';return;}
   i.value='';i.blur();s.textContent='さがしています…';ST[v]={s:'chk'};
-  ask(v,{t:'hi',id:ME,n:PRF.name,add:1},m=>{if(m&&m.t==='st'){frAdd(v,String(m.n||'').slice(0,12));ST[v]={s:m.s||'on'};s.textContent=(m.n||'フレンド')+' を追加しました';draw();}},()=>{s.innerHTML='見つかりませんでした<br>相手がゲームを開いている時に<br>追加してください';});}
+  ask(v,{t:'hi',id:ME,n:PRF.name,add:1},m=>{if(m&&m.t==='st'){frAdd(v,String(m.n||'').slice(0,12));ST[v]={s:m.s||'on'};s.textContent=(m.n||'フレンド')+' を追加しました';draw();}},()=>{s.textContent='申請を送っています…';fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){frAdd(v,'（申請中）');ST[v]={s:'off',at:Date.now()};s.innerHTML='申請を送りました<br>相手がゲームを開いたときに追加されます';draw();}else s.innerHTML='送れませんでした<br>番号を確かめてもう一度どうぞ';});});}
+ function fApi(a,b){let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(m[1]);return fetch(u+a,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>null);}
+ function fPull(){if(!/^\d{8}$/.test(ME))return;fApi('fpull',{me:ME}).then(j=>{if(!j||!j.q||!j.q.length)return;const ns=[];j.q.forEach(x=>{const f=frAdd(String(x.f),String(x.n||'').slice(0,12)||'フレンド');if(f)ns.push(f.n);});if(ns.length){try{toast(ns.slice(0,2).join('・')+(ns.length>2?' ほか':'')+' とフレンドになりました');}catch(e){}if(cur()==='G')draw();}});}
  window.frAct=function(a){const k=a.split(':'),c=k[0],id=k[1],f=FR.find(x=>x.id===id);
   if(c==='add')addTyped();
   else if(c==='send'){const url=location.origin+location.pathname+'?f='+ME;try{if(navigator.share)navigator.share({title:'Sausage Smash',text:'フレンド番号 '+fmt(ME),url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>{$('uGs').textContent='リンクをコピーしました';});}catch(e){}}
@@ -2614,7 +2616,7 @@ requestAnimationFrame(frame);
  window.__ptDbg={PT,ptJoin,ptLeave,ptPlay,ptStart,ptCast,MDN};
 
  window.__frDbg={get ME(){return ME;},get FR(){return FR;},ST,W,get ok(){return meOK;},poll,watch,myState};
- listen();
+ listen();setTimeout(fPull,2500);
  /* 招待リンク（?f=番号） */
  {const q=Q.get('f');if(q&&/^\d{8}$/.test(q)&&q!==ME){let n=0;const t=setInterval(()=>{if(meOK||++n>40){clearInterval(t);if(window.u2Show)window.u2Show('G');const i=$('uGi');if(i){i.value=q;addTyped();}}},250);}}
 })();
