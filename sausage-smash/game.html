@@ -3332,6 +3332,23 @@ requestAnimationFrame(frame);
    b.innerHTML='<img src="ui/ch_frank.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" style="font-size:10.5px;color:#fff">𝕏 で感想をポスト</span><span class="uo2" style="font-size:14px;color:#ffd23f">フランクフルト解放</span></div>';
    b.addEventListener('click',ev=>{ev.stopPropagation();xcOpen();});H.appendChild(b);}
   const L=ms.offsetLeft+ms.offsetWidth-180;b.style.left=Math.max(ms.offsetLeft+92,L)+'px';b.style.top=(ms.offsetTop-52)+'px';}
+ /* ---- 新キャラ案の募集：ホームの入口（ミッションの上。X感想の帯があればその上） ---- */
+ const DC_URL='https://discord.gg/AusxzphP3Z';
+ function ncBan(){const H=$('vH');if(!H)return;const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;let b=$('uNc');
+  if(!b){b=document.createElement('div');b.id='uNc';b.className='up tp';
+   b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#6f7cff,#4752c4);border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap';
+   b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" style="font-size:10.5px;color:#fff">投票は公式Discordで</span><span class="uo2" style="font-size:14px;color:#ffe066">新キャラの案を送る</span></div>';
+   b.addEventListener('click',ev=>{ev.stopPropagation();ncOpen();});H.appendChild(b);}
+  const x=$('uXc'),L=ms.offsetLeft+ms.offsetWidth-180;b.style.left=Math.max(ms.offsetLeft+92,L)+'px';
+  b.style.top=((x&&x.isConnected?x.offsetTop:ms.offsetTop)-52)+'px';}
+ function ncOpen(){
+  const st=(n,t)=>'<div style="display:flex;gap:10px;align-items:center;text-align:left;margin-top:7px;width:100%;box-sizing:border-box;padding-left:6px"><span class="up uc" style="flex:none;width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:900;background:#ffd23f;color:'+INK+'">'+n+'</span><span style="font-size:13.5px;line-height:1.45;white-space:normal">'+t+'</span></div>';
+  modal('<div class="uo2" style="font-size:22px;text-align:center">新キャラ案 大募集！</div>'+
+   '<div style="text-align:center;font-size:13px;opacity:.9;margin:4px 0 6px">あなたの考えたキャラが、ゲームに登場するかも</div>'+
+   st(1,'公式Discordに参加する')+st(2,'お知らせの募集ページから案を送る（1人2案）')+st(3,'運営が10案を選び、投票（1人3票）で3案に')+st(4,'決勝の投票（1人1票）で決定 → ゲームに登場！')+
+   '<a href="'+DC_URL+'" target="_blank" rel="noopener" class="up uc tp" style="display:flex;width:100%;box-sizing:border-box;height:50px;margin-top:14px;border-radius:14px;text-decoration:none;background:#5865f2;color:#fff;font-size:18px;font-weight:900">公式Discordに参加する</a>'+
+   '<div style="text-align:center;margin-top:10px"><div class="up ug uc tp" data-k="x" style="display:inline-flex;height:38px;padding:0 24px"><span class="uo2">とじる</span></div></div>',380);}
+ window.__ncOpen=ncOpen;
  function xcStep(){try{return +(localStorage.getItem('ss-xs')||0);}catch(e){return 0;}}
  function xcSet(n){try{localStorage.setItem('ss-xs',String(n));}catch(e){}}
  function xcOpen(msg){if(!W)return;const st=xcStep(),c=CH.find(x=>x.k==='frank');
@@ -3420,7 +3437,7 @@ requestAnimationFrame(frame);
   b.style.cssText='position:absolute;display:flex;align-items:center;gap:8px;padding:0 16px 0 '+(camp?'6':'16')+'px;border-radius:14px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid '+(camp?'#ffd23f':'#170a2e')+';box-shadow:0 4px 0 '+(camp?'#8a6a00':'#170a2e')+';cursor:pointer;white-space:nowrap;left:max(46px,var(--sal,0px));top:'+(ag.getBoundingClientRect().top-V.getBoundingClientRect().top)+'px;height:'+ag.offsetHeight+'px';}
  async function xsGem(){if(!W||W.xs)return;const j=await call('xshare');if(j.id){const g0=W.gem|0;W=j;if((W.gem|0)>g0)toast('ポストのお礼 +'+((W.gem|0)-g0)+' ジェム（1日1回）');draw();}else if(j.err==='done'){W.xs=1;}}
  setInterval(resX,400);
- function draw(){if(!mountHome())return;xcBan();rkBtn();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ function draw(){if(!mountHome())return;xcBan();ncBan();rkBtn();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て全回復';if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
@@ -3442,8 +3459,8 @@ requestAnimationFrame(frame);
   return true;}
  function open(t){if(!mount())return;tab=t||tab;if(window.u2Show)u2Show('Sp');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vSp');}body();if(!W)refresh();}
  window.spOpen=open;
- function modal(h,w){if(!mount())return;$('spMi').style.width=(w||380)+'px';$('spMi').innerHTML=h;$('spM').style.display='flex';if(!$('vSp').classList.contains('on')){/* ホームなどから出すとき */const V=$('vSp');V.classList.add('on');V.dataset.tmp='1';V.style.zIndex='60';const S=$('start');if(S&&$('res')&&!$('res').classList.contains('hide')){S.dataset.z=S.style.zIndex;S.style.zIndex='11';}}}
- function close(){$('spM').style.display='none';const V=$('vSp');if(V&&V.dataset.tmp){V.dataset.tmp='';V.classList.remove('on');V.style.zIndex='';const S=$('start');if(S&&S.dataset.z!==undefined){S.style.zIndex=S.dataset.z;delete S.dataset.z;}}}
+ function modal(h,w){if(!mount())return;$('spMi').style.width=(w||380)+'px';$('spMi').innerHTML=h;$('spM').style.display='flex';if(!$('vSp').classList.contains('on')){/* ホームなどから出すとき */const V=$('vSp');V.classList.add('on');V.dataset.tmp='1';V.style.zIndex='60';V.dataset.bg=V.style.background||'';V.style.background='transparent';for(const c of V.children)if(c.id!=='spM'){c.dataset.vis=c.style.visibility||'';c.style.visibility='hidden';}const S=$('start');if(S&&$('res')&&!$('res').classList.contains('hide')){S.dataset.z=S.style.zIndex;S.style.zIndex='11';}}}
+ function close(){$('spM').style.display='none';const V=$('vSp');if(V&&V.dataset.tmp){V.dataset.tmp='';V.classList.remove('on');V.style.zIndex='';V.style.background=V.dataset.bg||'';for(const c of V.children)if(c.id!=='spM'&&c.dataset.vis!==undefined){c.style.visibility=c.dataset.vis;delete c.dataset.vis;}const S=$('start');if(S&&S.dataset.z!==undefined){S.style.zIndex=S.dataset.z;delete S.dataset.z;}}}
 
  function tabs(){const T=[['shop','ショップ'],['ga','ガチャ'],['gr','すべてのギア'],['gem','ジェム・月パス']];
   $('spTabs').innerHTML=T.map(([k,n])=>'<div class="up '+(tab===k?'uy':'ug')+' uc tp" data-k="t:'+k+'" style="flex:1;max-width:150px;height:38px;font-size:16px;'+(tab===k?'color:'+INK:'')+'"><span class="'+(tab===k?'':'uo2')+'">'+n+'</span></div>').join('')+
