@@ -3670,7 +3670,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '<div class="up ug ucl" style="width:190px;height:190px;border-radius:20px;background:radial-gradient(circle,#7a4be0,#2a1260 70%)">'+big+'<div class="uo2" style="font-size:16px;margin-top:6px">'+nm+'ガチャ</div></div>'+
     '<div style="display:flex;flex-direction:column;gap:10px;width:430px">'+
      '<div class="uo1" style="font-size:12px;color:#ffe066">ノーマル75%・レア21%・スーパーレア4%　<span class="tp" data-k="odds" style="text-decoration:underline;color:#e4dcff">くわしく</span></div>'+
-     '<div class="uo2" style="font-size:13px">ジェムで引く</div><div style="display:flex;gap:10px">'+btnG('ga:1','1回',gemI(18),'40','uk',(W.gem|0)<40)+btnG('ga:10','10連',gemI(18),'400','uk',(W.gem|0)<400)+((W.gtk|0)>0?btnG('gtk','1回',IM2('lb_chest_open',24),'チケット'+(W.gtk|0),'ug',false):'')+'</div>'+
+     '<div class="uo2" style="font-size:13px">ジェムで引く</div><div style="display:flex;gap:10px">'+btnG('ga:1','1回',gemI(18),'40','uk',(W.gem|0)<40)+btnG('ga:10','10連',gemI(18),'400','uk',(W.gem|0)<400)+((W.gtk|0)>0?btnG('gtk','1回',IM2('ic3_ticket',26),'チケット'+(W.gtk|0),'ug',false):'')+'</div>'+
      '<div class="uo2" style="font-size:13px;margin-top:4px">コインで引く</div><div style="display:flex;gap:10px">'+btnG('gc:1','1回','<img src="ui/coin.webp?v=1" style="width:22px;height:22px">',String(GA_COIN),'uy',coin<GA_COIN)+'<div class="uo1" style="flex:1;font-size:11px;color:#e4dcff;align-self:center">持っているコイン '+coin.toLocaleString()+'</div></div>'+
      '<div class="uo1" style="font-size:11px;color:#e4dcff">10連はレア以上が1つ確定。かぶったものはコインに変わります</div>'+
     '</div></div>';}
@@ -4467,7 +4467,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
  /* ---------- ごほうび ---------- */
  const LIM=100;   // 限定のラケットの番号
  function rew(row,t){   // tkt：ガチャチケット、gr：[シューズ/ガット, レア度]（持っていない物から）、xp：経験値、rr：レアのラケット、ct：キャラ引換券
-  if(row==='f'){if(t===N)return{coin:300,gem:50,tkt:1};const r=t%5===0?{coin:300,gem:[10,20,30,40].includes(t)?5:0}:{coin:100};if([20,40].includes(t))r.tkt=1;if(t%7===0)r.xp=50;return r;}
+  if(row==='f'){if(t===N)return{coin:300,gem:50,tkt:1};const r=t%5===0?{coin:300,gem:[10,30].includes(t)?5:0}:{coin:100};if([20,40].includes(t))r.tkt=1;if(t%7===0)r.xp=50;return r;}
   if(t===N)return{cos:1,rk:LIM,gem:390};   // 有料の50段：限定の衣装と限定ラケット
   if(t===42)return{ct:1};if([17,33].includes(t))return{rr:1};
   const G={12:['sh','R'],37:['sh','R'],22:['gt','R'],47:['gt','R'],30:['sh','SR']}[t];if(G)return t%5===0?{gr:G,gem:40}:{gr:G};
@@ -4541,8 +4541,9 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
  const IM=(n,w)=>'<img src="ui/'+n+'.webp?v=1" style="width:'+w+'px;height:'+w+'px;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(23,10,46,.6))">';
  const gemB='<img src="ui/ic_gem.webp?v=1" style="position:absolute;right:4px;top:4px;width:24px;height:24px">';
  const icoG=(r)=>IM('gi_'+r.gr[0],48);
- const ico=(r,row,t)=>r.gr?icoG(r,row,t)+(r.gem?gemB:''):r.tkt&&!r.coin?IM('lb_chest_open',50):r.xp&&!r.coin?IM('ic2_star',46):r.rr?(()=>{const id=bp().rr&&bp().rr[row+t];return id!=null&&window.rkThumb?'<img src="'+rkThumb(id)+'" style="width:52px;height:52px">':IM('ic2_rackets',48);})():r.ct?IM('ic2_env',48):r.rk!=null?'<img src="'+(window.rkThumb?rkThumb(r.rk):'')+'" style="width:52px;height:52px">'+gemB:r.cos?IM('lb_chest',50)+gemB:r.gem&&!r.coin?IM('lb_gems',50):(r.coin>=300?IM('lb_coin3',50):r.coin>=150?IM('lb_coin2',50):IM('lb_coin1',50))+(r.gem?gemB:'');
- const lab=r=>r.gr?(r.gr[1]==='SR'?'SRの':'レアの')+(r.gr[0]==='sh'?'シューズ':'ガット'):r.tkt&&!r.coin?'ガチャチケット':r.xp&&!r.coin?'経験値'+r.xp:r.tkt?(r.coin+'+チケット'):r.xp&&r.coin?(r.coin+'+経験値'):r.rr?'レアラケット':r.ct?'キャラ引換券':r.rk!=null&&r.cos?'衣装+限定ラケット':r.rk!=null?'限定ラケット':r.cos?'限定衣装':(r.coin?r.coin:'')+(r.coin&&r.gem?'+':'')+(r.gem?'ジェム'+r.gem:'');
+ const sb=n=>'<img src="ui/'+n+'.webp?v=1" style="position:absolute;left:3px;top:3px;width:26px;height:26px">';   // 左上の小さな絵（一緒にもらえる物）
+ const ico=(r,row,t)=>r.tkt&&r.coin?IM('ic3_ticket',50)+sb('lb_coin1')+(r.gem?gemB:''):r.xp&&r.coin?IM(r.coin>=300?'lb_coin3':'lb_coin1',50)+sb('ic3_xp'):r.gr?icoG(r,row,t)+(r.gem?gemB:''):r.tkt&&!r.coin?IM('ic3_ticket',50):r.xp&&!r.coin?IM('ic3_xp',44):r.rr?(()=>{const id=bp().rr&&bp().rr[row+t];return id!=null&&window.rkThumb?'<img src="'+rkThumb(id)+'" style="width:52px;height:52px">':IM('ic2_rackets',48);})():r.ct?IM('ic3_chticket',48):r.rk!=null?'<img src="'+(window.rkThumb?rkThumb(r.rk):'')+'" style="width:52px;height:52px">'+gemB:r.cos?IM('lb_chest',50)+gemB:r.gem&&!r.coin?IM('lb_gems',50):(r.coin>=300?IM('lb_coin3',50):r.coin>=150?IM('lb_coin2',50):IM('lb_coin1',50))+(r.gem?gemB:'');
+ const lab=r=>r.gr?(r.gr[1]==='SR'?'SRの':'レアの')+(r.gr[0]==='sh'?'シューズ':'ガット'):r.tkt&&!r.coin?'ガチャチケット':r.xp&&!r.coin?'経験値'+r.xp:r.tkt?('チケット+'+r.coin):r.xp&&r.coin?(r.coin+'+経験値'):r.rr?'レアラケット':r.ct?'キャラ引換券':r.rk!=null&&r.cos?'衣装+限定ラケット':r.rk!=null?'限定ラケット':r.cos?'限定衣装':(r.coin?r.coin:'')+(r.coin&&r.gem?'+':'')+(r.gem?'ジェム'+r.gem:'');
  function mount(){if($('vBp'))return true;const Y=$('vY'),H=$('vH');if(!Y||!H)return false;
   const hb=document.createElement('div');hb.className='up ua uy uc tp';hb.dataset.a='go:Bp';hb.style.cssText='top:16px;left:calc(max(14px,var(--sal)) + 360px);width:108px;height:38px;gap:4px;color:'+INK;   // 上の段：「さそう」の右
   hb.innerHTML='<i id="bpBd" class="up uk uc" style="position:absolute;right:-8px;top:-8px;min-width:22px;height:22px;border-radius:11px;font-size:12px;font-style:normal;display:none;box-shadow:none;color:#fff"></i><img src="ui/lb_chest.webp?v=1" style="width:30px;height:30px;margin-left:-4px"><span style="font-size:14px" id="bpHt">パス</span>';hb.id='bpHb';H.appendChild(hb);
@@ -4561,13 +4562,12 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
   for(const e of document.querySelectorAll('[data-a="go:M"]'))e.addEventListener('click',ev=>{ev.stopPropagation();tab='ms';show();},true);
   return true;}
  const bdg=t=>'ui/bp_b'+(t>=N?5:Math.floor(t/10))+'.webp?v=1';   // 段ごとのバッジ（0〜9・10〜19・…・40〜49・50段）
- function place(){   // ホーム：「さそう」はコートの右の空いたところに浮かせ、上の段（名前の右〜ジェムの左）にパスのボタン
+ function place(){   // ホーム：「さそう」はコートの右の空いたところに浮かせ、上の段（名前の右）にパスのボタン。縦持ちで画面を回していても狂わないよう、画面上の位置ではなく並びの数値（offset）で決める
   const hb=$('bpHb'),H=$('vH');if(!hb||!H||!H.classList.contains('on'))return;const g=$('uGem');
-  const K=[...H.children],sv=K.find(e=>e!==hb&&/さそう/.test(e.textContent||'')),np=K.find(e=>e.classList.contains('uL')&&e.getBoundingClientRect().top<40),fr=K.find(e=>e.classList.contains('uR')&&/フレンド/.test(e.textContent||''));
-  if(!g||!np)return;const hr=H.getBoundingClientRect(),k=H.offsetWidth/(hr.width||1);   // 小さい画面は縮めて表示しているので、画面上の長さを元の長さに直す
-  if(sv&&fr){sv.dataset.fl='1';const f=fr.getBoundingClientRect(),b=sv.getBoundingClientRect();sv.style.left=Math.round((f.left-hr.left-b.width)*k-18)+'px';sv.style.top=Math.round((f.top-hr.top+(f.height-b.height)/2)*k)+'px';}
-  const L=(np.getBoundingClientRect().right-hr.left)*k+10,R=(g.getBoundingClientRect().left-hr.left)*k-10,w=Math.max(54,Math.min(150,R-L));
-  const Z=Math.round(np.offsetHeight||52);   // 正方形：名前の欄と同じ高さ
+  const K=[...H.children],sv=K.find(e=>e!==hb&&/さそう/.test(e.textContent||'')),np=K.find(e=>e.classList.contains('uL')&&e.offsetTop<40),fr=K.find(e=>e.classList.contains('uR')&&/フレンド/.test(e.textContent||''));
+  if(!g||!np)return;
+  if(sv&&fr){sv.dataset.fl='1';sv.style.left=(fr.offsetLeft-sv.offsetWidth-18)+'px';sv.style.top=Math.round(fr.offsetTop+(fr.offsetHeight-sv.offsetHeight)/2)+'px';}
+  const L=np.offsetLeft+np.offsetWidth+10,Z=Math.round(np.offsetHeight||52);   // 正方形：名前の欄と同じ高さ
   hb.style.cssText+=';left:'+L+'px;top:'+np.offsetTop+'px;width:'+Z+'px;height:'+Z+'px;flex-direction:column;gap:0;padding:0;border-radius:14px';
   const im=hb.querySelector('img');if(im){const u=bdg(tier());if(!im.src.endsWith(u))im.src=u;im.style.width=im.style.height=Math.round(Z*.66)+'px';im.style.margin='0';}
   const t=$('bpHt');if(t){t.style.fontSize='11px';t.style.lineHeight='12px';t.textContent=tier()+'段';}}
@@ -4593,10 +4593,10 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
  function upClose(){const e=$('bpUpI');if(e)e.remove();}
  function upInfo(){if(upg()){toast('アップグレード済みです');return;}upClose();const o=upSum(),x=Math.round(o.val/GEM960*10)/10,V=$('vBp');if(!V)return;
   const it=(img,n,sub)=>'<div style="display:flex;flex-direction:column;align-items:center;width:108px">'+img+'<div class="uo2" style="font-size:12px;line-height:14px;margin-top:2px;text-align:center">'+n+'</div>'+(sub?'<div class="uo1" style="font-size:10px;color:#e4dcff;text-align:center">'+sub+'</div>':'')+'</div>';
-  const L=[it(IM('lb_gems',44),'ジェム'+o.gem),it(IM('lb_chest_open',44),'ガチャチケット'+o.tkt+'枚','ジェム'+o.tkt*40+'分'),it(IM('ic2_rackets',44),'レアラケット'+o.rr+'本'),
-   it(IM('gi_sh',44),'シューズ'+(o.sh+o.shSR)+'足','スーパーレア'+o.shSR+'足'),it(IM('gi_gt',44),'レアのガット'+o.gt+'本'),it(IM('ic2_env',44),'キャラ引換券'+o.ct+'枚'),
+  const L=[it(IM('lb_gems',44),'ジェム'+o.gem),it(IM('ic3_ticket',44),'ガチャチケット'+o.tkt+'枚','ジェム'+o.tkt*40+'分'),it(IM('ic2_rackets',44),'レアラケット'+o.rr+'本'),
+   it(IM('gi_sh',44),'シューズ'+(o.sh+o.shSR)+'足','スーパーレア'+o.shSR+'足'),it(IM('gi_gt',44),'レアのガット'+o.gt+'本'),it(IM('ic3_chticket',44),'キャラ引換券'+o.ct+'枚'),
    it(IM('lb_chest',44),'限定の衣装','パスだけ'),it('<img src="'+(window.rkThumb?rkThumb(LIM):'')+'" style="width:44px;height:44px">','限定ラケット','パスだけ'),
-   it(IM('lb_coin3',44),'コイン'+o.coin.toLocaleString()),it(IM('ic2_star',44),'経験値'+o.xp.toLocaleString())].join('');
+   it(IM('lb_coin3',44),'コイン'+o.coin.toLocaleString()),it(IM('ic3_xp',44),'経験値'+o.xp.toLocaleString())].join('');
   V.insertAdjacentHTML('beforeend','<div id="bpUpI" class="ua" style="inset:0;z-index:30;background:rgba(15,6,32,.78);display:flex;align-items:center;justify-content:center" data-k="upx">'+
    '<div class="up ug" style="width:min(640px,92%);padding:12px 14px 14px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:8px" data-k="noop">'+
    '<div class="uo3" style="font-size:20px">アップグレードでもらえるもの</div>'+
