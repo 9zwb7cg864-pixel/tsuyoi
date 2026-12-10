@@ -38,7 +38,8 @@ async function call(a,b){const r=await fetch(A+a,{method:'POST',body:JSON.string
 function draw(){$('cnt').textContent='選んだ '+P.size+'/10（全'+L.length+'案）';
  $('list').innerHTML=L.length?L.map(x=>'<div class="card it'+(P.has(x.id)?' sel':'')+'"><input type="checkbox" data-id="'+x.id+'"'+(P.has(x.id)?' checked':'')+'><div class="t"><div class="n">'+esc(x.nm)+'</div><div class="d">見た目：'+esc(x.look)+'\n'+esc(x.ab)+'</div><div class="dt">'+new Date(x.t*1000).toLocaleString('ja-JP')+'</div></div><button class="del" data-del="'+x.id+'">消す</button></div>').join(''):'<div class="card" style="text-align:center">まだ届いていません</div>';
  const s=L.filter(x=>P.has(x.id));$('out').textContent=s.length?s.map((x,i)=>(i+1)+'. '+x.nm).join('\n'):'まだ選んでいません';}
-async function load(){const j=await call('ideas');if(j.err){OWN='';try{localStorage.removeItem('ss-owner2');}catch(e){} $('main').style.display='none';$('login').style.display='';$('lm').textContent=j.err==='forbidden'?'合言葉が違います':'読み込めませんでした';return;}
+async function load(){const j=await call('ideas');if(j.err){if(j.err==='forbidden'){OWN='';try{localStorage.removeItem('ss-owner2');}catch(e){}} $('main').style.display='none';$('login').style.display='';$('lm').textContent=j.err==='forbidden'?'合言葉が違います':'読み込めませんでした';return;}
+ try{if(OWN)localStorage.setItem('ss-owner2',OWN);}catch(e){}   // 開けたら、この端末が合言葉を覚える
  L=j.list;P=new Set(j.picks);$('login').style.display='none';$('main').style.display='';draw();}
 $('lg').onclick=()=>{OWN=$('pw').value.trim().toLowerCase();load();};
 $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked){if(P.size>=10){e.target.checked=false;$('sm').textContent='選べるのは10案までです';return;}P.add(id);}else P.delete(id);$('sm').textContent='';draw();});

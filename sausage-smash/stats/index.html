@@ -342,7 +342,7 @@ addEventListener('resize',()=>{if(window.__days)drawU()});
 
 async function unlock(){$('err').textContent='確かめています…';$('go').disabled=true;
   try{await load();try{localStorage.setItem('ss-stats-pw',PW)}catch(e){}$('lock').hidden=true;$('main').hidden=false;if(window.__days)drawU();$('err').textContent=''}
-  catch(e){$('err').textContent=e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度';PW='';try{localStorage.removeItem('ss-stats-pw')}catch(x){}}
+  catch(e){$('err').textContent=e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度';if(e==='pw'){PW='';try{localStorage.removeItem('ss-stats-pw')}catch(x){}}}
   $('go').disabled=false}
 $('lock').addEventListener('submit',e=>{e.preventDefault();PW=$('pw').value;unlock()});
 $('reload').addEventListener('click',()=>load().catch(()=>{}));
