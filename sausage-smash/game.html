@@ -2505,7 +2505,17 @@ requestAnimationFrame(frame);
  if(!/^\d{8}$/.test(PRF.fid||'')){PRF.fid=String(10000000+Math.floor(Math.random()*90000000));try{pfSave();}catch(e){}}
  const ME=PRF.fid,PID=id=>PREFIX+'u'+id,fmt=id=>id.slice(0,4)+' '+id.slice(4);
  let FR=[];try{FR=JSON.parse(localStorage.getItem(FK)||'[]')||[];}catch(e){}
- const frSave=()=>{try{localStorage.setItem(FK,JSON.stringify(FR.map(f=>({id:f.id,n:f.n,at:f.at}))));}catch(e){}};
+ const frSave=()=>{try{localStorage.setItem(FK,JSON.stringify(FR.map(f=>f.p?{id:f.id,n:f.n,at:f.at,p:1}:{id:f.id,n:f.n,at:f.at})));}catch(e){}};
+ /* フレンドは承認制：RQ＝届いた申請（承認か拒否を選ぶ）、FRのp:1＝こちらが送って返事待ち */
+ const RQK='ss-frq';let RQ=[];try{RQ=(JSON.parse(localStorage.getItem(RQK)||'[]')||[]).filter(x=>x&&/^\d{8}$/.test(x.id));}catch(e){}
+ const rqSave=()=>{try{localStorage.setItem(RQK,JSON.stringify(RQ.slice(-30)));}catch(e){}};
+ const isFrDone=x=>RQ.some(q=>q.id===x.id)&&(rqOk(x.id),true);
+ const isFr=id=>FR.some(x=>x.id===id&&!x.p);
+ function rqIn(id,n){if(!/^\d{8}$/.test(id)||id===ME)return;if(isFr(id)){fApi('freq',{to:id,from:ME,n:PRF.name,k:'acc'});return;}const mine=FR.find(x=>x.id===id&&x.p);if(mine){rqOk(id,n);return;}if(RQ.some(x=>x.id===id))return;RQ.push({id,n:n||'フレンド',t:Date.now()});rqSave();try{toast((n||'フレンド')+' からフレンド申請が届きました');}catch(e){}frDot();if(cur()==='G')draw();}
+ function rqOk(id,n){const q=RQ.find(x=>x.id===id);RQ=RQ.filter(x=>x.id!==id);rqSave();const f=frAdd(id,n||(q&&q.n)||'フレンド');if(f){delete f.p;if(n||q)f.n=n||q.n;frSave();}fApi('freq',{to:id,from:ME,n:PRF.name,k:'acc'});frDot();if(cur()==='G'){draw();poll(id,false);}}
+ function rqNo(id){RQ=RQ.filter(x=>x.id!==id);rqSave();frDot();if(cur()==='G')draw();}
+ function frDot(){try{const b=[...document.querySelectorAll('[data-a="go:G"]')].find(e=>e.querySelector('img[src*="ic_friend"]'));if(!b)return;let d=b.querySelector('.frd');if(RQ.length){if(!d){d=document.createElement('i');d.className='frd';d.style.cssText='position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;background:#ff3f5e;border:2.5px solid '+INK+';box-sizing:border-box;pointer-events:none';b.appendChild(d);}}else if(d)d.remove();}catch(e){}}
+ setInterval(frDot,3000);
  const frAdd=(id,n)=>{if(!/^\d{8}$/.test(id)||id===ME)return null;let f=FR.find(x=>x.id===id);if(!f){f={id,n:n||'フレンド',at:Date.now()};FR.unshift(f);if(FR.length>40)FR.length=40;}else if(n)f.n=n;frSave();return f;};
  const ST={};   // 番号 → {s:'on'|'room'|'match'|'busy'|'off'|'chk', at}
  /* いまの自分の状態 */
@@ -2522,9 +2532,9 @@ requestAnimationFrame(frame);
    else if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){meOK=false;}});
   ME_P.on('connection',c=>{if(c.label==='pt'){ptIn(c);return;}c.on('data',m=>inMsg(c,m));c.on('close',()=>{const i=W.indexOf(c);if(i>=0){W.splice(i,1);wSeat();}});});}
  function inMsg(c,m){if(!m||!m.t)return;
-  if(m.t==='hi'){if(m.add||FR.some(f=>f.id===m.id)){const f=frAdd(String(m.id||''),ngSafe(String(m.n||'').slice(0,12)));if(f&&cur()==='G')draw();}
+  if(m.t==='hi'){const hid=String(m.id||''),hn=ngSafe(String(m.n||'').slice(0,12));if(isFr(hid)){const f=frAdd(hid,hn);if(f&&cur()==='G')draw();}else{if(m.add)rqIn(hid,hn);return;}
    try{c.send({t:'st',id:ME,n:PRF.name,s:myState()});}catch(e){}return;}
-  if(m.t==='pinv'){const id=String(m.id||'');if(!/^\d{8}$/.test(id))return;const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));if(f)invShow(f.n,'',id);try{c.send({t:'invr'});}catch(e){}return;}
+  if(m.t==='pinv'){const id=String(m.id||'');if(!/^\d{8}$/.test(id)||!isFr(id))return;const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));if(f)invShow(f.n,'',id);try{c.send({t:'invr'});}catch(e){}return;}
   if(m.t==='inv'){const f=FR.find(x=>x.id===m.id);if(!f||!/^\d{4}$/.test(m.room||''))return;f.n=ngSafe(String(m.n||f.n).slice(0,12));invShow(f.n,m.room);try{c.send({t:'invr'});}catch(e){}return;}
   if(m.t==='watch'){if(W.length>=4){try{c.send({t:'wfull'});}catch(e){}return;}c.w={rec:null,n:0,ended:true};c.wn=ngSafe(String(m.n||'').slice(0,12));c.wrk=m.rk|0;W.push(c);wPush(c);wSeat();return;}}
  /* 観戦している人を、正面の客席（相手の後ろ）の最前列に座らせる。姿は1回だけ作って止める（毎フレームの計算はしない）。腰から下は客席の段に沈めて隠す */
@@ -2555,8 +2565,8 @@ requestAnimationFrame(frame);
   let c;try{c=ME_P.connect(PID(id),{reliable:true,serialization:'json',label:label||'q'});}catch(e){fin(ng);return null;}
   c.on('open',()=>{if(!ask.ok1){ask.ok1=1;flog('ok');}try{c.send(msg);}catch(e){}});c.on('data',m=>{if(label==='w'){clearTimeout(to);delete pend[id];done=true;ok&&ok(m,c);return;}fin(ok,m);setTimeout(()=>{try{c.close();}catch(e){}},300);});c.on('error',()=>{flog('cerr');fin(ng);});return c;}
  function poll(id,add){ST[id]=ST[id]&&ST[id].s!=='chk'?ST[id]:{s:'chk'};
-  ask(id,{t:'hi',id:ME,n:PRF.name,add:add?1:0},m=>{if(m&&m.t==='st'){const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));ST[id]={s:m.s||'on',at:Date.now()};if(cur()==='G')draw();}},()=>{const o=ST[id];if(o&&o.sv&&o.s!=='off'&&Date.now()-o.at<30000)return;ST[id]={s:'off',at:Date.now()};if(cur()==='G')draw();});}
- let pt=null;function pollAll(){for(const f of FR)poll(f.id,false);}
+  ask(id,{t:'hi',id:ME,n:PRF.name,add:add?1:0},m=>{if(m&&m.t==='st'&&isFr(id)){const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));ST[id]={s:m.s||'on',at:Date.now()};if(cur()==='G')draw();}},()=>{const o=ST[id];if(o&&o.sv&&o.s!=='off'&&Date.now()-o.at<30000)return;ST[id]={s:'off',at:Date.now()};if(cur()==='G')draw();});}
+ let pt=null;function pollAll(){for(const f of FR)if(!f.p)poll(f.id,false);}
  /* ---- 観戦する側 ---- */
  let WC=null,WP=[];
  function watch(f,back){back=back||'G';const CLB=back==='CL';if(CLB)back='Cl';const nt=(id,t)=>back==='G'?note(id,t):CLB?(window.spToast&&spToast(t)):lvMsg(t);if(WC){try{WC.close();}catch(e){}WC=null;}WP=[];ST[f.id]={s:'wchk'};if(back==='G')draw();
@@ -2577,12 +2587,13 @@ requestAnimationFrame(frame);
  /* ---- 画面 ---- */
  const cur=()=>window.u2Cur?window.u2Cur():'';const NOTE={};
  function note(id,t){NOTE[id]=t;setTimeout(()=>{if(NOTE[id]===t){delete NOTE[id];if(cur()==='G')draw();}},4000);if(cur()==='G')draw();}
- const SL={on:['オンライン','#5dff8a'],room:['部屋で待機中','#7fe3ff'],match:['試合中','#ffd23f'],busy:['練習中','#c9c0ee'],off:['オフライン','#8a80a8'],chk:['確認中…','#c9c0ee'],wchk:['つないでいます…','#c9c0ee']};
+ const SL={pend:['申請中（相手の承認待ち）','#ffe066'],on:['オンライン','#5dff8a'],room:['部屋で待機中','#7fe3ff'],match:['試合中','#ffd23f'],busy:['練習中','#c9c0ee'],off:['オフライン','#8a80a8'],chk:['確認中…','#c9c0ee'],wchk:['つないでいます…','#c9c0ee']};
  const bt=(a,c,t,w)=>'<div class="up ug '+c+' uc tp" data-a="fr:'+a+'" style="flex:none;width:'+w+'px;height:42px;font-size:15px"><span class="uo2">'+t+'</span></div>';
  let rmArm='';
  function draw(){const L=$('uGl'),M=$('uGme');if(!L)return;if(M)M.textContent=fmt(ME);
-  if(!FR.length){L.innerHTML='<div class="uo2" style="font-size:17px;text-align:center;margin-top:50px">まだフレンドがいません</div><div class="uo1" style="font-size:13px;text-align:center;margin-top:8px;color:#cfc6f2">左の番号を友達に送るか、友達の番号を入れて追加</div>';return;}
-  L.innerHTML=FR.map(f=>{const s=(ST[f.id]||{s:'chk'}).s,sl=SL[s]||SL.chk,nt=NOTE[f.id];
+  const RQH=RQ.map(q=>'<div class="up uy" style="flex:none;height:58px;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;color:'+INK+'"><div style="flex:1;min-width:0"><div style="font-size:16px;line-height:20px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(q.n)+'</div><div style="font-size:12px;line-height:16px;font-weight:900;opacity:.75;white-space:nowrap">フレンド申請が届いています</div></div><div style="display:flex;gap:6px;color:#fff">'+bt('rqok:'+q.id,'ub','承認',84)+bt('rqno:'+q.id,'ud','拒否',70)+'</div></div>').join('');
+  if(!FR.length){if(RQ.length){L.innerHTML=RQH;return;}L.innerHTML='<div class="uo2" style="font-size:17px;text-align:center;margin-top:50px">まだフレンドがいません</div><div class="uo1" style="font-size:13px;text-align:center;margin-top:8px;color:#cfc6f2">左の番号を友達に送るか、友達の番号を入れて追加</div>';return;}
+  L.innerHTML=RQH+FR.map(f=>{const s=f.p?'pend':(ST[f.id]||{s:'chk'}).s,sl=SL[s]||SL.chk,nt=NOTE[f.id];
    const b=s==='match'?bt('w:'+f.id,'uy','観戦',96):s==='on'?bt('i:'+f.id,'ub','さそう',96):'<div style="flex:none;width:96px"></div>';
    const rm=rmArm===f.id?bt('rmok:'+f.id,'ur','外す',84):bt('rm:'+f.id,'ugy','…',46);
    return '<div class="up ug" style="flex:none;height:58px;display:flex;align-items:center;gap:10px;padding:0 8px 0 14px"><div style="flex:1;min-width:0"><div class="uo2" style="font-size:16px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.n)+'</div>'+
@@ -2590,10 +2601,10 @@ requestAnimationFrame(frame);
  function open(){draw();clearInterval(pt);pollAll();pt=setInterval(()=>{if(cur()!=='G'){clearInterval(pt);pt=null;return;}pollAll();},10000);}
  function addTyped(){const i=$('uGi'),s=$('uGs'),raw=(i.value||'').trim(),v=/^[\d\s\-０-９]+$/.test(raw)?raw.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,''):'';
   if(v.length!==8){if(raw.length<2){s.textContent='番号（8けた）か名前を入れてください';return;}i.blur();s.textContent='さがしています…';
-   fApi('nm_find',{q:raw}).then(j=>{const L=((j&&j.list)||[]).filter(x=>x.fid!==ME).slice(0,6);if(!L.length){s.textContent='見つかりませんでした';return;}
+   fApi('nm_find',{q:raw}).then(j=>{const L=((j&&j.list)||[]).filter(x=>x.fid!==ME).slice(0,6);if(!L.length){s.textContent='見つかりませんでした';return;}window.__frNm={};for(const x of L)window.__frNm[x.fid]=ngSafe(String(x.nm||'').slice(0,12));
     s.style.whiteSpace='normal';s.innerHTML=L.map(x=>'<div class="up ug" style="display:flex;align-items:center;gap:6px;height:34px;padding:0 4px 0 8px;margin-bottom:4px;border-radius:10px;text-align:left"><span class="uo2" style="flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.nm)+' <span style="font-size:10px;color:#ffd23f">'+x.rt+'</span></span>'+(FR.some(f=>f.id===x.fid)?'<span class="uo1" style="flex:none;font-size:10px;opacity:.7;padding-right:4px">フレンド</span>':'<div class="up ub uc tp" data-a="fr:addn:'+x.fid+'" style="flex:none;width:52px;height:26px;font-size:12px"><span class="uo2">追加</span></div>')+'</div>').join('');});return;}if(v===ME){s.textContent='自分の番号です';return;}
-  i.value='';i.blur();s.textContent='さがしています…';ST[v]={s:'chk'};
-  ask(v,{t:'hi',id:ME,n:PRF.name,add:1},m=>{if(m&&m.t==='st'){frAdd(v,ngSafe(String(m.n||'').slice(0,12)));ST[v]={s:m.s||'on'};s.textContent=ngSafe(String(m.n||'フレンド'))+' を追加しました';draw();}},()=>{s.textContent='申請を送っています…';fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){frAdd(v,'（申請中）');ST[v]={s:'off',at:Date.now()};s.innerHTML='申請を送りました<br>相手がゲームを開いたときに追加されます';draw();}else s.innerHTML='送れませんでした<br>番号を確かめてもう一度どうぞ';});});}
+  i.value='';i.blur();if(isFr(v)){s.textContent='もうフレンドです';return;}s.textContent='申請を送っています…';
+  fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){const x=frAdd(v,fmt(v));if(x&&!isFrDone(x)){x.p=1;frSave();}s.innerHTML='申請を送りました<br>相手が承認するとフレンドになります';draw();}else s.textContent='送れませんでした';});}
  function fApi(a,b){let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(m[1]);return fetch(u+a,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>null);}
  /* 版の番号。サーバー（ss_acct.js の SS_VER）の方が大きいと「新しい版があります」を出す */
  const SSV=2;
@@ -2607,19 +2618,21 @@ requestAnimationFrame(frame);
  function flog(e){if(flN++>=12)return;fApi('flog',{e:e+(window.ssIceOK?'':'_noice')});}
  window.ssFlog=flog;
  function fSync(){if(!/^\d{8}$/.test(ME)||fsBusy)return;fsBusy=true;fsT=Date.now();
-  fApi('fsync',{me:ME,s:myState(),ids:FR.map(f=>f.id)}).then(j=>{fsBusy=false;if(!j)return;if((j.v|0)>SSV)upShow();let ch=false;const ns=[];
+  fApi('fsync',{me:ME,s:myState(),ids:FR.filter(f=>!f.p).map(f=>f.id)}).then(j=>{fsBusy=false;if(!j)return;if((j.v|0)>SSV)upShow();let ch=false;const ns=[];
    for(const x of (j.q||[])){const id=String(x.f||''),n=ngSafe(String(x.n||'').slice(0,12));if(!/^\d{8}$/.test(id))continue;
-    if(x.k==='inv'){const f=frAdd(id,n||undefined);if(f&&!PT.on)invShow(f.n,'',id);continue;}
-    const had=FR.some(f=>f.id===id),f=frAdd(id,n||'フレンド');if(!f)continue;ch=true;
-    if(x.k!=='acc'){fApi('freq',{to:id,from:ME,n:PRF.name,k:'acc'});if(!had)ns.push(f.n);}}
+    if(x.k==='inv'){if(!isFr(id))continue;const f=frAdd(id,n||undefined);if(f&&!PT.on)invShow(f.n,'',id);continue;}
+    if(x.k==='acc'){const had=isFr(id),f=frAdd(id,n||'フレンド');if(!f)continue;if(n)f.n=n;delete f.p;frSave();RQ=RQ.filter(q=>q.id!==id);rqSave();ch=true;if(!had)ns.push(f.n);continue;}
+    rqIn(id,n);ch=true;}
    const now=Date.now();for(const id in (j.st||{})){const v=j.st[id],o=ST[id];if(v!=='off'){ST[id]={s:v,at:now,sv:1};ch=true;}else if(!o||o.s==='chk'||o.sv||now-(o.at||0)>20000){ST[id]={s:'off',at:now,sv:1};ch=true;}}
    if(ns.length){try{toast(ns.slice(0,2).join('・')+(ns.length>2?' ほか':'')+' とフレンドになりました');}catch(e){}}
    if(ch&&cur()==='G')draw();});}
  setInterval(()=>{if(document.visibilityState!=='visible')return;if(Date.now()-fsT>=(cur()==='G'?7000:20000))fSync();},3000);
- window.frAddId=function(v){v=String(v||'').replace(/\D/g,'');if(v.length!==8||v===ME||FR.some(x=>x.id===v))return;fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){frAdd(v,'（申請中）');ST[v]={s:'off',at:Date.now()};draw();}});};
+ window.frAddId=function(v,n){v=String(v||'').replace(/\D/g,'');if(v.length!==8||v===ME||FR.some(x=>x.id===v))return;if(RQ.some(q=>q.id===v)){rqOk(v);return;}fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){const x=frAdd(v,n||'（申請中）');if(x){x.p=1;frSave();}draw();}});};
  window.frAct=function(a){const k=a.split(':'),c=k[0],id=k[1],f=FR.find(x=>x.id===id);
   if(c==='add')addTyped();
-  else if(c==='addn'){window.frAddId(id);const s=$('uGs');if(s)s.textContent='申請を送りました';}
+  else if(c==='rqok'){rqOk(id);}
+  else if(c==='rqno'){rqNo(id);}
+  else if(c==='addn'){window.frAddId(id,(window.__frNm||{})[id]);const s=$('uGs');if(s)s.textContent='申請を送りました';}
   else if(c==='send'){const url=location.origin+location.pathname+'?f='+ME;try{if(navigator.share)navigator.share({title:'Sausage Smash',text:'フレンド番号 '+fmt(ME),url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>{$('uGs').textContent='リンクをコピーしました';});}catch(e){}}
   else if(c==='w'&&f){try{initAudio();}catch(e){}watch(f);}
   else if(c==='i'&&f){if(PT.on&&!PT.lead){note(id,'さそえるのはリーダーだけです');return;}if(PT.on&&PT.mem.length>=4){note(id,'パーティは4人までです');return;}if(PT.mem.some(x=>x.id===id)){note(id,'もうパーティにいます');return;}if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}ask(id,{t:'pinv',id:ME,n:PRF.name},()=>note(id,'さそいました'),()=>{fApi('freq',{to:id,from:ME,n:PRF.name,k:'inv'}).then(j=>note(id,j&&j.ok?'さそいました':'とどきませんでした'));});}
@@ -2676,7 +2689,7 @@ requestAnimationFrame(frame);
  /* リーダー側：メンバーのつながり */
  function ptIn(c){c.on('data',m=>{if(!m||!m.t)return;
    if(m.t==='pj'){if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}if(!PT.lead||PT.mem.length>=4||PT.wait){try{c.send({t:'pfull'});c.close();}catch(e){}return;}
-    const id=String(m.id||'');if(!/^\d{8}$/.test(id))return;PT.cs[id]=c;c.pid=id;PT.mem=PT.mem.filter(x=>x.id!==id);PT.mem.push({id,n:ngSafe(String(m.n||'フレンド').slice(0,12)),rk:m.rk|0,r:false});frAdd(id,ngSafe(String(m.n||'').slice(0,12)));ptCast();return;}
+    const id=String(m.id||'');if(!/^\d{8}$/.test(id))return;PT.cs[id]=c;c.pid=id;PT.mem=PT.mem.filter(x=>x.id!==id);PT.mem.push({id,n:ngSafe(String(m.n||'フレンド').slice(0,12)),rk:m.rk|0,r:false});ptCast();return;}
    if(m.t==='pr'&&c.pid){const x=PT.mem.find(q=>q.id===c.pid);if(x&&PT.wait){x.r=!!m.v;ptCast();}return;}
    if(m.t==='prk'&&c.pid){const x=PT.mem.find(q=>q.id===c.pid);if(x){x.rk=m.rk|0;ptCast();}return;}
    if(m.t==='pdqx'&&c.pid){window.dqStop(true);return;}
@@ -3905,7 +3918,7 @@ requestAnimationFrame(frame);
 /* 名前：同じ名前は作れない。最初の名前「ソーセージ」には番号を付ける */
  window.nmClaim=async n=>{if(!A)return{ok:1};const j=await call('nm_set',{nm:n,fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||'')});if(j._s===409)return{err:'taken'};if(j._s===400&&j.err==='name')return{err:'name'};return{ok:1};};
  let nmNumT=0;async function nmNum(){if(!A||typeof PRF==='undefined'||PRF.name!=='ソーセージ'||Date.now()-nmNumT<60000)return;nmNumT=Date.now();for(let i=0;i<6;i++){const n='ソーセージ'+(1000+Math.floor(Math.random()*9000)),j=await call('nm_set',{nm:n,fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||'')});if(j.ok){if(PRF.name==='ソーセージ'){PRF.name=n;try{pfSave();homeDraw();}catch(e){}}return;}if(j._s!==409)return;}}
- setInterval(()=>{try{if(phase==='menu')nmNum();}catch(e){}},5000);
+ let nmReg=false;setInterval(()=>{try{if(phase!=='menu')return;nmNum();if(!nmReg&&A&&/^\d{8}$/.test(String((window.__frDbg&&__frDbg.ME)||''))){nmReg=true;refresh();}}catch(e){}},5000);   /* 名簿への登録：フレンド番号が決まってから1回送り直す */
  const clMe=()=>({nm:(typeof PRF!=='undefined'&&PRF.name)||'',fid:(window.__frDbg&&__frDbg.ME)||'',ch:chEq()});
  const clCall=(a,b)=>call(a,Object.assign(clMe(),b||{}));
  const JMN=['誰でも入れる','承認が必要','招待コードだけ'];
