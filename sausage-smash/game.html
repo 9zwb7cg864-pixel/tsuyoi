@@ -3475,7 +3475,7 @@ requestAnimationFrame(frame);
  const CH_ON=true;
  const CH_SOON={bologna:1};   /* 近日公開（まだ買えない） */
  /* ボロニアの作り直し（お試し）：持ち主の端末でだけ、新しい説明文にする。ほかの人には元の説明と「近日公開」のまま */
- setInterval(()=>{try{if(!isOwn())return;const b=CH.find(x=>x.k==='bologna');if(b&&!b.nw){b.nw=1;b.d='体を輪切りにして床に置ける（2枚まで）。輪切りは近くに落ちた球を1回だけ跳ね上げ、踏むと体に戻る。跳ね上げた球や、拾った直後のスマッシュは強烈';b.w='ジャンプできない。ジャンプスマッシュには輪切りを割られる';}}catch(e){}},1500);
+ setInterval(()=>{try{if(!isOwn())return;const b=CH.find(x=>x.k==='bologna');if(b&&!b.nw){b.nw=1;b.d='体を輪切りにして床に置ける（同時に2枚まで）。輪切りの上に来た球を真上に跳ね上げ、走る向きでトスを打ち分ける。跳ね上げた球のスマッシュは強烈。寝かせた輪切りほど強く、2回跳ねさせると特大';b.w='ジャンプできない。置いてすぐの輪切りは2回目の跳ねに使えない';}}catch(e){}},1500);
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
  const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
@@ -4307,24 +4307,30 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
 (function(){
  if(!window.GRF){setTimeout(arguments.callee,200);return;}
  const G=window.GRF,O={...G},cid=pl=>pl&&pl.gr?pl.gr.ch|0:0,S=pl=>pl.chS||(pl.chS={heat:0,lv:0,j:0,sl:[]});
- const CHC={chSta:0.028,chRegen:0.8,fUp:14,fDn:18,fLv:[30,60,100],fSpd:[1,1.08,1.16],fBurnSpd:0.9,fBurnSc:1.5,wMag:[0,0.6,1.0,1.4],bMax:2,bRun:0.07,bSpd:0.05,bR:1.0,bPop:8.5,bPick:0.5,bPickT:1.2,bSpike:1.45,bSpikeT:2.2,bThick:1.35,bThickT:1.6,bH:2.2};
+ const CHC={chSta:0.028,chRegen:0.8,fUp:14,fDn:18,fLv:[30,60,100],fSpd:[1,1.08,1.16],fBurnSpd:0.9,fBurnSc:1.5,wMag:[0,0.6,1.0,1.4],bMax:2,bRun:0.07,bSpd:0.05,bR:1.0,bPop:8.5,bPick:0.5,bPickT:1.2,bSpike:1.45,bSpikeT:2.2,bThick:1.35,bThickT:1.6,bH:2.2,bTv:2.5,bQd:2.2,bSy:7.6,bSd:2.4,bAgeT:5,bAgeM:1.7,bAge2:2,bDbl:2.0};
  window.CHC=CHC;
  const at=pl=>V(pl.x,1.9,pl.z),cp=(pl,t,c)=>{try{pop(t,c,at(pl));}catch(e){}};
  const SMx=t=>['smash','halfsmash','kill','drive','push','clear','long','highlift'].includes(t),LTx=t=>['drop','sdrop','cut','net','spinnet','stop','block','cblock'].includes(t);
  const FL=['RARE','MEDIUM','WELL DONE','BURNT'],FC=['#ffb0a0','#ff9a4a','#c8682a','#5a3a2a'];
  const fLv=s=>s.burnt?3:s.heat>=CHC.fLv[1]?2:s.heat>=CHC.fLv[0]?1:0;
  const mineB=pl=>pl===P[0]||(pl.ai&&!(NET&&NET.ok&&!NET.host)),ns=m=>{try{if(NET&&NET.ok&&!NET.multi)NET.send(m);}catch(e){}},slSend=pl=>{if(pl===P[0])ns({t:'bsl',a:S(pl).sl.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2)])});};
- const bPopDo=(i,pl,s,p0)=>{try{const v={x:(pl.x-p0.x)*0.2,y:CHC.bPop,z:(pl.z-p0.z)*0.2},r=sim(p0,v);
-     B.traj=r;B.t=0;B.landFx=0;B.wait=0;B.js=false;B.zb=false;B.type='lift';B.weak=false;B.press=0;try{hist.length=0;}catch(e){}
+ /* トスの打ち分け：跳ね上げる瞬間に走っている向きで、球の上がり方が変わる（止まっている・下がっている＝高く／前へ＝ネット際へ低く速く／横へ＝その方向へ流す） */
+ const bToss=(pl,p0)=>{let k=0;const fx=pl.lvx||0,fz=pl.lvz||0;if(!pl.ai){if(fz>CHC.bTv&&fz>=Math.abs(fx))k=1;else if(Math.abs(fx)>CHC.bTv)k=2;}
+  if(!k)return{k,v:{x:(pl.x-p0.x)*0.2,y:CHC.bPop,z:(pl.z-p0.z)*0.2}};
+  let tx=p0.x,tz=p0.z,vy;if(k===1){vy=Math.max(1.2,4.2-1.55*(p0.y-0.4));tz=p0.z-pl.side*CHC.bQd;if(tz*pl.side<0.7)tz=pl.side*0.7;tx=p0.x+(pl.x-p0.x)*0.5;}else{vy=CHC.bSy;tx=Math.max(-HW+0.5,Math.min(HW-0.5,p0.x+pl.side*Math.sign(fx)*CHC.bSd));}
+  const dx=tx-p0.x,dz=tz-p0.z,d=Math.hypot(dx,dz)||1e-3;let sp=d/0.8,v=null;for(let n=0;n<5;n++){v={x:dx/d*sp,y:vy,z:dz/d*sp};const L=sim(p0,v).land,g=Math.hypot(L.x-p0.x,L.z-p0.z)||1e-3;if(Math.abs(g-d)<0.05)break;sp*=d/g;}
+  return{k,v};};
+ const bPopDo=(i,pl,s,p0,t0)=>{try{const dbl=!!(B.bpTr&&B.traj===B.bpTr);s.spkM=dbl?CHC.bDbl:CHC.bSpike+(CHC.bAgeM-CHC.bSpike)*Math.max(0,Math.min(1,(T-(t0||T))/CHC.bAgeT));s.dbl=dbl;const tk=bToss(pl,p0),v=tk.v,r=sim(p0,v);
+     B.traj=r;B.bpTr=r;B.t=0;B.landFx=0;B.wait=0;B.js=false;B.zb=false;B.type='lift';B.weak=false;B.press=0;try{hist.length=0;}catch(e){}
      try{landM.position.x=r.land.x;landM.position.z=r.land.z;}catch(e){}
-     s.spk=T+CHC.bSpikeT;cp(pl,'BOUNCE','#ffb3c1');try{sfx('h4',0.5,1.3);}catch(e){}ns({t:'bpop',p:p0,v});if(pl.ai&&typeof planAI==='function')planAI(i);return true;}catch(e){return false;}};
+     s.spk=T+CHC.bSpikeT;s.tk=tk.k;cp(pl,(dbl?'DOUBLE ':'')+['BOUNCE','QUICK','SIDE'][tk.k],dbl?'#ffd27a':'#ffb3c1');try{sfx('h4',0.5,tk.k===1?1.6:1.3);}catch(e){}ns({t:'bpop',p:p0,v});if(pl.ai&&typeof planAI==='function')planAI(i);return true;}catch(e){return false;}};
  /* ボロニア：相手の球が輪切りの上（半径bR・高さbHまで）に入ったら、その場ですぐ真上に跳ね上げる。ジャンプスマッシュも跳ね上げる */
  const bAir=pl=>{const s=S(pl),i=P.indexOf(pl);if(!s.sl.length||!B.live||B.svc||B.hitter<0||phase!=='rally'||(i&1)===(B.hitter&1))return;if(NET&&NET.ok&&(NET.multi||pl!==P[0]))return;
-  const q0=B.pos;if(!q0||q0.y>CHC.bH||q0.z*pl.side<=0)return;let bi=-1,bd=CHC.bR;s.sl.forEach((q,k)=>{const d=Math.hypot(q.x-q0.x,q.z-q0.z);if(d<bd){bd=d;bi=k;}});if(bi<0)return;
-  s.sl.splice(bi,1);slOn(pl);slSend(pl);bPopDo(i,pl,s,{x:q0.x,y:Math.max(0.25,q0.y),z:q0.z});};
+  const q0=B.pos;if(!q0||q0.y>CHC.bH||q0.z*pl.side<=0)return;const again=B.bpTr&&B.traj===B.bpTr;let bi=-1,bd=CHC.bR;s.sl.forEach((q,k)=>{if(again&&T-(q.t||T)<CHC.bAge2)return;const d=Math.hypot(q.x-q0.x,q.z-q0.z);if(d<bd){bd=d;bi=k;}});if(bi<0)return;
+  const t0=s.sl[bi].t;s.sl.splice(bi,1);s.cut=s.sl.length;slOn(pl);slSend(pl);bPopDo(i,pl,s,{x:q0.x,y:Math.max(0.25,q0.y),z:q0.z},t0);};
  G.tick=function(pl){O.tick(pl);const s=S(pl);if(!B.live&&phase!=='rally'){if(s.heat||s.j||s.sl.length||s.burnt||s.cut){s.heat=0;s.j=0;s.burnt=0;s.lv=0;s.cut=0;s.spk=0;s.thk=0;slOff(pl);s.sl=[];}}
-  /* ボロニア：自分の輪切りを踏むと体に戻る（置いてすぐは拾わない） */
-  else if(cid(pl)===4&&s.sl.length&&mineB(pl)){bAir(pl);for(let k=0;k<s.sl.length;k++){const q=s.sl[k];if(T-(q.t||0)>CHC.bPickT&&Math.hypot(q.x-pl.x,q.z-pl.z)<CHC.bPick){s.sl.splice(k,1);s.cut=Math.max(0,(s.cut||0)-1);s.thk=T+CHC.bThickT;slOn(pl);cp(pl,'BACK','#ffb3c1');slSend(pl);break;}}}};
+  /* ボロニア：輪切りは拾えない。コートに置けるのは同時に bMax 枚まで、跳ね上げに使った分はまた置ける */
+  else if(cid(pl)===4&&s.sl.length&&mineB(pl)){bAir(pl);}};
  /* チョリソー：当たるたびに相手のスタミナを削る（受けた側で動く） */
  G.press=function(pl,p){p=O.press(pl,p);if(B.live&&B.hitter>=0&&P[B.hitter]&&(B.hitter&1)!==(P.indexOf(pl)&1)&&cid(P[B.hitter])===1&&typeof spend==='function')spend(pl,CHC.chSta);return p;};
  /* チョリソー：PERFECTを1回決めたあとは、PERFECT以外でもゾーンへの数が消えない */
@@ -4341,7 +4347,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
    if(l1===2&&!s.burnt&&(js||SMx(type)))wdHit(pl);}
   if(c===4){const s=S(pl);m*=1-CHC.bSpd*(s.cut||0);
    /* 見せ場：輪切りが跳ね上げた球を叩く（ミートスパイク）／拾い直した直後に叩く（厚切りスマッシュ） */
-   if(type==='smash'||type==='halfsmash'){if(s.spk>T){m*=CHC.bSpike;s.spk=0;s.thk=0;bigHit(pl,'MEAT SPIKE!!');}else if(s.thk>T){m*=CHC.bThick;s.thk=0;bigHit(pl,'THICK CUT!');}}}
+   if(type==='smash'||type==='halfsmash'){if(s.spk>T){const mm=s.spkM||CHC.bSpike;m*=mm;s.spk=0;s.thk=0;bigHit(pl,s.dbl?'DOUBLE STACK!!':mm>=CHC.bAgeM-0.01?'WELL DONE SPIKE!!':'MEAT SPIKE!!');s.dbl=false;}else if(s.thk>T){m*=CHC.bThick;s.thk=0;bigHit(pl,'THICK CUT!');}}}
   return m;};
  G.sc=function(pl,sc){sc=O.sc(pl,sc);if(sc!=null&&cid(pl)===2&&S(pl).burnt)sc=Math.max(0,100-(100-sc)*CHC.fBurnSc);return sc;};
 
@@ -4354,21 +4360,21 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
    const mg=CHC.wMag[s.j];s.j=0;const f=foes(P.indexOf(pl)).filter(Boolean)[0],d=Math.sign((r&&r.land?r.land.x:0)-(f?f.x:0))||1;cp(pl,'CURVE','#ffd27a');return d*mg;},
   /* ボロニア：ジャンプの代わりに輪切りを置く */
   jump(pl,fs,dir){if(cid(pl)!==4)return false;if(phase!=='rally')return true;if(NET&&NET.ok&&!NET.multi&&pl!==P[0])return true;   // オンラインのシングルス：相手の輪切りは、相手から届く位置の一覧（bsl）で置く（二重に置かない）
-   const s=S(pl);if((s.cut||0)>=CHC.bMax)return true;
-   s.sl.push({x:pl.x,z:pl.z,t:T});s.cut=(s.cut||0)+1;slOn(pl);cp(pl,'SLICE '+s.cut,'#ffb3c1');slSend(pl);
+   const s=S(pl);if(s.sl.length>=CHC.bMax)return true;
+   s.sl.push({x:pl.x,z:pl.z,t:T});s.cut=s.sl.length;slOn(pl);cp(pl,'SLICE '+s.cut,'#ffb3c1');slSend(pl);
    if(NET&&NET.ok&&(pl===P[0]||(NET.multi&&NET.host&&pl.ai)))NET.send({t:'j',q:NET.host?P.indexOf(pl):NET.seat,sd:fs||0,d:dir||null});
    try{spend(pl,STC.jump);}catch(e){}return true;},
   /* ボロニア：球が輪切りの近くに落ちる時、輪切りが1回だけ真上に跳ね上げる（返しはしない。自分で走って打つ）。ジャンプスマッシュも跳ね上げる */
   save(L){if(!B.live||B.svc||B.hitter<0)return false;const h=P[B.hitter];if(!h||L.z*h.side>0||Math.abs(L.x)>HW+0.02||Math.abs(L.z)>HL+0.02)return false;
    for(let i=0;i<P.length;i++){const pl=P[i];if(!pl||cid(pl)!==4||(i&1)===(B.hitter&1))continue;if(NET&&NET.ok&&pl!==P[0])continue;const s=S(pl);
-    let bi=-1,bd=CHC.bR;s.sl.forEach((q,k)=>{const d=Math.hypot(q.x-L.x,q.z-L.z);if(d<bd){bd=d;bi=k;}});if(bi<0)continue;
-    s.sl.splice(bi,1);slOn(pl);slSend(pl);
+    const again=B.bpTr&&B.traj===B.bpTr;let bi=-1,bd=CHC.bR;s.sl.forEach((q,k)=>{if(again&&T-(q.t||T)<CHC.bAge2)return;const d=Math.hypot(q.x-L.x,q.z-L.z);if(d<bd){bd=d;bi=k;}});if(bi<0)continue;
+    const t0=s.sl[bi].t;s.sl.splice(bi,1);s.cut=s.sl.length;slOn(pl);slSend(pl);
     if(NET&&NET.ok&&NET.multi){cp(pl,'MEAT WALL','#ffb3c1');try{fire(i,{x:L.x,y:0.45,z:L.z},'lift',0,0.8,'GOOD',{sc:70});return true;}catch(e){return false;}}   // ダブルスは今までどおり
-    return bPopDo(i,pl,s,{x:L.x,y:0.25,z:L.z});}
+    return bPopDo(i,pl,s,{x:L.x,y:0.25,z:L.z},t0);}
    return false;}};
  /* オンライン（シングルス）：相手の輪切りの位置と、跳ね上げを受け取る */
  {const on0=window.onNet;window.onNet=function(m){
-   if(m&&m.t==='bsl'){try{const o=P[1];if(o&&NET&&!NET.multi&&Array.isArray(m.a)){S(o).sl=m.a.slice(0,CHC.bMax).map(q=>({x:-(+q[0]||0),z:-(+q[1]||0),t:T}));slOn(o);}}catch(e){}return;}
+   if(m&&m.t==='bsl'){try{const o=P[1];if(o&&NET&&!NET.multi&&Array.isArray(m.a)){const old=S(o).sl||[];S(o).sl=m.a.slice(0,CHC.bMax).map(q=>{const x=-(+q[0]||0),z=-(+q[1]||0),f=old.find(u=>Math.abs(u.x-x)<0.06&&Math.abs(u.z-z)<0.06);return{x,z,t:f?f.t:T};});slOn(o);}}catch(e){}return;}
    if(m&&m.t==='bpop'){try{if(NET&&!NET.multi&&phase==='rally'&&m.p&&m.v){const r=sim(flp(m.p),flp(m.v));B.traj=r;B.t=Math.min(r.land.t*0.5,(NET.lat||0)*BS);B.live=true;B.landFx=0;B.wait=0;B.js=false;B.zb=false;B.type='lift';try{landM.position.x=r.land.x;landM.position.z=r.land.z;}catch(e){}cp(P[1],'BOUNCE','#ffb3c1');}}catch(e){}return;}
    return on0.apply(this,arguments);};}
 
@@ -4394,11 +4400,11 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
  function slOff(pl){if(pl.chM){for(const m of pl.chM)scene.remove(m);pl.chM=null;}}
  function slOn(pl){slOff(pl);if(typeof THREE==='undefined')return;if(!SLG){SLG=new THREE.CylinderGeometry(0.16,0.16,0.05,24);SLG.rotateX(Math.PI/2);SLM=new THREE.MeshBasicMaterial({color:0xe98a9a});SLO=new THREE.MeshBasicMaterial({color:0x170a2e,side:THREE.BackSide});}
   if(!SLR){SLR=new THREE.RingGeometry(CHC.bR-0.05,CHC.bR,56);SLR.rotateX(-Math.PI/2);SLRM=new THREE.MeshBasicMaterial({color:0xffb3c1,transparent:true,opacity:0.45,depthWrite:false,side:THREE.DoubleSide});}
-  pl.chM=[];for(const q of S(pl).sl){const m=new THREE.Mesh(SLG,SLM),o=new THREE.Mesh(SLG,SLO);o.scale.setScalar(1.12);m.add(o);m.position.set(q.x,0.17,q.z);scene.add(m);pl.chM.push(m);
+  pl.chM=[];for(const q of S(pl).sl){const m=new THREE.Mesh(SLG,SLM.clone()),o=new THREE.Mesh(SLG,SLO);q.m=m;o.scale.setScalar(1.12);m.add(o);m.position.set(q.x,0.17,q.z);scene.add(m);pl.chM.push(m);
    const r=new THREE.Mesh(SLR,SLRM);r.position.set(q.x,0.022,q.z);scene.add(r);pl.chM.push(r);}}   // 輪切りと、届く範囲の輪（自分にも相手にも同じに見える）
  const COL=[[1,1,1],[0.92,0.86,0.8],[0.78,0.66,0.55],[0.42,0.34,0.3]];
- setInterval(()=>{try{if(typeof P==='undefined')return;for(const pl of P){const R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;const c=cid(pl)===2&&B.live?COL[fLv(S(pl))]:COL[0],mc=R.sau.m.material.color;if(mc.r!==c[0]||mc.g!==c[1])mc.setRGB(c[0],c[1],c[2]);}}catch(e){}},120);
- window.__chDbg={S,cid};
+ setInterval(()=>{try{if(typeof P==='undefined')return;for(const pl of P){if(pl&&pl.chS&&pl.chS.sl)for(const q of pl.chS.sl){if(q.m){const a=Math.max(0,Math.min(1,(T-(q.t||T))/CHC.bAgeT));q.m.material.color.setRGB(0.914-0.42*a,0.541-0.28*a,0.604-0.44*a);}}const R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;const c=cid(pl)===2&&B.live?COL[fLv(S(pl))]:COL[0],mc=R.sau.m.material.color;if(mc.r!==c[0]||mc.g!==c[1])mc.setRGB(c[0],c[1],c[2]);}}catch(e){}},120);
+ window.__chDbg={S,cid,bToss,bAir};
 })();
 </script>
 <script src="st.js?v=1"></script>
