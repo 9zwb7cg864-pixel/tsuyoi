@@ -4220,7 +4220,16 @@ requestAnimationFrame(frame);
  const rated=()=>typeof NET!=='undefined'&&NET&&NET.ok&&NET.rand&&!NET.multi&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO;
  let rkLast=null,rkPend=null;
  const ns0=window.netStart;window.netStart=function(){const r=ns0.apply(this,arguments);try{if(NET&&!NET.multi&&typeof PRF!=='undefined')NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});if(rated()&&A)NET.send({t:'rid',id:A.id});}catch(e){}return r;};
- const on0=window.onNet;window.onNet=function(m){if(NET)NET.rxAt=Date.now();if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='over'){phase='over';B.live=false;say('接続が切れていたため、負けになりました',1800);setTimeout(()=>{try{showResult(false);}catch(e){}},1900);}}catch(e){}return;}if(m&&m.t==='nm'){if(NET){const first=!NET.opNm;NET.opNm=ngSafe(String(m.n||'').replace(/[<>&"']/g,'').slice(0,12));if(first&&!NET.nmBack&&typeof PRF!=='undefined'){NET.nmBack=1;NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});}}return;}if(m&&m.t==='rid'){if(NET)NET.opId=String(m.id||'').slice(0,20);if(NET&&rated()&&A&&!NET.ridBack){NET.ridBack=1;NET.send({t:'rid',id:A.id});}fmNew();if(NET&&NET.fmW&&NET.fm&&A&&NET.opId){NET.fmW=0;call('rstart',{m:NET.fm,op:NET.opId});}return;}
+ const on0=window.onNet;window.onNet=function(m){if(NET)NET.rxAt=Date.now();
+  /* 点数のずれ直し：部屋を作った側の点数を正とする。受けた側は点数・サーバーを合わせ、立ち位置がずれていたら並び直す */
+  if(m&&m.t==='sc'){try{if(NET&&!NET.host&&!NET.multi&&NET.started&&Array.isArray(m.p)&&phase!=='over'){const a0=m.p[1]|0,a1=m.p[0]|0,sv=m.sv?0:1,ch=pts[0]!==a0||pts[1]!==a1||server!==sv;
+    if(ch){pts[0]=a0;pts[1]=a1;server=sv;try{updScore();}catch(e){}
+     if(m.o){phase='over';B.live=false;const w=m.w?0:1;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);setTimeout(()=>{try{showResult(w===0);}catch(e){}},1500);}
+     else if(phase==='serve')toServe();else if(phase==='rally'){B.live=false;phase='point';endT=0;}}}}catch(e){}return;}
+  /* 点が入ったあとに届いた古い打球（サーブ以外）は無視する */
+  if(m&&m.t==='hit'&&NET&&!NET.multi&&NET.started&&(phase==='point'||phase==='serve')&&m.type!=='long'&&m.type!=='short')return;
+  if(m&&m.t==='pt'&&NET&&NET.host&&!NET.multi&&phase!=='rally'&&phase!=='serve'&&phase!=='over'){scSend();return;}
+if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='over'){phase='over';B.live=false;say('接続が切れていたため、負けになりました',1800);setTimeout(()=>{try{showResult(false);}catch(e){}},1900);}}catch(e){}return;}if(m&&m.t==='nm'){if(NET){const first=!NET.opNm;NET.opNm=ngSafe(String(m.n||'').replace(/[<>&"']/g,'').slice(0,12));if(first&&!NET.nmBack&&typeof PRF!=='undefined'){NET.nmBack=1;NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});}}return;}if(m&&m.t==='rid'){if(NET)NET.opId=String(m.id||'').slice(0,20);if(NET&&rated()&&A&&!NET.ridBack){NET.ridBack=1;NET.send({t:'rid',id:A.id});}fmNew();if(NET&&NET.fmW&&NET.fm&&A&&NET.opId){NET.fmW=0;call('rstart',{m:NET.fm,op:NET.opId});}return;}
   if(m&&m.t==='fmid'){if(NET&&!NET.host){NET.fm=String(m.m||'').slice(0,24);NET.ffd=0;if(A&&NET.opId)call('rstart',{m:NET.fm,op:NET.opId});else NET.fmW=1;}return;}
   if(m&&m.t==='rmid'){const k=String(m.m||'');if(rkLast&&Date.now()-rkLast.t<20000){rkSend(k,rkLast.win);rkLast=null;}else rkPend=k;return;}return on0.apply(this,arguments);};
  async function rkSend(m,win,solo){if(!A||!NET||(!solo&&!NET.opId))return;const j=await call('rate',solo?{m,solo:1,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()}:{m,op:NET.opId,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});
@@ -4242,6 +4251,9 @@ requestAnimationFrame(frame);
     else if(j&&j.void)say('通信が切れたため、この試合は無効になりました',3500);
     else solo();};
    if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
+ function scSend(){try{if(NET&&NET.ok&&NET.host&&!NET.multi&&NET.started)NET.send({t:'sc',p:[pts[0],pts[1]],sv:server?1:0,o:phase==='over'?1:0,w:phase==='over'&&pts[0]<pts[1]?1:0});}catch(e){}}
+ {const ep0=window.endPoint;window.endPoint=function(){const r=ep0.apply(this,arguments);scSend();return r;};
+  const ts0=window.toServe;window.toServe=function(){const r=ts0.apply(this,arguments);scSend();return r;};}
  const sr1=window.showResult;window.showResult=function(win){const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
    else if(rated()&&NET.opId){
    if(NET.host){const m=NET.fm||rid12();NET.send({t:'rmid',m});rkSend(m,win);}
