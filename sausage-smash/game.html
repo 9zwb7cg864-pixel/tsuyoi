@@ -1128,8 +1128,8 @@ let VOLK=1;try{const v=localStorage.getItem('ss-vol');if(v!=null&&isFinite(+v))V
 function mOut(){if(!ac.__m){ac.__m=ac.createGain();ac.__m.gain.value=VOLK;ac.__m.connect(ac.destination);}return ac.__m;}
 window.volSet=v=>{VOLK=Math.max(0,Math.min(1,+v));try{localStorage.setItem('ss-vol',String(VOLK));}catch(e){}if(ac&&ac.__m)ac.__m.gain.value=VOLK;};window.volGet=()=>VOLK;
 /* ファイルの効果音（ガチャなど）：使う前に読み込んでおく */
-window.sfxLoad=(k,url)=>{if(!ac||SB[k]||SB['_'+k])return;SB['_'+k]=1;fetch(url).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{SB[k]=d;},()=>{delete SB['_'+k];})).catch(()=>{delete SB['_'+k];});};
-window.sfxHas=k=>!!SB[k];
+window.sfxLoad=(k,url)=>{if(!ac){try{initAudio();}catch(e){}}if(!ac||SB[k]||SB['_'+k])return;SB['_'+k]=1;fetch(url).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{SB[k]=d;},()=>{delete SB['_'+k];})).catch(()=>{delete SB['_'+k];});};
+window.sfxHas=k=>!!SB[k];window.sfxInit=()=>{try{initAudio();}catch(e){}};
 function sfx(k,vol,rate,delay){if(!ac||!SB[k])return;const t=ac.currentTime+(delay||0),s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[k];s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(mOut());s.start(t);}
 const pick=a=>a[Math.floor(Math.random()*a.length)],HIT_SOFT=['h1','h2','h3','h5'],HIT_HARD=['h0','h4','h7','h6'];
 function hitSound(type,q,power,js){const r=0.94+Math.random()*0.12;
@@ -3796,7 +3796,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   try{const p=v.play();if(p&&p.catch)p.catch(()=>fin());}catch(e){fin();return;}
   tmo=setTimeout(()=>{if(!hit&&v.currentTime<.05)fin();},3000);
   raf=requestAnimationFrame(step);}
- function gaPlay(k,res,coin){let G=$('spGa');if(!G){G=document.createElement('div');G.id='spGa';document.body.appendChild(G);}
+ function gaPlay(k,res,coin){try{window.sfxInit&&sfxInit();}catch(e){}let G=$('spGa');if(!G){G=document.createElement('div');G.id='spGa';document.body.appendChild(G);}
   const RAR=(window.__grDbg&&__grDbg.RAR)||{N:{n:'ノーマル',c:'#fff',bg:'#8a8a9a'},R:{n:'レア',c:'#4ad8ff',bg:'#2a8ad8'},SR:{n:'スーパーレア',c:'#ffd23f',bg:'#e0a020'}};
   const best=res.some(x=>x.r==='SR')?'SR':res.some(x=>x.r==='R')?'R':'N',ray='<div class="ray" style="background:'+GRAY[best]+';-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%)"></div>';
   const done=()=>{G.className='';G.innerHTML='';G.onclick=null;body();if(coin)toast('かぶった分はコイン +'+coin);};
@@ -3814,7 +3814,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const show=j=>{const c=cells[j],{x,r,dup}=res[j],R=RAR[r]||RAR.N;c.classList.remove('wt');c.classList.add('op');if(r==='SR')c.classList.add('sr');c.style.background=R.bg;
     c.innerHTML='<div style="height:56px;display:flex;align-items:center;justify-content:center;transform:scale(.8)">'+gaIcon(k,x,false)+'</div><div class="uo2" style="font-size:9.5px;line-height:1.1;text-align:center;max-height:22px;overflow:hidden;padding:0 3px">'+(x?x.n:'')+'</div><div class="uo1" style="font-size:9px;color:'+(dup?'#ffe066':'#7dff9a')+'">'+(dup?'+コイン':'NEW')+'</div>';
     if(fast)return;if(r==='N'){try{if(window.sfx)sfx('h4',.3);}catch(e){}}else{flash(R.c,r==='SR'?600:320);snd(r,1);try{if(navigator.vibrate)navigator.vibrate(r==='SR'?250:80);}catch(e){}}};
-   const nx=()=>{if(i>=res.length){$('spGaX').style.display='';return;}const r=res[i].r;show(i++);tm=setTimeout(nx,fast?0:r==='SR'?950:r==='R'?480:210);};
+   const nx=()=>{if(!G.isConnected||!$('spGaX'))return;if(i>=res.length){$('spGaX').style.display='';return;}const r=res[i].r;show(i++);tm=setTimeout(nx,fast?0:r==='SR'?950:r==='R'?480:210);};
    G.onclick=e=>{e.stopPropagation();if(e.target.closest('#spGaX')){done();return;}if(i<res.length){fast=1;clearTimeout(tm);while(i<res.length)show(i++);$('spGaX').style.display='';}};
    tm=setTimeout(nx,350);};
   gaMov(G,best,res.length===1?rev1:rev10,res.length>1);}
