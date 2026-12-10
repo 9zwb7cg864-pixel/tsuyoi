@@ -3059,7 +3059,7 @@ requestAnimationFrame(frame);
     '<div id="kCt" class="uo2" style="font-size:14px;flex:1"></div>'+
     '<div class="up ub uc tp" data-k="try" style="height:40px;padding:0 12px;font-size:14px"><span class="uo2">試し打ち</span></div>'+
     '<div class="up ud uc" style="height:36px;padding:0 12px 0 7px;gap:6px;border-radius:18px;font-size:16px"><i class="ucn"></i><span class="uo2 uco">0</span></div>'+
-    '<div class="up ug uy uc tp" data-k="gacha" style="height:40px;padding:0 14px;gap:6px;font-size:16px;color:'+INK+'"><span>ガチャ</span><i class="ucn" style="width:20px;height:20px"></i><span>'+GACHA+'</span></div></div>'+
+    '<div class="up ug uy uc tp" data-k="gacha" style="display:none;height:40px;padding:0 14px;gap:6px;font-size:16px;color:'+INK+'"><span>ガチャ</span><i class="ucn" style="width:20px;height:20px"></i><span>'+GACHA+'</span></div></div>'+
    '<div class="ua" id="kGr" style="left:calc(max(14px,var(--sal)) + 320px);right:max(14px,var(--sar));top:108px;bottom:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-wrap:wrap;gap:12px 10px;align-content:flex-start;padding:6px 4px 10px"></div>');
   Y.parentNode.appendChild(V);
   V.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.stopPropagation();act(b.dataset.k);});
@@ -3322,6 +3322,7 @@ requestAnimationFrame(frame);
   return g;}
  const hatOff=h=>{if(h&&h.parent)h.parent.remove(h);};
  const himg={};
+ setInterval(()=>{try{for(const im of document.querySelectorAll('img[data-hdw]')){const v=im.dataset.hdw,u=hthumb(parseInt(v),v.endsWith('b'));if(u){im.src=u;im.removeAttribute('data-hdw');}}}catch(e){}},600);   // あとからできた被り物の絵に差しかえる
  function hthumb(id,big){const key=id+(big?'b':'');if(himg[key])return himg[key];if(!HD[id]||!HD[id].k||typeof glbMesh!=='function')return '';if(!HG[HD[id].k]){hreq(HD[id].k);return '';}
   return own3(()=>{if(!TR)sthumb(0);if(!TR)return '';const sz=big?300:150;TR.setPixelRatio(1);TR.setSize(sz,sz,false);const g=mkHat(id),p=new THREE.Group();p.add(g);const f=HD[id].fit||[0.27,0.08,0,0];g.position.set(0,f[1]-0.05,0);p.rotation.set(0.3,0.6,0);p.scale.setScalar(0.4);TS.add(p);
    TC.position.set(0,0,2);TC.lookAt(0,0,0);TR.render(TS,TC);const u=TR.domElement.toDataURL('image/png');TS.remove(p);himg[key]=u;return u;});}
@@ -3348,7 +3349,7 @@ requestAnimationFrame(frame);
  setInterval(()=>{try{if(typeof P==='undefined'||!window.sauSwap)return;const menu=typeof phase!=='undefined'&&phase==='menu';for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau)continue;const c=i===0&&menu&&!window.DEMO?chMine():pl.gr?pl.gr.ch|0:0;sauSwap(R,CHK[c]||'sausage');}}catch(e){}},300);
  document.head.appendChild(css);
  let tab='st',sel=0;
- const icon=(k,x,big)=>{const sz=big?120:56;if(k==='it'){if(!x.k)return '<div class="uo3" style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'">'+(big?'':'×')+'</div>';return '<img class="gim" src="ui/it_'+x.k+'.webp?v=2" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src+\'&r=\'+Date.now();}" style="'+(big?'position:relative;left:auto;top:auto;width:124px;height:124px;margin:2px 0 6px':'')+'">';}if(k==='hd'){const u=hthumb(x.id,big);return u?'<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">':'<div style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'" class="uo3">'+(big?'':'×')+'</div>';}if(k==='sh'){const u=sthumb(x.id,big);if(u)return '<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">';}return '<div class="gic'+(k==='gt'?' gstr':'')+'" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+sz+'px;height:'+sz+'px;background-color:'+x.c+';font-size:'+(big?64:30)+'px">'+(k==='sh'?'<img src="ui/gi_sh.webp?v=1" style="width:1.2em;height:1.2em">':'')+'</div>';};
+ const icon=(k,x,big)=>{const sz=big?120:56;if(k==='it'){if(!x.k)return '<div class="uo3" style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'">'+(big?'':'×')+'</div>';return '<img class="gim" src="ui/it_'+x.k+'.webp?v=2" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src+\'&r=\'+Date.now();}" style="'+(big?'position:relative;left:auto;top:auto;width:124px;height:124px;margin:2px 0 6px':'')+'">';}if(k==='hd'){const u0=hthumb(x.id,big),u=u0||(x.std?'':'ui/gi_hd.webp?v=1');   /* 3Dの絵がまだできていない時は、いったん被り物のアイコン（できたら差しかえる。「なし」だけ×） */return u?'<img class="gim"'+(u0?'':' data-hdw="'+x.id+(big?'b':'')+'"')+' src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">':'<div style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'" class="uo3">'+(big?'':'×')+'</div>';}if(k==='sh'){const u=sthumb(x.id,big);if(u)return '<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">';}return '<div class="gic'+(k==='gt'?' gstr':'')+'" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+sz+'px;height:'+sz+'px;background-color:'+x.c+';font-size:'+(big?64:30)+'px">'+(k==='sh'?'<img src="ui/gi_sh.webp?v=1" style="width:1.2em;height:1.2em">':'')+'</div>';};
  const desc=(k,x)=>{if(k==='it')return x.d;if(k==='hd')return x.std?'何もかぶらない':'見た目だけ（強さは変わらない）';if(k==='sh')return x.tr.length?x.tr.map(([t,l])=>'★ '+STR[t][1]+['','（強）','（最強）'][l]).join('<br>'):'持ち味なし';
   return '硬さ：'+HARD[x.h+2]+(x.h>0?'（球が速い・PERFECTが狭い）':x.h<0?'（球が遅い・PERFECTが広い）':'')+(x.pk.length?'<br>'+x.pk.map(([t,l])=>'★ '+GTR[t][1]+(l?'（強）':'')).join('<br>'):'');};
  function mount(){if($('vGr'))return true;const Y=$('vY'),H=$('vH');if(!Y||!H)return false;
@@ -3369,7 +3370,7 @@ requestAnimationFrame(frame);
     '<div class="uo3" id="gTt" style="font-size:20px"></div>'+
     '<span style="flex:1"></span><div class="up ud uc" id="gCoin" style="height:36px;padding:0 12px 0 7px;gap:6px;border-radius:18px;font-size:16px"><i class="ucn"></i><span class="uo2 uco">0</span></div>'+
     '</div>'+
-   '<div class="ua" id="gRow" style="left:calc(max(14px,var(--sal)) + 324px);right:max(14px,var(--sar));top:110px;height:40px;display:flex;align-items:center"><span class="uo2" id="gHave" style="font-size:13px"></span><span style="flex:1"></span>'+'<div class="up ug uy uc tp" id="gGb" data-k="gacha" style="height:40px;padding:0 14px;gap:6px;font-size:16px;color:'+INK+'"><span>ガチャ</span><i class="ucn" style="width:20px;height:20px"></i><span>'+GACHA+'</span></div></div>'+'<div class="ua" id="gR" style="left:calc(max(14px,var(--sal)) + 320px);right:max(14px,var(--sar));top:154px;bottom:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 4px 10px"></div>');
+   '<div class="ua" id="gRow" style="left:calc(max(14px,var(--sal)) + 324px);right:max(14px,var(--sar));top:110px;height:40px;display:flex;align-items:center"><span class="uo2" id="gHave" style="font-size:13px"></span><span style="flex:1"></span>'+'<div class="up ug uy uc tp" id="gGb" data-k="gacha" style="display:none;height:40px;padding:0 14px;gap:6px;font-size:16px;color:'+INK+'"><span>ガチャ</span><i class="ucn" style="width:20px;height:20px"></i><span>'+GACHA+'</span></div></div>'+'<div class="ua" id="gR" style="left:calc(max(14px,var(--sal)) + 320px);right:max(14px,var(--sar));top:154px;bottom:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 4px 10px"></div>');
   Y.parentNode.appendChild(V);
   {let bt=0;for(const ev of ['pointerdown','touchstart','mousedown','click'])V.addEventListener(ev,e=>{if(tab==='st'||!e.target.closest||!e.target.closest('[data-a="go:H"]'))return;e.stopPropagation();e.preventDefault();const n=Date.now();if(n-bt>500){bt=n;setTimeout(()=>{tab='st';draw();},ev==='click'?0:120);}else if(ev==='click')bt=n;},true);}
   V.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.stopPropagation();act(b.dataset.k);});
@@ -3912,7 +3913,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='rk'){const own=(PRF.rk&&PRF.rk.own)||{0:1};return (window.RKD||[]).filter(r=>!r.std&&!r.lim&&!own[r.id]);}
   if(!window.__grDbg)return [];__grDbg.inv();const own=PRF.gr[k].own;return (__grDbg.LIST[k]||[]).filter(x=>!x.std&&!own[x.id]);}
 
- async function act(k,el){
+ let gaBusy=0;
+ async function act(k,el){if(/^(ga:|gc:|gtk$)/.test(k)){if(gaBusy)return;gaBusy=1;setTimeout(()=>{gaBusy=0;},2500);}   // ガチャは連打で何回も引かれないように
   if(k==='x'){close();return;}
   if(k.indexOf('mc:')===0){mlClaim(k.slice(3));return;}
   if(k==='xs'){xcSet(1);const u='https://x.com/intent/post?text='+encodeURIComponent(xcText());window.open(u,'_blank');setTimeout(()=>xcOpen(),300);return;}
