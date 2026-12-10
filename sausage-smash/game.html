@@ -3861,32 +3861,36 @@ requestAnimationFrame(frame);
  function rkMount(){if($('vRnk'))return true;const Y=$('vY');if(!Y)return false;
   const V=document.createElement('div');V.className='uv ubg';V.id='vRnk';
   V.innerHTML='<div class="up ua ug ub uc tp uL" data-a="go:H" style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ もどる</span></div>'+
-   '<div class="ua umid uo3" style="top:12px;font-size:24px;pointer-events:none">ランキング</div>'+
+   '<div class="ua umid" id="rnT" style="top:10px;display:flex;gap:6px"></div>'+
    '<div class="up ua ud uc uR" id="rnSea" style="top:10px;height:40px;padding:0 14px;border-radius:20px;font-size:14px"></div>'+
    '<div class="ua" id="rnL" style="left:max(14px,var(--sal));right:calc(max(14px,var(--sar)) + 232px);top:60px;bottom:66px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 4px"></div>'+
    '<div class="ua" id="rnMe" style="left:max(14px,var(--sal));right:calc(max(14px,var(--sar)) + 232px);bottom:8px;height:54px;padding:0 4px"></div>'+
    '<div class="up ug ua" id="rnR" style="right:max(14px,var(--sar));width:218px;top:60px;bottom:8px;padding:10px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;overflow-y:auto"></div>';
   Y.parentNode.appendChild(V);return true;}
- function rkRow(i,x,me){if(!me)x=Object.assign({},x,{nm:ngSafe(x.nm||'')});const top=i<3&&i>=0;
+ let rnK='';const RNT=[['','シングルス'],['d','ダブルス'],['p','ペア']];
+ function rnTabs(){const T=$('rnT');if(!T)return;T.innerHTML=RNT.map(t=>'<div class="up '+(rnK===t[0]?'uy':'ug')+' uc tp" data-rk="'+t[0]+'" style="width:96px;height:40px;font-size:14px;'+(rnK===t[0]?'color:'+INK:'')+'"><span class="'+(rnK===t[0]?'':'uo2')+'">'+t[1]+'</span></div>').join('');if(!T.__on){T.__on=1;T.addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b)return;e.stopPropagation();rkOpen(b.dataset.rk);});}}
+ function rkRow(i,x,me){if(!me)x=Object.assign({},x,{nm:ngSafe(x.nm||''),nm2:x.nm2!=null?ngSafe(x.nm2||''):undefined});const top=i<3&&i>=0;
+  if(x.nm2!=null){const hl=x.me;return '<div class="up '+(hl?'uy':'ug')+'" style="display:flex;align-items:center;gap:8px;height:50px;padding:0 14px 0 8px;margin-bottom:6px;border-radius:14px;box-sizing:border-box;'+(hl?'color:'+INK+';':'')+'"><div class="'+(top||hl?'':'uo2 ')+'uc" style="width:38px;height:38px;flex:none;border-radius:50%;font-weight:900;font-size:'+(i>=99?13:19)+'px;'+(top?'background:'+MED[i]+';color:'+INK+';border:2.5px solid '+INK+';box-sizing:border-box':'')+'">'+(i+1)+'</div>'+chIco(x.ch||'sausage',32)+chIco(x.ch2||'sausage',32)+'<span class="'+(hl?'':'uo2')+'" style="flex:1;min-width:0;font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.nm||'NONAME')+' ＆ '+esc2(x.nm2||'NONAME')+'</span><span style="font-size:12px;font-weight:700;opacity:.85;white-space:nowrap">'+x.w+'勝 '+x.l+'敗</span><span class="'+(hl?'':'uo2')+'" style="min-width:60px;text-align:right;font-size:21px;font-weight:900;'+(hl?'':'color:#ffd23f')+'">'+x.rt+'</span></div>';}
   return '<div class="up '+(me?'uy':'ug')+'" style="display:flex;align-items:center;gap:10px;height:50px;padding:0 14px 0 8px;margin-bottom:6px;border-radius:14px;box-sizing:border-box;'+(me?'color:'+INK+';':'')+'">'+
    '<div class="'+(top||me?'':'uo2 ')+'uc" style="width:38px;height:38px;flex:none;border-radius:50%;font-weight:900;font-size:'+(i>=99?13:19)+'px;'+(top?'background:'+MED[i]+';color:'+INK+';border:2.5px solid '+INK+';box-sizing:border-box':'')+'">'+(i<0?'-':i+1)+'</div>'+
    chIco(x.ch||'sausage',38)+
    '<span class="'+(me?'':'uo2')+'" style="flex:1;min-width:0;font-size:17px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.nm||'NONAME')+(me?'（あなた）':'')+'</span>'+
    '<span style="font-size:12px;font-weight:700;opacity:.85;white-space:nowrap">'+x.w+'勝 '+x.l+'敗</span>'+
    '<span class="'+(me?'':'uo2')+'" style="min-width:64px;text-align:right;font-size:21px;font-weight:900;'+(me?'':'color:#ffd23f')+'">'+x.rt+'</span></div>';}
- async function rkOpen(){if(!rkMount())return;if(window.u2Show)u2Show('Rnk');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vRnk');}
+ async function rkOpen(k){if(!rkMount())return;rnK=typeof k==='string'?k:'';rnTabs();const P=rnK==='p',D=rnK==='d';if(window.u2Show)u2Show('Rnk');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vRnk');}
   $('rnL').innerHTML='<div class="uo2" style="text-align:center;padding:40px;font-size:18px">読み込み中…</div>';$('rnMe').innerHTML='';
-  const j=await call('lb');if(!j.top){$('rnL').innerHTML='<div class="uo2" style="text-align:center;padding:40px">読み込めませんでした</div>';return;}
+  const j=await call('lb',{k:rnK});if(rnK!==(typeof k==='string'?k:''))return;if(!j.top){$('rnL').innerHTML='<div class="uo2" style="text-align:center;padding:40px">読み込めませんでした</div>';return;}
   W=Object.assign(W||{},j);
   $('rnSea').innerHTML='<span class="uo2">シーズン'+j.rs+'</span><span style="opacity:.85;margin-left:8px">あと '+left(j.rend)+'</span>';
-  rnN=j.n;rnOff=j.top.length;rnBusy=false;$('rnL').innerHTML=j.top.length?j.top.map((x,i)=>rkRow(i,x,0)).join(''):'<div class="uo2" style="text-align:center;padding:40px;font-size:17px;line-height:1.8">まだ誰もいません<br><span style="font-size:14px">ランダム対戦で勝って一番乗りしよう！</span></div>';
-  $('rnMe').innerHTML=rkRow(j.my?j.my-1:-1,{nm:(typeof PRF!=='undefined'&&PRF.name)||'YOU',ch:chEq(),w:j.rw,l:j.rl,rt:j.rt},1);
-  const bd=j.band||[],cur=(bd.find(b=>j.rt>=b[0])||[0])[0];
+  rnN=j.n;rnOff=j.top.length;rnBusy=false;$('rnL').innerHTML=j.top.length?j.top.map((x,i)=>rkRow(i,x,0)).join(''):'<div class="uo2" style="text-align:center;padding:40px;font-size:17px;line-height:1.8">まだ誰もいません<br><span style="font-size:14px">'+(P?'パーティを組んでダブルスランダムに入ろう！':D?'ダブルスランダムで勝って一番乗りしよう！':'ランダム対戦で勝って一番乗りしよう！')+'</span></div>';
+  $('rnMe').innerHTML=P?'<div class="up ud uc" style="height:50px;border-radius:14px;font-size:13px;padding:0 12px;white-space:normal;text-align:center"><span class="uo1">'+(j.my?'あなたのペアは '+j.my+' 位':'フレンドとパーティを組んでダブルスランダムに入ると、ペアの順位が付きます')+'</span></div>':rkRow(j.my?j.my-1:-1,{nm:(typeof PRF!=='undefined'&&PRF.name)||'YOU',ch:chEq(),w:D?j.drw:j.rw,l:D?j.drl:j.rl,rt:D?j.drt:j.rt},1);
+  const bd=j.band||[],myr=D?j.drt:j.rt,cur=(bd.find(b=>myr>=b[0])||[0])[0];
+  if(P){$('rnR').innerHTML='<div class="uo2" style="font-size:17px;text-align:center">ペアの順位</div><div style="font-size:12px;opacity:.9;line-height:1.6;margin-top:6px;white-space:normal">パーティで組んだ2人組ごとの順位です。<br>同じ相手と組み続けるほど、ペアのレートが育ちます。<br>報酬はありません（表示だけ）。</div>';return;}
   $('rnR').innerHTML='<div class="uo2" style="font-size:17px;text-align:center">シーズン報酬</div><div style="font-size:11px;text-align:center;opacity:.85;line-height:1.4">シーズン終了時のレートで<br>ジェムがもらえる</div>'+
    bd.map(b=>'<div class="up '+(b[0]===cur?'uy':'ud')+'" style="display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 12px;border-radius:12px;'+(b[0]===cur?'color:'+INK:'')+'"><span class="'+(b[0]===cur?'':'uo2')+'" style="font-size:15px;font-weight:900">'+b[0]+'〜</span><span style="display:flex;align-items:center;gap:4px;font-size:16px;font-weight:900">'+gemI(18)+b[1]+'</span></div>').join('')+
-   '<div style="font-size:10px;opacity:.8;line-height:1.45;margin-top:auto">ランダム対戦の勝ち負けでレートが上下<br>シーズン切り替えで1000との差が半分に</div>';}
+   '<div style="font-size:10px;opacity:.8;line-height:1.45;margin-top:auto">'+(D?'ダブルスランダムの勝ち負けで上下':'ランダム対戦の勝ち負けでレートが上下')+'<br>シーズン切り替えで1000との差が半分に</div>';}
  let rnN=0,rnOff=0,rnBusy=false;
- async function rnMore(){if(rnBusy||rnOff>=rnN)return;rnBusy=true;const L=$('rnL');const j=await call('lb',{off:rnOff});
+ async function rnMore(){if(rnBusy||rnOff>=rnN)return;rnBusy=true;const L=$('rnL');const k0=rnK,j=await call('lb',{off:rnOff,k:rnK});if(k0!==rnK){rnBusy=false;return;}
   if(j.top&&j.top.length){L.insertAdjacentHTML('beforeend',j.top.map((x,i)=>rkRow(rnOff+i,x,0)).join(''));rnOff+=j.top.length;rnN=j.n;}rnBusy=false;}
  document.addEventListener('scroll',e=>{const L=e.target;if(L&&L.id==='rnL'&&L.scrollTop+L.clientHeight>L.scrollHeight-300)rnMore();},true);
  window.__rkOpen=rkOpen;
@@ -4112,6 +4116,13 @@ requestAnimationFrame(frame);
    (r.g?'<div class="uo2" style="text-align:center;font-size:20px">報酬 '+gemI(22)+' '+r.g+'</div>':'<div style="text-align:center">レート1100以上で報酬がもらえます</div>')+
    '<div style="text-align:center;font-size:12px;opacity:.85;margin-top:8px">新しいシーズンが始まりました（レート '+W.rt+' から）</div><div style="text-align:center;margin-top:10px"><div class="up uy uc tp" data-k="x" style="display:inline-flex;height:42px;padding:0 30px;color:'+INK+'">OK</div></div>',360);
   call('rrok').then(j=>{if(j.id){W=j;draw();}});}
+ let drShown=false;
+ function drShow(){if(drShown||!W||W.rrew||!W.drrew||typeof phase==='undefined'||phase!=='menu'||$('spM')&&$('spM').style.display==='flex')return;drShown=true;const r=W.drrew;
+  modal('<div class="uo2" style="font-size:20px;text-align:center">ダブルス シーズン'+r.s+' 終了！</div><div style="text-align:center;margin:10px 0;line-height:1.8">最終レート <b class="uo2" style="font-size:22px;color:#ffd23f">'+r.rt+'</b><br>'+r.w+'勝'+r.l+'敗</div>'+
+   (r.g?'<div class="uo2" style="text-align:center;font-size:20px">報酬 '+gemI(22)+' '+r.g+'</div>':'<div style="text-align:center">レート1100以上で報酬がもらえます</div>')+
+   '<div style="text-align:center;margin-top:10px"><div class="up uy uc tp" data-k="x" style="display:inline-flex;height:42px;padding:0 30px;color:'+INK+'">OK</div></div>',360);
+  call('drrok').then(j=>{if(j.id){W=j;draw();}});}
+ setInterval(()=>{try{drShow();}catch(e){}},4000);
  /* 対戦：相手のアカウントを交換し、結果を両方から送る */
  const rated=()=>typeof NET!=='undefined'&&NET&&NET.ok&&NET.rand&&!NET.multi&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO;
  let rkLast=null,rkPend=null;
@@ -4127,7 +4138,7 @@ requestAnimationFrame(frame);
    else if(rkPend){rkSend(rkPend,win);rkPend=null;}else rkLast={t:Date.now(),win};}
    if(A&&NET&&NET.multi&&NET.dq&&NET.ok&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO&&!NET.dq.sent){NET.dq.sent=1;rk2Send(NET.dq.code,win,0);}}catch(e){}return r;};
  async function rk2Send(code,win,k){const j=await call('rate2',{code,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j.id)W=j;
-  if(j.wait&&k<8){setTimeout(()=>rk2Send(code,win,k+1),4000);return;}if(j.d&&!(k===0&&j.wait))toast('レート '+(j.d>0?'+':'')+j.d+'（'+j.rt+'）');}
+  if(j.wait&&k<8){setTimeout(()=>rk2Send(code,win,k+1),4000);return;}if(j.d&&!(k===0&&j.wait))toast('ダブルスのレート '+(j.d>0?'+':'')+j.d+'（'+(j.drt||j.rt)+'）');}
  const mt=()=>{if(!mountHome()){setTimeout(mt,500);return;}mount();draw();boot();};mt();
  window.__spDbg={get W(){return W;},get A(){return A;},refresh,push,call,open,CH,pull};
 })();
