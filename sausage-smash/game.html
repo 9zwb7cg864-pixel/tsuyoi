@@ -1631,7 +1631,7 @@ function srBind(n){SR.on=0;SR.n=null;srPill();
  B.live=false;$('res').classList.add('hide');P[0].ai=false;NET=n;say('対戦相手が見つかりました！',2200);}
 function rmTry(code){return new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};const n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f('busy'),onStart:()=>f('ok'),bind:srBind});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>f(n.started||NET===n?'ok':'busy'),5000);}).then(r=>{if(r!=='ok'&&SR.n){try{SR.n.close();}catch(e){}SR.n=null;}return r;});}
 function rmHost(code,wait){return new Promise(res=>{let done=0,opened=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};const n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>{opened=1;setTimeout(()=>f(NET===n?'ok':'timeout'),wait);},bind:x=>{srBind(x);f('ok');}});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>{if(!opened)f('fail');},8000);}).then(r=>{if(r!=='ok'&&SR.n){try{SR.n.close();}catch(e){}SR.n=null;}return r;});}
-function srStop(){if(!SR.on)return;SR.on=0;if(SR.end)SR.end();if(SR.n){try{SR.n.close();}catch(e){}SR.n=null;}srPill();}
+function srStop(){if(!SR.on)return;SR.on=0;try{window.__sqX&&window.__sqX();}catch(e){}if(SR.end)SR.end();if(SR.n){try{SR.n.close();}catch(e){}SR.n=null;}srPill();}
 window.srStop=srStop;window.srOn=()=>!!SR.on;
 function srPill(){let b=document.getElementById('srPill');if(!SR.on){if(b)b.remove();return;}
  if(!b){b=document.createElement('div');b.id='srPill';b.style.cssText='position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 16px;border-radius:22px;background:rgba(23,10,46,.92);border:3px solid #ffd23f;color:#fff;font:900 15px/1 sans-serif;box-shadow:0 3px 0 #170a2e;white-space:nowrap';
@@ -1640,11 +1640,22 @@ function srPill(){let b=document.getElementById('srPill');if(!SR.on){if(b)b.remo
   b.querySelector('#srX').addEventListener('click',e=>{e.stopPropagation();srStop();});document.body.appendChild(b);}
  const s=Math.floor((Date.now()-SR.t0)/1000);b.querySelector('#srC').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 setInterval(()=>{if(SR.on)srPill();},1000);
+/* ランダムマッチ（シングルス）：サーバーの列に並び、サーバーが2人を組ませる。組まれたら2人だけの部屋でつながる。
+   列で10秒見つからなければ、古い版の人と当たるために従来の待ち合わせ番号（r0〜r5）ものぞく（入るだけ）。アカウントが無い時は従来どおり */
+const sqCall=b=>{try{const D=window.__spDbg;if(D&&D.A&&D.call)return D.call('sq',b||{});}catch(e){}return Promise.resolve(null);};
+window.__sqX=()=>{try{sqCall({x:1});}catch(e){}};
 async function randomMatch(){if(SR.on)return;if(NET&&!NET.started){NET.close();NET=null;}if(NET&&NET.started)return;SR.on=1;SR.t0=Date.now();RM=0;initAudio();srPill();
  say('相手を探しています。見つかるまでCPU戦や練習で遊べます',2600);
- while(SR.on){for(let k=0;k<6&&SR.on;k++){const code='r'+k;let r=await rmTry(code);if(r==='ok'||!SR.on)return;
-   if(r==='empty'){const h=await rmHost(code,20000+Math.random()*10000);if(h==='ok'||!SR.on)return;if(h==='taken'){r=await rmTry(code);if(r==='ok'||!SR.on)return;}}}
-  await srSleep(1500);}}
+ while(SR.on){let m=null,qok=!!(window.__spDbg&&__spDbg.A);
+  if(qok){const t0=Date.now();while(SR.on&&Date.now()-t0<10000){const j=await sqCall({});if(j&&j.m){m=j.m;break;}if(!j||j.err||!('w' in j)){qok=false;break;}await srSleep(1800);}
+   if(!SR.on){sqCall({x:1});return;}
+   if(m){if(m.host){const h=await rmHost(m.code,20000);if(h==='ok'||!SR.on)return;}
+    else{for(let k=0;k<14&&SR.on;k++){const r=await rmTry(m.code);if(r==='ok'||!SR.on)return;if(r==='busy')break;await srSleep(900);}}
+    continue;}
+   sqCall({x:1});}
+  for(let k=0;k<6&&SR.on;k++){const code='r'+k;let r=await rmTry(code);if(r==='ok'||!SR.on)return;
+   if(!qok&&r==='empty'){const h=await rmHost(code,20000+Math.random()*10000);if(h==='ok'||!SR.on)return;if(h==='taken'){r=await rmTry(code);if(r==='ok'||!SR.on)return;}}}
+  if(!qok)await srSleep(1500);}}
 $('mRand').addEventListener('click',randomMatch);
 function startNet(host,code){window.srStop&&srStop();if(NET)NET.close();NET=mkNet(host,code);
  if(host){const url=location.origin+location.pathname+'?room='+code;$('nst').innerHTML='部屋 <b>'+code+'</b>　相手を待っています…　<a id="cpy" style="color:#ffd23f">リンクをコピー</a>';
