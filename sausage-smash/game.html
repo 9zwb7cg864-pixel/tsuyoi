@@ -3431,11 +3431,13 @@ requestAnimationFrame(frame);
   if(o.n>=MAX){o.n=MAX;o.t=now;}else{const k=Math.floor((now-o.t)/REG);if(k>0){o.n=Math.min(MAX,o.n+k);o.t=o.n>=MAX?now:o.t+k*REG;}}return o;};
  const save=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
  const left=o=>o.n>=MAX?0:Math.max(0,REG-(Date.now()-o.t)),mmss=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+ const inf=()=>{try{return !!(window.ssAdFree&&ssAdFree());}catch(e){return false;}};   // 広告なしの人（月パス・パスのアップグレード）はエナジー無限
+ window.enInf=inf;
  window.enGet=()=>{const o=load();save(o);return o;};
- window.enUse=()=>{const o=load();if(o.n>=MAX)o.t=Date.now();o.n=Math.max(0,o.n-1);save(o);draw();};
+ window.enUse=()=>{if(inf()){draw();return;}const o=load();if(o.n>=MAX)o.t=Date.now();o.n=Math.max(0,o.n-1);save(o);draw();};
  window.enFull=()=>{save({n:MAX,t:Date.now()});draw();};
  window.enOne=()=>{const o=load();o.n=Math.min(MAX,o.n+1);if(o.n>=MAX)o.t=Date.now();save(o);draw();};
- window.enOK=()=>{if(load().n>0)return true;open();return false;};
+ window.enOK=()=>{if(inf())return true;if(load().n>0)return true;open();return false;};
  /* ホーム右上（コインの左）の表示 */
  function mount(){if($('uEn'))return true;const H=$('vH');if(!H)return false;const co=H.querySelector('.uco');if(!co)return false;
   const e=document.createElement('div');e.id='uEn';e.className='up ua ud uc tp';e.style.cssText='top:10px;height:40px;padding:0 12px 0 8px;gap:6px;border-radius:20px;font-size:19px';
@@ -3452,9 +3454,9 @@ requestAnimationFrame(frame);
   $('enAd').addEventListener('click',ev=>{ev.stopPropagation();if($('enAd').dataset.full)enFull();else enOne();try{if(window.sfx)sfx('point');}catch(e){}D.style.display='none';});   // 動画は1回復（月パスは全回復）。今は押すだけ（動画は後で）
   return true;}
  function open(){mount();const D=$('enD');if(!D)return;D.style.display='flex';draw();}
- function draw(){const o=load();const N=$('uEnN');if(N){N.textContent=o.n+'/'+MAX;$('uEnT').textContent=o.n<MAX?mmss(left(o)):'';
+ function draw(){const o=load();const N=$('uEnN');if(N){const I=inf();N.textContent=I?'∞':o.n+'/'+MAX;$('uEnT').textContent=!I&&o.n<MAX?mmss(left(o)):'';
    const e=$('uEn'),co=$('vH').querySelector('.uco').parentNode,r=parseFloat(getComputedStyle(co).right)||68;e.style.right=(r+co.offsetWidth+8)+'px';}
-  const D=$('enD');if(D&&D.style.display==='flex'){$('enDN').textContent=o.n+' / '+MAX;$('enDT').innerHTML=(o.n<1?'人との試合をするにはエナジーが必要です。<br>':'ランダム・フレンドの試合で1つ使います。<br>')+(o.n<MAX?'次の回復まで '+mmss(left(o))+'（10分で1つ）':'満タンです');}}
+  const D=$('enD');if(D&&D.style.display==='flex'&&inf()){$('enDN').textContent='∞';$('enDT').innerHTML='広告なしなので、エナジーは減りません';const A=$('enAd');if(A)A.style.display='none';return;}if(D&&D.style.display==='flex'){const A=$('enAd');if(A)A.style.display='';$('enDN').textContent=o.n+' / '+MAX;$('enDT').innerHTML=(o.n<1?'人との試合をするにはエナジーが必要です。<br>':'ランダム・フレンドの試合で1つ使います。<br>')+(o.n<MAX?'次の回復まで '+mmss(left(o))+'（10分で1つ）':'満タンです');}}
  const mt=()=>{if(!mount())setTimeout(mt,500);else draw();};mt();setInterval(draw,1000);
  window.__enDbg={load,MAX,REG};
 })();
@@ -3489,7 +3491,7 @@ requestAnimationFrame(frame);
  setInterval(()=>{try{if(!isOwn())return;const b=CH.find(x=>x.k==='bologna');if(b&&!b.nw){b.nw=1;b.d='体を輪切りにして床に置ける（同時に2枚まで）。輪切りの上に来た球を真上に跳ね上げ、走る向きでトスを打ち分ける。跳ね上げた球のスマッシュは強烈。輪切りのゲージが溜まるとさらに強く、2回跳ねさせると特大';b.w='ジャンプできない。ゲージが溜まっていない輪切りは2回目の跳ねに使えない';}}catch(e){}},1500);
 const rkM=(ti,x,sub,price,buy,end)=>modal('<div class="uo3" style="font-size:18px">'+ti+'</div><div style="display:flex;gap:14px;align-items:center;justify-content:center;width:100%;margin-top:6px"><div style="display:flex;flex-direction:column;align-items:center;width:150px;flex:none"><div class="up uc" style="width:84px;height:84px;background:'+RBG[x.r]+'">'+thumbRk(x.id)+'</div><div class="uo3" style="font-size:15px;line-height:18px;margin-top:4px;text-align:center">'+x.n+'</div><div class="uo1" style="font-size:11px;color:#e4dcff">'+sub+'</div>'+(price||'')+'</div>'+(rkOw()?'<div style="flex:1;min-width:0">'+rkI(x.id)+'</div>':'')+'</div><div style="display:flex;gap:8px;margin-top:8px">'+(buy||'')+(rkOw()?btn('試し打ち','try:'+x.id,'ub',buy?130:160,40,15):'')+btn(end||'やめる','x','ugy',100,40,13)+'</div>',rkOw()?560:360);   // ラケットの確認画面：絵と能力を横に並べる（横向きの小さい画面でもはみ出さない）
  const IM2=(n,w)=>'<img src="ui/'+n+'.webp?v=1" style="width:'+w+'px;height:'+w+'px;object-fit:contain">';
-const rkOw=()=>!!(window.__owDbg&&__owDbg.isOwn());   // ショップの能力表示・試し打ちは、いまは持ち主の端末だけ
+const rkOw=()=>true;   // ショップの能力表示・試し打ち（全員に公開）
 const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'';}catch(e){return '';}};   // ラケットの性能と得意ショット（ショップの確認画面に出す）
  const GDE=()=>Date.now()>=Date.UTC(2027,1,1)-9*3600e3;   // ギアの一覧からの直接購入は2027年1月31日まで
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
@@ -3510,6 +3512,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function applySnap(p){if(!p||typeof p!=='object')return;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,p[k]);}catch(e){}}
 
  /* ---- サーバーで買ったもの（キャラ・ギア）を手元の持ち物にも入れる ---- */
+ window.ssAdFree=()=>!!(W&&(W.pass||W.bpu));   // 広告なし：月パス、またはこのシーズンのバトルパスをアップグレードした人（動画の広告を入れるときはこれで分ける）
  function own(){if(!W||typeof PRF==='undefined')return;let ch=false;
   if(!PRF.ch||typeof PRF.ch!=='object')PRF.ch={own:{},eq:'sausage'};for(const k of W.chars||[])if(!PRF.ch.own[k]){PRF.ch.own[k]=1;ch=true;}
   const G=W.gear||{};
@@ -4516,7 +4519,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
    while(L.length<WN){h=(h*1103515245+12345)>>>0;L.push(pool.splice(h%pool.length,1)[0].id);}PRF.wk={w:k,list:L.map(id=>({id,p:0,c:0}))};try{pfSave();}catch(e){}}if(PRF.wk.list.length<WN){const used=PRF.wk.list.map(x=>x.id),pool=WPOOL.filter(x=>!used.includes(x.id));let h=7;while(PRF.wk.list.length<WN&&pool.length){h=(h*1103515245+12345)>>>0;PRF.wk.list.push({id:pool.splice(h%pool.length,1)[0].id,p:0,c:0});}try{pfSave();}catch(e){}}return PRF.wk;}
  function wClaim(k){const m=wk().list[k],Dw=WPOOL.find(x=>x.id===m.id);if(!m||m.c||m.p<Dw.g)return;m.c=1;PRF.coin+=WR;pfSave();addP(WP,'今週のミッション達成');try{homeDraw();}catch(e){}draw();}
 
- const OWN=()=>!!(window.__owDbg&&__owDbg.isOwn());   // いまは持ち主の端末だけ（お試し）
+ const OWN=()=>true;   // 全員に公開（2026-12-11）
  /* ---------- 試合の結果：ポイントと毎週のミッション ---------- */
  function onResult(win){try{if(!OWN())return;if(window.DEMO||window.PRAC||window.TUT||window.SCR)return;const m=MS||{},rand=MODE==='rand',fr=MODE!=='cpu'&&!rand&&typeof NET!=='undefined'&&!!NET;
    const r={win:!!win,rand,fr,cpu:MODE==='cpu',op:(typeof pts!=='undefined'?pts[1]:99)|0,maxR:m.maxR|0,jsN:m.jsN|0,perf:m.perf|0,smPts:m.smPts|0,my:(typeof pts!=='undefined'?pts[0]:0)|0};
@@ -4529,7 +4532,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
   '#vBp .bpcol{flex:none;width:96px;display:flex;flex-direction:column;align-items:center;gap:0}'+
   '#vBp .bpc{width:88px;height:88px;border:3px solid '+INK+';border-radius:14px;box-shadow:0 4px 0 '+INK+';position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;color:#fff}'+
   '#vBp .bpc.p{background:linear-gradient(180deg,#ffe066,#ff9a1f)}#vBp .bpc.f{background:linear-gradient(180deg,#8e7bd6,#5a43a8)}'+
-  '#vBp .bpc.dim{filter:saturate(.35) brightness(.7)}#vBp .bpc.go{animation:bpg 1s ease-in-out infinite}@keyframes bpg{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}'+
+  '#vBp .bpc.dim img{filter:saturate(.35) brightness(.7)!important}#vBp .bpc.dim.p{background:linear-gradient(180deg,#b3a37a,#8a7650)}#vBp .bpc.dim.f{background:linear-gradient(180deg,#5d5670,#433d55)}#vBp .bpc.go{animation:bpg 1s ease-in-out infinite}@keyframes bpg{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}'+
   '#vBp .bpc .lk{position:absolute;left:50%;top:-10px;transform:translateX(-50%);padding:0 6px;border:2px solid '+INK+';border-radius:8px;background:#3a2a6e;font-size:10px;line-height:15px;color:#ffe066;white-space:nowrap}'+
   '#vBp .bpc .ok{position:absolute;inset:0;border-radius:11px;background:rgba(23,10,46,.55);display:flex;align-items:center;justify-content:center;font-size:34px;color:#7dff9a}'+
   '#vBp .bpc .cl{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);padding:1px 8px;border:2.5px solid '+INK+';border-radius:9px;background:#7dff9a;color:'+INK+';font-size:11px;white-space:nowrap}'+
@@ -4592,13 +4595,13 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
   o.val=o.gem+o.tkt*40+(o.rr+o.sh+o.gt)*GV.R+o.shSR*GV.SR+o.ct*300;return o;}
  function upClose(){const e=$('bpUpI');if(e)e.remove();}
  function upInfo(){if(upg()){toast('アップグレード済みです');return;}upClose();const o=upSum(),x=Math.round(o.val/GEM960*10)/10,V=$('vBp');if(!V)return;
-  const it=(img,n,sub)=>'<div style="display:flex;flex-direction:column;align-items:center;width:108px">'+img+'<div class="uo2" style="font-size:12px;line-height:14px;margin-top:2px;text-align:center">'+n+'</div>'+(sub?'<div class="uo1" style="font-size:10px;color:#e4dcff;text-align:center">'+sub+'</div>':'')+'</div>';
-  const L=[it(IM('lb_gems',44),'ジェム'+o.gem),it(IM('ic3_ticket',44),'ガチャチケット'+o.tkt+'枚','ジェム'+o.tkt*40+'分'),it(IM('ic2_rackets',44),'レアラケット'+o.rr+'本'),
-   it(IM('gi_sh',44),'シューズ'+(o.sh+o.shSR)+'足','スーパーレア'+o.shSR+'足'),it(IM('gi_gt',44),'レアのガット'+o.gt+'本'),it(IM('ic3_chticket',44),'キャラ引換券'+o.ct+'枚'),
-   it(IM('lb_chest',44),'限定の衣装','パスだけ'),it('<img src="'+(window.rkThumb?rkThumb(LIM):'')+'" style="width:44px;height:44px">','限定ラケット','パスだけ'),
-   it(IM('lb_coin3',44),'コイン'+o.coin.toLocaleString()),it(IM('ic3_xp',44),'経験値'+o.xp.toLocaleString())].join('');
+  const it=(img,n,sub)=>'<div style="display:flex;flex-direction:column;align-items:center;width:96px">'+img+'<div class="uo2" style="font-size:12px;line-height:14px;margin-top:2px;text-align:center">'+n+'</div>'+(sub?'<div class="uo1" style="font-size:10px;color:#e4dcff;text-align:center">'+sub+'</div>':'')+'</div>';
+  const L=[it(IM('lb_gems',38),'ジェム'+o.gem),it(IM('ic3_ticket',38),'ガチャチケット'+o.tkt+'枚','ジェム'+o.tkt*40+'分'),it(IM('ic2_rackets',38),'レアラケット'+o.rr+'本'),
+   it(IM('gi_sh',38),'シューズ'+(o.sh+o.shSR)+'足','スーパーレア'+o.shSR+'足'),it(IM('gi_gt',38),'レアのガット'+o.gt+'本'),it(IM('ic3_chticket',38),'キャラ引換券'+o.ct+'枚'),
+   it(IM('lb_chest',38),'限定の衣装','パスだけ'),it('<img src="'+(window.rkThumb?rkThumb(LIM):'')+'" style="width:38px;height:38px">','限定ラケット','パスだけ'),
+   it(IM('ic2_check',38),'広告なし','エナジー無限'),it(IM('lb_coin3',38),'コイン'+o.coin.toLocaleString()),it(IM('ic3_xp',38),'経験値'+o.xp.toLocaleString())].join('');
   V.insertAdjacentHTML('beforeend','<div id="bpUpI" class="ua" style="inset:0;z-index:30;background:rgba(15,6,32,.78);display:flex;align-items:center;justify-content:center" data-k="upx">'+
-   '<div class="up ug" style="width:min(640px,92%);padding:12px 14px 14px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:8px" data-k="noop">'+
+   '<div class="up ug" style="width:min(660px,94%);padding:10px 12px 12px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:8px" data-k="noop">'+
    '<div class="uo3" style="font-size:20px">アップグレードでもらえるもの</div>'+
    '<div class="uo1" style="font-size:12px;color:#ffe066">有料の列の50段ぶん。いま上がっている段のぶんは、買ったらすぐ受け取れます</div>'+
    '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 2px">'+L+'</div>'+
