@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=11;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=12;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3469,7 +3469,7 @@ requestAnimationFrame(frame);
  const $=id=>document.getElementById(id),INK='#170a2e';
  let API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';
  {const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))API=decodeURIComponent(m[1]);}
- const AK='ss-acct',SKIP=/^(ss-acct|ss-owner|ssReplay|ssExport|ss-pt)$/;
+ const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-owner|ssReplay|ssExport|ss-pt)$/;   // ss-acct-prev：切りかえる前のアカウント（端末の中だけ。預けない）
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  let W=null,busy=false,lastSave='',reloading=false;
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>!SKIP.test(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
@@ -3958,15 +3958,36 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
   if(k==='hkMake'){const pw=($('hkPw').value||'').trim();if(pw.length<4){$('hkMsg').textContent='合言葉は4文字以上にしてください';return;}await push(true);const j=await call('code',{pw});if(j.code){$('hkOut').innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div class="uo3" style="font-size:26px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+j.code+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。</div>';}else $('hkMsg').textContent='うまくいきませんでした';return;}
   if(k==='hkTake'){const code=($('hkCode').value||'').trim(),pw=($('hkPw2').value||'').trim();if(!code||!pw){$('hkMsg2').textContent='コードと合言葉を入れてください';return;}
-   if(!el.dataset.ok){el.dataset.ok='1';$('hkMsg2').textContent='この端末の今のデータは、つないだ先のデータに置きかわります。よければもう一度押してください';return;}
-   const j=await call('take',{code,pw});if(j.id){setA({id:j.id,sec:j.sec});applySnap(j.p);setPT(j.pt);reloading=true;lastSave='';$('hkMsg2').textContent='つなぎました。読み込み直します…';setTimeout(()=>location.reload(),900);}
-   else $('hkMsg2').textContent=j.err==='wait'?'しばらくしてからお試しください':'コードか合言葉が違います';el.dataset.ok='';return;}
+   const j=await call('peek',{code,pw});if(!j.id){$('hkMsg2').textContent=j.err==='wait'?'しばらくしてからお試しください':'コードか合言葉が違います';return;}
+   if(A&&j.id===A.id){$('hkMsg2').textContent='このコードは、この端末と同じアカウントです';return;}
+   hkPend={code,pw,to:j};const me={nm:(typeof PRF!=='undefined'&&PRF.name)||'',lv:(typeof PRF!=='undefined'&&PRF.lv)|0,rt:(W&&W.rt)||0};
+   const card=(t,o,c)=>'<div class="up uc" style="flex:1;flex-direction:column;padding:6px 4px;border-radius:12px;box-shadow:none;background:'+c+'"><div class="uo1" style="font-size:11px">'+t+'</div><div class="uo2" style="font-size:15px">'+(o.nm||'（名前なし）')+'</div><div class="uo1" style="font-size:12px">Lv.'+(o.lv||1)+'　レート'+Math.round(o.rt||0)+'</div></div>';
+   const rev=(me.lv>(j.lv||1))||((me.rt||0)>(j.rt||0)+50);
+   modal('<div class="uo3" style="font-size:19px">データを入れかえますか？</div>'+
+    '<div style="display:flex;gap:8px;align-items:center;width:100%;margin-top:6px">'+card('この端末の今のデータ',me,'#3a2a6e')+'<div class="uo3" style="font-size:22px">→</div>'+card('入れるデータ',j,'#2f6d3a')+'</div>'+
+    (rev?'<div class="uo2" style="font-size:13px;line-height:17px;color:#ff8a8a;text-align:center;margin-top:6px;white-space:normal;width:100%">この端末の今のデータの方が進んでいます。<br>向きが逆になっていませんか？（コードは「移す元」の端末で出して、「移す先」の端末で入れます）</div>':'')+
+    '<div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;margin-top:6px;white-space:normal;width:100%">この端末は「入れるデータ」に切りかわります。今のデータも消えずに残り、あとで「前のアカウントに戻す」から戻せます。</div>'+
+    '<div style="display:flex;gap:10px;margin-top:8px">'+btn('入れかえる','hkGo',rev?'uk':'uy',150,40,15)+btn('やめる','hikitsugi','ugy',110,40,14)+'</div>',420);return;}
+  if(k==='hkGo'){if(!hkPend)return;const {code,pw}=hkPend;hkPend=null;await push(true);   // 切りかえる前に、今のデータを預けておく
+   const j=await call('take',{code,pw});if(j.id){prevAdd();setA({id:j.id,sec:j.sec});applySnap(j.p);setPT(j.pt);reloading=true;lastSave='';toast('入れかえました。読み込み直します…');setTimeout(()=>location.reload(),900);}
+   else toast(j.err==='wait'?'しばらくしてからお試しください':'うまくいきませんでした');return;}
+  if(k.startsWith('hkBack:')){const L=prevList(),p=L[+k.slice(7)];if(!p)return;
+   if(!el.dataset.ok){el.dataset.ok='1';el.querySelector('span')&&(el.querySelector('span').textContent='もう一度押すと戻します');return;}
+   await push(true);const cur=A;setA({id:p.id,sec:p.sec});const j=await call('me',{});
+   if(!j.id){setA(cur);toast('戻せませんでした');return;}
+   prevAdd(cur,1);prevDel(p.id);applySnap(j.p);setPT(j.pt);reloading=true;lastSave='';toast('前のアカウントに戻しました。読み込み直します…');setTimeout(()=>location.reload(),900);return;}
  }
+ let hkPend=null;
+ const prevList=()=>{try{return JSON.parse(localStorage.getItem('ss-acct-prev')||'[]')||[];}catch(e){return [];}};
+ const prevSave=L=>{try{localStorage.setItem('ss-acct-prev',JSON.stringify(L.slice(0,5)));}catch(e){}};
+ function prevAdd(a,keep){a=a||A;if(!a||!a.id)return;const L=prevList().filter(x=>x.id!==a.id);L.unshift({id:a.id,sec:a.sec,nm:(typeof PRF!=='undefined'&&PRF.name)||'',lv:(typeof PRF!=='undefined'&&PRF.lv)|0,t:Date.now()});prevSave(L);}
+ function prevDel(id){prevSave(prevList().filter(x=>x.id!==id));}
  const inp=(id,ph,ty)=>'<input id="'+id+'" type="'+(ty||'text')+'" placeholder="'+ph+'" autocomplete="off" style="width:240px;height:34px;margin-top:6px;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:700 15px system-ui;color:'+INK+';background:#fff;outline:none">';
  function HK(){return '<div class="uo3" style="font-size:20px">引き継ぎ・連携</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center">つないだ端末どうしで、コイン・装備・ジェム・キャラが同じになります</div>'+
-  '<div class="uo2" style="font-size:14px;margin-top:10px;align-self:flex-start">この端末のコードを出す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">合言葉を決めて、引き継ぎコードを出します</div>'+inp('hkPw','合言葉（4文字以上）')+btn('コードを出す','hkMake','ub',200,36,14)+'<div class="uo1" id="hkMsg" style="font-size:12px;color:#ffb0b0;min-height:16px"></div><div id="hkOut" style="display:flex;flex-direction:column;align-items:center;gap:2px"></div>'+
+  '<div class="uo2" style="font-size:14px;margin-top:10px;align-self:flex-start">① この端末のデータを、ほかの端末へ移す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">いま遊んでいる端末（移す元）で、合言葉を決めてコードを出します</div>'+inp('hkPw','合言葉（4文字以上）')+btn('コードを出す','hkMake','ub',200,36,14)+'<div class="uo1" id="hkMsg" style="font-size:12px;color:#ffb0b0;min-height:16px"></div><div id="hkOut" style="display:flex;flex-direction:column;align-items:center;gap:2px"></div>'+
   '<div style="width:100%;height:3px;background:'+INK+';opacity:.5;margin:10px 0"></div>'+
-  '<div class="uo2" style="font-size:14px;align-self:flex-start">この端末をつなぐ</div>'+inp('hkCode','引き継ぎコード')+inp('hkPw2','合言葉')+btn('つなぐ','hkTake','uy',200,36,14)+'<div class="uo1" id="hkMsg2" style="font-size:12px;color:#ffb0b0;min-height:16px;text-align:center"></div>'+btn('とじる','x','ugy',140,32,13);}
+  '<div class="uo2" style="font-size:14px;align-self:flex-start">② ほかの端末のデータを、この端末に入れる</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">新しい端末（移す先）で、①のコードと合言葉を入れます</div>'+inp('hkCode','引き継ぎコード')+inp('hkPw2','合言葉')+btn('中身を見る','hkTake','uy',200,36,14)+'<div class="uo1" id="hkMsg2" style="font-size:12px;color:#ffb0b0;min-height:16px;text-align:center"></div>'+hkPrev()+btn('とじる','x','ugy',140,32,13);}
+ function hkPrev(){const L=prevList();if(!L.length)return '';return '<div style="width:100%;height:3px;background:'+INK+';opacity:.5;margin:8px 0"></div><div class="uo2" style="font-size:14px;align-self:flex-start">③ 前のアカウントに戻す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">この端末で前に使っていたアカウントです</div>'+L.map((p,i)=>'<div style="display:flex;align-items:center;gap:8px;margin-top:6px;width:100%"><div class="uo2" style="flex:1;font-size:13px">'+(p.nm||'（名前なし）')+'　Lv.'+(p.lv||1)+'</div>'+btn('戻す','hkBack:'+i,'ub',150,32,13)+'</div>').join('');}
  function LAW(){const r=(a,b)=>'<tr><td style="padding:3px 8px 3px 0;vertical-align:top;width:34%;color:#ffe066;white-space:normal;word-break:break-all">'+a+'</td><td style="padding:3px 0;white-space:normal;word-break:break-all">'+b+'</td></tr>';
   return '<div class="uo3" style="font-size:18px">特定商取引法に基づく表記</div><div style="width:100%;align-self:stretch;max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:6px"><table class="uo1" style="font-size:11px;line-height:15px;border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;white-space:normal">'+
    r('販売事業者','kairo')+r('運営責任者の氏名','<a href="/tokushoho/" target="_blank" rel="noopener" style="color:#7fe3ff">表記のページ</a>に記載しています')+r('住所・電話番号','請求があれば遅滞なく開示します')+r('お問い合わせ','bocchgame@outlook.jp')+
