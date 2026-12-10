@@ -4524,7 +4524,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
    if(r.cos){B.cos=1;}
    try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}
    toast(t+'段のごほうび：'+txt(r));}finally{busy=0;draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}}
- async function claimAll(){for(let t=1;t<=tier();t++){for(const row of ['f','p'])if(can(row,t))await claim(row,t);}}
+ async function claimAll(){for(let t=1;t<=tier();t++){for(const row of ['f','p'])if(can(row,t))await claim(row,t);}draw();}   // パスの段のごほうびだけを一度に
  const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装（準備中）':''].filter(Boolean).join('・');
 
  /* ---------- 毎日のミッション：ポイントを付ける・1日1回入れ替え ---------- */
@@ -4642,6 +4642,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
   const j=await call('link',{pack:'bp960'});if(j&&j.url){location.href=j.url;return;}
   if(j&&j.err==='already'){toast('アップグレード済みです');try{D().refresh&&D().refresh();}catch(e){}return;}
   if(j&&j.err==='limit'){toast('今月の上限に達しています');return;}toast('アップグレードは準備中です。もう少しお待ちください');}
+ function tierClaimable(){let n=0;for(let t=1;t<=tier();t++){if(can('f',t))n++;if(can('p',t))n++;}return n;}   // パスの段だけ（「まとめて受け取る」の数）
  function claimable(){let n=0;for(let t=1;t<=tier();t++){if(can('f',t))n++;if(can('p',t))n++;}const L=PRF.ms&&PRF.ms.list||[];for(const m of L){const Dm=MPOOL.find(x=>x.id===m.id);if(!m.c&&m.p>=Dm.g)n++;}for(const m of wk().list){const Dw=WPOOL.find(x=>x.id===m.id);if(!m.c&&m.p>=Dw.g)n++;}return n;}
  function draw(scroll){try{const b=$('bpBd');if(b){const n=claimable();b.textContent=n;b.style.display=n?'flex':'none';}}catch(e){}
   try{place();}catch(e){}
@@ -4651,7 +4652,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
   $('bpBar').style.width=(t>=N?100:100*(B.p%PER)/PER)+'%';
   const left=Math.max(0,seaEnd(B.s)-Date.now()),dd=Math.floor(left/86400e3),hh=Math.floor(left%86400e3/3600e3);$('bpTm').textContent='シーズン'+B.s+'　あと'+(dd?dd+'日':'')+hh+'時間';
   $('bpUp').innerHTML=U?'<span class="uo2">アップグレード済み</span>':IM('ic2_star',26)+'<span>アップグレード　960円</span>';$('bpUp').className='up '+(U?'ugy':'uy')+' uc tp';
-  {const n=claimable(),e=$('bpAll');e.style.display=n&&tab==='pass'?'flex':'none';e.innerHTML='<span class="uo2">まとめて受け取る（'+n+'）</span>';}
+  {const n=tierClaimable(),e=$('bpAll');e.style.display=n&&tab==='pass'?'flex':'none';e.innerHTML='<span class="uo2">まとめて受け取る（'+n+'）</span>';}
   const body=$('bpBody');
   if(tab==='pass'){const n=claimable();
    let h='<div style="position:absolute;left:calc(max(14px,var(--sal)) + 4px);top:0;bottom:0;width:62px;display:flex;flex-direction:column;justify-content:space-between;padding:8px 0 22px;z-index:2">'+
