@@ -1710,7 +1710,7 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
  for(let i=0;i<P.length;i++){const q=P[i];if(q.jmp)jumpH(q);if(q.buf){if(!q.jmp||!B.live||!inc(i)||phase!=='rally'||T-q.buf.t>1.2||(q.sw&&!q.sw.done))q.buf=null;else{const b=q.buf;gesture(i,b.g,b.ax,b.power,true);if(q.sw&&!q.sw.done)q.buf=null;}}motionStep(P[i],dt);swingStep(i);}
  if(B.live){B.t+=dt*BS;const s=sample(B.traj,B.t);B.pos=s;B.vel={x:s.vx,y:s.vy,z:s.vz};
   if(B.t>=B.traj.land.t&&!(window.CHF&&CHF.save(B.traj.land))){const L=B.traj.land;B.pos={x:L.x,y:0.05,z:L.z};if(!B.landFx){B.landFx=1;if(B.js||B.type==='smash'||B.type==='kill'){shake=Math.max(shake,B.js?0.5:0.32);camKick=Math.max(camKick,B.js?0.45:0.3);}}const own=L.z*P[B.hitter].side>0,out=!own&&(Math.abs(L.x)>HW+0.02||Math.abs(L.z)>HL+0.02),flt=!own&&!out&&!!B.svc&&(Math.abs(L.z)<1.98-0.02||L.x*B.svc<-0.02||(DBL&&Math.abs(L.z)>HL-0.76+0.02));   // サーブが対角のサービスコートに入らなければフォルト
-  if(NET&&NET.ok&&(NET.multi?(B.wait=(B.wait||0)+dt)<(NET.host?(foes(B.hitter).some(f=>f.isNet)?0.3:0):6):(B.hitter===0&&(B.wait=(B.wait||0)+dt)<4))){}else{const why=own?'ネット':out?'アウト':flt?'フォルト':'',w=own||out||flt?1-tm(B.hitter):(L.z>0?1:0);if(why)say(why,700);if(NET&&NET.ok)NET.send({t:'pt',w:NET.multi?w:(w===0?'me':'you'),why});endPoint(w);}}}
+  if(NET&&NET.ok&&(NET.multi?(B.wait=(B.wait||0)+dt)<(NET.host?(foes(B.hitter).some(f=>f.isNet)?0.3:0):6):(B.hitter===0&&(B.wait=(B.wait||0)+dt)<Math.max(0.45,(NET.lat||0.05)*2+0.4)))){}else{const why=own?'ネット':out?'アウト':flt?'フォルト':'',w=own||out||flt?1-tm(B.hitter):(L.z>0?1:0);if(why)say(why,700);if(NET&&NET.ok)NET.send({t:'pt',w:NET.multi?w:(w===0?'me':'you'),why});endPoint(w);}}}
  else if(phase==='serve'){const sp=P[server];if(!(sp.sw&&sp.sw.serve))B.pos={x:sp.x,y:0.85,z:sp.z-sp.side*0.6};B.vel={x:0,y:-1,z:0};}
  if(phase==='point'){endT+=dt;if(endT>0.85){if(window.PRAC)window.pracNext();else toServe();}}}
 let last=0;
@@ -1719,7 +1719,8 @@ let lastDraw=0;
 /* 熱くならないように：試合中は1秒に60回まで（120回の画面では1回おき）、ホームは30回、ほかの画面で3Dが隠れている間は描かない */
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
-function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/11';fpsN=0;fpsT=now;}last=now;
+function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/11';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4251,6 +4252,17 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
     else if(j&&j.void)say('通信が切れたため、この試合は無効になりました',3500);
     else solo();};
    if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
+ /* 対人戦のラグ表示：通信の往復の時間を出し、遅いと黄・赤。相手の通信が止まった時、自分の端末が重い時は文字で知らせる */
+ setInterval(()=>{try{let e=$('lagP');const on=NET&&NET.started&&NET.ok&&typeof phase!=='undefined'&&phase!=='menu'&&phase!=='over'&&!window.__RP;
+   if(!on){if(e)e.style.display='none';return;}
+   if(!e){e=document.createElement('div');e.id='lagP';e.style.cssText='position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:11px;background:rgba(23,10,46,.72);color:#fff;font:900 11px/1 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;white-space:nowrap;pointer-events:none';
+    e.innerHTML='<i style="width:8px;height:8px;border-radius:50%;display:block"></i><span></span>';document.body.appendChild(e);}
+   const ms=NET.ms|0,gap=NET.rxAt?Date.now()-NET.rxAt:0,fp=parseInt(($('fps')||{}).textContent)||60;let c='#3ccf6e',t=ms?ms+'ms':'通信中';
+   if(gap>1500){c='#ff5b6e';t='相手の通信が止まっています';}
+   else if(ms>=200){c='#ff5b6e';t='ラグ大 '+ms+'ms';}
+   else if(ms>=120){c='#ffd23f';t='ラグあり '+ms+'ms';}
+   if(fp<25&&gap<=1500)t+='　自分の端末が重い（'+fp+'コマ）';
+   e.firstChild.style.background=c;e.lastChild.textContent=t;e.lastChild.style.color=c==='#3ccf6e'?'#fff':c;e.style.display='flex';}catch(x){}},500);
  function scSend(){try{if(NET&&NET.ok&&NET.host&&!NET.multi&&NET.started)NET.send({t:'sc',p:[pts[0],pts[1]],sv:server?1:0,o:phase==='over'?1:0,w:phase==='over'&&pts[0]<pts[1]?1:0});}catch(e){}}
  {const ep0=window.endPoint;window.endPoint=function(){const r=ep0.apply(this,arguments);scSend();return r;};
   const ts0=window.toServe;window.toServe=function(){const r=ts0.apply(this,arguments);scSend();return r;};}
