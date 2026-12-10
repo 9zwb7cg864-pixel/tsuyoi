@@ -4219,14 +4219,18 @@ requestAnimationFrame(frame);
  function fmNew(){try{if(!NET||!NET.host||NET.fm||!A||!NET.opId||!rated())return;NET.fm=rid12();NET.ffd=0;NET.send({t:'fmid',m:NET.fm});call('rstart',{m:NET.fm,op:NET.opId});}catch(e){}}
  const sm1=window.startMatch;window.startMatch=function(){const r=sm1.apply(this,arguments);try{if(NET&&NET.host&&NET.rand&&!NET.multi){NET.fm=null;fmNew();}}catch(e){}return r;};
  /* 相手のタブが突然消えると、切れたと分かるまで40秒以上かかる。試合中は毎秒信号が来るので、12秒とだえたら抜けたとみなす */
- setInterval(()=>{try{const n=NET;if(!n||!n.started||!n.ok||!n.rand||n.multi||n.stub||!n.fm||n.ffd||phase==='over'||!n.rxAt||document.hidden)return;if(Date.now()-n.rxAt>12000){if(!window.ssFf(n))return;}}catch(e){}},2000);
- window.ssFf=function(n){try{if(!n||n.self||!n.rand||n.multi||n.stub||!n.fm||!A||!n.opId||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm;
+ setInterval(()=>{try{const n=NET;if(!n||!n.started||!n.ok||!n.rand||n.multi||n.stub||n.ffd||phase==='over'||!n.rxAt||document.hidden)return;if(Date.now()-n.rxAt>15000)window.ssFf(n);}catch(e){}},2000);
+ /* 相手が新しい版なら：サーバーに申し出て、残った側の勝ち・抜けた側の負け。相手が古い版（番号を届けていない）なら：自分の勝ちだけ記録する */
+ window.ssFf=function(n){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
    say('相手が抜けました。結果を確認しています…',10000);
+   const win=(d,rt)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('相手が抜けたので、あなたの勝ち！',1500);setTimeout(()=>{try{showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d)toast('相手が抜けたので勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
+   const solo=async()=>{const j=await call('rate',{m:rid12(),solo:1,win:true,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j&&j.id)W=j;win(j&&j.d>0?j.d:0,j&&j.rt);};
    const go=async k=>{const j=await call('rff',{m});if(j&&j.wait&&k<5){setTimeout(()=>go(k+1),k?3000:9000);return;}
-    if(j&&j.id&&j.d>0){W=j;try{if(n.conn&&n.conn.open)n.conn.send({t:'ffend'});}catch(e){}if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('相手が抜けたので、あなたの勝ち！',1500);setTimeout(()=>{try{showResult(true);}catch(e){}toast('レート +'+j.d+'（'+j.rt+'）');},1600);}else toast('相手が抜けたので勝ちになりました　レート +'+j.d+'（'+j.rt+'）');try{draw();}catch(e){}}
+    if(j&&j.id&&j.d>0){W=j;win(j.d,j.rt);}
     else if(j&&j.id&&j.d<0){W=j;say('相手との接続が切れました',3000);}
-    else say('通信が切れたため、この試合は無効になりました',3500);};
-   go(0);return true;}catch(e){return false;}};
+    else if(j&&j.void)say('通信が切れたため、この試合は無効になりました',3500);
+    else solo();};
+   if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
  const sr1=window.showResult;window.showResult=function(win){const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
    else if(rated()&&NET.opId){
    if(NET.host){const m=NET.fm||rid12();NET.send({t:'rmid',m});rkSend(m,win);}
