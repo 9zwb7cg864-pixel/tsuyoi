@@ -4245,14 +4245,16 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
  /* 相手のタブが突然消えると、切れたと分かるまで40秒以上かかる。試合中は毎秒信号が来るので、12秒とだえたら抜けたとみなす */
  setInterval(()=>{try{const n=NET;if(!n||!n.started||!n.ok||!n.rand||n.multi||n.stub||n.ffd||phase==='over'||!n.rxAt||document.hidden)return;if(Date.now()-n.rxAt>15000)window.ssFf(n);}catch(e){}},2000);
  /* 相手が新しい版なら：サーバーに申し出て、残った側の勝ち・抜けた側の負け。相手が古い版（番号を届けていない）なら：自分の勝ちだけ記録する */
+ /* 対戦中の合図：5秒おきにサーバーへ送る。途切れていた側が「抜けた側」になる（回線を切った側が、戻ってきて先に申し出ても勝てないように） */
+ setInterval(()=>{try{const n=NET;if(n&&n.started&&n.rand&&!n.multi&&!n.stub&&n.fm&&A&&!n.self&&typeof phase!=='undefined'&&phase!=='over'&&phase!=='menu')fetch(API+'rhb',{method:'POST',body:JSON.stringify({m:n.fm,id:A.id}),keepalive:true}).catch(()=>{});}catch(e){}},5000);
  window.ssFf=function(n){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
    say('相手が抜けました。結果を確認しています…',10000);
    const win=(d,rt)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('相手が抜けたので、あなたの勝ち！',1500);setTimeout(()=>{try{showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d)toast('相手が抜けたので勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
    const solo=async()=>{const j=await call('rate',{m:rid12(),solo:1,win:true,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j&&j.id)W=j;win(j&&j.d>0?j.d:0,j&&j.rt);};
-   const go=async k=>{const j=await call('rff',{m});if(j&&j.wait&&k<5){setTimeout(()=>go(k+1),k?3000:9000);return;}
+   const go=async k=>{const j=await call('rff',{m});if(j&&j.wait&&k<8){setTimeout(()=>go(k+1),3000);return;}
     if(j&&j.id&&j.d>0){W=j;win(j.d,j.rt);}
     else if(j&&j.id&&j.d<0){W=j;say('相手との接続が切れました',3000);}
-    else if(j&&j.void)say('通信が切れたため、この試合は無効になりました',3500);
+    else if(j&&j.void)say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);
     else solo();};
    if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
  /* 対人戦のラグ表示：通信の往復の時間を出し、遅いと黄・赤。相手の通信が止まった時、自分の端末が重い時は文字で知らせる */
