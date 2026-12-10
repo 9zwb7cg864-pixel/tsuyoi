@@ -3525,7 +3525,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lastSave='';push(true);}
   else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);}
   if(pull())return;
-  own();draw();if(!W.daily)setTimeout(daily,3500);grantSR();
+  own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
   if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0;const t=setInterval(async()=>{n++;await refresh();if((W.gem|0)>g0||W.pass!==p0){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
    try{history.replaceState(null,'',location.href.replace(/([?&])paid=1&?/,'$1'));}catch(e){}}}
@@ -3557,7 +3557,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(src&&to){const a=src.getBoundingClientRect(),b=to.getBoundingClientRect();for(let i=0;i<6;i++){const f=document.createElement('img');f.src=s===7?'ui/lb_gems.webp?v=1':'ui/lb_coin1.webp?v=1';
      f.style.cssText='position:fixed;z-index:99;width:40px;height:34px;left:'+(a.left+a.width/2-20)+'px;top:'+(a.top+a.height/2-17)+'px;transition:all .7s cubic-bezier(.5,-0.3,.6,1) '+(i*0.06)+'s;pointer-events:none';
      document.body.appendChild(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.left=(b.left+b.width/2-14)+'px';f.style.top=(b.top+b.height/2-12)+'px';f.style.width='28px';f.style.height='24px';f.style.opacity='.4';}));setTimeout(()=>f.remove(),1100);}}
-   setTimeout(()=>{D.remove();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}draw();},s===7?900:700);});}
+   setTimeout(()=>{D.remove();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}draw();setTimeout(mlAuto,600);},s===7?900:700);});}
  async function grantSR(){if(!W||!W.sr||typeof PRF==='undefined'||!window.RKD)return;
   if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};const pool=RKD.filter(r=>r.r==='SR'),no=pool.filter(r=>!PRF.rk.own[r.id]),got=(no.length?no:pool)[Math.floor(Math.random()*(no.length?no:pool).length)];
   PRF.rk.own[got.id]=(PRF.rk.own[got.id]||0)+1;pfSave();const j=await call('srack');if(j.id)W=j;
@@ -3608,11 +3608,14 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   banLay();}
  /* ---- 新キャラ案の募集：ホームの入口（ミッションの上。X感想の帯があればその上） ---- */
  const DC_URL='https://discord.gg/AusxzphP3Z';
+ const NC_END=Date.parse('2026-12-14T23:59:59+09:00'),ncOpenNow=()=>Date.now()<NC_END;   // 新キャラ案の締切（12月14日 23:59）。過ぎたら「投票中」の表示に変える
+ const ncLeft=()=>{const ms=NC_END-Date.now(),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d>0?'あと'+d+'日':h>0?'あと'+h+'時間':'まもなく締切';};
  function ncBan(){const H=$('vH');if(!H)return;const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;let b=$('uNc');
   if(!b){b=document.createElement('div');b.id='uNc';b.className='up tp';
    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#6f7cff,#4752c4);border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap';
-   b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" style="font-size:10.5px;color:#fff">投票は公式Discordで</span><span class="uo2" style="font-size:14px;color:#ffe066">新キャラの案を送る</span></div>';
+   b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" id="uNcS" style="font-size:10.5px;color:#fff">投票は公式Discordで</span><span class="uo2" id="uNcT" style="font-size:14px;color:#ffe066">新キャラの案を送る</span></div>';
    b.addEventListener('click',ev=>{ev.stopPropagation();ncOpen();});H.appendChild(b);}
+  {const t=$('uNcT'),u=$('uNcS'),v=ncOpenNow()?'新キャラの案を送る':'新キャラの投票中',w=ncOpenNow()?'締切 12/14（'+ncLeft()+'）':'投票は公式Discordで';if(t&&t.textContent!==v)t.textContent=v;if(u&&u.textContent!==w)u.textContent=w;}
   banLay();}
  /* 帯は1か所（ミッションの上・同じ幅）にまとめる。2枚あるときは5秒ごとに入れ替える */
  function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
@@ -3622,6 +3625,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   const st=(n,t)=>'<div style="display:flex;gap:10px;align-items:center;text-align:left;margin-top:7px;width:100%;box-sizing:border-box;padding-left:6px"><span class="up uc" style="flex:none;width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:900;background:#ffd23f;color:'+INK+'">'+n+'</span><span style="font-size:13.5px;line-height:1.45;white-space:normal">'+t+'</span></div>';
   modal('<div class="uo2" style="font-size:22px;text-align:center">新キャラ案 大募集！</div>'+
    '<div style="text-align:center;font-size:13px;opacity:.9;margin:4px 0 6px">あなたの考えたキャラが、ゲームに登場するかも</div>'+
+   '<div class="up uk uc" style="margin:0 auto 4px;padding:2px 12px;border-radius:10px;box-shadow:none;font-size:13px;font-weight:900;width:fit-content">'+(ncOpenNow()?'案の締切：12月14日（月）23:59　'+ncLeft():'案の募集は締め切りました。いまは投票中です')+'</div>'+
    st(1,'公式Discordに参加する')+st(2,'お知らせの募集ページから案を送る（1人2案）')+st(3,'運営が10案を選び、投票（1人3票）で3案に')+st(4,'決勝の投票（1人1票）で決定 → ゲームに登場！')+
    '<div class="up uc" style="margin-top:8px;padding:3px 10px;border-radius:10px;background:rgba(255,210,63,.18);border-color:#ffd23f;box-shadow:none;gap:6px;white-space:normal;text-align:center;font-size:12px;line-height:1.4;font-weight:900;color:#ffe066">'+gemI(16)+'<span>採用でジェム1000個＋そのキャラをプレゼント！</span></div>'+
    '<a href="'+DC_URL+'" target="_blank" rel="noopener" class="up uc tp" style="display:flex;width:100%;box-sizing:border-box;flex:none;height:44px;min-height:44px;margin-top:8px;border-radius:14px;text-decoration:none;background:#5865f2;color:#fff;font-size:18px;font-weight:900">公式Discordに参加する</a>'+
@@ -3797,6 +3801,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '<div class="uo1" style="font-size:12px;line-height:18px;margin-top:4px;white-space:pre-wrap">'+mlEsc(m.bo)+'</div>'+
     (m.g?'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px"><span class="uo2" style="font-size:14px;display:flex;align-items:center;gap:4px">'+gemI(18)+' '+m.g+'</span>'+(m.got?'<span class="uo1" style="font-size:12px;color:#9be37a">受け取りました</span>':btn('受け取る','mc:'+m.id,'uy',120,34,14))+'</div>':'')+'</div>';};
   return '<div class="uo3" style="font-size:20px">メール</div><div style="max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:2px;padding-right:2px;width:100%;align-self:stretch">'+(L.length?L.map(it).join(''):'<div class="uo1" style="font-size:13px;color:#c9c0ee;padding:26px 0">まだメールはありません</div>')+'</div>'+btn('とじる','x','ub',160);}
+ /* 読んでいないメールがあれば、ログインボーナスのあと（無ければ起動のあと）に1回だけ自動で開く */
+ async function mlAuto(){try{if(sessionStorage.getItem('ss-mlauto'))return;}catch(e){}await mlLoad(true);if(!mlNew())return;
+  const H=$('vH');if(!H||!H.classList.contains('on')||$('lbD')||($('spM')&&$('spM').style.display==='flex')||(typeof phase!=='undefined'&&phase!=='menu')){setTimeout(mlAuto,3000);return;}
+  try{sessionStorage.setItem('ss-mlauto','1');}catch(e){}mlOpen();}
  async function mlOpen(){await mlLoad(true);modal(mlHtml(),440);const sn=mlSeen();(ML||[]).forEach(m=>sn[m.id]=1);try{localStorage.setItem('ss-mail-seen',JSON.stringify(sn));}catch(e){}mailBtn();}
  async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
   if(j&&(j.ok||j.err==='done')){if(m)m.got=1;if(j.ok){toast('ジェムを '+j.got+' 個受け取りました');try{if(window.sfx)sfx('point');}catch(e){}}}else toast('受け取れませんでした。もう一度どうぞ');
