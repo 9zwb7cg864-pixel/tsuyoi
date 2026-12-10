@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=13;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=14;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3731,16 +3731,24 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    setTimeout(()=>{const f2=G.querySelector('.mfl');if(f2){f2.style.background=GAC.SR;f2.style.opacity=1;}fx('win',.9);try{if(navigator.vibrate)navigator.vibrate(300);}catch(e){}setTimeout(()=>{G.className='on';next();},320);},1250);};
   const fin=()=>{if(ended)return;ended=1;cancelAnimationFrame(raf);clearTimeout(tmo);try{v.pause();}catch(e){}G.onclick=null;G.className='on';if(hot===10&&!D.skip)fake();else next();};
   const brk=()=>{if(ended||hit===2)return;hit=2;const r=path[1],up=path[0]!==r;let url='';
-   try{const c=document.createElement('canvas');c.width=480;c.height=270;c.getContext('2d').drawImage(v,0,0,480,270);url=c.toDataURL('image/jpeg',.7);}catch(e){}
+   let snap=null;try{snap=document.createElement('canvas');snap.width=480;snap.height=270;snap.getContext('2d').drawImage(v,0,0,480,270);url=1;}catch(e){snap=null;}
    try{v.pause();}catch(e){}v.style.visibility='hidden';tint('N');M.querySelectorAll('.bk,.ck,.ci,.ht,.rwt').forEach(e=>e.remove());M.style.background='radial-gradient(circle,#2a1260,#0b0418 75%)';
    flash(GAC[r],up?620:420);shake(r==='SR'?34:r==='R'?22:12,480);fx(up||r==='SR'?'win':'point',r==='N'?.5:.8);
    /* 画面を三角のかけらに割って外へ飛ばす */
    const NX=5,NY=3,pt=[];for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++)pt.push([(i+((i%NX)?(Math.random()-.5)*.6:0))*100/NX,(j+((j%NY)?(Math.random()-.5)*.6:0))*100/NY]);
    const P2=(i,j)=>pt[j*(NX+1)+i],sh=[];
    for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=P2(i,j),b=P2(i+1,j),c=P2(i+1,j+1),d=P2(i,j+1);sh.push([a,b,c],[a,c,d]);}
-   const els=sh.map(t=>{const e=document.createElement('div');e.className='shd';e.style.background=url?'url('+url+') center/cover':'#1a0d3a';e.style.clipPath=e.style.webkitClipPath='polygon('+t.map(q=>q[0].toFixed(1)+'% '+q[1].toFixed(1)+'%').join(',')+')';
-    const cx=(t[0][0]+t[1][0]+t[2][0])/3,cy=(t[0][1]+t[1][1]+t[2][1])/3;e.style.transformOrigin=cx+'% '+cy+'%';e.dataset.v=(cx-50)+','+(cy-50);M.appendChild(e);return e;});
-   void M.offsetWidth;els.forEach(e=>{const [dx,dy]=e.dataset.v.split(',').map(Number),m=1.6+Math.random()*1.2;e.style.transform='translate('+(dx*m)+'vw,'+(dy*m)+'vh) rotate('+((Math.random()-.5)*160)+'deg) scale('+(.5+Math.random()*.4)+')';e.style.opacity=0;});
+   /* かけらは1枚のキャンバスにまとめて描く（1枚ずつ別の層にすると、iPhoneでメモリが足りなくなってページが落ちる） */
+   const W=M.clientWidth||innerWidth,H=M.clientHeight||innerHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none';M.appendChild(cv);
+   const g2=cv.getContext('2d'),sc=Math.max(W/480,H/270),dw=480*sc,dh=270*sc,ox=(W-dw)/2,oy=(H-dh)/2;
+   const ps=sh.map(t=>{const q=t.map(([x,y])=>[x*W/100,y*H/100]),cx=(q[0][0]+q[1][0]+q[2][0])/3,cy=(q[0][1]+q[1][1]+q[2][1])/3,m=1.6+Math.random()*1.2;
+    return {q,cx,cy,tx:(cx/W*100-50)*m/100*W,ty:(cy/H*100-50)*m/100*H,rt:(Math.random()-.5)*160*Math.PI/180,scl:.5+Math.random()*.4};});
+   const t0=performance.now(),drawSh=()=>{const pr=Math.min(1,(performance.now()-t0)/500),e=1-Math.pow(1-pr,3);g2.clearRect(0,0,W,H);
+    for(const o of ps){g2.save();g2.globalAlpha=Math.max(0,1-pr*pr);g2.translate(o.cx+o.tx*e,o.cy+o.ty*e);g2.rotate(o.rt*e);const k=1+(o.scl-1)*e;g2.scale(k,k);g2.translate(-o.cx,-o.cy);
+     g2.beginPath();g2.moveTo(o.q[0][0],o.q[0][1]);g2.lineTo(o.q[1][0],o.q[1][1]);g2.lineTo(o.q[2][0],o.q[2][1]);g2.closePath();g2.clip();
+     if(snap)g2.drawImage(snap,ox,oy,dw,dh);else{g2.fillStyle='#1a0d3a';g2.fillRect(0,0,W,H);}g2.restore();}
+    if(pr<1&&cv.isConnected)requestAnimationFrame(drawSh);};
+   drawSh();
    tmo=setTimeout(fin,430);};
   /* 打った瞬間 */
   const impact=()=>{const r=path[0];M.classList.remove('hb');try{v.playbackRate=1;}catch(e){}
@@ -3892,7 +3900,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
       (eq?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">使用中</span></div>':have?'<div class="up ub uc" style="width:120px;height:30px;font-size:14px;box-shadow:none"><span class="uo2">使う</span></div>':soon?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">近日公開</span></div>':'<div class="up uy uc" style="width:120px;height:30px;font-size:15px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(14)+'<span>300</span></div>')+'</div>';}).join('')+'</div>'+
     (chEq()!=='sausage'?'<div style="display:flex;justify-content:center;margin-top:10px"><div class="up ug uc tp" data-k="use:sausage" style="height:34px;padding:0 14px;font-size:13px"><span class="uo2">ソーセージに戻す</span></div></div>':'')+foot;}
   else if(tab==='gr'){const L=gearList(gk);h='<div style="display:flex;gap:8px;margin-bottom:10px">'+GEARK.map(([k,n])=>'<div class="up '+(gk===k?'ub':'ug')+' uc tp" data-k="g:'+k+'" style="height:32px;padding:0 14px;font-size:14px"><span class="uo2">'+n+'</span></div>').join('')+
-    '<span style="flex:1"></span><div class="up uk uc tp" data-k="ga:1" style="height:34px;padding:0 12px;gap:4px;font-size:14px"><span class="uo2">ガチャ</span>'+gemI(14)+'<span class="uo2">40</span></div><div class="up uk uc tp" data-k="ga:10" style="height:34px;padding:0 12px;gap:4px;font-size:14px"><span class="uo2">10連</span>'+gemI(14)+'<span class="uo2">400</span></div></div><div class="uo1" style="font-size:11px;color:#e4dcff;margin:-4px 0 8px">'+(GDE()?'スタートアップキャンペーンは1月31日で終わりました。ショップの「今日のおすすめ」で買えます（10連はレア以上が1つ確定）':'下の一覧から好きなものを選んで解放もできます（10連はレア以上が1つ確定）')+'</div>'+(GDE()?'':'<div class="up uk uc uo1" style="height:auto;padding:5px 12px;margin:0 0 10px;border-radius:10px;font-size:12px;line-height:16px;box-shadow:none;justify-content:flex-start;white-space:normal">スタートアップキャンペーン中！ 1月31日まで、好きなギアを一覧から直接買えます。2月1日からは、ショップの「今日のおすすめ」とガチャで手に入れる形になります</div>')+
+    '</div><div class="uo1" style="font-size:11px;color:#e4dcff;margin:-4px 0 8px">'+(GDE()?'スタートアップキャンペーンは1月31日で終わりました。ショップの「今日のおすすめ」で買えます（10連はレア以上が1つ確定）':'下の一覧から好きなものを選んで解放できます')+'</div>'+(GDE()?'':'<div class="up uk uc uo1" style="height:auto;padding:5px 12px;margin:0 0 10px;border-radius:10px;font-size:12px;line-height:16px;box-shadow:none;justify-content:flex-start;white-space:normal">スタートアップキャンペーン中！ 1月31日まで、好きなギアを一覧から直接買えます。2月1日からは、ショップの「今日のおすすめ」とガチャで手に入れる形になります</div>')+
     (L.length?'<div style="display:flex;flex-wrap:wrap;gap:10px">'+L.map(x=>'<div class="up tp" data-k="gb:'+gk+':'+x.id+'" style="width:116px;height:132px;background:'+RBG[x.r]+';display:flex;flex-direction:column;align-items:center;padding:6px 4px">'+
      '<div style="height:62px;width:100%;display:flex;align-items:center;justify-content:center">'+(gk==='rk'?thumbRk(x.id):'<span style="font-size:34px">'+giI(gk)+'</span>')+'</div>'+
      '<div class="uo2" style="font-size:12px;line-height:14px;text-align:center;height:28px;overflow:hidden">'+x.n+'</div><span style="flex:1"></span>'+
