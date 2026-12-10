@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=12;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=13;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -4316,6 +4316,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
    const go=async k=>{const j=await call('rff',{m,sc:sc0,sv:sv0});if(j&&j.wait&&k<8){setTimeout(()=>go(k+1),3000);return;}
     if(j&&j.id&&j.d>0){W=j;win(j.d,j.rt);}
     else if(j&&j.id&&j.d<0){W=j;lose(-j.d,j.rt);}
+    else if(j&&j.id&&j.prot){W=j;if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れました。レートは減りません',2600);setTimeout(()=>{try{showResult(false);}catch(e){}},1800);}else toast('通信が切れた試合は、レートが減りません');}   // どちらが切ったか分からない時：残った側のレートは守る
     else if(j&&j.void)say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);
     else solo();};
    if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
