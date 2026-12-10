@@ -3469,7 +3469,8 @@ requestAnimationFrame(frame);
  const $=id=>document.getElementById(id),INK='#170a2e';
  let API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';
  {const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))API=decodeURIComponent(m[1]);}
- const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-owner|ssReplay|ssExport|ss-pt)$/;   // ss-acct-prev：切りかえる前のアカウント（端末の中だけ。預けない）
+ const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-dev|ss-owner|ssReplay|ssExport|ss-pt)$/;
+ const DV=(()=>{try{let d=localStorage.getItem('ss-dev');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');localStorage.setItem('ss-dev',d);}return d;}catch(e){return '';}})();   // この端末の印（保存に付ける。預けない）   // ss-acct-prev：切りかえる前のアカウント（端末の中だけ。預けない）
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  let W=null,busy=false,lastSave='',reloading=false;
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>!SKIP.test(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
@@ -3503,10 +3504,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ss/.test(k)||SKIP.test(k))continue;o[k]=localStorage.getItem(k);}return o;}
  async function push(force){if(!A||!W)return;try{if(typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
-  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o});if(j.ok){lastSave=t;setPT(j.pt);}}
+  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o,dv:DV});if(j.ok){lastSave=t;setPT(j.pt);}}
  const getPT=()=>+(localStorage.getItem('ss-pt')||0),setPT=v=>{try{localStorage.setItem('ss-pt',String(v|0));}catch(e){}};
  /* ほかの端末で新しく保存されていたら、それを読み込む（ホームにいる時だけ。読み込んだら開き直す） */
- function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);return false;}if(typeof phase!=='undefined'&&phase!=='menu')return false;
+ function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   // いちばん新しい保存がこの端末のもの：読み込み直さないif(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);return false;}if(typeof phase!=='undefined'&&phase!=='menu')return false;
   /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){setPT(W.pt);return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
   applySnap(W.p);setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),700);return true;}
  function applySnap(p){if(!p||typeof p!=='object')return;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,p[k]);}catch(e){}}
@@ -3569,7 +3570,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const L=PRF.ms&&PRF.ms.list;if(L&&L.length&&L.every(m=>m.c)&&!W.mission){const j=await call('mission');if(j.id){W=j;toast('今日のミッション全部達成！ +2 ジェム');}else if(j._s===409)W.mission=1;}
    const lv=PRF.lv|0;if(lv>(W.rank|0)){const g0=W.gem|0,first=!W.rank;const j=await call('rank',{lv});if(j.id){W=j;if(!first&&(W.gem|0)>g0)toast('ランクアップ！ +'+((W.gem|0)-g0)+' ジェム');}}}
   await push(false);}finally{busy=false;draw();}},20000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify({id:A.id,sec:A.sec,p:o})});lastSave=t;}catch(e){}}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify({id:A.id,sec:A.sec,p:o,dv:DV})});lastSave=t;}catch(e){}}}
   else if(document.visibilityState==='visible'&&A)refresh().then(()=>pull());});
 
  /* ---- 見た目の部品 ---- */
@@ -3686,7 +3687,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    '<div style="display:flex;gap:16px;align-items:stretch;justify-content:center">'+
     // 左：ガチャの台（後ろで光が回る・持っている数）
     '<div class="up ug" style="width:210px;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#9a63ff,#2a1260 72%);display:flex;flex-direction:column;align-items:center;padding:10px 10px 10px;position:relative">'+
-     '<div class="gaRay"></div><div style="position:relative;height:128px;display:flex;align-items:center;justify-content:center;animation:gaFlt 2.6s ease-in-out infinite">'+big+'</div>'+
+     '<div class="gaRay" style="animation-delay:-'+(Date.now()%16000)+'ms"></div><div style="position:relative;height:128px;display:flex;align-items:center;justify-content:center;animation:gaFlt 2.6s ease-in-out infinite;animation-delay:-'+(Date.now()%2600)+'ms">'+big+'</div>'+
      '<div class="uo3" style="font-size:18px;position:relative">'+nm+'ガチャ</div>'+
      '<div style="width:100%;position:relative;margin-top:6px"><div style="display:flex;justify-content:space-between" class="uo1"><span style="font-size:11px">集めた数</span><span style="font-size:11px">'+have+' / '+L.length+'</span></div>'+
      '<div style="height:12px;border:2.5px solid '+INK+';border-radius:7px;background:#1a0d33;overflow:hidden;margin-top:2px"><i style="display:block;height:100%;width:'+pct+'%;background:linear-gradient(90deg,#7dff9a,#2ecf6e)"></i></div></div></div>'+
@@ -3697,7 +3698,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      '<div>'+bar+'</div>'+
      '<div style="display:flex;gap:10px;margin-top:2px">'+btnG('ga:1','1回',gemI(18),'40','uk',(W.gem|0)<40)+
       btnG('ga:10','10連',gemI(18),'400','uk',(W.gem|0)<400,'box-shadow:0 0 14px #ff7ad9aa,0 4px 0 '+INK+';').replace('</div>','<b style="position:absolute;top:-11px;right:-6px;padding:1px 8px;border-radius:9px;border:2px solid '+INK+';background:#ffe066;color:'+INK+';font-size:11px;white-space:nowrap;animation:gaPul 1.4s ease-in-out infinite">レア以上1つ確定</b></div>')+((W.gtk|0)>0?btnG('gtk','1回',IM2('ic3_ticket',26),'チケット'+(W.gtk|0),'ug',false):'')+'</div>'+
-     '<div style="display:flex;gap:10px;align-items:center">'+btnG('gc:1','1回','<img src="ui/coin.webp?v=1" style="width:22px;height:22px">',String(GA_COIN),'uy',coin<GA_COIN,'height:38px;font-size:15px;')+'<div class="uo1" style="flex:1;font-size:11px;color:#e4dcff">コインでも引けます（持っている '+coin.toLocaleString()+'）<br>かぶったものはコインに変わります</div></div>'+
+     '<div style="display:flex;gap:10px;align-items:center">'+btnG('gc:1','1回','<img src="ui/coin.webp?v=1" style="width:20px;height:20px">',String(GA_COIN),'uy',coin<GA_COIN,'height:38px;font-size:15px;')+btnG('gc:10','10連','<img src="ui/coin.webp?v=1" style="width:20px;height:20px">',String(GA_COIN*10),'uy',coin<GA_COIN*10,'height:38px;font-size:15px;')+'</div><div class="uo1" style="font-size:11px;color:#e4dcff;margin-top:-3px">持っているコイン '+coin.toLocaleString()+'　10連はコインでもレア以上が1つ確定。かぶったものはコインに変わります</div>'+
     '</div></div>';}
  window.__gaPlay=(k,res)=>gaPlay(k,res,0);
  function gaIcon(k,x,big){try{if(k==='rk')return thumbRk(x&&x.id);if(window.__grDbg&&__grDbg.icon)return __grDbg.icon(k,x,big);}catch(e){}return giI(k);}
@@ -3938,8 +3939,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    else{__grDbg.inv();const L=__grDbg.LIST[g].filter(y=>y.r===rr&&!y.std);x=L[Math.floor(Math.random()*L.length)];const O=PRF.gr[g].own;dup=!!O[x.id];O[x.id]=(O[x.id]||0)+1;}
    PRF.coin-=GA_COIN;const back=dup?GA_DUPE[rr]:0;if(back)PRF.coin+=back;pfSave();push(true);try{if(typeof homeDraw==='function')homeDraw();}catch(e){}
    body();gaPlay(g,[{x,r:rr,dup}],back);return;}
+  if(k==='gc:10'){const g=gk,cost=GA_COIN*10;if((PRF.coin|0)<cost){toast('コインが足りません（あと '+(cost-(PRF.coin|0))+'）');return;}   // コインの10連（レア以上が1つ確定）
+   const res=[],seen={};let back=0;if(g!=='rk')__grDbg.inv();if(!PRF.rk)PRF.rk={own:{0:1},eq:0};
+   for(let n=0;n<10;n++){const roll=Math.random()*100;let acc=0,rr='N';for(const[r,p]of GA_ODDS){acc+=p;if(roll<acc){rr=r;break;}}
+    if(n===9&&rr==='N'&&!res.some(q=>q.r!=='N'))rr='R';
+    const L=g==='rk'?(window.RKD||[]).filter(y=>y.r===rr&&!y.lim):__grDbg.LIST[g].filter(y=>y.r===rr&&!y.std);const x=L[Math.floor(Math.random()*L.length)];
+    const O=g==='rk'?PRF.rk.own:PRF.gr[g].own;const dup=!!O[x.id]||!!seen[x.id];seen[x.id]=1;O[x.id]=(O[x.id]||0)+1;if(dup)back+=GA_DUPE[rr]||0;res.push({x,r:rr,dup});}
+   PRF.coin-=cost;if(back)PRF.coin+=back;pfSave();push(true);try{if(typeof homeDraw==='function')homeDraw();}catch(e){}
+   body();gaPlay(g,res,back);return;}
   if(k==='law'){modal(LAW(),500);return;}
-  if(k==='odds'){modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">ラケット・シューズ・ガット・被り物のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+btn('とじる','x','ub'));return;}
+  if(k==='odds'){modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">ラケット・シューズ・ガット・被り物のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+btn('とじる','x','ub'));return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
   if(k.startsWith('age:')){const j=await call('age',{band:k.slice(4)});if(j.id){W=j;close();if(el&&el.dataset.next)act(el.dataset.next);}return;}
