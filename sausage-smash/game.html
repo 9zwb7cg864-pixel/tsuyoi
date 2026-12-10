@@ -3398,9 +3398,9 @@ requestAnimationFrame(frame);
  window.__grDbg={inv,SH,GT,LIST,RAR,draw,act,icon,desc,get tab(){return tab;}};
 })();
 
-/* ===== エナジー：人との試合（ランダム・フレンド）を始めると1つ減る。20分で1つ戻る。最大5。動画ボタンで1つ戻る（月パスは全部。今はボタンを押すだけ） ===== */
+/* ===== エナジー：人との試合（ランダム・フレンド）を始めると1つ減る。10分で1つ戻る。最大5。動画ボタンで1つ戻る（月パスは全部。今はボタンを押すだけ） ===== */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',MAX=5,REG=20*60*1000,KEY='ssEn';
+ const $=id=>document.getElementById(id),INK='#170a2e',MAX=5,REG=10*60*1000,KEY='ssEn';
  const load=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY));}catch(e){}const now=Date.now();if(!o||typeof o.n!=='number'||!(o.t>0))o={n:MAX,t:now};
   if(o.n>=MAX){o.n=MAX;o.t=now;}else{const k=Math.floor((now-o.t)/REG);if(k>0){o.n=Math.min(MAX,o.n+k);o.t=o.n>=MAX?now:o.t+k*REG;}}return o;};
  const save=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
@@ -3428,7 +3428,7 @@ requestAnimationFrame(frame);
  function open(){mount();const D=$('enD');if(!D)return;D.style.display='flex';draw();}
  function draw(){const o=load();const N=$('uEnN');if(N){N.textContent=o.n+'/'+MAX;$('uEnT').textContent=o.n<MAX?mmss(left(o)):'';
    const e=$('uEn'),co=$('vH').querySelector('.uco').parentNode,r=parseFloat(getComputedStyle(co).right)||68;e.style.right=(r+co.offsetWidth+8)+'px';}
-  const D=$('enD');if(D&&D.style.display==='flex'){$('enDN').textContent=o.n+' / '+MAX;$('enDT').innerHTML=(o.n<1?'人との試合をするにはエナジーが必要です。<br>':'ランダム・フレンドの試合で1つ使います。<br>')+(o.n<MAX?'次の回復まで '+mmss(left(o))+'（20分で1つ）':'満タンです');}}
+  const D=$('enD');if(D&&D.style.display==='flex'){$('enDN').textContent=o.n+' / '+MAX;$('enDT').innerHTML=(o.n<1?'人との試合をするにはエナジーが必要です。<br>':'ランダム・フレンドの試合で1つ使います。<br>')+(o.n<MAX?'次の回復まで '+mmss(left(o))+'（10分で1つ）':'満タンです');}}
  const mt=()=>{if(!mount())setTimeout(mt,500);else draw();};mt();setInterval(draw,1000);
  window.__enDbg={load,MAX,REG};
 })();
