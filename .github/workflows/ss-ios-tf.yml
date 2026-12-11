@@ -23,14 +23,14 @@ jobs:
         run: |
           test -n "$P8" || { echo "秘密の値 ASC_KEY_P8 がありません"; exit 1; }
           printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
-      - name: 署名して組み立て（アーカイブ）
+      - name: 組み立て（アーカイブ。署名は上げる直前にする）
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Distribution" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive | tail -60
       - name: App Store Connect に上げる
         run: |
