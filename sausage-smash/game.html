@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=19;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=20;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2158,7 +2158,7 @@ requestAnimationFrame(frame);
   for(const r of $('uCm').querySelectorAll('input')){for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());
    r.addEventListener('input',()=>{const c=camSet(r.dataset.k,r.value*sg(r.dataset.k));for(const x of $('uCm').querySelectorAll('input')){const k=x.dataset.k;if(x!==r&&+x.value!==c[k]*sg(k))x.value=c[k]*sg(k);$('uCm').querySelector('[data-n="'+k+'"]').textContent=F[k](c[k]);}});}}
  function drawOp(){const row=(l,h)=>'<div class="up ug" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;height:58px;padding:0 14px;border-radius:14px"><span class="uo2" style="flex:1;font-size:18px;text-align:left">'+l+'</span>'+h+'</div>',bt=(t,a,c,w,nt)=>'<div class="up '+c+' uc tp" data-a="'+a+'" style="width:'+w+'px;height:40px;font-size:15px"><span class="uo2"'+(nt?' data-nt="1"':'')+'>'+t+'</span></div>',cv=volGet();
-  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130));
+  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130))+row('アカウントを削除',bt('削除','adel','ur',130));
   const r=$('uVol');for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());r.addEventListener('input',()=>{volSet(r.value/100);$('uVolN').textContent=r.value+'%';});r.addEventListener('change',()=>{try{initAudio();sfx('h4',0.5,1);}catch(e){}});}
  function show(v){cur=v;window.__CAMPV=v==='Cm';if(v==='Cm')drawCm();if(v==='Op')drawOp();if(v==='T')drawT();if(v==='Y')drawY();if(v==='G'&&window.frDraw)window.frDraw();if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
  window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
@@ -2188,7 +2188,7 @@ requestAnimationFrame(frame);
   else if(c==='k'){if(v==='del')jc=jc.slice(0,-1);else if(v==='ok'){join();return;}else if(jc.length<4)jc+=v;tiles('uJd',jc);if(v!=='del'&&jc.length===4)join();else $('uJs').textContent='4けた入れると自動で入ります';}
   else if(c==='sx'){PRF.tech=v?[v]:[];pfSave();bdHome();draw();}
   else if(c==='claim'){const b=$('msList').querySelector('button[data-k="'+v+'"]');if(b)b.click();draw();}
-  else if(c==='name'){$('uKi').value=PRF.name;$('uKs').textContent='';show('K');}else if(c==='help'){show('Op');}else if(c==='cam'){show('Cm');}else if(c==='camr'){camReset();drawCm();}else if(c==='pcd'){try{localStorage.setItem('ss-pcdash',window.PCD&&PCD()?'click':'key');}catch(e){}drawOp();}else if(c==='howto'){hp=0;show('Q');}else if(c==='bug'){window.ssBug&&ssBug();}else if(c==='lang'){window.ssLangPick&&ssLangPick(0);}else if(c==='hk'){window.__hkOpen&&__hkOpen();}else if(c==='prac')show('P');
+  else if(c==='name'){$('uKi').value=PRF.name;$('uKs').textContent='';show('K');}else if(c==='help'){show('Op');}else if(c==='cam'){show('Cm');}else if(c==='camr'){camReset();drawCm();}else if(c==='pcd'){try{localStorage.setItem('ss-pcdash',window.PCD&&PCD()?'click':'key');}catch(e){}drawOp();}else if(c==='howto'){hp=0;show('Q');}else if(c==='bug'){window.ssBug&&ssBug();}else if(c==='adel'){window.ssDel&&ssDel();}else if(c==='lang'){window.ssLangPick&&ssLangPick(0);}else if(c==='hk'){window.__hkOpen&&__hkOpen();}else if(c==='prac')show('P');
   else if(c==='hp'){hp=+v;drawQ();}
   else if(c==='vol'){volSet(+v);drawOp();try{initAudio();sfx('h4',0.5,1);}catch(e){}}
   else if(c==='pk'){const b=document.querySelector('#prac button[data-k="'+v+'"]');show('H');if(b)b.click();}
@@ -3493,6 +3493,8 @@ requestAnimationFrame(frame);
  const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-dev|ss-owner|ssReplay|ssExport|ss-pt)$/;
  const DV=(()=>{try{let d=localStorage.getItem('ss-dev');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');localStorage.setItem('ss-dev',d);}return d;}catch(e){return '';}})();   // この端末の印（保存に付ける。預けない）   // ss-acct-prev：切りかえる前のアカウント（端末の中だけ。預けない）
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
+ /* iPhoneアプリの中かどうか（アプリでは、Stripeの購入と𝕏のキャンペーンを出さない：App Storeの決まり） */
+ const APP=window.SSAPP=!!((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]app=1/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
  let W=null,busy=false,lastSave='',reloading=false;
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>!SKIP.test(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
  /* ---- 海外：東南アジア（インドネシア・ベトナム・タイ）は半額。値段の横に、その国の通貨の目安を出す ---- */
@@ -3621,7 +3623,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- ホーム：Xキャンペーンの入り口（フランクフルト） ---- */
  /* いまはオーナーの端末だけ：入り口を出し、フランクフルトも試せる */
  function isOwn(){return !!(window.__owDbg&&__owDbg.isOwn());}
- function xcOn(){return true;}
+ function xcOn(){return !APP;}
  function chHave(k){return !!W&&((W.chars||[]).includes(k)||isOwn());}
  function xcBan(){const H=$('vH');if(!H)return;let b=$('uXc');const show=xcOn()&&CH_ON&&W&&W.xc&&!W.xg&&!(W.chars||[]).includes('frank');
   if(!show){if(b)b.remove();return;}
@@ -3760,6 +3762,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '</div></div>';}
  window.__gaPlay=(k,res)=>gaPlay(k,res,0);
  /* ---- 不具合の報告（設定から）：アカウント・端末・版・直前のエラーを自動で付けて送る。スクショ1枚まで ---- */
+ window.ssDel=function(){   /* 設定：アカウントを削除（サーバーのデータと、この端末のデータを消す） */
+  modal('<div class="uo3" style="font-size:20px;text-align:center">アカウントを削除</div>'+
+   '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal;text-align:left">レベル・コイン・ジェム・ギア・キャラ・レート・フレンドなど、このアカウントのデータがすべて消えます。クランからも抜けます。<br><b style="color:#ff8a8a">消したデータは元に戻せません。</b>ジェムや月パスの返金もできません。</div>'+
+   '<div style="display:flex;gap:10px;justify-content:center">'+btn('削除する','delGo','ur',150,42,15)+btn('やめる','x','ugy',110,42,15)+'</div>',400);};
  window.ssBug=function(){if(!A){toast('少したってからもう一度お試しください');return;}
   modal('<div class="uo3" style="font-size:20px;text-align:center">不具合を報告</div>'+
    '<div class="uo1" style="font-size:12px;color:#e4dcff;margin:6px 0;white-space:normal;line-height:1.4">どんなことが起きたか、なるべくくわしく書いてください（いつ・どの画面で・何をしたら）</div>'+
@@ -3875,7 +3881,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    tm=setTimeout(nx,350);};
   gaMov(G,best,res.length===1?rev1:rev10,res.length>1);}
  /* ---- 試合の結果画面：Xへ投稿する入口（キャンペーン中はフランクフルト、もらった後は結果をポスト） ---- */
- function resX(){const ag=document.querySelector('[data-a="again"]');let b=$('rXc');
+ function resX(){const ag=document.querySelector('[data-a="again"]');let b=$('rXc');if(APP){if(b)b.style.display='none';return;}
   const on=ag&&ag.offsetParent!==null&&typeof phase!=='undefined'&&phase==='over'&&W;if(!on){if(b)b.style.display='none';return;}
   const camp=W.xc&&!W.xg&&!(W.chars||[]).includes('frank');
   const V=ag.closest('.uv')||ag.parentNode.parentNode||ag.parentNode;
@@ -3993,6 +3999,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     (W.pass?'<div class="uo2" style="font-size:15px;color:#7dff9a;margin-top:6px">有効です（'+new Date(W.passEnd*1000).toLocaleDateString('ja-JP')+(W.passCancel?' まで・解約済み':' に自動更新')+'）</div>'+btn('解約・支払い方法の変更','portal','ug',260)
      :(W.links?btn('月パスを始める','buy:pass','uy',240,44,18):btn('近日スタート','soon','ugy',240,44,16)))+
     '<div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;margin-top:10px;text-align:center">毎月自動で更新されます。いつでも解約でき、解約しても期限までは使えます。</div></div></div>'+foot;}
+  if(APP&&(tab==='gem'||tab==='pass'))h='<div class="uo2" style="text-align:center;margin-top:70px;font-size:17px;line-height:26px;white-space:normal">アプリでのジェムと月パスの購入は、もうすぐできるようになります</div>';
   B.innerHTML=h;}
  function ownedG(k,id){if(typeof PRF==='undefined')return false;if(k==='rk')return !!(PRF.rk&&PRF.rk.own&&PRF.rk.own[id]);if(!window.__grDbg)return false;__grDbg.inv();return !!PRF.gr[k].own[id];}
  function chEq(){return typeof PRF!=='undefined'&&PRF.ch&&PRF.ch.own&&PRF.ch.own[PRF.ch.eq]?PRF.ch.eq:'sausage';}
@@ -4069,6 +4076,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    modal('<div class="uo3" style="font-size:20px">解放しますか？</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[x.r]+'">'+(g==='rk'?thumbRk(x.id):'<span style="font-size:52px">'+giI(g)+'</span>')+'</div><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[x.r]+'</div><div style="display:flex;align-items:center;gap:6px;margin:6px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">'+GEM[x.r]+'</span></div>'+btn('解放する','gx:'+g+':'+id,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('try:')){close();try{if(window.u2Show)u2Show('H');}catch(e){}setTimeout(()=>{try{window.rkTry(+k.slice(4));}catch(e){}},50);return;}   // ショップのラケット：試し打ち
   if(k.startsWith('gx:')){const[,g,id]=k.split(':');const j=await call('buy',{kind:g,k:id});close();if(j.id){W=j;own();toast('解放しました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
+  if(k==='delGo'){const el=document.querySelector('[data-k="delGo"]');if(el&&!el.dataset.ok){el.dataset.ok='1';const sp=el.querySelector('span');if(sp)sp.textContent='もう一度押すと削除します';else el.textContent='もう一度押すと削除します';return;}
+   if(A){const j=await call('adel');if(!(j&&j.ok)&&j.err!=='auth'){toast('削除できませんでした。少したってからもう一度お試しください');return;}}
+   reloading=true;try{localStorage.clear();}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
   if(k==='hkMake'){const pw=($('hkPw').value||'').trim();if(pw.length<4){$('hkMsg').textContent='合言葉は4文字以上にしてください';return;}await push(true);const j=await call('code',{pw});if(j.code){$('hkOut').innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div class="uo3" style="font-size:26px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+j.code+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。</div>';}else $('hkMsg').textContent='うまくいきませんでした';return;}
   if(k==='hkTake'){const code=($('hkCode').value||'').trim(),pw=($('hkPw2').value||'').trim();if(!code||!pw){$('hkMsg2').textContent='コードと合言葉を入れてください';return;}
@@ -4753,7 +4763,7 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
    '<div class="up uk uc" style="padding:4px 14px;border-radius:12px;box-shadow:none;font-size:14px"><span class="uo2">ジェムにすると約'+o.val.toLocaleString()+'個分（960円で買えるジェムの約'+x+'倍）</span></div>'+
    '<div style="display:flex;gap:10px;margin-top:2px"><div class="up uy uc tp" data-k="upgo" style="height:46px;padding:0 22px;font-size:17px;color:'+INK+'">'+IM('ic2_star',26)+'<span>960円でアップグレード</span></div><div class="up ugy uc tp" data-k="upx" style="height:46px;padding:0 18px;font-size:15px"><span class="uo2">とじる</span></div></div>'+
    '<div class="uo1" style="font-size:10px;color:#c9bff0">限定の衣装・限定ラケットは、ジェムの計算に入れていません</div></div></div>');}
- async function upBuy(){if(upg())return;if(!W()){toast('読み込み中です');return;}if(!W().age){toast('先にショップで年齢を選んでください');try{D().open&&D().open('gem');}catch(e){}return;}
+ async function upBuy(){if(upg())return;if(window.SSAPP){toast('アプリでの購入は、もうすぐできるようになります');return;}if(!W()){toast('読み込み中です');return;}if(!W().age){toast('先にショップで年齢を選んでください');try{D().open&&D().open('gem');}catch(e){}return;}
   const j=await call('link',{pack:'bp960'});if(j&&j.url){location.href=j.url;return;}
   if(j&&j.err==='already'){toast('アップグレード済みです');try{D().refresh&&D().refresh();}catch(e){}return;}
   if(j&&j.err==='limit'){toast('今月の上限に達しています');return;}toast('アップグレードは準備中です。もう少しお待ちください');}
