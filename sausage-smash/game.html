@@ -1509,8 +1509,8 @@ addEventListener('contextmenu',e=>e.preventDefault());
 function ptReset(){LP.on=false;TP.on=false;if(STK.on){STK.on=false;stkShow();}}
 let ptGen=0;addEventListener('pointerdown',()=>{ptGen++;},true);const ptLate=e=>{if(e.touches.length===0){const g=ptGen;setTimeout(()=>{if(g===ptGen&&(LP.on||TP.on||STK.on))ptReset();},120);}};addEventListener('touchend',ptLate,{passive:true});addEventListener('touchcancel',ptLate,{passive:true});
 addEventListener('blur',ptReset);document.addEventListener('visibilitychange',ptReset);
-function goFull(){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
-$('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');MODE='cpu';startMatch();});
+function goFull(){try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
+$('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');MODE='cpu';startMatch();});
 
 /* ---------- オンライン対戦（端末同士を直接つなぐ）。相手の座標は前後左右を反転して受け取る ---------- */
 const PREFIX='tsuyoi-badminton-';let NET=null;const flp=o=>({x:-o.x,y:o.y,z:-o.z});
