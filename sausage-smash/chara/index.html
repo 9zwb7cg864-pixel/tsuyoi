@@ -44,7 +44,9 @@ a{color:#ffe066}.ft{text-align:center;font-size:13px;margin-top:18px}
 </div><script>
 const A='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
 let AC=null;try{AC=JSON.parse(localStorage.getItem('ss-acct')||'null');}catch(e){}
-const post=async(a,b)=>{const r=await fetch(A+a,{method:'POST',body:JSON.stringify(b||{})});return r.json();};
+/* 返事が15秒来なければ打ち切る（通信が詰まると「送っています…」のまま止まっていた） */
+const post1=async(a,b)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(A+a,{method:'POST',body:JSON.stringify(b||{}),signal:c.signal});return await r.json();}finally{clearTimeout(t);}};
+const post=async(a,b,n)=>{for(let i=0;;i++){try{return await post1(a,b);}catch(e){if(i>=(n==null?2:n))throw e;await new Promise(r=>setTimeout(r,1500));}}};
 function showLeft(n){$('left').textContent=n>0?'あと'+n+'案送れます':'送れるのは1人2案までです。ありがとうございました！';$('go').disabled=n<=0;}
 async function acct(){if(AC&&AC.id)return AC;const j=await post('new');if(j.id){AC={id:j.id,sec:j.sec};try{localStorage.setItem('ss-acct',JSON.stringify(AC));}catch(e){}}return AC;}
 const fidV=()=>$('fid').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
@@ -57,11 +59,11 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const a1=$('ab1').
  const b={nm:$('nm').value.trim(),look:$('look').value.trim(),ab:'得意：'+a1+'\n苦手：'+a2+'\n特別な能力：'+a3};
  if(!b.nm||!b.look||!a1||!a2||!a3){$('msg').textContent='すべての欄を書いてください';return;}
  {const v=fidV();if(v.length!==8){$('msg').textContent='上の「ゲームのフレンドID」（数字8けた）を入れてください';$('fid').scrollIntoView({block:'center'});$('fid').focus();return;}b.fid=v;}
- $('go').disabled=true;$('msg').textContent='送っています…';
+ $('go').disabled=true;$('msg').textContent='送っています…（少しかかることがあります）';
  try{const ac=await acct();if(!ac)throw 0;const j=await post('idea',Object.assign({id:ac.id,sec:ac.sec},b));
   if(j.ok){$('fmsg').textContent='登録ずみです（変えるときは書き直して登録）';$('msg').innerHTML='送りました！ありがとうございます'+(j.left>0?'<br>あと1案送れます':'');['nm','look','ab1','ab2','ab3'].forEach(i=>$(i).value='');$('look').dispatchEvent(new Event('input'));$('ab3').dispatchEvent(new Event('input'));}
   else $('msg').textContent=j.err==='max'?'送れるのは1人2案までです':j.err==='limit'?'少し時間をおいてから送ってください':'送れませんでした。もう一度お試しください';
   if(j.ok||j.err==='max'){showLeft(j.ok?j.left:0);if(j.ok&&j.left>0)$('go').disabled=false;$('msg').scrollIntoView({block:'center'});return;}}
- catch(x){$('msg').textContent='送れませんでした。通信を確認してください';}
+ catch(x){$('msg').textContent='送れませんでした。少し待ってもう一度「この案を送る」を押すか、内容を公式DiscordのDMで送ってください（書いた内容はそのまま残っています）';}
  $('go').disabled=false;});
 </script></body></html>
