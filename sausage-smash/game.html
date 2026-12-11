@@ -659,7 +659,7 @@ function foes(i){return DBL?[P[1-tm(i)],P[3-tm(i)]]:[P[1-i]];}
 function foe(i){const f=foes(i);return f.length>1&&Math.random()<0.5?f[1]:f[0];}
 function dblSet(on){DBL=!!on;HW=DBL?HWD:HWS;
  if(DBL){if(!PX){PX=[mkPlayer(1,0xffd23f,0xff7a1f,0xffe066),mkPlayer(-1,0x7fe3ff,0x2f7bff,0xff5a5a)];for(const q of PX){q.ai=true;q.tech=[];q.bld=null;}}P[2]=PX[0];P[3]=PX[1];PX[1].pro=P[1].pro;}
- else{P.length=2;if(PX)for(const q of PX){try{resetPl(q);q.x=400;q.bx=400;drawRig(q,0.016);}catch(e){}}}}
+ else{P.length=2;if(PX)for(const q of PX){try{if(q.sg)for(const G of q.sg){G.t=-9;G.m.visible=false;G.m.material.opacity=0;}resetPl(q);q.x=400;q.bx=400;drawRig(q,0.016);}catch(e){}}}}
 // 相手が打った球を、受ける側のどちらが取りに行くか：届きやすい方（サーブはレシーバー）
 function ownerOf(i){if(!DBL)return 1-i;if(B.svc)return RCVR;const t=1-tm(i),a=t,b=t+2,Ia=intercept(a),Ib=intercept(b);return (Ib?Ib.d:99)<(Ia?Ia.d:99)?b:a;}
 // 打った後の陣形：攻める球なら前後に、上げたら左右に並ぶ（+z＝ネット側）
@@ -1549,7 +1549,7 @@ function mkNet(host,code,hk){hk=hk||{};const n={t0:Date.now(),host,code,conn:nul
    if(['p','j','hit','bld','f'].includes(m.t))n.send(m,c);   // ほかの人へ回す
    onNet(m);});
   c.on('close',()=>{const i=n.conns.indexOf(c);if(i<0)return;n.conns.splice(i,1);const nm=n.roster[c.seat];n.roster[c.seat]=null;if(!n.started){lobby();return;}
-   const q=P[c.seat];if(q){q.ai=true;q.isNet=false;q.netPos=null;}n.human[c.seat]=0;say((nm||'相手')+'が抜けました',2500);});};
+   const q=P[c.seat];if(q){q.ai=true;q.isNet=false;q.netPos=null;}n.human[c.seat]=0;say((nm||'相手')+'が抜けました',2500);try{if(n.rand&&NET===n&&phase==='over'){delete AG.r[c.seat];if(Object.keys(AG.r).length)agCheck();}}catch(e){}});};
  const attach=c=>{n.conn=c;c.on('open',()=>{n.conn=c;n.ok=true;if(host){hk.bind&&hk.bind(n);n.send({t:'start'});netStart();}else{try{c.send({t:'hello',n:PRF.name,pt:window.PTID||'',sq:window.DQSQ||0});}catch(e){}}});c.on('data',m=>{if(m&&m.t==='start'){hk.bind&&hk.bind(n);hk.onStart&&hk.onStart();}onNet(m);});c.on('close',()=>{if(n.conn!==c)return;n.ok=false;if(!n.started){if(host)n.conn=null;hk.onClose&&hk.onClose();window.u2Closed&&window.u2Closed();return;}if(window.ssFf&&window.ssFf(n))return;say('相手との接続が切れました',3000);
   if(n.multi&&!host)setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3200);});};   // 4人の部屋で、部屋を作った人との接続が切れた：試合を進める人がいなくなって固まるので、知らせてからホームに戻す
  const err=e=>{if(hk.onErr){hk.onErr(e);return;}const ty=(e&&e.type)||'x';try{window.ssFlog&&ssFlog('room_'+(host?'h_':'j_')+ty);}catch(x){}if(n.self||NET!==n)return;
@@ -1630,15 +1630,16 @@ function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent)
  $('rGain').innerHTML='経験値 +'+xp+(up?'　<b style="color:var(--acc)">レベルアップ！ Lv'+PRF.lv+'</b>':'')+'　コイン +'+coin+(lpd?'<br>'+LG[lg1][0]+'　'+(lpd>0?'+':'')+lpd+' LP（'+PRF.lp+'）'+(lg1>lg0?'　<b style="color:var(--acc)">昇格！</b>':lg1<lg0?'　降格':''):'')+(PROT?'<br>通信が切れた試合のため、ランクは減りません':'');
  $('res').classList.remove('hide');}
 function homePose(){const q=P[0];if(!q)return;q.jmp=null;q.buf=null;q.sld=null;q.dip=q.dipD=0;q.lvx=q.lvz=q.vx=q.vz=0;q.sta=1;resetPl(q);q.tx=q.x;q.tz=q.z;}   // ホームではいつもコートの決まった位置で構えて立つ
-function goHome(){homePose();if(PX)for(const q of PX){q.ai=true;q.isNet=false;q.netPos=null;}dblSet(false);RM=0;if(NET){NET.close();NET=null;}P[1].ai=true;P[1].isNet=false;P[1].netPos=null;phase='menu';B.live=false;$('res').classList.add('hide');$('score').classList.add('hide');$('hint').classList.add('hide');$('nst').textContent='';homeDraw();$('start').classList.remove('hide');$('start').classList.add('hs');document.body.classList.add('menu');}
+function sgClear(){for(const q of P.concat(PX||[]))if(q&&q.sg)for(const G of q.sg){G.t=-9;G.m.visible=false;G.m.material.opacity=0;}}   // ダッシュの白い残像を消す（ホームでは時計が止まり、ダブルスの2人は描かれなくなるので、残像が出たまま残っていた）
+function goHome(){try{sgClear();}catch(e){}homePose();if(PX)for(const q of PX){q.ai=true;q.isNet=false;q.netPos=null;}dblSet(false);RM=0;if(NET){NET.close();NET=null;}P[1].ai=true;P[1].isNet=false;P[1].netPos=null;phase='menu';B.live=false;$('res').classList.add('hide');$('score').classList.add('hide');$('hint').classList.add('hide');$('nst').textContent='';homeDraw();$('start').classList.remove('hide');$('start').classList.add('hs');document.body.classList.add('menu');}
 /* ランダムマッチの「もう一度」：全員が押したら始まる（ダブルスはチームごとに1人。パーティはリーダーが押す）。決めるのは部屋を作った側 */
 const AG={me:0,op:0,r:{}};const agOn=()=>!!(NET&&(NET.rand||(!NET.multi&&!(window.PT&&PT.on))));
-function agUI(){const b=document.querySelector('[data-a="again"]');if(!b)return;const sp=b.querySelector('span');if(!sp||(window.PT&&PT.on&&!PT.lead))return;const on=agOn()&&phase==='over',t=!on?'もう一度':AG.me?'相手を待っています':AG.op?'もう一度（相手OK）':'もう一度';
+function agUI(){const b=document.querySelector('[data-a="again"]');if(!b)return;const sp=b.querySelector('span');if(!sp||(window.PT&&PT.on&&!PT.lead))return;const on=agOn()&&NET.ok&&phase==='over',t=!on?'もう一度':AG.me?'相手を待っています':AG.op?'もう一度（相手OK）':'もう一度';
  if(sp.textContent!==t){sp.textContent=t;sp.style.fontSize=t==='もう一度'?'':'15px';b.classList.toggle('ugy',!!(on&&AG.me));b.classList.toggle('uy',!(on&&AG.me));}}
 setInterval(()=>{if(agOn())agUI();},300);
 function agReset(){AG.me=0;AG.op=0;AG.r={};}
-function agAll(){const H=NET.human||[1,0,0,0];if(!NET.multi)return !!(AG.r[0]&&AG.r[1]);if(NET.pair){for(const t of[[0,2],[1,3]])if(t.some(q=>H[q])&&!t.some(q=>AG.r[q]))return false;return true;}for(let q=0;q<4;q++)if(H[q]&&!AG.r[q])return false;return true;}
-function agCheck(){if(!NET||!NET.host)return;if(agAll()){if(phase!=='over')return;agReset();$('res').classList.add('hide');NET.send({t:'again'});startMatch(0);return;}NET.send({t:'againRdy',r:Object.keys(AG.r).map(Number)});agUI();}
+function agAll(){const H=NET.human||[1,0,0,0];if(!NET.multi)return !!(AG.r[0]&&AG.r[1]);for(const t of[[0,2],[1,3]])if(t.some(q=>H[q])&&!t.some(q=>AG.r[q]))return false;return true;}   // ダブルスはチームごとに1人押せばよい（パーティのリーダーでない人は押せないので、全員を待つと永久に始まらなかった）
+function agCheck(){if(!NET||!NET.host)return;if(agAll()){if(phase!=='over'){setTimeout(agCheck,300);return;}agReset();$('res').classList.add('hide');NET.send({t:'again'});startMatch(0);return;}NET.send({t:'againRdy',r:Object.keys(AG.r).map(Number)});agUI();}
 function agIn(seat){AG.r[seat]=1;if(seat&1)AG.op=1;agCheck();}
 $('rAgain').onclick=()=>{if(NET&&NET.ok&&agOn()&&phase==='over'){if(AG.me)return;AG.me=1;if(NET.host){AG.r[0]=1;agCheck();}else NET.send({t:'againReq'});agUI();return;}$('res').classList.add('hide');if(NET&&NET.ok&&NET.multi){if(NET.host){NET.send({t:'again'});startMatch(0);}else{$('res').classList.remove('hide');NET.send({t:'againReq'});}}else if(NET&&NET.ok){NET.send({t:'again'});startMatch(NET.host?0:1);}else if(NET){goHome();}else startMatch();};
 $('rHome').onclick=goHome;
@@ -2169,7 +2170,11 @@ requestAnimationFrame(frame);
  window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
  const stop=()=>{RM=0;if(NET){NET.close();NET=null;}$('nst').textContent='';};
  function randUI(found){$('uNs').textContent=found===0?'見つかりませんでした':'さがしています…';$('uNb').style.visibility=found===0?'hidden':'visible';$('uNt').textContent=found===0?'もう一度さがすか、CPUマッチで遊べます':'見つからない時はCPUマッチに切りかえられます';$('uNa').innerHTML=found===0?btn('rand','uy','もう一度',150)+btn('cpu','uk','CPUマッチ',150)+btn('quitR','ur','やめる',120):btn('quitR','ur','やめる',140);}
- function join(){if(jc.length!==4){$('uJs').textContent='4けたの番号を入れてください';return;}$('uJs').textContent='部屋 '+jc+' に入っています…';initAudio();goFull();startNet(false,jc);}
+ function join(){if(jc.length!==4){$('uJs').textContent='4けたの番号を入れてください';return;}$('uJs').textContent='部屋 '+jc+' に入っています…';initAudio();goFull();startNet(false,jc);
+  /* 返事が何も来ないまま「入っています…」で止まり続けることがあった（部屋を作った人がアプリを裏に回している時など）：12秒でつなぎ直し、30秒でやめて知らせる。「見つかりません」のやり直し中は今までどおり */
+  const nn=NET;if(!nn)return;try{nn.peer.on('error',e=>{if(e&&e.type==='peer-unavailable')nn._pu=1;});}catch(e){}
+  setTimeout(()=>{try{if(NET===nn&&!nn.ok&&!nn.started&&!nn._pu&&nn.jn&&nn.peer&&nn.peer.open)nn.jn();}catch(e){}},12000);
+  setTimeout(()=>{if(NET===nn&&!nn.ok&&!nn.started&&!nn._pu){try{window.ssFlog&&ssFlog('room_c_to');}catch(e){}try{nn.close();}catch(e){}NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},30000);}
  function act(a){const k=a.split(':'),c=k[0],v=k[1];
   if(c==='go'){if(v==='J'){jc='';tiles('uJd','');$('uJs').textContent='4けた入れると自動で入ります';}show(v);}
   else if(c==='mode'){if(v==='rand'||v==='drand'){mode=v;try{localStorage.setItem('ssMode',v);}catch(e){}show('H');}else{pm=v;show('T');}}   // ランダムマッチはシングルスだけなので、そのまま決まる
@@ -3718,6 +3723,14 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   const k=Math.floor(Date.now()/5000)%bs.length;bs.forEach((b,i)=>{b.style.left=ms.offsetLeft+'px';b.style.top=(ms.offsetTop-52)+'px';b.style.width=ms.offsetWidth+'px';b.style.boxSizing='border-box';b.style.display=i===k?'flex':'none';});}
  setInterval(banLay,1000);
 
+ /* ---- まだログインしていない人への案内の窓：5試合あそんだ後、ホームで3日に1回まで。ブラウザのデータが消えて新しいアカウントになる前に、ログインをすすめる ---- */
+ let glAskT=0;
+ function glAsk(){if(glAskT||APP||!W||W.g)return;glAskT=setTimeout(()=>{glAskT=0;try{
+   if(APP||!W||W.g||phase!=='menu')return;const H=$('vH');if(!H||!H.classList.contains('on')||document.body.classList.contains('u2sub'))return;
+   if($('spM')&&$('spM').style.display==='flex')return;if(((PRF&&PRF.games)|0)<5)return;
+   const last=+localStorage.getItem('ss-glask')||0;if(Date.now()-last<3*864e5)return;localStorage.setItem('ss-glask',String(Date.now()));
+   modal('<div class="uo3" style="font-size:19px;text-align:center">データを守りましょう</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">この端末やブラウザのデータが消えると、レベルや装備がなくなります。Googleでログインしておけば、いつでも元に戻せます。</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('Googleでログイン','gLogin','ub',240,46,16)+'<div class="up ug uc tp" data-k="x" style="margin-top:8px;height:34px;padding:0 24px"><span class="uo2">あとで</span></div></div>',360);
+  }catch(e){}},1800);}
  /* ---- Googleでログインをまだしていない人への帯：押すとそのままGoogleでログインを開く。ログインしたら消える ---- */
  function glBan(){const H=$('vH');if(!H)return;let b=$('uGgb');if(APP||!W||W.g){if(b)b.remove();return;}
   if(!b){b=document.createElement('div');b.id='uGgb';b.className='up tp';
@@ -4054,7 +4067,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
   if(j&&(j.ok||j.err==='done')){if(m)m.got=1;if(j.ok){toast('ジェムを '+j.got+' 個受け取りました');try{if(window.sfx)sfx('point');}catch(e){}}}else toast('受け取れませんでした。もう一度どうぞ');
   modal(mlHtml(),440);draw();}
- function draw(){if(!mountHome())return;vtBan();glBan();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ function draw(){if(!mountHome())return;vtBan();glBan();glAsk();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て1回復';if(W.pass)ad.dataset.full='1';else delete ad.dataset.full;if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
