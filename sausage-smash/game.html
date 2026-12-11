@@ -4017,6 +4017,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function xsGem(){if(!W||W.xs)return;const j=await call('xshare');if(j.id){const g0=W.gem|0;W=j;if((W.gem|0)>g0)toast('ポストのお礼 +'+((W.gem|0)-g0)+' ジェム（1日1回）');draw();}else if(j.err==='done'){W.xs=1;}}
  setInterval(resX,400);
  /* ---- 試合の結果：オンラインの相手を通報する（App Storeの決まり。管理ページの報告に届く） ---- */
+ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');   // 相手の名前を画面に入れる前に記号を無害にする（無いと「相手を通報」が開かなかった）
  function resOps(){if(typeof NET==='undefined'||!NET||!NET.ok)return [];if(NET.multi){const R=NET.roster||[],me=NET.seat|0;return [0,1,2,3].filter(q=>(q&1)!==(me&1)&&R[q]&&(NET.human||[])[q]).map(q=>({n:String(R[q]),id:''}));}return NET.opNm?[{n:NET.opNm,id:NET.opId||''}]:[];}
  function resRp(){const ag=document.querySelector('[data-a="again"]');let b=$('rRp');const on=ag&&ag.offsetParent!==null&&typeof phase!=='undefined'&&phase==='over'&&resOps().length;
   if(!on){if(b)b.style.display='none';return;}
@@ -4471,7 +4472,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k[0]==='rk'){await clRank();}
   else if(k[0]==='info'){await clInfo(k[1]);}
   else if(k[0]==='inv'){clInvite();}
-  else if(k[0]==='invf'){await clInvSend(k[1],b);}
+  else if(k[0]==='invf'){await clInvSend(k[1],el);}
   else if(k[0]==='invid'){const v=($('clIf').value||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');if(v.length!==8)$('clIe').textContent='フレンドIDは数字8けたです';else{await clInvSend(v,null);if($('clIf'))$('clIf').value='';}}
   else if(k[0]==='ijoin'){const j=await clCall('cl_join',{cid:k[1],inv:1});if(j.ok){clClose();toast('入りました');await clOpen();}else toast(CLERR[j.err]||'入れませんでした');}
   else if(k[0]==='ino'){await clCall('cl_invno',{cid:k[1]});CLI=CLI.filter(x=>x.cid!==k[1]);if(W)W.cli=CLI.length;clDraw();}
