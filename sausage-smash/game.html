@@ -1617,7 +1617,8 @@ function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||
  if(!(isI||isA)||alone||window.DEMO){el.style.display='none';return;}
  el.innerHTML=inApp?(isI?'Safari':'Chrome')+'で開いて「ホーム画面に追加」すると、全画面で遊べます':isI?'共有ボタン →「ホーム画面に追加」で、全画面で遊べます':window.__dp?'<div id="rA2b" class="up ug ub uc tp" style="width:200px;height:40px;font-size:15px;margin-bottom:4px"><span class="uo2">ホーム画面に追加</span></div>全画面で遊べます':'右上の「︙」→「ホーム画面に追加」で、全画面で遊べます';
  el.style.display='block';const b=$('rA2b');if(b)b.onclick=()=>{try{window.__dp.prompt();window.__dp=null;}catch(e){}if(window.ssStat)ssStat.feat('a2rc');};if(window.ssStat)ssStat.feat('a2r');}
-function showResult(win){if(DEMO)return;setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
+function showResult(win){if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
+ setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
  const xp=20+my*2+(win?30:0),lpd=MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp);
  PRF.lp=Math.max(0,PRF.lp+lpd);const lg1=lgOf(PRF.lp),up=addXp(xp);PRF.coin+=coin;PRF.games++;if(win)PRF.wins++;
  for(const q of PRF.ms.list){if(q.c)continue;q.p+=({perf:m.perf,smp:m.smPts,mt:1,win:win?1:0,r10:m.maxR>=10?1:0,js:m.jsN,pts:my})[q.id]||0;}pfSave();
