@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=16;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=17;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -204,6 +204,7 @@ body.menu .stb,body.menu #fps{display:none}
 .rbox .nrow{display:flex;gap:10px;justify-content:center;margin-top:8px}
 #res button{font:900 17px system-ui;color:#2a1300;background:linear-gradient(180deg,#ffe066,#ffc21a);border:0;border-radius:14px;padding:10px 26px;box-shadow:0 4px 0 #b97f00}#res .sub{background:linear-gradient(180deg,#4ad8ff,#1aa8e0);color:#fff;box-shadow:0 4px 0 #0d6b93}#res button:active{transform:translateY(3px)}
 </style></head><body>
+<script>window.__errs=[];addEventListener('error',e=>{try{__errs.push(String(e.message||'').slice(0,160)+' @'+String(e.filename||'').split('/').pop().slice(0,30)+':'+e.lineno);if(__errs.length>20)__errs.shift();}catch(x){}});addEventListener('unhandledrejection',e=>{try{__errs.push('rej '+String((e.reason&&(e.reason.message||e.reason))||'').slice(0,160));if(__errs.length>20)__errs.shift();}catch(x){}});</script>
 <script>window.__rotUpd&&__rotUpd();</script>
 <canvas id="cv"></canvas>
 <div id="score" class="hide"></div>
@@ -2156,7 +2157,7 @@ requestAnimationFrame(frame);
   for(const r of $('uCm').querySelectorAll('input')){for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());
    r.addEventListener('input',()=>{const c=camSet(r.dataset.k,r.value*sg(r.dataset.k));for(const x of $('uCm').querySelectorAll('input')){const k=x.dataset.k;if(x!==r&&+x.value!==c[k]*sg(k))x.value=c[k]*sg(k);$('uCm').querySelector('[data-n="'+k+'"]').textContent=F[k](c[k]);}});}}
  function drawOp(){const row=(l,h)=>'<div class="up ug" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;height:58px;padding:0 14px;border-radius:14px"><span class="uo2" style="flex:1;font-size:18px;text-align:left">'+l+'</span>'+h+'</div>',bt=(t,a,c,w,nt)=>'<div class="up '+c+' uc tp" data-a="'+a+'" style="width:'+w+'px;height:40px;font-size:15px"><span class="uo2"'+(nt?' data-nt="1"':'')+'>'+t+'</span></div>',cv=volGet();
-  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130));
+  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130));
   const r=$('uVol');for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());r.addEventListener('input',()=>{volSet(r.value/100);$('uVolN').textContent=r.value+'%';});r.addEventListener('change',()=>{try{initAudio();sfx('h4',0.5,1);}catch(e){}});}
  function show(v){cur=v;window.__CAMPV=v==='Cm';if(v==='Cm')drawCm();if(v==='Op')drawOp();if(v==='T')drawT();if(v==='Y')drawY();if(v==='G'&&window.frDraw)window.frDraw();if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
  window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
@@ -2184,7 +2185,7 @@ requestAnimationFrame(frame);
   else if(c==='k'){if(v==='del')jc=jc.slice(0,-1);else if(v==='ok'){join();return;}else if(jc.length<4)jc+=v;tiles('uJd',jc);if(v!=='del'&&jc.length===4)join();else $('uJs').textContent='4けた入れると自動で入ります';}
   else if(c==='sx'){PRF.tech=v?[v]:[];pfSave();bdHome();draw();}
   else if(c==='claim'){const b=$('msList').querySelector('button[data-k="'+v+'"]');if(b)b.click();draw();}
-  else if(c==='name'){$('uKi').value=PRF.name;$('uKs').textContent='';show('K');}else if(c==='help'){show('Op');}else if(c==='cam'){show('Cm');}else if(c==='camr'){camReset();drawCm();}else if(c==='pcd'){try{localStorage.setItem('ss-pcdash',window.PCD&&PCD()?'click':'key');}catch(e){}drawOp();}else if(c==='howto'){hp=0;show('Q');}else if(c==='lang'){window.ssLangPick&&ssLangPick(0);}else if(c==='hk'){window.__hkOpen&&__hkOpen();}else if(c==='prac')show('P');
+  else if(c==='name'){$('uKi').value=PRF.name;$('uKs').textContent='';show('K');}else if(c==='help'){show('Op');}else if(c==='cam'){show('Cm');}else if(c==='camr'){camReset();drawCm();}else if(c==='pcd'){try{localStorage.setItem('ss-pcdash',window.PCD&&PCD()?'click':'key');}catch(e){}drawOp();}else if(c==='howto'){hp=0;show('Q');}else if(c==='bug'){window.ssBug&&ssBug();}else if(c==='lang'){window.ssLangPick&&ssLangPick(0);}else if(c==='hk'){window.__hkOpen&&__hkOpen();}else if(c==='prac')show('P');
   else if(c==='hp'){hp=+v;drawQ();}
   else if(c==='vol'){volSet(+v);drawOp();try{initAudio();sfx('h4',0.5,1);}catch(e){}}
   else if(c==='pk'){const b=document.querySelector('#prac button[data-k="'+v+'"]');show('H');if(b)b.click();}
@@ -3727,6 +3728,25 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      '<div style="display:flex;gap:10px;align-items:center">'+btnG('gc:1','1回','<img src="ui/coin.webp?v=1" style="width:20px;height:20px">',String(GA_COIN),'uy',coin<GA_COIN,'height:38px;font-size:15px;')+btnG('gc:10','10連','<img src="ui/coin.webp?v=1" style="width:20px;height:20px">',String(GA_COIN*10),'uy',coin<GA_COIN*10,'height:38px;font-size:15px;')+'</div><div class="uo1" style="font-size:11px;color:#e4dcff;margin-top:-3px">持っているコイン '+coin.toLocaleString()+'　10連はコインでもレア以上が1つ確定。かぶったものはコインに変わります</div>'+
     '</div></div>';}
  window.__gaPlay=(k,res)=>gaPlay(k,res,0);
+ /* ---- 不具合の報告（設定から）：アカウント・端末・版・直前のエラーを自動で付けて送る。スクショ1枚まで ---- */
+ window.ssBug=function(){if(!A){toast('少したってからもう一度お試しください');return;}
+  modal('<div class="uo3" style="font-size:20px;text-align:center">不具合を報告</div>'+
+   '<div class="uo1" style="font-size:12px;color:#e4dcff;margin:6px 0;white-space:normal;line-height:1.4">どんなことが起きたか、なるべくくわしく書いてください（いつ・どの画面で・何をしたら）</div>'+
+   '<textarea id="bgT" maxlength="1000" style="width:100%;height:110px;box-sizing:border-box;border-radius:10px;border:3px solid #170a2e;padding:6px;font-size:14px;resize:none"></textarea>'+
+   '<label class="uo1" style="display:block;font-size:13px;margin:6px 0;cursor:pointer">📷 <u>スクショを付ける（1枚）</u><input id="bgF" type="file" accept="image/*" style="display:none"></label><div id="bgP" class="uo1" style="font-size:11px;color:#7dff9a"></div>'+
+   '<div id="bgM" class="uo1" style="font-size:12px;color:#ffe066;min-height:16px;margin:4px 0;text-align:center;white-space:normal"></div>'+
+   '<div style="display:flex;gap:10px;justify-content:center"><b class="up ug" id="bgS" style="padding:6px 22px;cursor:pointer">送る</b><b class="up" data-k="x" style="padding:6px 18px;cursor:pointer">とじる</b></div>',400);
+  const T=$('bgT'),F=$('bgF'),S=$('bgS'),M=$('bgM');let img='';
+  for(const el of [T,F,S,F.parentNode])for(const t of ['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','keydown','keyup','wheel'])el.addEventListener(t,e=>e.stopPropagation());
+  F.addEventListener('change',()=>{const f=F.files&&F.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{let w=im.width,h=im.height;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+   let q=.7;img=c.toDataURL('image/jpeg',q);while(img.length>110000&&q>.25){q-=.15;img=c.toDataURL('image/jpeg',q);}if(img.length>110000)img='';$('bgP').textContent=img?'スクショを付けました':'スクショが大きすぎて付けられませんでした';URL.revokeObjectURL(u);};im.src=u;});
+  let busy=0;S.addEventListener('click',async e=>{e.stopPropagation();if(busy)return;const txt=T.value.trim();if(txt.length<2){M.textContent='2文字以上書いてください';return;}busy=1;M.textContent='送っています…';
+   const fpsT=(($('fps')&&$('fps').textContent)||'');const info={ua:navigator.userAgent,ver:(fpsT.match(/版\S*/)||[''])[0],lang:window.ssLang||'ja',scr:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1),url:location.pathname+location.search,mode:(typeof mode!=='undefined'?mode:''),pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)),errs:(window.__errs||[]).slice(-10),time:new Date().toString()};
+   const j=await call('rpt',{txt,info,img,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});busy=0;
+   if(j.ok){M.textContent='送りました！ありがとうございます。直したらお知らせします';T.value='';img='';$('bgP').textContent='';}
+   else M.textContent=j.err==='limit'?'送れるのは1日3回までです':j.err==='empty'?'2文字以上書いてください':'送れませんでした。通信を確かめてください';});
+  setTimeout(()=>{try{T.focus();}catch(e){}},200);};
+
  function gaIcon(k,x,big){try{if(k==='rk')return thumbRk(x&&x.id);if(window.__grDbg&&__grDbg.icon)return __grDbg.icon(k,x,big);}catch(e){}return giI(k);}
  const GRAY={N:'repeating-conic-gradient(rgba(255,255,255,.5) 0 10deg,transparent 10deg 20deg)',R:'repeating-conic-gradient(#4ad8ff 0 10deg,transparent 10deg 20deg)',SR:'conic-gradient(from 0deg,#ff5f5f,#ffd23f,#7dff9a,#4ad8ff,#b48aff,#ff5fb0,#ff5f5f)'};
  /* ---- ガチャ演出：スマッシュの動画。打った瞬間に止めて光らせ、レア度で色と揺れを変える。最後に画面が割れて中身へ ----

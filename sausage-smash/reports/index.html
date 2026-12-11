@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Sausage Smash 不具合の報告</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#0d1210;--panel:#141b18;--fg:#ece6d8;--sub:#a29c8c;--gold:#c9a96e;--line:rgba(236,230,216,.12);--new:#e0846c;--doing:#3987e5;--done:#3fb27f;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;padding:16px max(14px,env(safe-area-inset-left)) 40px}
+h1{font-size:20px;margin:0 0 12px}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+input,select,button,textarea{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}button.pri{background:var(--gold);color:#1b1408;border:0;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.hd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--sub)}.nm{color:var(--fg);font-weight:700;font-size:15px}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;color:#0d1210}.st.new{background:var(--new)}.st.doing{background:var(--doing)}.st.done{background:var(--done)}
+.txt{white-space:pre-wrap;margin:8px 0;font-size:15px}details{font-size:12px;color:var(--sub)}pre{white-space:pre-wrap;word-break:break-all;margin:4px 0}
+.img img{max-width:100%;border-radius:8px;margin-top:6px}.ops{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ops button{font-size:13px;padding:5px 10px}
+.memo{width:100%;margin-top:6px;font-size:13px}#msg{color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<h1>不具合の報告</h1>
+<div class="bar" id="login"><input id="pw" type="password" placeholder="合言葉" autocomplete="current-password"><button class="pri" id="go">見る</button></div>
+<div class="bar" id="ctl" hidden>
+ <select id="flt"><option value="open">まだのもの</option><option value="all">すべて</option><option value="new">新しい</option><option value="doing">対応中</option><option value="done">対応ずみ</option></select>
+ <button id="rl">読み込み直す</button><span id="msg"></span>
+</div>
+<div id="list"></div>
+<script>
+const API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
+let PW='';try{PW=localStorage.getItem('ss-stats-pw')||'';}catch(e){}
+const post=async(a,b)=>{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({code:PW},b||{}))});const j=await r.json().catch(()=>({}));j._s=r.status;return j;};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SL={new:'新しい',doing:'対応中',done:'対応ずみ'};
+let L=[];
+async function load(){$('msg').textContent='読み込み中…';const j=await post('rpl');if(j._s===401){$('login').hidden=false;$('ctl').hidden=true;$('msg').textContent='';$('list').innerHTML='<p>合言葉がちがいます</p>';return;}
+ try{localStorage.setItem('ss-stats-pw',PW);}catch(e){}$('login').hidden=true;$('ctl').hidden=false;L=j.list||[];draw();}
+function draw(){const f=$('flt').value,a=L.filter(r=>f==='all'||(f==='open'?r.s!=='done':r.s===f));
+ $('msg').textContent='全部で'+L.length+'件・まだのもの'+L.filter(r=>r.s!=='done').length+'件';
+ $('list').innerHTML=a.map(r=>{let inf={};try{inf=JSON.parse(r.inf||'{}');}catch(e){}
+  return '<div class="card" data-id="'+esc(r.id)+'"><div class="hd"><span class="st '+esc(r.s)+'">'+(SL[r.s]||esc(r.s))+'</span><span class="nm">'+esc(r.nm||'（名前なし）')+'</span>'+
+   (r.fid?'<span>ID '+esc(r.fid)+'</span>':'')+'<span>'+new Date(r.t*1000).toLocaleString('ja-JP')+'</span><span>'+esc(inf.lang||'')+'・'+(inf.pc?'PC':'スマホ')+'・'+esc(inf.ver||'')+'</span></div>'+
+   '<div class="txt">'+esc(r.txt)+'</div>'+(r.img?'<div class="img"><button data-a="img">スクショを見る</button></div>':'')+
+   '<details><summary>くわしい情報</summary><pre>アカウント '+esc(r.acc)+'\n'+esc(JSON.stringify(inf,null,1))+'</pre></details>'+
+   '<input class="memo" placeholder="メモ（自分用）" value="'+esc(r.memo||'')+'">'+
+   '<div class="ops"><button data-a="new">新しい</button><button data-a="doing">対応中</button><button data-a="done">対応ずみ</button><button data-a="del">消す</button></div></div>';}).join('')||'<p>ありません</p>';}
+$('list').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('.card'),id=c.dataset.id,a=b.dataset.a;
+ if(a==='img'){b.disabled=true;const j=await post('rpimg',{rid:id});b.parentNode.innerHTML=j.img?'<img src="'+j.img+'" alt="">':'見つかりません';return;}
+ if(a==='del'){if(!confirm('この報告を消しますか？'))return;await post('rpst',{rid:id,del:1});L=L.filter(r=>r.id!==id);draw();return;}
+ const memo=c.querySelector('.memo').value;const j=await post('rpst',{rid:id,s:a,memo});if(j.r){const i=L.findIndex(r=>r.id===id);L[i]=j.r;draw();}});
+$('go').addEventListener('click',()=>{PW=$('pw').value.trim();load();});$('pw').addEventListener('keydown',e=>{if(e.key==='Enter'){PW=$('pw').value.trim();load();}});
+$('flt').addEventListener('change',draw);$('rl').addEventListener('click',load);
+if(PW)load();
+</script>
+</body>
+</html>
