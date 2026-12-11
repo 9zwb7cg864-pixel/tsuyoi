@@ -3527,7 +3527,7 @@ requestAnimationFrame(frame);
  const $=id=>document.getElementById(id),INK='#170a2e';
  let API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';
  {const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))API=decodeURIComponent(m[1]);}
- const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-dev|ss-owner|ssReplay|ssExport|ss-pt)$/;
+ const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-dev|ss-owner|ss-owner2|ssReplay|ssExport|ss-pt)$/;
  const DV=(()=>{try{let d=localStorage.getItem('ss-dev');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');localStorage.setItem('ss-dev',d);}return d;}catch(e){return '';}})();   // この端末の印（保存に付ける。預けない）   // ss-acct-prev：切りかえる前のアカウント（端末の中だけ。預けない）
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  /* iPhoneアプリの中かどうか（アプリでは、Stripeの購入と𝕏のキャンペーンを出さない：App Storeの決まり） */
@@ -3570,7 +3570,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let staleT=0;async function onStale(){if(staleT||reloading)return;staleT=1;try{const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(m.id){W=m;if(pull()){return;}}}catch(e){}setTimeout(()=>{staleT=0;onStale();},30000);}
  const getPT=()=>+(localStorage.getItem('ss-pt')||0),setPT=v=>{try{localStorage.setItem('ss-pt',String(v|0));}catch(e){}};
  /* ほかの端末で新しく保存されていたら、それを読み込む（ホームにいる時だけ。読み込んだら開き直す） */
- function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   // いちばん新しい保存がこの端末のもの：読み込み直さないif(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);return false;}if(typeof phase!=='undefined'&&phase!=='menu')return false;
+ function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   /* いちばん新しい保存がこの端末のもの：読み込み直さない */
+  if(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);return false;}if(typeof phase!=='undefined'&&phase!=='menu')return false;
   /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
   try{call('bk',{p:snap(),dv:DV,why:'pull'});}catch(e){}   // 読み込む前に、手元のデータを控えとしてサーバーに残す（あとで戻せるように）
   applySnap(W.p,1);setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),1200);return true;}
