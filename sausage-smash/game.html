@@ -1621,12 +1621,12 @@ function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||
  el.style.display='block';const b=$('rA2b');if(b)b.onclick=()=>{try{window.__dp.prompt();window.__dp=null;}catch(e){}if(window.ssStat)ssStat.feat('a2rc');};if(window.ssStat)ssStat.feat('a2r');}
 function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent){NET.lagSent=1;const ms=NET.ms||Math.round((NET.lat||0)*2000);ssStat.feat(ms<50?'neta':ms<100?'netb':ms<200?'netc':'netd');const c=NET.conn||(NET.conns&&NET.conns[0]);const pc=c&&c.peerConnection;if(pc&&pc.getStats)pc.getStats().then(R=>{let pr=null;R.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pr=R.get(x.selectedCandidatePairId);});if(!pr)R.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});const rc=pr&&R.get(pr.remoteCandidateId),lc=pr&&R.get(pr.localCandidateId);ssStat.feat((rc&&rc.candidateType==='relay')||(lc&&lc.candidateType==='relay')?'netrly':'netdir');}).catch(()=>{});}}catch(e){}   /* 通信の遅れとつながり方を数える（ラグの原因を調べるため） */if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
  setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
- const xp=20+my*2+(win?30:0),lpd=MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp);
+ const xp=20+my*2+(win?30:0),PROT=!win&&!!window.SS_PROT,lpd=PROT?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp);window.SS_PROT=0;   /* PROT：どちらが通信を切ったか分からない試合。負けた側のランク（LP）は減らさない */
  PRF.lp=Math.max(0,PRF.lp+lpd);const lg1=lgOf(PRF.lp),up=addXp(xp);PRF.coin+=coin;PRF.games++;if(win)PRF.wins++;
  for(const q of PRF.ms.list){if(q.c)continue;q.p+=({perf:m.perf,smp:m.smPts,mt:1,win:win?1:0,r10:m.maxR>=10?1:0,js:m.jsN,pts:my})[q.id]||0;}pfSave();
  $('rTitle').textContent=win?'WIN':'LOSE';$('rTitle').style.color=win?'var(--acc)':'#a9a3c4';$('rScore').textContent=my+' - '+op;
  $('rStats').innerHTML=[['PERFECT',(m.shots?Math.round(100*m.perf/m.shots):0)+'%'],['打った数',m.shots],['スマッシュで得点',m.smPts],['最長ラリー',m.maxR],['ジャンプスマッシュ',m.jsN]].map(a=>'<div><b>'+a[1]+'</b><small>'+a[0]+'</small></div>').join('');
- $('rGain').innerHTML='経験値 +'+xp+(up?'　<b style="color:var(--acc)">レベルアップ！ Lv'+PRF.lv+'</b>':'')+'　コイン +'+coin+(lpd?'<br>'+LG[lg1][0]+'　'+(lpd>0?'+':'')+lpd+' LP（'+PRF.lp+'）'+(lg1>lg0?'　<b style="color:var(--acc)">昇格！</b>':lg1<lg0?'　降格':''):'');
+ $('rGain').innerHTML='経験値 +'+xp+(up?'　<b style="color:var(--acc)">レベルアップ！ Lv'+PRF.lv+'</b>':'')+'　コイン +'+coin+(lpd?'<br>'+LG[lg1][0]+'　'+(lpd>0?'+':'')+lpd+' LP（'+PRF.lp+'）'+(lg1>lg0?'　<b style="color:var(--acc)">昇格！</b>':lg1<lg0?'　降格':''):'')+(PROT?'<br>通信が切れた試合のため、ランクは減りません':'');
  $('res').classList.remove('hide');}
 function homePose(){const q=P[0];if(!q)return;q.jmp=null;q.buf=null;q.sld=null;q.dip=q.dipD=0;q.lvx=q.lvz=q.vx=q.vz=0;q.sta=1;resetPl(q);q.tx=q.x;q.tz=q.z;}   // ホームではいつもコートの決まった位置で構えて立つ
 function goHome(){homePose();if(PX)for(const q of PX){q.ai=true;q.isNet=false;q.netPos=null;}dblSet(false);RM=0;if(NET){NET.close();NET=null;}P[1].ai=true;P[1].isNet=false;P[1].netPos=null;phase='menu';B.live=false;$('res').classList.add('hide');$('score').classList.add('hide');$('hint').classList.add('hide');$('nst').textContent='';homeDraw();$('start').classList.remove('hide');$('start').classList.add('hs');document.body.classList.add('menu');}
@@ -4592,7 +4592,7 @@ if(m&&m.t==='ffend'){try{
    const go=async k=>{const j=await call('rff',{m,sc:sc0,sv:sv0});if(j&&j.wait&&k<8){setTimeout(()=>go(k+1),3000);return;}
     if(j&&j.id&&j.d>0){W=j;win(j.d,j.rt);}
     else if(j&&j.id&&j.d<0){W=j;lose(-j.d,j.rt);}
-    else if(j&&j.id&&j.prot){W=j;if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れました。レートは減りません',2600);setTimeout(()=>{try{showResult(false);}catch(e){}},1800);}else toast('通信が切れた試合は、レートが減りません');}   // どちらが切ったか分からない時：残った側のレートは守る
+    else if(j&&j.id&&j.prot){W=j;if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れました。レートとランクは減りません',2600);setTimeout(()=>{try{window.SS_PROT=1;showResult(false);}catch(e){}window.SS_PROT=0;},1800);}else toast('通信が切れた試合は、レートが減りません');}   // どちらが切ったか分からない時：残った側のレートは守る
     else if(j&&j.void)say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);
     else solo();};
    if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
