@@ -1727,7 +1727,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,[MOBQ?1.5:2,1.25,0.85][LITE]
  LAND=w>=h;const hf=CAM?30:w<h?13.7:9;camera.fov=LAND&&!CAM?(window.__CAMF||46):cl(2*Math.atan(Math.tan(hf*Math.PI/180)/camera.aspect)*180/Math.PI,28,80);camera.updateProjectionMatrix();}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,300);setTimeout(resize,800);});if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
 function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
- if(phase==='serve'){const s0=serveT;serveT+=dt;if(NET&&NET.ok&&server===0&&P[0]&&!P[0].ai&&!P[0].sw&&!window.__RP){for(const k of[7,8,9])if(s0<k&&serveT>=k)say(String(10-k),700);if(serveT>=10){try{gesture(0,'side',0,0.3);}catch(e){}}}}
+ if(phase==='serve'){const s0=serveT;serveT+=dt;if(NET&&NET.ok&&server===0&&P[0]&&!P[0].ai&&!P[0].sw&&!window.__RP){for(const k of[2,3,4])if(s0<k&&serveT>=k)say(String(5-k),700);if(serveT>=5){try{gesture(0,'side',0,0.3);}catch(e){}}}}
  for(let i=0;i<P.length;i++){if(P[i].ai)aiStep(i,dt);}
  for(let i=0;i<P.length;i++){const q=P[i];if(q.jmp)jumpH(q);if(q.buf){if(!q.jmp||!B.live||!inc(i)||phase!=='rally'||T-q.buf.t>1.2||(q.sw&&!q.sw.done))q.buf=null;else{const b=q.buf;gesture(i,b.g,b.ax,b.power,true);if(q.sw&&!q.sw.done)q.buf=null;}}motionStep(P[i],dt);swingStep(i);}
  if(B.live){B.t+=dt*BS;const s=sample(B.traj,B.t);B.pos=s;B.vel={x:s.vx,y:s.vy,z:s.vz};
@@ -1948,6 +1948,8 @@ function startEditor(){EDIT={speed:1,yaw:35,pit:12,dist:4.3,off:0.95,hold:null,t
 if(Q.get('edit')==='1')setTimeout(startEditor,0);
 window.__s={P,B,flick,footFlick,get T(){return T;},goTo,bestMove,camera,STK,get phase(){return phase;},set phase(v){phase=v;},get pts(){return pts;},gesture,get T(){return T;}};
 requestAnimationFrame(frame);
+// サーブの番の人が画面を裏に回していると、描画が止まって時間切れの自動サーブも止まり、相手が待ち続けていた：裏にいる間もサーブが出るまでだけ時間を進める
+{let bgT=0;setInterval(()=>{try{if(!document.hidden||phase!=='serve'||!NET||!NET.ok||NET.stub||server!==0||!P[0]||P[0].ai||window.__RP||EDIT||DEMO){bgT=0;return;}const now=performance.now(),el=bgT?Math.min(1200,now-bgT):0;bgT=now;const n=Math.ceil(el/50);for(let i=1;i<=n&&phase==='serve';i++)frame0(now-el+el*i/n);}catch(e){}},500);}
 </script>
 <script>
 /* ===== 練習モード（ノック）：相手が決まった球を続けて出す。点数は数えず、返せた数だけ数える ===== */
