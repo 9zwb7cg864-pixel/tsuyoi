@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=17;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=18;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3644,9 +3644,37 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   {const t=$('uNcT'),u=$('uNcS'),v=ncOpenNow()?'新キャラの案を送る':'新キャラの投票中',w=ncOpenNow()?'締切 12/14（'+ncLeft()+'）':'投票は公式Discordで';if(t&&t.textContent!==v)t.textContent=v;if(u&&u.textContent!==w)u.textContent=w;}
   banLay();}
  /* 帯は1か所（ミッションの上・同じ幅）にまとめる。2枚あるときは5秒ごとに入れ替える */
- function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
+ function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uSv'),$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
   const k=Math.floor(Date.now()/5000)%bs.length;bs.forEach((b,i)=>{b.style.left=ms.offsetLeft+'px';b.style.top=(ms.offsetTop-52)+'px';b.style.width=ms.offsetWidth+'px';b.style.boxSizing='border-box';b.style.display=i===k?'flex':'none';});}
  setInterval(banLay,1000);
+
+ /* ---- ゲーム内アンケート（現実のバドミントンとの違い）：ホームの帯から開く。1人1回、答えたら帯は消える ---- */
+ const svDone=()=>{try{return (W&&W.svy)||localStorage.getItem('ss-svy')==='1';}catch(e){return W&&W.svy;}};
+ function svBan(){const H=$('vH');if(!H)return;let b=$('uSv');if(!W||svDone()){if(b)b.remove();return;}
+  if(!b){b=document.createElement('div');b.id='uSv';b.className='up tp';
+   b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#3bc46a,#1f8a45);border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap';
+   b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" style="font-size:10.5px;color:#fff">1分で答えられます</span><span class="uo2" style="font-size:14px;color:#ffe066">アンケートに答える</span></div>';
+   b.addEventListener('click',ev=>{ev.stopPropagation();svOpen();});H.appendChild(b);}
+  banLay();}
+ function svOpen(){const A5=(k,l,r)=>'<div class="uo1" style="font-size:12px;margin-top:8px;white-space:normal">'+k+'</div><div style="display:flex;align-items:center;gap:4px;margin-top:3px"><span class="uo1" style="font-size:10px;color:#e4dcff;width:76px;white-space:normal;text-align:right">'+l+'</span>'+[1,2,3,4,5].map(i=>'<b class="up svB" data-g="'+k+'" data-v="'+i+'" style="flex:1;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px">'+i+'</b>').join('')+'<span class="uo1" style="font-size:10px;color:#e4dcff;width:76px;white-space:normal">'+r+'</span></div>';
+  const EX=['なし','遊びで少し','部活・サークル','大会に出ている'],DF=[['front','ネット前の球（ヘアピン・ドロップ・カット）が強すぎる'],['back','後ろの球（クリア・スマッシュ）が弱い'],['recv','レシーブが強すぎる'],['shot','球の速さや飛び方'],['reach','届く範囲'],['serve','サーブ'],['none','特にない']];
+  modal('<div class="uo3" style="font-size:19px;text-align:center">アンケート</div><div class="uo1" style="font-size:11px;color:#e4dcff;text-align:center;white-space:normal">本物のバドミントンと比べて、どう感じるか教えてください</div>'+
+   '<div id="svBox" style="max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:2px 4px">'+
+   '<div class="uo1" style="font-size:12px;margin-top:6px">1. バドミントンの経験</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">'+EX.map((t,i)=>'<b class="up svB" data-g="exp" data-v="'+i+'" style="padding:4px 8px;cursor:pointer;font-size:12px">'+t+'</b>').join('')+'</div>'+
+   '<div class="uo1" style="font-size:12px;margin-top:8px;white-space:normal">2. 本物と比べて違うと感じるところ（いくつでも）</div><div style="display:flex;flex-direction:column;gap:3px;margin-top:3px">'+DF.map(([k,t])=>'<b class="up svB" data-g="diff" data-v="'+k+'" data-m="1" style="padding:4px 8px;cursor:pointer;font-size:12px;text-align:left;white-space:normal">'+t+'</b>').join('')+'</div>'+
+   A5('3. ラリーの中身','ネット前の打ち合いが少なすぎる','ネット前の打ち合いが多すぎる').replace('>3. ラリーの中身<','>3. ラリーの中身（3＝ちょうどいい）<')+
+   A5('4. スマッシュの決まりやすさ','決まらなすぎる','決まりすぎる')+A5('5. 前の球の取りやすさ','取れなさすぎる','取れすぎる')+
+   '<div class="uo1" style="font-size:12px;margin-top:8px;white-space:normal">6. どうすればもっと本物のバドミントンらしくなりますか？（自由に）</div><textarea id="svT" maxlength="800" style="width:100%;height:70px;box-sizing:border-box;border-radius:10px;border:3px solid #170a2e;padding:6px;font-size:13px;resize:none;margin-top:3px"></textarea></div>'+
+   '<div id="svM" class="uo1" style="font-size:12px;color:#ffe066;min-height:16px;margin:4px 0;text-align:center;white-space:normal"></div><div style="display:flex;gap:10px;justify-content:center"><b class="up ug" id="svS" style="padding:6px 22px;cursor:pointer">送る</b><b class="up" data-k="x" style="padding:6px 18px;cursor:pointer">あとで</b></div>',440);
+  const ans={exp:-1,diff:[],rally:0,smash:0,front:0},GK={'3. ラリーの中身':'rally','4. スマッシュの決まりやすさ':'smash','5. 前の球の取りやすさ':'front'};
+  const box=$('svBox'),T=$('svT');for(const el of [box,T])for(const t of ['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','keydown','keyup','wheel'])el.addEventListener(t,e=>e.stopPropagation());
+  box.addEventListener('click',e=>{const b=e.target.closest('.svB');if(!b)return;e.stopPropagation();const g=b.dataset.g,v=b.dataset.v;
+   if(g==='diff'){const i=ans.diff.indexOf(v);if(i>=0)ans.diff.splice(i,1);else ans.diff.push(v);b.classList.toggle('uy',ans.diff.includes(v));return;}
+   const key=g==='exp'?'exp':GK[g];ans[key]=+v;box.querySelectorAll('.svB[data-g="'+g+'"]').forEach(x=>x.classList.toggle('uy',x===b));});
+  let busy=0;$('svS').addEventListener('click',async e=>{e.stopPropagation();if(busy)return;const M=$('svM');if(ans.exp<0||!ans.rally||!ans.smash||!ans.front){M.textContent='1・3・4・5を選んでください';return;}busy=1;M.textContent='送っています…';
+   const j=await call('svy',Object.assign({},ans,{txt:T.value.trim(),lang:window.ssLang||'ja',pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window))}));busy=0;
+   if(j.ok||j.err==='done'){try{localStorage.setItem('ss-svy','1');}catch(x){}if(W)W.svy=1;M.textContent='ありがとうございます！いただいた声をもとに調整します';setTimeout(()=>{try{close();}catch(x){}draw();},1400);}
+   else M.textContent='送れませんでした。通信を確かめてください';});}
  function ncOpen(){
   const st=(n,t)=>'<div style="display:flex;gap:10px;align-items:center;text-align:left;margin-top:7px;width:100%;box-sizing:border-box;padding-left:6px"><span class="up uc" style="flex:none;width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:900;background:#ffd23f;color:'+INK+'">'+n+'</span><span style="font-size:13.5px;line-height:1.45;white-space:normal">'+t+'</span></div>';
   modal('<div class="uo2" style="font-size:22px;text-align:center">新キャラ案 大募集！</div>'+
@@ -3885,7 +3913,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
   if(j&&(j.ok||j.err==='done')){if(m)m.got=1;if(j.ok){toast('ジェムを '+j.got+' 個受け取りました');try{if(window.sfx)sfx('point');}catch(e){}}}else toast('受け取れませんでした。もう一度どうぞ');
   modal(mlHtml(),440);draw();}
- function draw(){if(!mountHome())return;xcBan();ncBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ function draw(){if(!mountHome())return;xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て1回復';if(W.pass)ad.dataset.full='1';else delete ad.dataset.full;if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}

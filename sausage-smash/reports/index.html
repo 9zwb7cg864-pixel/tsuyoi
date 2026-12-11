@@ -17,17 +17,19 @@ button{cursor:pointer}button.pri{background:var(--gold);color:#1b1408;border:0;f
 .st{font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;color:#0d1210}.st.new{background:var(--new)}.st.doing{background:var(--doing)}.st.done{background:var(--done)}
 .txt{white-space:pre-wrap;margin:8px 0;font-size:15px}details{font-size:12px;color:var(--sub)}pre{white-space:pre-wrap;word-break:break-all;margin:4px 0}
 .img img{max-width:100%;border-radius:8px;margin-top:6px}.ops{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ops button{font-size:13px;padding:5px 10px}
-.memo{width:100%;margin-top:6px;font-size:13px}#msg{color:var(--sub);font-size:13px}
+.memo{width:100%;margin-top:6px;font-size:13px}table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 14px}td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}th{color:var(--sub);font-weight:600}.barc{display:inline-block;height:9px;background:var(--gold);border-radius:3px;vertical-align:middle;margin-right:6px}h2{font-size:16px;margin:16px 0 4px}#msg{color:var(--sub);font-size:13px}
 </style>
 </head>
 <body>
-<h1>不具合の報告</h1>
+<h1>不具合の報告・アンケート</h1>
+<div class="bar" id="tabs" hidden><button id="tbR" class="pri">不具合の報告</button><button id="tbS">アンケート</button></div>
 <div class="bar" id="login"><input id="pw" type="password" placeholder="合言葉" autocomplete="current-password"><button class="pri" id="go">見る</button></div>
 <div class="bar" id="ctl" hidden>
  <select id="flt"><option value="open">まだのもの</option><option value="all">すべて</option><option value="new">新しい</option><option value="doing">対応中</option><option value="done">対応ずみ</option></select>
  <button id="rl">読み込み直す</button><span id="msg"></span>
 </div>
 <div id="list"></div>
+<div id="svy" hidden></div>
 <script>
 const API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
 let PW='';try{PW=localStorage.getItem('ss-stats-pw')||'';}catch(e){}
@@ -36,7 +38,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const SL={new:'新しい',doing:'対応中',done:'対応ずみ'};
 let L=[];
 async function load(){$('msg').textContent='読み込み中…';const j=await post('rpl');if(j._s===401){$('login').hidden=false;$('ctl').hidden=true;$('msg').textContent='';$('list').innerHTML='<p>合言葉がちがいます</p>';return;}
- try{localStorage.setItem('ss-stats-pw',PW);}catch(e){}$('login').hidden=true;$('ctl').hidden=false;L=j.list||[];draw();}
+ try{localStorage.setItem('ss-stats-pw',PW);}catch(e){}$('login').hidden=true;$('ctl').hidden=false;$('tabs').hidden=false;L=j.list||[];draw();}
 function draw(){const f=$('flt').value,a=L.filter(r=>f==='all'||(f==='open'?r.s!=='done':r.s===f));
  $('msg').textContent='全部で'+L.length+'件・まだのもの'+L.filter(r=>r.s!=='done').length+'件';
  $('list').innerHTML=a.map(r=>{let inf={};try{inf=JSON.parse(r.inf||'{}');}catch(e){}
@@ -52,6 +54,17 @@ $('list').addEventListener('click',async e=>{const b=e.target.closest('button[da
  const memo=c.querySelector('.memo').value;const j=await post('rpst',{rid:id,s:a,memo});if(j.r){const i=L.findIndex(r=>r.id===id);L[i]=j.r;draw();}});
 $('go').addEventListener('click',()=>{PW=$('pw').value.trim();load();});$('pw').addEventListener('keydown',e=>{if(e.key==='Enter'){PW=$('pw').value.trim();load();}});
 $('flt').addEventListener('change',draw);$('rl').addEventListener('click',load);
+
+const EXN=['なし','遊びで少し','部活・サークル','大会'],DFN={front:'ネット前の球が強すぎる',back:'後ろの球が弱い',recv:'レシーブが強すぎる',foot:'足の動き',shot:'球の速さ・飛び方',reach:'届く範囲',serve:'サーブ',none:'特にない'};
+async function loadS(){const j=await post('svyl');if(j._s===401)return;const L=j.list||[],G=[[ 'ぜんぶ',L],['経験なし・遊び',L.filter(r=>r.exp<=1)],['部活・大会',L.filter(r=>r.exp>=2)]];
+ const avg=(a,k)=>a.length?(a.reduce((x,r)=>x+(r[k]|0),0)/a.length).toFixed(2):'-',pct=(a,f)=>a.length?Math.round(100*a.filter(f).length/a.length):0;
+ let h='<p id="smsg">答えた人：'+L.length+'人（経験：'+EXN.map((t,i)=>t+' '+L.filter(r=>r.exp===i).length).join('・')+'）</p>';
+ h+='<h2>本物と違うと感じるところ（選んだ人の割合）</h2><table><tr><th></th>'+G.map(g=>'<th>'+g[0]+'（'+g[1].length+'）</th>').join('')+'</tr>'+Object.keys(DFN).map(k=>'<tr><td>'+DFN[k]+'</td>'+G.map(g=>{const v=pct(g[1],r=>(r.diff||[]).includes(k));return '<td><span class="barc" style="width:'+v*0.8+'px"></span>'+v+'%</td>';}).join('')+'</tr>').join('')+'</table>';
+ h+='<h2>平均（1〜5、3がちょうどいい）</h2><table><tr><th></th>'+G.map(g=>'<th>'+g[0]+'</th>').join('')+'</tr>'+[['rally','ネット前の打ち合い（5＝多すぎる）'],['smash','スマッシュ（5＝決まりすぎる）'],['front','前の球の取りやすさ（5＝取れすぎる）']].map(([k,t])=>'<tr><td>'+t+'</td>'+G.map(g=>'<td>'+avg(g[1],k)+'</td>').join('')+'</tr>').join('')+'</table>';
+ h+='<h2>自由に書いた声</h2>'+L.filter(r=>r.txt).map(r=>'<div class="card"><div class="hd"><span class="nm">'+esc(r.nm||'名前なし')+'</span><span>'+EXN[r.exp]+'</span><span>レート '+(r.rt|0)+'</span><span>'+esc(r.lang)+'・'+(r.pc?'PC':'スマホ')+'</span><span>'+new Date(r.t*1000).toLocaleString('ja-JP')+'</span></div><div class="txt">'+esc(r.txt)+'</div></div>').join('');
+ $('svy').innerHTML=h;}
+$('tbR').addEventListener('click',()=>{$('tbR').className='pri';$('tbS').className='';$('list').hidden=false;$('ctl').hidden=false;$('svy').hidden=true;});
+$('tbS').addEventListener('click',()=>{$('tbS').className='pri';$('tbR').className='';$('list').hidden=true;$('ctl').hidden=true;$('svy').hidden=false;loadS();});
 if(PW)load();
 </script>
 </body>
