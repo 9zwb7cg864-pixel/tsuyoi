@@ -2553,7 +2553,8 @@ requestAnimationFrame(frame);
  function rqNo(id){RQ=RQ.filter(x=>x.id!==id);rqSave();frDot();if(cur()==='G')draw();}
  function frDot(){try{const b=[...document.querySelectorAll('[data-a="go:G"]')].find(e=>e.querySelector('img[src*="ic_friend"]'));if(!b)return;let d=b.querySelector('.frd');if(RQ.length){if(!d){d=document.createElement('i');d.className='frd';d.style.cssText='position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;background:#ff3f5e;border:2.5px solid '+INK+';box-sizing:border-box;pointer-events:none';b.appendChild(d);}}else if(d)d.remove();}catch(e){}}
  setInterval(frDot,3000);
- const frAdd=(id,n)=>{if(!/^\d{8}$/.test(id)||id===ME)return null;let f=FR.find(x=>x.id===id);if(!f){f={id,n:n||'フレンド',at:Date.now()};FR.unshift(f);if(FR.length>40)FR.length=40;}else if(n)f.n=n;frSave();return f;};
+ const frDelGet=()=>{try{return JSON.parse(localStorage.getItem('ss-frdel')||'[]')||[];}catch(e){return [];}},frDelSet=L=>{try{localStorage.setItem('ss-frdel',JSON.stringify(L.slice(-200)));}catch(e){}};
+ const frAdd=(id,n)=>{if(!/^\d{8}$/.test(id)||id===ME)return null;{const D=frDelGet();if(D.includes(id))frDelSet(D.filter(x=>x!==id));}let f=FR.find(x=>x.id===id);if(!f){f={id,n:n||'フレンド',at:Date.now()};FR.unshift(f);if(FR.length>40)FR.length=40;}else if(n)f.n=n;frSave();return f;};
  const ST={};   // 番号 → {s:'on'|'room'|'match'|'busy'|'off'|'chk', at}
  /* いまの自分の状態 */
  const myState=()=>{const R=window.__rpDbg;if(window.ssLive&&window.ssLive.on)return'on';if(R&&R.RP)return'on';if(R&&R.REC&&!R.REC.done)return'match';if(NET&&!NET.started&&!NET.stub)return'room';if(phase!=='menu'&&phase!=='over')return'busy';return'on';};
@@ -2674,7 +2675,7 @@ requestAnimationFrame(frame);
   else if(c==='w'&&f){try{initAudio();}catch(e){}watch(f);}
   else if(c==='i'&&f){if(PT.on&&!PT.lead){note(id,'さそえるのはリーダーだけです');return;}if(PT.on&&PT.mem.length>=4){note(id,'パーティは4人までです');return;}if(PT.mem.some(x=>x.id===id)){note(id,'もうパーティにいます');return;}if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}ask(id,{t:'pinv',id:ME,n:PRF.name},()=>note(id,'さそいました'),()=>{fApi('freq',{to:id,from:ME,n:PRF.name,k:'inv'}).then(j=>note(id,j&&j.ok?'さそいました':'とどきませんでした'));});}
   else if(c==='rm'){rmArm=id;draw();setTimeout(()=>{if(rmArm===id){rmArm='';if(cur()==='G')draw();}},3000);}
-  else if(c==='rmok'){FR=FR.filter(x=>x.id!==id);rmArm='';frSave();draw();}};
+  else if(c==='rmok'){FR=FR.filter(x=>x.id!==id);{const D=frDelGet();if(!D.includes(id)){D.push(id);frDelSet(D);}}rmArm='';frSave();draw();}};
  window.frDraw=open;
 
  /* ---- 今やっている試合の一覧（観戦ボタン）：試合中は15秒ごとに中継サーバーへ知らせ、観る人は一覧から選んで直接つなぐ ----
@@ -3569,8 +3570,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   // いちばん新しい保存がこの端末のもの：読み込み直さないif(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);return false;}if(typeof phase!=='undefined'&&phase!=='menu')return false;
   /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
   try{call('bk',{p:snap(),dv:DV,why:'pull'});}catch(e){}   // 読み込む前に、手元のデータを控えとしてサーバーに残す（あとで戻せるように）
-  applySnap(W.p);setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),1200);return true;}
- function applySnap(p){if(!p||typeof p!=='object')return;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,p[k]);}catch(e){}}
+  applySnap(W.p,1);setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),1200);return true;}
+ function frMerge(p){   // 同じアカウントの読み込み直しでは、フレンドの一覧を上書きせず合わせる（ほかの端末やホーム画面のアプリで増やしたフレンドが消えないように）
+  const J_=v=>{try{return JSON.parse(v||'[]')||[];}catch(e){return [];}};
+  const del=[...new Set([...J_(localStorage.getItem('ss-frdel')),...J_(p['ss-frdel'])])];
+  const mine=J_(localStorage.getItem('ss-friends')),theirs=J_(p['ss-friends']),m=new Map();
+  for(const f of [...theirs,...mine]){if(!f||!/^\d{8}$/.test(f.id||'')||del.includes(f.id))continue;const o=m.get(f.id);if(!o){m.set(f.id,Object.assign({},f));continue;}if(o.p&&!f.p)delete o.p;if(f.n&&f.n!=='フレンド'&&f.n!=='（申請中）')o.n=f.n;o.at=Math.min(o.at||Date.now(),f.at||Date.now());}
+  const out=[...m.values()].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,40);
+  const rq=new Map();for(const q of [...J_(p['ss-frq']),...J_(localStorage.getItem('ss-frq'))])if(q&&q.id&&!m.has(q.id)&&!del.includes(q.id))rq.set(q.id,q);
+  return {'ss-friends':JSON.stringify(out),'ss-frq':JSON.stringify([...rq.values()]),'ss-frdel':JSON.stringify(del.slice(-200))};}
+ function applySnap(p,merge){if(!p||typeof p!=='object')return;const M=merge?frMerge(p):null;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,M&&M[k]!=null?M[k]:p[k]);}catch(e){}}
 
  /* ---- サーバーで買ったもの（キャラ・ギア）を手元の持ち物にも入れる ---- */
  window.ssAdFree=()=>!!(W&&(W.pass||W.bpu));   // 広告なし：月パス、またはこのシーズンのバトルパスをアップグレードした人（動画の広告を入れるときはこれで分ける）
