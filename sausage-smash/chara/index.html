@@ -43,15 +43,16 @@ a{color:#ffe066}.ft{text-align:center;font-size:13px;margin-top:18px}
 <div class="ft">1人2案まで送れます<br><a href="/">ゲームで遊ぶ</a></div>
 </div><script>
 const A='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
-let AC=null;try{AC=JSON.parse(localStorage.getItem('ss-acct')||'null');}catch(e){}
+let AC=null;try{AC=JSON.parse(localStorage.getItem('ss-acct')||'null');}catch(e){}const HAD=!!(AC&&AC.id);
 /* 返事が15秒来なければ打ち切る（通信が詰まると「送っています…」のまま止まっていた） */
 const post1=async(a,b)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(A+a,{method:'POST',body:JSON.stringify(b||{}),signal:c.signal});return await r.json();}finally{clearTimeout(t);}};
 const post=async(a,b,n)=>{for(let i=0;;i++){try{return await post1(a,b);}catch(e){if(i>=(n==null?2:n))throw e;await new Promise(r=>setTimeout(r,1500));}}};
 function showLeft(n){$('left').textContent=n>0?'あと'+n+'案送れます':'送れるのは1人2案までです。ありがとうございました！';$('go').disabled=n<=0;}
-async function acct(){if(AC&&AC.id)return AC;const j=await post('new');if(j.id){AC={id:j.id,sec:j.sec};try{localStorage.setItem('ss-acct',JSON.stringify(AC));}catch(e){}}return AC;}
+async function acct(){if(AC&&AC.id)return AC;if(HAD)return null;   /* ゲームのアカウントがある端末では、新しいアカウントで上書きしない */
+const j=await post('new');if(j.id){AC={id:j.id,sec:j.sec};try{localStorage.setItem('ss-acct',JSON.stringify(AC));}catch(e){}}return AC;}
 const fidV=()=>$('fid').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
 try{const p=JSON.parse(localStorage.getItem('ss-prof')||'null');if(p&&/^\d{8}$/.test(String(p.fid||'')))$('fid').value=p.fid;}catch(e){}
-(async()=>{if(!AC)return showLeft(2);try{const j=await post('ileft',{id:AC.id,sec:AC.sec});if(j.left!=null){showLeft(j.left);if(j.fid){$('fid').value=j.fid;$('fmsg').textContent='登録ずみです（変えるときは書き直して登録）';}}else{AC=null;showLeft(2);}}catch(e){}})();
+(async()=>{if(!AC)return showLeft(2);try{const j=await post('ileft',{id:AC.id,sec:AC.sec});if(j.left!=null){showLeft(j.left);if(j.fid){$('fid').value=j.fid;$('fmsg').textContent='登録ずみです（変えるときは書き直して登録）';}}else{if(!HAD)AC=null;showLeft(2);}}catch(e){}})();
 $('fgo').addEventListener('click',async()=>{const v=fidV();if(v.length!==8){$('fmsg').textContent='フレンドIDは数字8けたです';return;}$('fgo').disabled=true;$('fmsg').textContent='登録しています…';
  try{const ac=await acct();if(!ac)throw 0;const j=await post('ifid',{id:ac.id,sec:ac.sec,fid:v});$('fmsg').textContent=j.ok?'登録しました！':'登録できませんでした。もう一度お試しください';}catch(x){$('fmsg').textContent='登録できませんでした。通信を確認してください';}$('fgo').disabled=false;});
 const cn=(t,c,n)=>{const u=()=>c.textContent=t.value.length+'/'+n;t.addEventListener('input',u);u();};cn($('look'),$('c1'),200);cn($('ab3'),$('c3'),250);
