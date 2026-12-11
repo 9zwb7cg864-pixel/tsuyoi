@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=14;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=15;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2242,17 +2242,19 @@ requestAnimationFrame(frame);
  const E=document.createElement('div');E.id='tutE';E.innerHTML='<div class="t">チュートリアル完了！</div><div class="r"><b data-t="cpu" style="background:linear-gradient(180deg,#ffe066,#ffb400);color:#fff">CPUと試合する</b><b data-t="home" style="background:linear-gradient(180deg,#4ad8ff,#1aa8e0)">ホームへ</b></div>';document.body.appendChild(E);
  let k=-1,c=0,busy=false;const T0=()=>window.TUT;
  function draw(){const s=S[k];C.querySelector('.no').textContent=(k+1)+' / '+S.length;C.querySelector('.tt').textContent=s.t;C.querySelector('.gl').textContent=c+' / '+s.n;C.querySelector('.a').textContent=s.a;C.querySelector('.b').textContent=s.b;}
- function go(n){k=n;c=0;busy=false;C.classList.remove('done');if(k>=S.length){finish();return;}const s=S[k],D=window.PRAC;if(!D)return;draw();
+ function go(n){k=n;c=0;busy=false;jsF=0;C.classList.remove('done');if(k>=S.length){finish();return;}const s=S[k],D=window.PRAC;if(!D)return;draw();
   D.fn=s.f;D.noFeed=!s.f;if(s.f){D.next=null;B.live=false;window.pracNext();}else{B.live=false;D.next=null;phase='rally';}}
  function hit(){if(busy||k<0||k>=S.length)return;c++;draw();if(c>=S[k].n){busy=true;C.classList.add('done');try{sfx&&0;}catch(e){}setTimeout(()=>{if(window.TUT)go(k+1);},900);}}
  function ev(kind,o){if(!window.TUT||busy||k<0||k>=S.length)return;const on=S[k].on;
   if(on==='move'&&kind==='move')hit();
   else if(on==='in'&&kind==='in')hit();
-  else if(kind==='shot'){if(on==='perfect'&&o.q==='PERFECT')hit();else if(on==='clear'&&['clear','lift','highlift'].includes(o.type))hit();else if(on==='net'&&['net','drop','cut'].includes(o.type))hit();else if(on==='spin'&&['spinnet','sdrop'].includes(o.type))hit();else if(on==='stop'&&['stop','block','cblock'].includes(o.type))hit();else if(on==='js'&&o.js)hit();}}
- const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=type==='smash'&&inAir(P[0]);}catch(e){}ev('shot',{type,q,js});}return f0.apply(this,arguments);};
+  else if(kind==='shot'){if(on==='perfect'&&o.q==='PERFECT')hit();else if(on==='clear'&&['clear','lift','highlift'].includes(o.type))hit();else if(on==='net'&&['net','drop','cut'].includes(o.type))hit();else if(on==='spin'&&['spinnet','sdrop'].includes(o.type))hit();else if(on==='stop'&&['stop','block','cblock'].includes(o.type))hit();else if(on==='js'&&o.js)hit();}else if(on==='js'&&(kind==='miss'||kind==='in'))jsMiss();}
+  /* ジャンプスマッシュはむずかしいので、3回うまくいかなければ完了にする（ここでやめてしまう人がいた） */
+  let jsF=0;function jsMiss(){if(busy)return;jsF++;if(jsF>=3){c=S[k].n-1;hit();C.querySelector('.b').textContent='むずかしければ、試合の中で練習しよう！';}}
+ const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=inAir(P[0]);}catch(e){}ev('shot',{type,q,js});}return f0.apply(this,arguments);};
  const ff=window.footFlick;window.footFlick=function(i){const r=ff.apply(this,arguments);if(window.TUT&&i===0&&phase==='rally')ev('move');return r;};
  if(PC){addEventListener('keydown',e=>{if(window.TUT&&'wasd'.includes((e.key||'').toLowerCase())&&e.key.length===1&&!e.repeat)ev('move');});}
- const pp=window.pracPoint;window.pracPoint=function(w){if(window.TUT&&w===0)ev('in');return pp.apply(this,arguments);};
+ const pp=window.pracPoint;window.pracPoint=function(w){if(window.TUT)ev(w===0?'in':'miss');return pp.apply(this,arguments);};
  const pn=window.pracNext;window.pracNext=function(){const D=window.PRAC;if(D&&D.noFeed){phase='rally';B.live=false;return;}return pn.apply(this,arguments);};
  function finish(){document.body.classList.remove('tut');E.classList.add('on');try{localStorage.setItem('ssTut','1');}catch(e){}}
  function end(){window.TUT=null;document.body.classList.remove('tut');E.classList.remove('on');k=-1;if(window.PRAC)window.pracStop();}
