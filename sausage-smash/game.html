@@ -1619,7 +1619,7 @@ function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||
  if(!(isI||isA)||alone||window.DEMO||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())){el.style.display='none';return;}
  el.innerHTML=inApp?(isI?'Safari':'Chrome')+'で開いて「ホーム画面に追加」すると、全画面で遊べます':isI?'共有ボタン →「ホーム画面に追加」で、全画面で遊べます':window.__dp?'<div id="rA2b" class="up ug ub uc tp" style="width:200px;height:40px;font-size:15px;margin-bottom:4px"><span class="uo2">ホーム画面に追加</span></div>全画面で遊べます':'右上の「︙」→「ホーム画面に追加」で、全画面で遊べます';
  el.style.display='block';const b=$('rA2b');if(b)b.onclick=()=>{try{window.__dp.prompt();window.__dp=null;}catch(e){}if(window.ssStat)ssStat.feat('a2rc');};if(window.ssStat)ssStat.feat('a2r');}
-function showResult(win){if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
+function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent){NET.lagSent=1;const ms=NET.ms||Math.round((NET.lat||0)*2000);ssStat.feat(ms<50?'neta':ms<100?'netb':ms<200?'netc':'netd');const c=NET.conn||(NET.conns&&NET.conns[0]);const pc=c&&c.peerConnection;if(pc&&pc.getStats)pc.getStats().then(R=>{let pr=null;R.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pr=R.get(x.selectedCandidatePairId);});if(!pr)R.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});const rc=pr&&R.get(pr.remoteCandidateId),lc=pr&&R.get(pr.localCandidateId);ssStat.feat((rc&&rc.candidateType==='relay')||(lc&&lc.candidateType==='relay')?'netrly':'netdir');}).catch(()=>{});}}catch(e){}   /* 通信の遅れとつながり方を数える（ラグの原因を調べるため） */if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
  setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
  const xp=20+my*2+(win?30:0),lpd=MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp);
  PRF.lp=Math.max(0,PRF.lp+lpd);const lg1=lgOf(PRF.lp),up=addXp(xp);PRF.coin+=coin;PRF.games++;if(win)PRF.wins++;
@@ -3474,7 +3474,9 @@ requestAnimationFrame(frame);
    '<div class="up ub uc tp" id="enX" style="width:250px;height:38px;font-size:15px"><span class="uo2">とじる</span></div></div>';
   document.body.appendChild(D);D.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===D)D.style.display='none';});
   $('enX').addEventListener('click',ev=>{ev.stopPropagation();D.style.display='none';});
-  $('enAd').addEventListener('click',ev=>{ev.stopPropagation();if($('enAd').dataset.full)enFull();else enOne();try{if(window.sfx)sfx('point');}catch(e){}D.style.display='none';});   // 動画は1回復（月パスは全回復）。今は押すだけ（動画は後で）
+  $('enAd').addEventListener('click',ev=>{ev.stopPropagation();D.style.display='none';
+   if($('enAd').dataset.full){enFull();try{if(window.sfx)sfx('point');}catch(e){}return;}   // 月パスは広告なしで全回復
+   window.ssRewarded(()=>{enOne();try{if(window.sfx)sfx('point');}catch(e){}});});   // 動画（リワード広告）を最後まで見たら1回復
   return true;}
  function open(){mount();const D=$('enD');if(!D)return;D.style.display='flex';draw();}
  function draw(){const o=load();const N=$('uEnN');if(N){const I=inf();N.textContent=I?'∞':o.n+'/'+MAX;$('uEnT').textContent=!I&&o.n<MAX?mmss(left(o)):'';
@@ -3482,6 +3484,35 @@ requestAnimationFrame(frame);
   const D=$('enD');if(D&&D.style.display==='flex'&&inf()){$('enDN').textContent='∞';$('enDT').innerHTML='広告なしなので、エナジーは減りません';const A=$('enAd');if(A)A.style.display='none';return;}if(D&&D.style.display==='flex'){const A=$('enAd');if(A)A.style.display='';$('enDN').textContent=o.n+' / '+MAX;$('enDT').innerHTML=(o.n<1?'人との試合をするにはエナジーが必要です。<br>':'ランダム・フレンドの試合で1つ使います。<br>')+(o.n<MAX?'次の回復まで '+mmss(left(o))+'（10分で1つ）':'満タンです');}}
  const mt=()=>{if(!mount())setTimeout(mt,500);else draw();};mt();setInterval(draw,1000);
  window.__enDbg={load,MAX,REG};
+})();
+/* ==== リワード広告（AppLixir）：見るかどうかはプレイヤーが選び、最後まで見たときだけごほうびを渡す ==== */
+(function(){
+ const AXK='';   // AppLixirのAPIキー（審査が通ったらここに入れる。空のあいだは、これまでどおり押すだけで回復）
+ const SDK='https://cdn.applixir.com/applixir.app.v6.1.0.js';
+ const nat=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+ const live=()=>!!AXK&&!nat()&&location.protocol==='https:'&&/(^|\.)sausagesmash\.com$/.test(location.hostname);
+ const say=t=>{try{if(window.ssToast)ssToast(t);}catch(e){}};
+ let loading=null,busy=false;
+ function load(){if(window.initializeAndOpenPlayer)return Promise.resolve();if(loading)return loading;
+  loading=new Promise((ok,ng)=>{const s=document.createElement('script');s.src=SDK;s.async=true;s.onload=()=>ok();s.onerror=()=>{loading=null;ng(new Error('load'));};document.head.appendChild(s);});return loading;}
+ function box(){let b=document.getElementById('axWrap');if(b)return b;b=document.createElement('div');b.id='axWrap';
+  b.style.cssText='position:fixed;inset:0;z-index:9999;background:#000c;display:flex;align-items:center;justify-content:center';
+  b.innerHTML='<div id="applixir-ad-container" style="width:min(92vw,640px);aspect-ratio:16/9;background:#000"></div>';document.body.appendChild(b);return b;}
+ function done(){const b=document.getElementById('axWrap');if(b)b.remove();busy=false;try{if(window.ssAdPause)ssAdPause(false);}catch(e){}}
+ window.ssRewarded=function(reward){
+  if(!live()){reward();return;}   // キーがない・アプリ・試験のページ：これまでどおり
+  if(busy)return;busy=true;let got=false,fin=false;
+  const end=(why)=>{if(fin)return;fin=true;done();if(got){reward();return;}
+   if(why==='none'){reward();return;}   // 広告が無かった・読み込めなかった：プレイヤーのせいではないので、そのまま回復
+   say('最後まで見ると回復します');};
+  try{if(window.ssAdPause)ssAdPause(true);}catch(e){}
+  load().then(()=>{box();
+   window.initializeAndOpenPlayer({apiKey:AXK,injectionElementId:'applixir-ad-container',
+    adStatusCallbackFn:st=>{const t=st&&st.type;if(t==='complete')got=true;
+     if(t==='allAdsCompleted')end(got?'ok':'none');else if(t==='skipped'||t==='manuallyEnded'||t==='consentDeclined')end('quit');},
+    adErrorCallbackFn:()=>end('none')});
+   setTimeout(()=>{if(!fin&&!got&&!document.querySelector('#applixir-ad-container *'))end('none');},12000);   // 12秒たっても何も出なければあきらめる
+  }).catch(()=>end('none'));};
 })();
 </script>
 <script>
@@ -3599,7 +3630,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const L=PRF.ms&&PRF.ms.list;if(L&&L.length&&L.every(m=>m.c)&&!W.mission){const j=await call('mission');if(j.id){W=j;toast('今日のミッション全部達成！ +2 ジェム');}else if(j._s===409)W.mission=1;}
    const lv=PRF.lv|0;if(lv>(W.rank|0)){const g0=W.gem|0,first=!W.rank;const j=await call('rank',{lv});if(j.id){W=j;if(!first&&(W.gem|0)>g0)toast('ランクアップ！ +'+((W.gem|0)-g0)+' ジェム');}}}
   await push(false);}finally{busy=false;draw();}},20000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify({id:A.id,sec:A.sec,p:o,dv:DV})});lastSave=t;}catch(e){}}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify({id:A.id,sec:A.sec,p:o,dv:DV,bpt:getPT()})});lastSave=t;}catch(e){}}}
   else if(document.visibilityState==='visible'&&A)refresh().then(()=>pull());});
 
  /* ---- 見た目の部品 ---- */
