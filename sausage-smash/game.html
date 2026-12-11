@@ -2336,7 +2336,10 @@ requestAnimationFrame(frame);
  const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  const sm0=window.startMatch;
- window.startMatch=function(sv){const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;   // リプレイは、記録した時に入っていたかどうかで決める
+ window.startMatch=function(sv){
+  /* 観戦・リプレイを閉じないまま本物の試合が始まったとき（待っていた対戦が見つかった等）：観戦を片づけてから始める。片づけないと、観戦していた人の装備が自分に付いたままになる */
+  if(RP&&!RPGO){const r=RP;r._out=1;if(r.bye)try{r.bye();}catch(e){}RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;try{rpUI(false);}catch(e){}}
+  const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;   // リプレイは、記録した時に入っていたかどうかで決める
   const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);P[i].rkSp=c.rs!=null?c.rs:null;P[i].gr=c.gr&&window.grFix?grFix(c.gr):null;}});REC=null;return;}
@@ -2364,12 +2367,12 @@ requestAnimationFrame(frame);
    const id=d.at+'-'+Math.floor(RR()*1e6);tx('readwrite',s=>s.put(Object.assign({id,sum},o))).then(()=>tx('readonly',s=>s.getAllKeys())).then(ks=>{ks.sort();const old=ks.slice(0,Math.max(0,ks.length-50));if(old.length)tx('readwrite',s=>{old.forEach(k=>s.delete(k));});}).catch(e=>console.warn('rp save',e));}catch(e){console.warn('rp save',e);}}
  window.ssHist=()=>tx('readonly',s=>s.getAll()).then(a=>(a||[]).sort((x,y)=>y.at-x.at));
  /* リプレイ */
- let keep=null;
+ let keep=null,RPGO=0;
  function rpStart(d,at){keep=keep||{tu:Object.assign({},TU),sx:SEQX};Object.assign(TU,d.tu||{});SEQX=JSON.parse(JSON.stringify(d.sx||{}));
   const lv=RP&&RP.live?{live:1,known:RP.known,kt:RP.kt,back:RP.back,who:RP.who,bye:RP.bye}:{};RP=Object.assign({d,i:0,s:[0],k:[0,0],spd:RP?RP.spd:1,pause:false,end:false,seek:false},lv);window.__RP=RP;
   if(d.net)NET={ok:true,stub:true,multi:d.net.multi,seat:d.net.seat,host:d.net.host,human:d.net.human,roster:d.net.roster||[],lat:0.05,started:true,send(){},close(){},go(){}};else if(NET&&NET.stub)NET=null;
   try{dblSet(d.dbl);}catch(e){}MODE=d.mode;P.forEach((q,i)=>{const c=d.pl[i];if(!c)return;q.ai=c.ai;q.isNet=c.isNet;q.pro=c.pro;q.ace=!!c.ace;q.lv=c.lv!=null?c.lv:1;q.cl=c.cl!=null?c.cl:null;q.netPos=null;});
-  $('start').classList.add('hide');document.body.classList.remove('menu');$('res').classList.add('hide');rpUI(true);startMatch(d.sv);if(at)rpSeek(at,true);}
+  $('start').classList.add('hide');document.body.classList.remove('menu');$('res').classList.add('hide');rpUI(true);RPGO=1;try{startMatch(d.sv);}finally{RPGO=0;}if(at)rpSeek(at,true);}
  function rpStop(){if(!RP)return;const bk=RP.back||'Y';if(RP.bye)try{RP.bye();}catch(e){}RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;rpUI(false);goHome();window.u2Show&&window.u2Show(bk);}
  function rpSeek(to,fast){if(!RP)return;const d=RP.d;to=Math.max(0,Math.min(RP.live?RP.known:d.ticks,Math.round(to)));
   if(to<TICK){const s=RP.spd;RP.spd=s;rpStart(d,0);}RP.seek=true;if(!drag)$('rpL').textContent='読み込み中…';
