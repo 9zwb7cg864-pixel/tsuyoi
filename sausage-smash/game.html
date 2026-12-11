@@ -4561,7 +4561,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   /* 点が入ったあとに届いた古い打球（サーブ以外）は無視する */
   if(m&&m.t==='hit'&&NET&&!NET.multi&&NET.started&&(phase==='point'||phase==='serve')&&m.type!=='long'&&m.type!=='short')return;
   if(m&&m.t==='pt'&&NET&&NET.host&&!NET.multi&&phase!=='rally'&&phase!=='serve'&&phase!=='over'){scSend();return;}
-if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='over'){phase='over';B.live=false;say('接続が切れていたため、負けになりました',1800);setTimeout(()=>{try{showResult(false);}catch(e){}},1900);}}catch(e){}return;}if(m&&m.t==='nm'){if(NET){const first=!NET.opNm;NET.opNm=ngSafe(String(m.n||'').replace(/[<>&"']/g,'').slice(0,12));if(first&&!NET.nmBack&&typeof PRF!=='undefined'){NET.nmBack=1;NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});}}return;}if(m&&m.t==='rid'){if(NET)NET.opId=String(m.id||'').slice(0,20);if(NET&&rated()&&A&&!NET.ridBack){NET.ridBack=1;NET.send({t:'rid',id:A.id});}fmNew();if(NET&&NET.fmW&&NET.fm&&A&&NET.opId){NET.fmW=0;call('rstart',{m:NET.fm,op:NET.opId});}return;}
+if(m&&m.t==='ffend'){try{
+   /* 相手が「決着がついた」と知らせてきた：負けと決めつけず、サーバーの決着を聞く（残った側が勝っているのに負けの画面が出ていた） */
+   if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='over'&&NET.fm&&NET.opId&&A&&!NET.ffd&&!NET.self&&window.ssFf&&window.ssFf(NET,1))return;
+   if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='over'){phase='over';B.live=false;say('接続が切れていたため、負けになりました',1800);setTimeout(()=>{try{showResult(false);}catch(e){}},1900);}}catch(e){}return;}if(m&&m.t==='nm'){if(NET){const first=!NET.opNm;NET.opNm=ngSafe(String(m.n||'').replace(/[<>&"']/g,'').slice(0,12));if(first&&!NET.nmBack&&typeof PRF!=='undefined'){NET.nmBack=1;NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});}}return;}if(m&&m.t==='rid'){if(NET)NET.opId=String(m.id||'').slice(0,20);if(NET&&rated()&&A&&!NET.ridBack){NET.ridBack=1;NET.send({t:'rid',id:A.id});}fmNew();if(NET&&NET.fmW&&NET.fm&&A&&NET.opId){NET.fmW=0;call('rstart',{m:NET.fm,op:NET.opId});}return;}
   if(m&&m.t==='fmid'){if(NET&&!NET.host){NET.fm=String(m.m||'').slice(0,24);NET.ffd=0;if(A&&NET.opId)call('rstart',{m:NET.fm,op:NET.opId});else NET.fmW=1;}return;}
   if(m&&m.t==='rmid'){const k=String(m.m||'');if(rkLast&&Date.now()-rkLast.t<20000){rkSend(k,rkLast.win);rkLast=null;}else rkPend=k;return;}return on0.apply(this,arguments);};
  /* 試合ごとのレートの増減：結果画面に「レート 1000 → 1016（+16）」と残す（届くのが結果画面より前でも後でも出る） */
@@ -4580,8 +4583,8 @@ if(m&&m.t==='ffend'){try{if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='ove
  /* 相手が新しい版なら：サーバーに申し出て、残った側の勝ち・抜けた側の負け。相手が古い版（番号を届けていない）なら：自分の勝ちだけ記録する */
  /* 対戦中の合図：5秒おきにサーバーへ送る。途切れていた側が「抜けた側」になる（回線を切った側が、戻ってきて先に申し出ても勝てないように） */
  setInterval(()=>{try{const n=NET;if(n&&n.started&&n.rand&&!n.multi&&!n.stub&&n.fm&&A&&!n.self&&typeof phase!=='undefined'&&phase!=='over'&&phase!=='menu')fetch(API+'rhb',{method:'POST',body:JSON.stringify({m:n.fm,id:A.id,s:[pts[0]|0,pts[1]|0],sv:(typeof server!=='undefined'&&server===0)?1:0}),keepalive:true}).catch(()=>{});}catch(e){}},5000);
- window.ssFf=function(n){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
-   say('相手が抜けました。結果を確認しています…',10000);
+ window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
+   say(told?'通信が切れました。結果を確認しています…':'相手が抜けました。結果を確認しています…',10000);
    const win=(d,rt)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}if(d)window.__rtLast={d,rt,t:Date.now()};if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('相手が抜けたので、あなたの勝ち！',1500);setTimeout(()=>{try{showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d)toast('相手が抜けたので勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
    const solo=async()=>{const j=await call('rate',{m:rid12(),solo:1,win:true,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j&&j.id)W=j;win(j&&j.d>0?j.d:0,j&&j.rt);};
    const sc0=[pts[0]|0,pts[1]|0],sv0=(typeof server!=='undefined'&&server===0)?1:0;
