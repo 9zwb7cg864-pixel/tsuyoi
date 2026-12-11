@@ -3565,11 +3565,17 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ss/.test(k)||SKIP.test(k))continue;o[k]=localStorage.getItem(k);}return o;}
  async function push(force){if(!A||!W)return;try{if(typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
-  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o,dv:DV,bpt:getPT()});if(j.ok){lastSave=t;setPT(j.pt);}else if(j.err==='stale')onStale();}
+  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const j=await call('save',{p:o,dv:DV,bpt:getPT()});if(j.ok){lastSave=t;setPT(j.pt);if(j.mg)mgLoad();}else if(j.err==='stale')onStale();}
  /* ほかの端末があとから保存していた（このページは古いデータを持っている）：上書きせずに、新しいデータを読み込み直す */
  let staleT=0;async function onStale(){if(staleT||reloading)return;staleT=1;try{const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(m.id){W=m;if(pull()){return;}}}catch(e){}setTimeout(()=>{staleT=0;onStale();},30000);}
  const getPT=()=>+(localStorage.getItem('ss-pt')||0),setPT=v=>{try{localStorage.setItem('ss-pt',String(v|0));}catch(e){}};
  /* ほかの端末で新しく保存されていたら、それを読み込む（ホームにいる時だけ。読み込んだら開き直す） */
+ /* サーバーが、この端末の古いデータとほかの端末の進みを合わせた（根絶の第1段階）：合わせたデータを読み込み直す。試合中は待って、ホームに戻ってから */
+ async function mgLoad(){if(reloading)return;try{const t0=+(sessionStorage.getItem('ss-mgT')||0);if(Date.now()-t0<60000)return;}catch(e){}
+  const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(!m.id||!m.p)return;W=m;
+  if(typeof phase!=='undefined'&&phase!=='menu')return;   // 試合中は読み込み直さない（次の保存でまた知らせが来る）
+  try{sessionStorage.setItem('ss-mgT',String(Date.now()));}catch(e){}
+  applySnap(W.p,1);setPT(W.pt);lastSave=canon(W.p);reloading=true;toast('ほかの端末のデータと合わせました');setTimeout(()=>location.reload(),1200);}
  function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   /* いちばん新しい保存がこの端末のもの：読み込み直さない */
   if(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);return false;}if(typeof phase!=='undefined'&&phase!=='menu')return false;
   /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
