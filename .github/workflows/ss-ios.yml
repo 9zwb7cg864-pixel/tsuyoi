@@ -1,0 +1,22 @@
+# Sausage Smash の iPhone アプリ（ss-app）をクラウドの Mac で組み立てる。
+# いまは署名なし（シミュレーター用）で、組み立てが通るかだけを確かめる。
+name: ss-ios
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ss-app/**', '.github/workflows/ss-ios.yml']
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: ss-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: node scripts/copy-web.mjs
+      - run: npx cap sync ios
+      - name: Xcode の版
+        run: xcodebuild -version
+      - name: 組み立て（署名なし・シミュレーター）
+        run: set -o pipefail; xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
