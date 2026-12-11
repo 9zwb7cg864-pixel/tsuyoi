@@ -1,0 +1,54 @@
+# Sausage Smash の iPhone アプリを署名して組み立て、TestFlight（App Store Connect）に上げる。
+# 押したときだけ動く（Actions の画面の「Run workflow」）。鍵は秘密の値 ASC_KEY_P8 に入れてある。
+name: ss-ios-testflight
+on:
+  workflow_dispatch:
+env:
+  TEAM_ID: SQQSB6J5K7
+  ASC_KEY_ID: UFV9452HN2
+  ASC_ISSUER: 7cf00601-79b8-4078-a564-60d711a5a669
+jobs:
+  upload:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: ss-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: node scripts/copy-web.mjs
+      - run: npx cap sync ios
+      - name: 鍵をファイルに置く
+        env: { P8: '${{ secrets.ASC_KEY_P8 }}' }
+        run: |
+          test -n "$P8" || { echo "秘密の値 ASC_KEY_P8 がありません"; exit 1; }
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+      - name: 署名して組み立て（アーカイブ）
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive | tail -60
+      - name: App Store Connect に上げる
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/export.plist" <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/out" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER" | tail -60
+      - name: 鍵を消す
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
