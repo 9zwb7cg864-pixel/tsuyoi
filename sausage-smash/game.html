@@ -1743,7 +1743,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12c';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3461,6 +3461,7 @@ requestAnimationFrame(frame);
 
 /* ===== エナジー：人との試合（ランダム・フレンド）を始めると1つ減る。10分で1つ戻る。最大5。動画ボタンで1つ戻る（月パスは全部。今はボタンを押すだけ） ===== */
 (function(){
+ window.EN_OFF=true;   // 2026-12-12 エナジーはなくした（人が増えて状況が変わったため）。表示も出さない
  const $=id=>document.getElementById(id),INK='#170a2e',MAX=5,REG=10*60*1000,KEY='ssEn';
  const load=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY));}catch(e){}const now=Date.now();if(!o||typeof o.n!=='number'||!(o.t>0))o={n:MAX,t:now};
   if(o.n>=MAX){o.n=MAX;o.t=now;}else{const k=Math.floor((now-o.t)/REG);if(k>0){o.n=Math.min(MAX,o.n+k);o.t=o.n>=MAX?now:o.t+k*REG;}}return o;};
@@ -3469,10 +3470,10 @@ requestAnimationFrame(frame);
  const inf=()=>{try{return !!(window.ssAdFree&&ssAdFree());}catch(e){return false;}};   // 広告なしの人（月パス・パスのアップグレード）はエナジー無限
  window.enInf=inf;
  window.enGet=()=>{const o=load();save(o);return o;};
- window.enUse=()=>{if(inf()){draw();return;}const o=load();if(o.n>=MAX)o.t=Date.now();o.n=Math.max(0,o.n-1);save(o);draw();};
+ window.enUse=()=>{if(window.EN_OFF)return;if(inf()){draw();return;}const o=load();if(o.n>=MAX)o.t=Date.now();o.n=Math.max(0,o.n-1);save(o);draw();};
  window.enFull=()=>{save({n:MAX,t:Date.now()});draw();};
  window.enOne=()=>{const o=load();o.n=Math.min(MAX,o.n+1);if(o.n>=MAX)o.t=Date.now();save(o);draw();};
- window.enOK=()=>{if(inf())return true;if(load().n>0)return true;open();return false;};
+ window.enOK=()=>{if(window.EN_OFF)return true;if(inf())return true;if(load().n>0)return true;open();return false;};
  /* ホーム右上（コインの左）の表示 */
  function mount(){if($('uEn'))return true;const H=$('vH');if(!H)return false;const co=H.querySelector('.uco');if(!co)return false;
   const e=document.createElement('div');e.id='uEn';e.className='up ua ud uc tp';e.style.cssText='top:10px;height:40px;padding:0 12px 0 8px;gap:6px;border-radius:20px;font-size:19px';
@@ -3492,10 +3493,46 @@ requestAnimationFrame(frame);
   return true;}
  function open(){mount();const D=$('enD');if(!D)return;D.style.display='flex';draw();}
  function draw(){const o=load();const N=$('uEnN');if(N){const I=inf();N.textContent=I?'∞':o.n+'/'+MAX;$('uEnT').textContent=!I&&o.n<MAX?mmss(left(o)):'';
-   const e=$('uEn'),co=$('vH').querySelector('.uco').parentNode,r=parseFloat(getComputedStyle(co).right)||68;e.style.right=(r+co.offsetWidth+8)+'px';}
+   const e=$('uEn'),co=$('vH').querySelector('.uco').parentNode,r=parseFloat(getComputedStyle(co).right)||68;e.style.right=(r+co.offsetWidth+8)+'px';if(window.EN_OFF){e.style.display='none';e.style.right=(r+co.offsetWidth)+'px';}}
   const D=$('enD');if(D&&D.style.display==='flex'&&inf()){$('enDN').textContent='∞';$('enDT').innerHTML='広告なしなので、エナジーは減りません';const A=$('enAd');if(A)A.style.display='none';return;}if(D&&D.style.display==='flex'){const A=$('enAd');if(A)A.style.display='';$('enDN').textContent=o.n+' / '+MAX;$('enDT').innerHTML=(o.n<1?'人との試合をするにはエナジーが必要です。<br>':'ランダム・フレンドの試合で1つ使います。<br>')+(o.n<MAX?'次の回復まで '+mmss(left(o))+'（10分で1つ）':'満タンです');}}
  const mt=()=>{if(!mount())setTimeout(mt,500);else draw();};mt();setInterval(draw,1000);
  window.__enDbg={load,MAX,REG};
+})();
+/* ===== テレビ：広告を見てコインGET（2026-12-12〜。見るかどうかは自分で選ぶ。1回100コイン、1日3回まで） ===== */
+(function(){
+ const $=id=>document.getElementById(id),INK='#170a2e',PER=100,DAY=3,KEY='ssTv';
+ const day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);   // 日本の日付で数える
+ const load=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!o||o.d!==day())o={d:day(),n:0};return o;};
+ const save=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
+ const left=()=>Math.max(0,DAY-load().n);
+ function dlg(){if($('tvD'))return;const D=document.createElement('div');D.id='tvD';D.className='ua';
+  D.style.cssText='inset:0;z-index:60;background:rgba(15,6,32,.78);display:none;align-items:center;justify-content:center';
+  D.innerHTML='<div class="up ud ucl" style="width:320px;padding:16px 14px 14px;gap:6px;border-radius:18px">'+
+   '<div class="uo3" style="font-size:22px">広告を見てコインGET</div><img src="ui/ic_tv.webp?v=1" style="width:84px;height:84px;image-rendering:pixelated;margin:2px 0">'+
+   '<div class="uo2" id="tvT" style="font-size:14px;line-height:20px;text-align:center"></div>'+
+   '<div class="up uy uc tp" id="tvGo" style="width:250px;height:46px;font-size:17px;margin-top:6px;color:'+INK+'"><span>▶ 動画を見て '+PER+'コイン</span></div>'+
+   '<div class="up ub uc tp" id="tvX" style="width:250px;height:38px;font-size:15px"><span class="uo2">とじる</span></div></div>';
+  document.body.appendChild(D);D.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===D)D.style.display='none';});
+  $('tvX').addEventListener('click',ev=>{ev.stopPropagation();D.style.display='none';});
+  $('tvGo').addEventListener('click',ev=>{ev.stopPropagation();if(left()<1)return;D.style.display='none';
+   window.ssRewarded(()=>{const o=load();if(o.n>=DAY)return;o.n++;save(o);
+    try{PRF.coin+=PER;pfSave();if(typeof homeDraw==='function')homeDraw();}catch(e){}
+    try{if(window.sfx)sfx('point');}catch(e){}try{if(window.spToast)spToast(PER+'コインを受け取りました（今日あと'+left()+'回）');}catch(e){}draw();});});}
+ function open(){dlg();$('tvD').style.display='flex';draw();}
+ function draw(){const n=left(),T=$('tvT');if(T)T.innerHTML=n>0?'動画を最後まで見ると<br>'+PER+'コインもらえます。今日はあと <b>'+n+'</b> 回':'今日の分はおしまいです。<br>また明日どうぞ！';
+  const G=$('tvGo');if(G){G.style.opacity=n>0?'1':'.45';G.style.pointerEvents=n>0?'':'none';}
+  const B=$('uTvN');if(B){B.textContent=n;B.style.display=n>0?'':'none';}}
+ function mount(){if($('uTv'))return true;const H=$('vH'),g=$('uGaH');if(!H||!g)return false;
+  if(!(window.ssAdLive&&ssAdLive())&&!/[?&]tvtest=1/.test(location.search))return false;   // 広告の審査が通るまで出さない（?tvtest=1 で確認だけできる）
+  const b=document.createElement('div');b.className='ua ucl tp';b.id='uTv';b.style.cssText='top:192px;width:80px;height:56px;background:none;border:none;box-shadow:none;animation:tvF 2.4s ease-in-out infinite';
+  if(!$('tvFk')){const st=document.createElement('style');st.id='tvFk';st.textContent='@keyframes tvF{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}';document.head.appendChild(st);}
+  b.innerHTML='<div style="height:32px;display:flex;align-items:center"><img src="ui/ic_tv.webp?v=1" style="width:46px;height:46px;image-rendering:pixelated;margin-top:-6px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))"></div><span class="uo2" style="font-size:10px;line-height:12px;text-align:center;text-shadow:0 0 3px #170a2e,0 0 3px #170a2e,0 1px 2px #170a2e">広告を見て<br>コインGET</span>'+
+   '<i class="ua uc ur" id="uTvN" style="right:-7px;top:-7px;min-width:20px;height:20px;border-radius:10px;font-size:12px;font-style:normal;padding:0 4px">'+left()+'</i>';
+  b.addEventListener('click',ev=>{ev.stopPropagation();open();});H.appendChild(b);return true;}
+ function lay(){const g=$('uGaH'),b=$('uTv');if(!g||!b||!g.offsetWidth)return;const L=(g.offsetLeft+g.offsetWidth+8)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==g.style.top)b.style.top=g.style.top;
+  const gh=g.offsetHeight;if(gh&&b.style.height!==gh+'px')b.style.height=gh+'px';}
+ setInterval(()=>{if(mount()){lay();draw();}},700);
+ window.tvOpen=open;
 })();
 /* ==== リワード広告（AppLixir）：見るかどうかはプレイヤーが選び、最後まで見たときだけごほうびを渡す ==== */
 (function(){
@@ -3503,6 +3540,7 @@ requestAnimationFrame(frame);
  const SDK='https://cdn.applixir.com/applixir.app.v6.1.0.js';
  const nat=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
  const live=()=>!!AXK&&!nat()&&location.protocol==='https:'&&/(^|\.)sausagesmash\.com$/.test(location.hostname);
+ window.ssAdLive=live;   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
  const say=t=>{try{if(window.ssToast)ssToast(t);}catch(e){}};
  let loading=null,busy=false;
  function load(){if(window.initializeAndOpenPlayer)return Promise.resolve();if(loading)return loading;
@@ -3516,7 +3554,7 @@ requestAnimationFrame(frame);
   if(busy)return;busy=true;let got=false,fin=false;
   const end=(why)=>{if(fin)return;fin=true;done();if(got){reward();return;}
    if(why==='none'){reward();return;}   // 広告が無かった・読み込めなかった：プレイヤーのせいではないので、そのまま回復
-   say('最後まで見ると回復します');};
+   say('最後まで見るともらえます');};
   try{if(window.ssAdPause)ssAdPause(true);}catch(e){}
   load().then(()=>{box();
    window.initializeAndOpenPlayer({apiKey:AXK,injectionElementId:'applixir-ad-container',
@@ -3739,7 +3777,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    b.addEventListener('click',ev=>{ev.stopPropagation();gOpen();});H.appendChild(b);}
   banLay();}
  /* ---- 調整の投票：5つの調整をまとめて賛成・反対。賛成が過半数なら入れる。締め切りまで票を変えられる ---- */
- const VTL=[['ヘアピンの連打は少しずつ浮く'],['浮いた球のプッシュが決まりやすく'],['奥からのカット・ドロップは少し甘く'],['スマッシュのレシーブは浮きやすく'],['左右の打ち分けをしやすく']];
+ const VTL=[['ヘアピンなど、ネット前の球が強すぎる今の状態を直して、スマッシュも活きる試合にします。'],['具体的な変え方はまだ決めていません。どんな動きが強すぎるのかを確かめられる調整用のツールがほぼできたので、それで確かめながら進めます。']];   // 2026-12-12 具体案（5つ）は検証で解決しなかったので、方針だけのふんわりした書き方に変えた
  const vtOn=()=>W&&W.vte&&Date.now()/1000<W.vte;
  function vtBan(){const H=$('vH');if(!H)return;let b=$('uVt');if(!vtOn()){if(b)b.remove();return;}
   if(!b){b=document.createElement('div');b.id='uVt';b.className='up tp';
@@ -3750,7 +3788,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function vtEnd(){const d=new Date(W.vte*1000);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');}
  function vtOpen(res){const mine=W&&W.vt;const bar=res&&(res.y+res.n)>0?'<div class="uo2" style="font-size:13px;margin-top:8px">いまの結果：賛成 '+res.y+'票 ／ 反対 '+res.n+'票</div>':'';
   modal('<div class="uo3" style="font-size:19px;text-align:center">調整の投票</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff;text-align:center;white-space:normal">ネット前だけで決まらず、スマッシュも活きる試合にしたい。<br>賛成が過半数なら入れます。<br>締め切り：'+vtEnd()+'</div>'+
-   '<div style="width:100%;text-align:left;margin-top:6px">'+VTL.map((t,i)=>'<div class="uo1" style="font-size:12.5px;line-height:17px;margin-top:5px;white-space:normal">'+(i+1)+'. '+t[0]+'</div>').join('')+'</div>'+
+   '<div style="width:100%;text-align:left;margin-top:6px">'+VTL.map((t,i)=>'<div class="uo1" style="font-size:12.5px;line-height:17px;margin-top:5px;white-space:normal">'+t[0]+'</div>').join('')+'</div>'+
    (mine===1||mine===0?'<div class="uo2" style="font-size:13px;margin-top:8px;color:#7dff9a">あなたの票：'+(mine?'賛成':'反対')+'</div>':'')+bar+
    '<div style="display:flex;gap:10px;margin-top:10px">'+btn('賛成','vtY','ub',130,42,16)+btn('反対','vtN','uk',130,42,16)+'</div><div id="vtM" class="uo1" style="font-size:12px;color:#ffb0b0;min-height:16px;margin-top:4px"></div>',420);}
  async function vtSend(v){const M=$('vtM');if(M)M.textContent='送っています…';const j=await call('vote',{v});
@@ -4149,7 +4187,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(tab==='gem'||tab==='pass'){h=(tab==='gem'?h.replace(foot,''):'')+'<div style="display:flex;justify-content:center;margin-top:16px"><div class="up ug" style="width:420px;padding:16px 18px;display:flex;flex-direction:column;align-items:center">'+
     '<div class="uo3" style="font-size:26px;color:#ffe066">月パス</div><div class="uo2" style="font-size:16px;margin-top:2px">'+(RG==='sea'?'<s style="font-size:12px;opacity:.6;margin-right:6px">¥480</s>¥240 / 月':'¥480 / 月')+(fxS(yenOf(480))?'<span class="uo1" style="font-size:12px;color:#e4dcff;margin-left:8px">（'+fxS(yenOf(480))+'）</span>':'')+'</div>'+
     '<div style="display:flex;gap:10px;margin:12px 0 6px">'+
-     '<div class="up ud ucl" style="width:170px;height:96px;gap:4px"><img src="ui/energy.webp?v=1" style="width:40px;height:40px"><span class="uo2" style="font-size:13px;line-height:16px;text-align:center">動画を見ずに<br>エナジー全回復</span></div>'+
+     
      '<div class="up ud ucl" style="width:170px;height:96px;gap:4px">'+gemI(34)+'<span class="uo2" style="font-size:13px;line-height:16px;text-align:center">毎日ジェム10<br>（ログインで受け取り）</span></div></div>'+
     (W.pass?'<div class="uo2" style="font-size:15px;color:#7dff9a;margin-top:6px">有効です（'+new Date(W.passEnd*1000).toLocaleDateString('ja-JP')+(W.passCancel?' まで・解約済み':' に自動更新')+'）</div>'+btn('解約・支払い方法の変更','portal','ug',260)
      :(W.links?btn('月パスを始める','buy:pass','uy',240,44,18):btn('近日スタート','soon','ugy',240,44,16)))+
@@ -4941,7 +4979,7 @@ if(m&&m.t==='ffend'){try{
   const L=[it(IM('lb_gems',38),'ジェム'+o.gem),it(IM('ic3_ticket',38),'ガチャチケット'+o.tkt+'枚','ジェム'+o.tkt*40+'分'),it(IM('ic2_rackets',38),'レアラケット'+o.rr+'本'),
    it(IM('gi_sh',38),'シューズ'+(o.sh+o.shSR)+'足','スーパーレア'+o.shSR+'足'),it(IM('gi_gt',38),'レアのガット'+o.gt+'本'),it(IM('ic3_chticket',38),'キャラ引換券'+o.ct+'枚'),
    it(IM('lb_chest',38),'限定の衣装','パスだけ'),it('<img src="'+(window.rkThumb?rkThumb(LIM):'')+'" style="width:38px;height:38px">','限定ラケット','パスだけ'),
-   it(IM('ic2_check',38),'広告なし','エナジー無限'),it(IM('lb_coin3',38),'コイン'+o.coin.toLocaleString()),it(IM('ic3_xp',38),'経験値'+o.xp.toLocaleString())].join('');
+   ,it(IM('lb_coin3',38),'コイン'+o.coin.toLocaleString()),it(IM('ic3_xp',38),'経験値'+o.xp.toLocaleString())].join('');
   V.insertAdjacentHTML('beforeend','<div id="bpUpI" class="ua" style="inset:0;z-index:30;background:rgba(15,6,32,.78);display:flex;align-items:center;justify-content:center" data-k="upx">'+
    '<div class="up ug" style="width:min(660px,94%);padding:10px 12px 12px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:8px" data-k="noop">'+
    '<div class="uo3" style="font-size:20px">アップグレードでもらえるもの</div>'+
