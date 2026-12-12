@@ -1743,7 +1743,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12e';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4518,15 +4518,15 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function clEdHtml(isNew){const e=clEd.em,sw=(k,n,f)=>'<div style="display:flex;gap:'+(n>6?1:5)+'px;flex-wrap:wrap;margin-bottom:4px">'+Array.from({length:n},(_,i)=>'<div class="tp" data-c="ed:'+k+':'+i+'" style="border-radius:8px;padding:1px;border:2.5px solid '+(e[k]===i?'#ffe066':'transparent')+'">'+f(i)+'</div>').join('')+'</div>';
   const lab=t=>'<div class="uo1" style="font-size:11px;color:#cfc6f2;margin-bottom:2px">'+t+'</div>';
   return '<div style="display:flex;gap:14px"><div style="flex:none;width:170px;display:flex;flex-direction:column;align-items:center;gap:8px">'+emb(e,84)+
-    (isNew?'<div style="display:flex;width:100%">'+clIn('clNm','クランの名前（2〜12文字）',150,12)+'</div>':'')+lab('入り方')+
+    (isNew?'':lab('クランの名前'))+'<div style="display:flex;width:100%">'+clIn('clNm','クランの名前（2〜12文字）',150,12)+'</div>'+lab('入り方')+
     JMN.map((t,i)=>'<div class="up '+(clEd.jm===i?'uy':'ud')+' uc tp" data-c="ed:jm:'+i+'" style="width:160px;height:28px;font-size:12px;'+(clEd.jm===i?'color:'+INK:'')+'"><span class="'+(clEd.jm===i?'':'uo2')+'">'+t+'</span></div>').join('')+
     (!isNew?lab('入るのに必要なレート')+'<div style="display:flex;gap:3px;flex-wrap:wrap;justify-content:center;width:170px">'+[0,1000,1100,1200,1300,1500].map(v=>'<div class="up '+((clEd.rq|0)===v?'uy':'ud')+' uc tp" data-c="ed:rq:'+v+'" style="width:52px;height:24px;font-size:11px;'+((clEd.rq|0)===v?'color:'+INK:'')+'"><span class="'+((clEd.rq|0)===v?'':'uo2')+'">'+(v||'なし')+'</span></div>').join('')+'</div>':'')+(!isNew&&CLN&&CLN.ic?lab('招待コード')+'<div class="uo3" data-nt="1" style="font-size:20px;letter-spacing:2px">'+CLN.ic+'</div>':'')+
     '<div style="display:flex;gap:6px;margin-top:4px">'+clBtn('やめる','x','ug',68,36)+(isNew?'<div class="up uy uc tp" data-c="mk" style="width:96px;height:36px;font-size:14px;gap:4px;color:'+INK+'"><span>作る</span>'+gemI(13)+'<span>30</span></div>':clBtn('保存','sv','uy',84,36))+'</div><div class="uo1" id="clEr" style="font-size:11px;color:#ffb0b0;min-height:14px;text-align:center"></div></div>'+
    '<div style="flex:1;min-width:0">'+lab('形')+sw('sh',6,i=>emb({sh:i,pt:0,c1:e.c1,c2:e.c2,e:-1},26))+lab('模様')+sw('pt',6,i=>emb({sh:2,pt:i,c1:e.c1,c2:e.c2,e:-1},26))+
     lab('色1')+sw('c1',12,i=>'<i style="display:block;width:17px;height:17px;border-radius:5px;border:2px solid '+INK+';background:'+CL_C[i]+'"></i>')+lab('色2')+sw('c2',12,i=>'<i style="display:block;width:17px;height:17px;border-radius:5px;border:2px solid '+INK+';background:'+CL_C[i]+'"></i>')+
     lab('マークの色')+sw('c3',12,i=>'<i style="display:block;width:17px;height:17px;border-radius:5px;border:2px solid '+INK+';background:'+CL_C[i]+'"></i>')+lab('マーク')+'<div style="display:flex;gap:1px;flex-wrap:wrap">'+Array.from({length:CL_N},(_,i)=>'<div class="tp" data-c="ed:e:'+i+'" style="width:25px;height:25px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(23,10,46,.45);border:2.5px solid '+(e.e===i?'#ffe066':'transparent')+'">'+clMk(i,9,20)+'</div>').join('')+'</div></div></div>';}
- function clEdShow(isNew){const nm=$('clNm')?$('clNm').value:'';clModal(clEdHtml(isNew),560);if($('clNm'))$('clNm').value=nm;clEd.isNew=isNew;}
- const CLERR={rq:'レートが足りません',role:'その役職ではできません',fid:'そのフレンドIDには送れません',fast:'少し待ってから送ってください',ds:'その紹介文は使えません',kmax:'幹部は5人までです',name:'その名前は使えません',taken:'その名前はもう使われています',gem:'ジェムが足りません',full:'このクランは満員です',invite:'招待コードが必要です',none:'クランが見つかりません',fast:'少し待ってから送ってください'};
+ function clEdShow(isNew){const nm=$('clNm')?$('clNm').value:(!isNew&&CLN&&CLN.n)||'';clModal(clEdHtml(isNew),560);if($('clNm'))$('clNm').value=nm;clEd.isNew=isNew;}
+ const CLERR={nwait:'クランの名前は1日1回まで変えられます',rq:'レートが足りません',role:'その役職ではできません',fid:'そのフレンドIDには送れません',fast:'少し待ってから送ってください',ds:'その紹介文は使えません',kmax:'幹部は5人までです',name:'その名前は使えません',taken:'その名前はもう使われています',gem:'ジェムが足りません',full:'このクランは満員です',invite:'招待コードが必要です',none:'クランが見つかりません',fast:'少し待ってから送ってください'};
  const clAct2=c=>setTimeout(()=>clAct(c),0);
  async function clAct(c,el){const k=c.split(':');
   if(k[0]==='x'){clClose();return;}
@@ -4546,7 +4546,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   else if(k[0]==='new'){clEd={em:{sh:0,pt:1,c1:0,c2:2,c3:9,e:0},jm:0};clEdShow(true);}
   else if(k[0]==='set'){clEd={em:Object.assign({c3:9},CLN.em),jm:CLN.jm,rq:CLN.rq|0,ds:CLN.ds||''};clEdShow(false);}
   else if(k[0]==='mk'){const j=await clCall('cl_new',{name:$('clNm').value,em:clEd.em,jm:clEd.jm});if(j.clan){CLN=j.clan;if(W)W.gem=j.gem;draw();clClose();clChat=[];clSince=0;clDraw();toast('クランを作りました');}else $('clEr').textContent=CLERR[j.err]||'うまくいきませんでした';}
-  else if(k[0]==='sv'){const j=await clCall('cl_set',{em:clEd.em,jm:clEd.jm,rq:clEd.rq|0});if(j.clan){CLN=j.clan;clClose();clDraw();}else $('clEr').textContent=CLERR[j.err]||'うまくいきませんでした';}
+  else if(k[0]==='sv'){const j=await clCall('cl_set',Object.assign({em:clEd.em,jm:clEd.jm,rq:clEd.rq|0},$('clNm')?{name:$('clNm').value}:{}));if(j.clan){CLN=j.clan;clClose();clDraw();}else $('clEr').textContent=CLERR[j.err]||'うまくいきませんでした';}
   else if(k[0]==='join'||k[0]==='code'){const j=await clCall('cl_join',k[0]==='join'?{cid:k[1]}:{ic:$('clIc').value});
    if(j.ok||j.req)clClose();if(j.ok){toast('入りました');await clOpen();}else if(j.req){CLQ=k[1];toast('申請を送りました');clDraw();}else toast(CLERR[j.err]||'うまくいきませんでした');}
   else if(k[0]==='ok'||k[0]==='no'){const j=await clCall('cl_ok',{k:k[1],ok:k[0]==='ok'?1:0});if(j.clan){CLN=j.clan;clDraw();}}
