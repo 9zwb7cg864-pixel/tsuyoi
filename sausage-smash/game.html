@@ -1743,7 +1743,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12h';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12i';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4627,6 +4627,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let rkLast=null,rkPend=null;
  const ns0=window.netStart;window.netStart=function(){const r=ns0.apply(this,arguments);try{if(NET&&!NET.multi&&typeof PRF!=='undefined')NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});if(rated()&&A)NET.send({t:'rid',id:A.id});}catch(e){}return r;};
  const on0=window.onNet;window.onNet=function(m){if(NET)NET.rxAt=Date.now();
+   if(m&&m.t==='rq'){try{if(window.ssRq)ssRq(m.d);}catch(e){}return;}
    if(m&&m.t==='rs'){try{if(window.ssFrz&&NET&&!NET.host&&!NET.multi&&NET.started&&(phase==='rally'||phase==='serve')){B.live=false;toServe();say('通信が戻りました。サーブからやり直します',1600);}}catch(e){}return;}   // 通信がとぎれた後のやり直し（部屋を作った側からの合図）
   /* 点数のずれ直し：部屋を作った側の点数を正とする。受けた側は点数・サーバーを合わせ、立ち位置がずれていたら並び直す */
   if(m&&m.t==='sc'){try{if(NET&&!NET.host&&!NET.multi&&NET.started&&Array.isArray(m.p)&&phase!=='over'){const a0=m.p[1]|0,a1=m.p[0]|0,sv=m.sv?0:1,ch=pts[0]!==a0||pts[1]!==a1||server!==sv;
@@ -4687,15 +4688,17 @@ if(m&&m.t==='ffend'){try{
   const ts0=window.toServe;window.toServe=function(){const r=ts0.apply(this,arguments);scSend();return r;};}
  /* 通信がとぎれたら試合を止める（2026-12-12）：相手の信号が1秒来なければ、球も選手も止めて待つ。止まっている間は点が入らない。
     戻ったら、部屋を作った側がそのラリーをサーブからやり直す（相手にも合図を送る）。15秒とぎれたら、これまでどおり抜けた扱い */
- {const st0=window.step;let frz=false,sayT=0;window.ssFrz=()=>frz;
+ {const st0=window.step;let frz=false,sayT=0,frzAt=0;window.ssFrz=()=>frz;
+  /* 入った側だけが止まっていた時：戻ったら部屋を作った側にやり直しを頼む（その間に入った点は取り消す） */
+  window.ssRq=d=>{try{const n=NET;if(!frzOn()||!n||!n.host||n.multi||!n.started||(phase!=='rally'&&phase!=='serve'&&phase!=='point'))return;if(epL&&epL.t>Date.now()-(Math.min(20000,d|0)+300)){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;try{updScore();}catch(e){}}B.live=false;toServe();n.send({t:'rs'});say('通信が戻りました。サーブからやり直します',1600);}catch(e){}};
   /* とぎれ始めてから止まるまでの1秒に入った点は取り消す（部屋を作った側が、点が入る前の点数とサーバーを覚えておく） */
   let epL=null;{const ep1=window.endPoint;window.endPoint=function(){const pv={p:[pts[0],pts[1]],sv:server,t:Date.now()};const r=ep1.apply(this,arguments);if(pts[0]!==pv.p[0]||pts[1]!==pv.p[1])epL=pv;return r;};}
   const FRZ_ALL=false;   // true にすると全員に出る。false のあいだは、試す人（端末に ssFrzOn=1 を入れた人）だけ
   const frzOn=()=>{if(FRZ_ALL)return true;try{return localStorage.getItem('ssFrzOn')==='1';}catch(e){return false;}};
   window.step=function(dt){try{const n=NET;
     if(frzOn()&&n&&n.ok&&n.started&&!n.multi&&!n.stub&&!window.__RP&&(phase==='rally'||phase==='serve')&&n.rxAt){const gap=Date.now()-n.rxAt;
-     if(gap>1000){if(!frz){frz=true;sayT=0;if(n.host&&epL&&epL.t>n.rxAt){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;try{updScore();}catch(e){}}}try{netStep(dt);}catch(e){}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
-     if(frz){frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'rs'});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);}}}
+     if(gap>1000){if(!frz){frz=true;frzAt=Date.now()-gap;sayT=0;if(n.host&&epL&&epL.t>n.rxAt){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;try{updScore();}catch(e){}}}try{netStep(dt);}catch(e){}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
+     if(frz){frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'rs'});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);}else{try{n.send({t:'rq',d:Date.now()-(frzAt||Date.now())});}catch(e){}}}}
     else frz=false;}catch(e){}
    return st0.apply(this,arguments);};}
  const sr1=window.showResult;window.showResult=function(win){const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
