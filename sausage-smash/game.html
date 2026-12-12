@@ -1743,7 +1743,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4645,8 +4645,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const rated=()=>typeof NET!=='undefined'&&NET&&NET.ok&&NET.rand&&!NET.multi&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO;
  let rkLast=null,rkPend=null;
  const ns0=window.netStart;window.netStart=function(){const r=ns0.apply(this,arguments);try{if(NET&&!NET.multi&&typeof PRF!=='undefined')NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});if(rated()&&A)NET.send({t:'rid',id:A.id});}catch(e){}return r;};
- const on0=window.onNet;window.onNet=function(m){if(NET)NET.rxAt=Date.now();
-   if(m&&NET&&NET.multi){try{if(window.ssFzIn)ssFzIn(m);}catch(e){}if(m.t==='fz'||m.t==='msc')return;}
+ const on0=window.onNet;window.onNet=function(m){if(NET&&!(m&&m.t==='pong'))NET.rxAt=Date.now();   // 「相手が動いている」しるしは、相手の試合の計算から出る知らせだけ。pong（こちらの問いへの自動の返事）は、相手が別のタブに移って画面が止まっていても返ってくるので数えない
+   if(m&&NET&&NET.multi){try{if(window.ssFzIn&&m.t!=='pong')ssFzIn(m);}catch(e){}if(m.t==='fz'||m.t==='msc')return;}
    if(m&&m.t==='rq'){try{if(window.ssRq)ssRq(m.d);}catch(e){}return;}
    if(m&&m.t==='rs'){try{if(window.ssFrz&&NET&&!NET.host&&!NET.multi&&NET.started&&(phase==='rally'||phase==='serve')){B.live=false;toServe();say('通信が戻りました。サーブからやり直します',1600);}}catch(e){}return;}   // 通信がとぎれた後のやり直し（部屋を作った側からの合図）
   /* 点数のずれ直し：部屋を作った側の点数を正とする。受けた側は点数・サーバーを合わせ、立ち位置がずれていたら並び直す */
@@ -4677,8 +4677,10 @@ if(m&&m.t==='ffend'){try{
  /* 相手のタブが突然消えると、切れたと分かるまで40秒以上かかる。試合中は毎秒信号が来るので、12秒とだえたら抜けたとみなす */
  setInterval(()=>{try{const n=NET;if(!n||!n.started||!n.ok||!n.rand||n.multi||n.stub||n.ffd||phase==='over'||!n.rxAt||document.hidden)return;if(Date.now()-n.rxAt>15000)window.ssFf(n);}catch(e){}},2000);
  /* 相手が新しい版なら：サーバーに申し出て、残った側の勝ち・抜けた側の負け。相手が古い版（番号を届けていない）なら：自分の勝ちだけ記録する */
+ /* 画面を離れている／画面が止まっている時間（ミリ秒）：試合の計算が最後に進んでからの時間。3秒より短ければ0。別のタブに移った人は合図だけ届き続けるので、これをサーバーに伝えて「切った側」と分かるようにする */
+ const ssAw=n=>{try{const s=window.ssStAt||0;if(!n||!(s>n.t0))return 0;const d=Date.now()-s;return d>3000?Math.min(600000,d):0;}catch(e){return 0;}};
  /* 対戦中の合図：5秒おきにサーバーへ送る。途切れていた側が「抜けた側」になる（回線を切った側が、戻ってきて先に申し出ても勝てないように） */
- setInterval(()=>{try{const n=NET;if(n&&n.started&&n.rand&&!n.multi&&!n.stub&&n.fm&&A&&!n.self&&typeof phase!=='undefined'&&phase!=='over'&&phase!=='menu')fetch(API+'rhb',{method:'POST',body:JSON.stringify({m:n.fm,id:A.id,s:[pts[0]|0,pts[1]|0],sv:(typeof server!=='undefined'&&server===0)?1:0}),keepalive:true}).catch(()=>{});}catch(e){}},5000);
+ setInterval(()=>{try{const n=NET;if(n&&n.started&&n.rand&&!n.multi&&!n.stub&&n.fm&&A&&!n.self&&typeof phase!=='undefined'&&phase!=='over'&&phase!=='menu')fetch(API+'rhb',{method:'POST',body:JSON.stringify({m:n.fm,id:A.id,s:[pts[0]|0,pts[1]|0],sv:(typeof server!=='undefined'&&server===0)?1:0,aw:ssAw(n)}),keepalive:true}).catch(()=>{});}catch(e){}},5000);
  window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
    say(told?'通信が切れました。結果を確認しています…':'相手が抜けました。結果を確認しています…',10000);
    const win=(d,rt)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}if(d)window.__rtLast={d,rt,t:Date.now()};if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('相手が抜けたので、あなたの勝ち！',1500);setTimeout(()=>{try{showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d)toast('相手が抜けたので勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
@@ -4730,7 +4732,7 @@ if(m&&m.t==='ffend'){try{
     if(m.t==='fz'&&dblOn()){if(m.on)fzUntil=Date.now()+2500;else{fzUntil=0;fzOff=true;if(n.started&&(phase==='rally'||phase==='serve'||phase==='point')){B.live=false;toServe();say('通信が戻りました。サーブからやり直します',1600);}}}}catch(e){}};
   const dblStall=n=>{const now=Date.now();if(n.host){let st=false;for(let q=1;q<4;q++){if(!(n.human&&n.human[q]))continue;if(!rxS[q])rxS[q]=now;const g=now-rxS[q];if(g>1000&&g<15000)st=true;}return st;}
    return now<fzUntil||(n.rxAt&&now-n.rxAt>1000);};
-  window.step=function(dt){try{const n=NET;
+  window.step=function(dt){window.ssStAt=Date.now();try{const n=NET;
     if(n&&n.multi){
      if(dblOn()&&n.ok&&n.started&&!n.stub&&!window.__RP&&(phase==='rally'||phase==='serve')){
       if(dblStall(n)){if(!frz){frz=true;fzOff=false;sayT=0;fzT=0;}try{netStep(dt);}catch(e){}fzT-=dt;if(n.host&&fzT<=0){fzT=1;try{n.send({t:'fz',on:1});}catch(e){}}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
