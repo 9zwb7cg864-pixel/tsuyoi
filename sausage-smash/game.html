@@ -4548,10 +4548,12 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   else if(k[0]==='mem'){const m=CLN.mem.find(x=>x.k===k[1]);if(!m||m.me)return;const r=CLN.r,fr=m.fid&&window.__frDbg&&__frDbg.FR.some(f=>f.id===m.fid);
    clModal('<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+chIco(m.ch||'sausage',40)+'<div class="uo3" data-nt="1" style="font-size:19px">'+esc2(m.nm)+'</div></div><div style="display:flex;flex-direction:column;gap:6px;align-items:center">'+
     (m.fid?clBtn('プロフィールを見る','pfv:'+m.fid,'ug',220,38):'')+(m.fid?(fr?(m.on!=='off'?clBtn('さそう','inv:'+m.fid,'uy',220,38):''):clBtn('フレンド申請','fadd:'+m.fid,'ub',220,38)):'')+
-    (r===2?clBtn(m.r===1?'副リーダーを外す':'副リーダーにする','role:'+m.k+':'+(m.r===1?0:1),'ug',220,38):'')+(r>=1&&m.r<1?clBtn(m.r===0.5?'幹部を外す':'幹部にする','role:'+m.k+':'+(m.r===0.5?0:0.5),'ug',220,38):'')+(r>=0.5&&m.r<r?clBtn('追放する','kick:'+m.k,'ud',220,38):'')+clBtn('とじる','x','ug',220,38)+'</div>',280);}
+    (r===2?clBtn(m.r===1?'副リーダーを外す':'副リーダーにする','role:'+m.k+':'+(m.r===1?0:1),'ug',220,38):'')+(r===2?clBtn('リーダーを譲る','lead:'+m.k,'ug',220,38):'')+(r>=1&&m.r<1?clBtn(m.r===0.5?'幹部を外す':'幹部にする','role:'+m.k+':'+(m.r===0.5?0:0.5),'ug',220,38):'')+(r>=0.5&&m.r<r?clBtn('追放する','kick:'+m.k,'ud',220,38):'')+clBtn('とじる','x','ug',220,38)+'</div>',280);}
   else if(k[0]==='inv'){clClose();if(window.frAct)frAct('i:'+k[1]);toast('さそいました');}
   else if(k[0]==='fadd'){clClose();if(window.frAddId)frAddId(k[1]);toast('申請を送りました');}
   else if(k[0]==='role'){const j=await clCall('cl_role',{k:k[1],r:+k[2]});if(j.clan){CLN=j.clan;clClose();clDraw();}else toast(CLERR[j.err]||'うまくいきませんでした');}
+  else if(k[0]==='lead'){const m=CLN.mem.find(x=>x.k===k[1]);clModal('<div class="uo2" style="text-align:center;font-size:17px;margin-bottom:6px">'+esc2(m?m.nm:'')+' にリーダーを譲りますか？</div><div class="uo1" style="text-align:center;font-size:13px;margin-bottom:12px;opacity:.85">あなたは副リーダーになります</div><div style="display:flex;gap:8px;justify-content:center">'+clBtn('やめる','x','ug',110,40)+clBtn('譲る','lead2:'+k[1],'uy',110,40)+'</div>',300);}
+  else if(k[0]==='lead2'){const j=await clCall('cl_lead',{k:k[1]});if(j.clan){CLN=j.clan;clClose();clDraw();toast('リーダーを譲りました');}else toast(CLERR[j.err]||'うまくいきませんでした');}
   else if(k[0]==='kick'){clModal('<div class="uo2" style="text-align:center;font-size:17px;margin-bottom:12px">追放しますか？</div><div style="display:flex;gap:8px;justify-content:center">'+clBtn('やめる','x','ug',110,40)+clBtn('追放する','kick2:'+k[1],'uy',110,40)+'</div>',300);}
   else if(k[0]==='kick2'){const j=await clCall('cl_kick',{k:k[1]});if(j.clan){CLN=j.clan;clClose();clDraw();}}
   }finally{clBusy=false;}}
