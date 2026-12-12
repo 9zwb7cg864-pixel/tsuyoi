@@ -1743,7 +1743,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12l';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/12m';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3758,7 +3758,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   {const t=$('uNcT'),u=$('uNcS'),v=ncOpenNow()?'新キャラの案を送る':'新キャラの投票中',w=ncOpenNow()?'締切 12/14（'+ncLeft()+'）':'投票は公式Discordで';if(t&&t.textContent!==v)t.textContent=v;if(u&&u.textContent!==w)u.textContent=w;}
   banLay();}
  /* 帯は1か所（ミッションの上・同じ幅）にまとめる。2枚あるときは5秒ごとに入れ替える */
- function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uVt'),$('uGgb'),$('uSv'),$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
+ function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uVt'),$('uV2'),$('uGgb'),$('uSv'),$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
   const k=Math.floor(Date.now()/5000)%bs.length;bs.forEach((b,i)=>{b.style.left=ms.offsetLeft+'px';b.style.top=(ms.offsetTop-52)+'px';b.style.width=ms.offsetWidth+'px';b.style.boxSizing='border-box';b.style.display=i===k?'flex':'none';});}
  setInterval(banLay,1000);
 
@@ -3794,6 +3794,25 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    '<div style="display:flex;gap:10px;margin-top:10px">'+btn('賛成','vtY','ub',130,42,16)+btn('反対','vtN','uk',130,42,16)+'</div><div id="vtM" class="uo1" style="font-size:12px;color:#ffb0b0;min-height:16px;margin-top:4px"></div>',420);}
  async function vtSend(v){const M=$('vtM');if(M)M.textContent='送っています…';const j=await call('vote',{v});
   if(j.ok){W.vt=j.vt;toast('投票しました（'+(v?'賛成':'反対')+'）');vtOpen(j);draw();}
+  else if(M)M.textContent=j.err==='done'?'投票は締め切りました':j.err==='new'?'あと少し遊ぶと投票できます（5試合）':'送れませんでした。通信を確かめてください';}
+ /* ---- 2つ目の投票：いつ調整するか（①なるべく早く／②シーズンの終わりを待つ）。締め切りまで票を変えられる ---- */
+ const v2On=()=>W&&W.v2e&&Date.now()/1000<W.v2e;
+ const V2L=[['① なるべく早く調整する（シーズンの途中で入れる）','多くの人の要望に早くこたえられ、ゲームが遊びやすくなるので、遊ぶ人が離れにくい','シーズンの途中でルールが変わる（調整のすぐあとの数試合は負けてもレートが下がらないようにし、レートが変わらない対戦も作ります）'],['② シーズンが終わるのを待つ（次のシーズンから入れる）','シーズン1は最後まで同じルールで競えるので、今の順位やレートの積み重ねがそのまま生きる','今の環境があと約50日続く']];
+ function v2Ban(){const H=$('vH');if(!H)return;let b=$('uV2');if(!v2On()){if(b)b.remove();return;}
+  if(!b){b=document.createElement('div');b.id='uV2';b.className='up tp';
+   b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#ff9f43,#d8661a);border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap';
+   b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2 v2S" style="font-size:10.5px;color:#fff"></span><span class="uo2" style="font-size:14px;color:#ffe066">いつ調整する？</span></div>';
+   b.addEventListener('click',ev=>{ev.stopPropagation();v2Open();});H.appendChild(b);}
+  const S=b.querySelector('.v2S');if(S)S.textContent=W.v2===1||W.v2===2?'投票ずみ（'+(W.v2===1?'①':'②')+'）・変えられます':'あなたの1票で決まります';banLay();}
+ function v2End(){const d=new Date(W.v2e*1000);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');}
+ function v2Open(res){const mine=W&&W.v2;const bar=res&&(res.a+res.b)>0?'<div class="uo2" style="font-size:13px;margin-top:8px">いまの結果：① '+res.a+'票 ／ ② '+res.b+'票</div>':'';
+  modal('<div class="uo3" style="font-size:19px;text-align:center">いつ調整する？</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff;text-align:center;white-space:normal">ヘアピンなど、ネット前の球が強すぎる今の状態を直す調整を入れることが、前の投票で決まりました。この調整を、いつ入れるかを決める投票です。票の多い方に決めます。<br>締め切り：'+v2End()+'</div>'+(W&&W.v2?'':'<div class="uo2" style="font-size:13px;color:#7dff9a;text-align:center;margin-top:4px">どちらに投票しても、ジェム10個をお渡しします</div>')+
+   V2L.map(t=>'<div style="width:100%;text-align:left;margin-top:8px"><div class="uo2" style="font-size:14px;color:#ffe066">'+t[0]+'</div><div class="uo1" style="font-size:12px;line-height:16px;margin-top:2px;white-space:normal">よい点：'+t[1]+'</div><div class="uo1" style="font-size:12px;line-height:16px;margin-top:2px;white-space:normal">気になる点：'+t[2]+'</div></div>').join('')+
+   '<div class="uo1" style="font-size:11.5px;line-height:15px;color:#e4dcff;margin-top:6px;white-space:normal;text-align:center">どちらになっても、調整を入れる前には必ずお知らせします</div>'+
+   (mine===1||mine===2?'<div class="uo2" style="font-size:13px;margin-top:8px;color:#7dff9a">あなたの票：'+(mine===1?'①':'②')+'</div>':'')+bar+
+   '<div style="display:flex;gap:10px;margin-top:10px">'+btn('①にする','v2A','ub',150,42,16)+btn('②にする','v2B','ub',150,42,16)+'</div><div id="v2M" class="uo1" style="font-size:12px;color:#ffb0b0;min-height:16px;margin-top:4px"></div>',440);}
+ async function v2Send(v){const M=$('v2M');if(M)M.textContent='送っています…';const j=await call('vote2',{v});
+  if(j.ok){W.v2=j.v2;if(j.gem!=null)W.gem=j.gem;toast('投票しました（'+(v===1?'①':'②')+'）'+(j.gift?'　お礼のジェム'+j.gift+'個':''));v2Open(j);draw();}
   else if(M)M.textContent=j.err==='done'?'投票は締め切りました':j.err==='new'?'あと少し遊ぶと投票できます（5試合）':'送れませんでした。通信を確かめてください';}
  /* ---- ゲーム内アンケート（現実のバドミントンとの違い）：ホームの帯から開く。1人1回、答えたら帯は消える ---- */
  const svDone=()=>{try{return (W&&W.svy)||localStorage.getItem('ss-svy')==='1';}catch(e){return W&&W.svy;}};
@@ -4116,7 +4135,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
   if(j&&(j.ok||j.err==='done')){if(m)m.got=1;if(j.ok){toast('ジェムを '+j.got+' 個受け取りました');try{if(window.sfx)sfx('point');}catch(e){}}}else toast('受け取れませんでした。もう一度どうぞ');
   modal(mlHtml(),440);draw();}
- function draw(){if(!mountHome())return;vtBan();glBan();glAsk();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ function draw(){if(!mountHome())return;vtBan();v2Ban();glBan();glAsk();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て1回復';if(W.pass)ad.dataset.full='1';else delete ad.dataset.full;if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
@@ -4241,7 +4260,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='odds'){modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">ラケット・シューズ・ガット・被り物のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+btn('とじる','x','ub'));return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
-  if(k==='vtY'){vtSend(1);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){gPend=null;gAuth(1);return;}
+  if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){gPend=null;gAuth(1);return;}
   if(k.startsWith('age:')){const j=await call('age',{band:k.slice(4)});if(j.id){W=j;close();if(el&&el.dataset.next)act(el.dataset.next);}return;}
   if(k.startsWith('buy:')){const pk=k.slice(4);if(!W)return;
    if(!W.age){modal('<div class="uo3" style="font-size:20px">年齢を選んでください</div><div class="uo1" style="font-size:12px;line-height:17px;margin:6px 0 4px;text-align:center">年齢によって、1か月に使える金額の上限が決まります。<br>あとから変えられません。</div>'+
