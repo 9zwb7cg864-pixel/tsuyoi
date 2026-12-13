@@ -22,7 +22,7 @@ button{cursor:pointer}button.pri{background:var(--gold);color:#1b1408;border:0;f
 </head>
 <body>
 <h1>不具合の報告・アンケート</h1>
-<div class="bar" id="tabs" hidden><button id="tbR" class="pri">不具合の報告</button><button id="tbS">アンケート</button></div>
+<div class="bar" id="tabs" hidden><button id="tbR" class="pri">不具合の報告</button><button id="tbS">アンケート</button><button id="tbD">データを戻す</button></div>
 <div class="bar" id="login"><input id="pw" type="password" placeholder="合言葉" autocomplete="current-password"><button class="pri" id="go">見る</button></div>
 <div class="bar" id="ctl" hidden>
  <select id="flt"><option value="open">まだのもの</option><option value="all">すべて</option><option value="new">新しい</option><option value="doing">対応中</option><option value="done">対応ずみ</option></select>
@@ -30,6 +30,7 @@ button{cursor:pointer}button.pri{background:var(--gold);color:#1b1408;border:0;f
 </div>
 <div id="list"></div>
 <div id="svy" hidden></div>
+<div id="dat" hidden><p style="margin:0 0 6px;font-size:13px;color:var(--sub)">合言葉は自動で入ります。<a id="dnew" href="https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/orest" target="_blank" rel="noopener" style="color:var(--gold)">別のタブで開く</a></p><iframe id="dfr" title="データを戻す" style="width:100%;height:calc(100vh - 150px);min-height:480px;border:1px solid var(--line);border-radius:12px;background:#151022"></iframe></div>
 <script>
 const API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
 // 合言葉はこのページ専用の置き場に覚える（利用状況のページと同じ置き場だと、そちらで消されて毎回入力が要っていた）
@@ -45,11 +46,12 @@ function draw(){const f=$('flt').value,a=L.filter(r=>f==='all'||(f==='open'?r.s!
  $('list').innerHTML=a.map(r=>{let inf={};try{inf=JSON.parse(r.inf||'{}');}catch(e){}
   return '<div class="card" data-id="'+esc(r.id)+'"><div class="hd"><span class="st '+esc(r.s)+'">'+(SL[r.s]||esc(r.s))+'</span><span class="nm">'+esc(r.nm||'（名前なし）')+'</span>'+
    (r.fid?'<span>ID '+esc(r.fid)+'</span>':'')+'<span>'+new Date(r.t*1000).toLocaleString('ja-JP')+'</span><span>'+esc(inf.lang||'')+'・'+(inf.pc?'PC':'スマホ')+'・'+esc(inf.ver||'')+'</span></div>'+
-   '<div class="txt">'+esc(r.txt)+'</div>'+(r.img?'<div class="img"><button data-a="img">スクショを見る</button></div>':'')+
+   '<div class="txt">'+esc(r.txt)+'</div>'+(r.img?'<div class="img"><button data-a="img">スクショを見る</button></div>':'')+(r.fid?'<div class="ops"><button data-a="dat" data-fid="'+esc(r.fid)+'">この人のデータを見る</button></div>':'')+
    '<details><summary>くわしい情報</summary><pre>アカウント '+esc(r.acc)+'\n'+esc(JSON.stringify(inf,null,1))+'</pre></details>'+
    '<input class="memo" placeholder="メモ（自分用）" value="'+esc(r.memo||'')+'">'+
    '<div class="ops"><button data-a="new">新しい</button><button data-a="doing">対応中</button><button data-a="done">対応ずみ</button><button data-a="del">消す</button></div></div>';}).join('')||'<p>ありません</p>';}
 $('list').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=b.closest('.card'),id=c.dataset.id,a=b.dataset.a;
+ if(a==='dat'){openD(b.dataset.fid);return;}
  if(a==='img'){b.disabled=true;const j=await post('rpimg',{rid:id});b.parentNode.innerHTML=j.img?'<img src="'+j.img+'" alt="">':'見つかりません';return;}
  if(a==='del'){if(!confirm('この報告を消しますか？'))return;await post('rpst',{rid:id,del:1});L=L.filter(r=>r.id!==id);draw();return;}
  const memo=c.querySelector('.memo').value;const j=await post('rpst',{rid:id,s:a,memo});if(j.r){const i=L.findIndex(r=>r.id===id);L[i]=j.r;draw();}});
@@ -64,8 +66,15 @@ async function loadS(){const j=await post('svyl');if(j._s===401)return;const L=j
  h+='<h2>平均（1〜5、3がちょうどいい）</h2><table><tr><th></th>'+G.map(g=>'<th>'+g[0]+'</th>').join('')+'</tr>'+[['rally','ネット前の打ち合い（5＝多すぎる）'],['smash','スマッシュ（5＝決まりすぎる）'],['front','前の球の取りやすさ（5＝取れすぎる）']].map(([k,t])=>'<tr><td>'+t+'</td>'+G.map(g=>'<td>'+avg(g[1],k)+'</td>').join('')+'</tr>').join('')+'</table>';
  h+='<h2>自由に書いた声</h2>'+L.filter(r=>r.txt).map(r=>'<div class="card"><div class="hd"><span class="nm">'+esc(r.nm||'名前なし')+'</span><span>'+EXN[r.exp]+'</span><span>レート '+(r.rt|0)+'</span><span>'+esc(r.lang)+'・'+(r.pc?'PC':'スマホ')+'</span><span>'+new Date(r.t*1000).toLocaleString('ja-JP')+'</span></div><div class="txt">'+esc(r.txt)+'</div></div>').join('');
  $('svy').innerHTML=h;}
-$('tbR').addEventListener('click',()=>{$('tbR').className='pri';$('tbS').className='';$('list').hidden=false;$('ctl').hidden=false;$('svy').hidden=true;});
-$('tbS').addEventListener('click',()=>{$('tbS').className='pri';$('tbR').className='';$('list').hidden=true;$('ctl').hidden=true;$('svy').hidden=false;loadS();});
+function tab(t){$('tbR').className=t==='R'?'pri':'';$('tbS').className=t==='S'?'pri':'';$('tbD').className=t==='D'?'pri':'';$('list').hidden=t!=='R';$('ctl').hidden=t!=='R';$('svy').hidden=t!=='S';$('dat').hidden=t!=='D';}
+$('tbR').addEventListener('click',()=>tab('R'));
+$('tbS').addEventListener('click',()=>{tab('S');loadS();});
+// データを戻すページ（サーバーにあるページ）をこの中に開き、合言葉を渡す。合言葉はそのページの持ち主のサーバーにだけ送る
+const DO='https://bocch.9zwb7cg864.workers.dev';let dReady=false,dFid='';
+const dSend=()=>{if(!dReady)return;$('dfr').contentWindow.postMessage({pw:PW,fid:dFid},DO);dFid='';};
+window.addEventListener('message',e=>{if(e.origin!==DO||!e.data||e.data.orest!=='ready')return;dReady=true;dSend();});
+function openD(fid){tab('D');dFid=fid||'';if(!$('dfr').src){dReady=false;$('dfr').src=API+'orest';}else dSend();window.scrollTo(0,0);}
+$('tbD').addEventListener('click',()=>openD(''));
 if(PW)load();
 </script>
 </body>
