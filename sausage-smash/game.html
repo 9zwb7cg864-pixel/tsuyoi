@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=23;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=24;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -305,7 +305,26 @@ function sample(tr,t){const n=tr.pts.length,i=t*120,a=tr.pts[Math.min(n-1,Math.f
  return{x:lp(a.x,b.x,f),y:lp(a.y,b.y,f),z:lp(a.z,b.z,f),vx:a.vx,vy:a.vy,vz:a.vz};}
 
 /* ---------- 画面の土台 ---------- */
-const renderer=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});
+/* 3Dの描画が止まった時（webglcontextlost）に戻す（12/13）：前は何もしていなくて、試合中に画面が白いまま戻らないことがあった。
+   ブラウザが戻してくれる時はそのまま（three.js が作り直す）。2.5秒たっても戻らない時は、描く板（canvas）を新しくして作り直す */
+let renderer=null,glLostT=0,glLostN=0,glFixT=0;
+function mkRenderer(cv){const r=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(r!==renderer)return;glLostT=Date.now();glLostN++;
+  try{if(typeof LITE!=='undefined'&&glLostN>=2&&LITE<2)LITE++;}catch(_){}   // 2回目からは描く細かさを下げて、GPUの負担を減らす
+  clearTimeout(glFixT);glFixT=setTimeout(glFix,2500);},false);
+ cv.addEventListener('webglcontextrestored',()=>{if(r!==renderer)return;glLostT=0;clearTimeout(glFixT);try{resize();}catch(_){}},false);
+ return r;}
+function glFix(){if(!glLostT)return;
+ if(document.hidden){document.addEventListener('visibilitychange',function f(){if(document.hidden)return;document.removeEventListener('visibilitychange',f);glFixT=setTimeout(glFix,1500);});return;}   // 裏にいる間は待つ（戻った時にブラウザが戻すことが多い）
+ try{if(!renderer.getContext().isContextLost()){glLostT=0;return;}}catch(_){}
+ const old=document.getElementById('cv'),cv=document.createElement('canvas');cv.id='cv';
+ try{const r=mkRenderer(cv);if(r.getContext().isContextLost())throw 0;old.replaceWith(cv);const o=renderer;renderer=r;glLostT=0;try{o.dispose();}catch(_){}try{resize();}catch(_){}}
+ catch(e){glFail();}}
+function glFail(){if(document.getElementById('glFail'))return;const d=document.createElement('div');d.id='glFail';
+ d.style.cssText='position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(18,8,40,.85);font:900 16px "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff;text-align:center';
+ d.innerHTML='<div>画面の表示が止まりました<br><a href="#" style="display:inline-block;margin-top:12px;padding:10px 22px;border:3px solid #170a2e;border-radius:14px;background:linear-gradient(180deg,#ffe066,#ffb400);color:#170a2e;text-decoration:none">読み込み直す</a></div>';
+ d.querySelector('a').addEventListener('click',e=>{e.preventDefault();location.reload();});document.body.appendChild(d);}
+renderer=mkRenderer($('cv'));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x06030a);scene.fog=new THREE.Fog(0x06030a,22,52);
 const camera=new THREE.PerspectiveCamera(50,1,0.1,200);
 const flat=(c,o)=>new THREE.MeshBasicMaterial(Object.assign({color:c},o||{}));
@@ -1743,7 +1762,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13h';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13i';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
