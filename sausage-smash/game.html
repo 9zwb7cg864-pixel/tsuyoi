@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head>
-<meta charset="utf-8"><script src="mig.js?v=2"></script>
+<meta charset="utf-8"><script src="mig.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sausage Smash（ソーセージスマッシュ）｜ブラウザで遊べる本格バドミントンゲーム</title>
 <meta name="description" content="ソーセージが本気でバドミントンをするゲーム。スマホを横にして指ではじいて打つだけで、スマッシュ・ドロップ・ヘアピン・ジャンプスマッシュを打ち分けられます。CPU5段階、友達とのオンライン対戦、ダブルス、観戦・リプレイ。無料・インストール不要。">
@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=22;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=23;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -1743,7 +1743,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13g';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13h';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3659,10 +3659,19 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(ch&&typeof pfSave==='function')pfSave();}
 
  /* ---- 起動 ---- */
+ /* アプリ（Instagram・LINE・TikTok など）の中のブラウザ：いつものブラウザとはデータの置き場が別なので、前のデータが見えない（12/13） */
+ const inApp=()=>/Instagram|FBAN|FBAV|FB_IAB|\bLine\/|TikTok|musical_ly|BytedanceWebview|Discord|Snapchat|Twitter|YJApp|KAKAOTALK/i.test(navigator.userAgent||'');
+ function inAppAsk(){if(APP||!inApp())return;try{if(sessionStorage.getItem('ssInApp'))return;sessionStorage.setItem('ssInApp','1');}catch(e){}
+  setTimeout(()=>{try{if(typeof phase!=='undefined'&&phase!=='menu')return;modal('<div class="uo3" style="font-size:18px;text-align:center">前に遊んだことがある人へ</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">いまはアプリの中のブラウザで開いています。前に遊んだデータは、いつものブラウザ（Safari・Chrome）の方に残っています。<br>いつものブラウザで sausagesmash.com を開くか、Googleでログインすると、前のデータで遊べます。</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('Googleでログイン','gLogin','ub',240,44,15)+btn('はじめて遊ぶ','x','ugy',240,36,14)+'</div>',380);}catch(e){}},2500);}
+ function migNote(){let n='';try{n=sessionStorage.getItem('ssMigNote')||'';sessionStorage.removeItem('ssMigNote');}catch(e){}const m=n.match(/^(keep|swap):(\d+)$/);if(!m)return;
+  setTimeout(()=>toast('古いアドレスのデータ（Lv'+m[2]+'）は「引き継ぎ・連携」の「前のアカウントに戻す」から使えます'),5000);}
  async function boot(){if(skipMode())return;
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}   // ブラウザが空きを作る時に、このサイトのデータを消さないように頼む
+  const fresh=!A&&!((typeof PRF!=='undefined'&&PRF.games)|0);migNote();
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lastSave='';push(true);}
   else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   if(pull())return;
+  if(fresh)inAppAsk();
   own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
   if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0;const t=setInterval(async()=>{n++;await refresh();if((W.gem|0)>g0||W.pass!==p0){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
@@ -4296,7 +4305,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連の10回目だけは、それまでにレア以上が出ていなければレアになります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
-  if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){gPend=null;gAuth(1);return;}
+  if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){const j=gPend;gPend=null;if(j&&j.id&&j.sec&&(!A||j.id!==A.id)){let pr={};try{pr=JSON.parse((j.p||{})['ss-prof']||'{}')||{};}catch(e){}const L=prevList().filter(x=>x.id!==j.id);L.unshift({id:j.id,sec:j.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);}gAuth(1);return;}   // 12/13：Googleにつながっていた方も消えないように、③「前のアカウントに戻す」に残す
   if(k.startsWith('age:')){const j=await call('age',{band:k.slice(4)});if(j.id){W=j;close();if(el&&el.dataset.next)act(el.dataset.next);}return;}
   if(k.startsWith('buy:')){const pk=k.slice(4);if(!W)return;
    if(!W.age){modal('<div class="uo3" style="font-size:20px">年齢を選んでください</div><div class="uo1" style="font-size:12px;line-height:17px;margin:6px 0 4px;text-align:center">年齢によって、1か月に使える金額の上限が決まります。<br>あとから変えられません。</div>'+
@@ -4367,7 +4376,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(j.linked){W=j;toast(j.same?'もうログインずみです':'Googleでログインしました');modal(HK());try{draw();}catch(e){}return;}
   if(!j.load){if(M)M.textContent='ログインできませんでした。もう一度どうぞ';return;}
   const lvOf=p=>{try{return JSON.parse((p||{})['ss-prof']||'{}').lv|0;}catch(e){return 0;}},nl=lvOf(j.p),ml=(typeof PRF!=='undefined'&&PRF.lv)|0;
-  if(ml>nl){gPend=j;modal('<div class="uo3" style="font-size:18px">どちらのデータで遊びますか？</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff;text-align:center;white-space:normal">このGoogleには、別のデータがつながっています</div><div style="display:flex;gap:10px;margin-top:10px">'+btn('この端末（Lv '+ml+'）','gKeep','ub',165,44,13)+btn('Googleの（Lv '+nl+'）','gGo','ugy',165,44,13)+'</div>',400);return;}
+  if(ml>nl){gPend=j;modal('<div class="uo3" style="font-size:18px">どちらのデータで遊びますか？</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff;text-align:center;white-space:normal">このGoogleには、別のデータがつながっています</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">選ばなかった方も消えずに残り、「引き継ぎ・連携」の「前のアカウントに戻す」から戻せます</div><div style="display:flex;gap:10px;margin-top:10px">'+btn('この端末（Lv '+ml+'）','gKeep','ub',165,44,13)+btn('Googleの（Lv '+nl+'）','gGo','ugy',165,44,13)+'</div>',400);return;}
   gUse(j);}
  let gPend=null,gCred='';
  function gUse(j){prevAdd();setA({id:j.id,sec:j.sec});applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast('Googleのデータを読み込みました。読み込み直します…');setTimeout(()=>location.reload(),900);}

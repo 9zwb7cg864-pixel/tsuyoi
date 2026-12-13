@@ -6,8 +6,26 @@
 (function(){
  var NEW='sausagesmash.com',h=location.hostname,q=location.search;
  function pack(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^(ss|bad-edit)/.test(k))o[k]=localStorage.getItem(k);}return o;}
- /* 受け取る */
- try{var m=location.hash.match(/[#&]mig=([^&]+)/);if(m){if(!localStorage.getItem('ss-mig')){var d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));for(var k in d)if(/^(ss|bad-edit)/.test(k))localStorage.setItem(k,d[k]);}
+ /* 受け取る（12/13）：前は、この端末の新しいアドレスにもうアカウントがあっても、持ってきたデータで丸ごと上書きしていた
+    （古いアドレスのリンクを開いただけで、別の古いアカウントに切りかわってしまう）。
+    今は、進んでいる方のアカウントで遊び、もう一方は「引き継ぎ・連携」の「前のアカウントに戻す」に残す（どちらも消えない） */
+ function J(s){try{return JSON.parse(s||'null');}catch(e){return null;}}
+ function prog(pf){var p=J(pf)||{};return {nm:p.name||'',lv:p.lv|0,g:p.games|0,v:(p.lv|0)*1e6+(p.games|0)};}
+ function take(d){
+  var ma=J(localStorage.getItem('ss-acct')),ta=J(d['ss-acct']);if(!(ma&&ma.id))ma=null;if(!(ta&&ta.id))ta=null;
+  var mp=prog(localStorage.getItem('ss-prof')),tp=prog(d['ss-prof']);
+  if(ma&&ta&&ma.id===ta.id)return '';   /* 同じアカウント：そのまま（データはサーバーにある） */
+  var prev=(J(localStorage.getItem('ss-acct-prev'))||[]).concat(J(d['ss-acct-prev'])||[]),use=!ma||tp.v>mp.v,k;
+  if(use){
+   if(ma){prev.unshift({id:ma.id,sec:ma.sec,nm:mp.nm,lv:mp.lv,t:Date.now()});localStorage.removeItem('ss-acct');}
+   ['ss-pt','ss-base','ss-bq'].forEach(function(x){localStorage.removeItem(x);});   /* 前のアカウントの保存の印は使わない */
+   for(k in d)if(/^(ss|bad-edit)/.test(k)&&!/^(ss-acct-prev|ss-dev)$/.test(k))localStorage.setItem(k,d[k]);
+  }else if(ta)prev.unshift({id:ta.id,sec:ta.sec,nm:tp.nm,lv:tp.lv,t:Date.now()});
+  var cur=J(localStorage.getItem('ss-acct')),seen={},L=[];
+  for(var i=0;i<prev.length;i++){var x=prev[i];if(!x||!x.id||seen[x.id]||(cur&&cur.id===x.id))continue;seen[x.id]=1;L.push(x);}
+  localStorage.setItem('ss-acct-prev',JSON.stringify(L.slice(0,5)));
+  return use?(ma?'swap:'+mp.lv:''):(ta?'keep:'+tp.lv:'');}
+ try{var m=location.hash.match(/[#&]mig=([^&]+)/);if(m){if(!localStorage.getItem('ss-mig')){var d=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));var nt=take(d);if(nt)try{sessionStorage.setItem('ssMigNote',nt);}catch(e){}}
   localStorage.setItem('ss-mig',String(Date.now()));if(history.replaceState)history.replaceState(null,'',location.pathname+q);}}catch(e){}
  /* 移る */
  if(!/github\.io$/.test(h)||/[?&](stay|edit|pose|demo|dev)=/.test(q))return;
