@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=25;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=26;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -1762,7 +1762,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13j';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13k';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -2393,6 +2393,9 @@ requestAnimationFrame(frame);
  function save(d){try{const sum={pts:pts.slice(),win:pts[0]>pts[1],maxR:MS?MS.maxR:0,shots:MS?MS.shots:0,perf:MS?MS.perf:0,smPts:MS?MS.smPts:0,opp:names(d)};const o=Object.assign({},d);delete o.ls;delete o.lk;delete o.done;
    const id=d.at+'-'+Math.floor(RR()*1e6);tx('readwrite',s=>s.put(Object.assign({id,sum},o))).then(()=>tx('readonly',s=>s.getAllKeys())).then(ks=>{ks.sort();const old=ks.slice(0,Math.max(0,ks.length-50));if(old.length)tx('readwrite',s=>{old.forEach(k=>s.delete(k));});}).catch(e=>console.warn('rp save',e));}catch(e){console.warn('rp save',e);}}
  window.ssHist=()=>tx('readonly',s=>s.getAll()).then(a=>(a||[]).sort((x,y)=>y.at-x.at));
+ /* ほかの端末から受け取った履歴を足す（同じ試合は足さない・新しい50試合だけ残す）。足した数を返す */
+ window.ssHistAdd=a=>tx('readonly',s=>s.getAllKeys()).then(ks=>{const have=new Set(ks||[]);const nw=(Array.isArray(a)?a:[]).filter(r=>r&&typeof r.id==='string'&&/^\d{13}-\d+$/.test(r.id)&&!have.has(r.id)&&Array.isArray(r.ev)&&Array.isArray(r.pl));if(!nw.length)return 0;
+  return tx('readwrite',s=>{nw.forEach(r=>s.put(r));}).then(()=>tx('readonly',s=>s.getAllKeys())).then(k2=>{k2.sort();const old=k2.slice(0,Math.max(0,k2.length-50)),ids=new Set(nw.map(r=>r.id)),drop=old.filter(k=>ids.has(k)).length;return (old.length?tx('readwrite',s=>{old.forEach(k=>s.delete(k));}):Promise.resolve()).then(()=>nw.length-drop);});});
  /* リプレイ */
  let keep=null,RPGO=0;
  function rpStart(d,at){keep=keep||{tu:Object.assign({},TU),sx:SEQX};Object.assign(TU,d.tu||{});SEQX=JSON.parse(JSON.stringify(d.sx||{}));
@@ -3601,7 +3604,7 @@ requestAnimationFrame(frame);
  const $=id=>document.getElementById(id),INK='#170a2e';
  let API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';
  {const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))API=decodeURIComponent(m[1]);}
- const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-dev|ss-owner|ss-owner2|ssReplay|ssExport|ss-pt|ss-base|ss-bq)$/;   // ss-base・ss-bq：保存の土台と番号（端末の中だけ）
+ const AK='ss-acct',SKIP=/^(ss-acct|ss-acct-prev|ss-dev|ss-owner|ss-owner2|ssReplay|ssExport|ss-pt|ss-base|ss-bq|ss-rh)$/;   // ss-base・ss-bq：保存の土台と番号（端末の中だけ）
  const DV=(()=>{try{let d=localStorage.getItem('ss-dev');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');localStorage.setItem('ss-dev',d);}return d;}catch(e){return '';}})();   // この端末の印（保存に付ける。預けない）   // ss-acct-prev：切りかえる前のアカウント（端末の中だけ。預けない）
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  /* iPhoneアプリの中かどうか（アプリでは、Stripeの購入と𝕏のキャンペーンを出さない：App Storeの決まり） */
@@ -3650,6 +3653,23 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function adopted(){setB(snap(),nextQ());}   // サーバーのデータを読み込んだ：それが新しい土台
  let mrgT=0;   // 読み込む前に足し合わせを頼んだ時刻（断られたら2分は前のやり方）
  /* ほかの端末があとから保存していた（このページは古いデータを持っている）：上書きせずに、新しいデータを読み込み直す */
+ /* バトル履歴の引き継ぎ：ほかの端末にもつながったアカウント（引き継ぎ・Google）は、新しい試合があれば手元の履歴（最近50試合）を縮めて預ける（6時間に1回まで）。
+    ほかの端末が預けた履歴があれば受け取って足す。履歴は大きいので、コインなどの保存とは別の置き場（30日で消える） */
+ const rhB64=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);};
+ const rhSt=()=>{try{const o=JSON.parse(localStorage.getItem('ss-rh')||'{}')||{};return A&&o.id===A.id?o:{id:A&&A.id,t:0,got:0,ids:[]};}catch(e){return {id:A&&A.id,t:0,got:0,ids:[]};}};   // ss-rh：端末の中だけ（預けない）。アカウントが変わったら最初から
+ const rhPut=o=>{try{localStorage.setItem('ss-rh',JSON.stringify(o));}catch(e){}};
+ async function rhUp(force){try{if(!A||typeof CompressionStream==='undefined'||!window.ssHist)return;const a=await ssHist();if(!a.length)return;const u=rhSt(),kn=new Set(u.ids||[]);
+  if(!force&&(a.every(r=>kn.has(r.id))||Date.now()-(u.t||0)<6*3600e3))return;   // 向こうがまだ知らない試合があるときだけ
+  const d=rhB64(new Uint8Array(await new Response(new Blob([JSON.stringify(a)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));if(d.length>1250000)return;
+  const j=await call('rhput',{d,n:a.length,dv:DV});if(j.t){const v=rhSt();v.t=Date.now();v.got=j.t;v.ids=a.map(r=>r.id);rhPut(v);}}catch(e){console.warn('rh up',e);}}
+ async function rhSync(){try{if(!A||!W)return;const u=rhSt();
+  if(W.rht&&W.rht>(u.got||0)&&typeof DecompressionStream!=='undefined'&&window.ssHistAdd){const j=await call('rhget',{});
+   if(j.d&&j.dv!==DV){const bin=atob(j.d),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+    const a=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());const n=await ssHistAdd(a);
+    const kn=new Set([...(u.ids||[]),...(Array.isArray(a)?a:[]).map(r=>r&&r.id)]);u.ids=[...kn].filter(Boolean).slice(-120);   // 受け取った分は預け直さない
+    if(n>0)toast('ほかの端末のバトル履歴を受け取りました（'+n+'試合）');}
+   if(j.t||j.none){u.got=j.t||W.rht;rhPut(u);}}
+  if(W.md||W.g)await rhUp(0);}catch(e){console.warn('rh',e);}}
  let staleT=0;async function onStale(){if(staleT||reloading)return;staleT=1;try{const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(m.id){W=m;if(pull()){return;}}}catch(e){}setTimeout(()=>{staleT=0;onStale();},30000);}
  const getPT=()=>+(localStorage.getItem('ss-pt')||0),setPT=v=>{try{localStorage.setItem('ss-pt',String(v|0));}catch(e){}};
  /* ほかの端末で新しく保存されていたら、それを読み込む（ホームにいる時だけ。読み込んだら開き直す） */
@@ -3700,7 +3720,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   if(pull())return;
   if(fresh)inAppAsk();
-  own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();
+  own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();setTimeout(rhSync,6000);
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
   if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0;const t=setInterval(async()=>{n++;await refresh();if((W.gem|0)>g0||W.pass!==p0){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
    try{history.replaceState(null,'',location.href.replace(/([?&])paid=1&?/,'$1'));}catch(e){}}}
@@ -4370,7 +4390,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
   if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
-  if(k==='hkMake'){const pw=($('hkPw').value||'').trim();if(pw.length<4){$('hkMsg').textContent='合言葉は4文字以上にしてください';return;}await push(true);const j=await call('code',{pw});if(j.code){$('hkOut').innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div class="uo3" style="font-size:26px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+j.code+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。</div>';}else $('hkMsg').textContent='うまくいきませんでした';return;}
+  if(k==='hkMake'){const pw=($('hkPw').value||'').trim();if(pw.length<4){$('hkMsg').textContent='合言葉は4文字以上にしてください';return;}await push(true);const j=await call('code',{pw});if(j.code){rhUp(1);$('hkOut').innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div class="uo3" style="font-size:26px;letter-spacing:3px;user-select:text;-webkit-user-select:text">'+j.code+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。</div>';}else $('hkMsg').textContent='うまくいきませんでした';return;}
   if(k==='hkTake'){const code=($('hkCode').value||'').trim(),pw=($('hkPw2').value||'').trim();if(!code||!pw){$('hkMsg2').textContent='コードと合言葉を入れてください';return;}
    const j=await call('peek',{code,pw});if(!j.id){$('hkMsg2').textContent=j.err==='wait'?'しばらくしてからお試しください':'コードか合言葉が違います';return;}
    if(A&&j.id===A.id){$('hkMsg2').textContent='このコードは、この端末と同じアカウントです';return;}
@@ -4401,7 +4421,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   try{await gLoad();google.accounts.id.initialize({client_id:GCID,callback:gCb});google.accounts.id.renderButton($('gBtn'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'ja'});}catch(e){const m=$('gMsg');if(m)m.textContent='Googleにつながりませんでした';}}
  async function gCb(r){const cred=r&&r.credential;if(!cred)return;gCred=cred;await push(true);gAuth(0);}
  async function gAuth(force){const j=await call('gauth',{cred:gCred,force:force?1:0}),M=$('gMsg');
-  if(j.linked){W=j;toast(j.same?'もうログインずみです':'Googleでログインしました');modal(HK());try{draw();}catch(e){}return;}
+  if(j.linked){W=j;if(!j.same)rhUp(1);toast(j.same?'もうログインずみです':'Googleでログインしました');modal(HK());try{draw();}catch(e){}return;}
   if(!j.load){if(M)M.textContent='ログインできませんでした。もう一度どうぞ';return;}
   const lvOf=p=>{try{return JSON.parse((p||{})['ss-prof']||'{}').lv|0;}catch(e){return 0;}},nl=lvOf(j.p),ml=(typeof PRF!=='undefined'&&PRF.lv)|0;
   if(ml>nl){gPend=j;modal('<div class="uo3" style="font-size:18px">どちらのデータで遊びますか？</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff;text-align:center;white-space:normal">このGoogleには、別のデータがつながっています</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">選ばなかった方も消えずに残り、「引き継ぎ・連携」の「前のアカウントに戻す」から戻せます</div><div style="display:flex;gap:10px;margin-top:10px">'+btn('この端末（Lv '+ml+'）','gKeep','ub',165,44,13)+btn('Googleの（Lv '+nl+'）','gGo','ugy',165,44,13)+'</div>',400);return;}
