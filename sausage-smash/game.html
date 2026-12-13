@@ -1602,7 +1602,7 @@ const LG=[['ビギナー1',0],['ビギナー2',100],['ブロンズ1',250],['ブ�
 const lgOf=lp=>{let i=0;for(let k=0;k<LG.length;k++)if(lp>=LG[k][1])i=k;return i;},xpNeed=l=>100+l*40;
 const MPOOL=[{id:'perf',t:'PERFECTを10回',g:10,r:60},{id:'smp',t:'スマッシュで3点取る',g:3,r:60},{id:'mt',t:'試合を2回する',g:2,r:40},{id:'win',t:'試合に1回勝つ',g:1,r:80},{id:'r10',t:'10回以上続くラリーを1回',g:1,r:50},{id:'js',t:'ジャンプスマッシュを5回',g:5,r:50},{id:'pts',t:'合計15点取る',g:15,r:50}];
 let PRF,MODE='cpu',MS=null,RM=0;
-function pfSave(){try{localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}}
+function pfSave(){if(window.__pfLock)return;try{localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}}   // __pfLock：サーバーのデータを読み込んで開き直すまでの間は書かない（画面が持っている古いデータで、読み込んだばかりのデータを上書きしていた。2026-12-13）
 function pfLoad(){try{PRF=JSON.parse(localStorage.getItem('ss-prof')||'null');}catch(e){}PRF=Object.assign({name:'ソーセージ',lv:1,xp:0,lp:0,coin:0,wins:0,games:0},PRF||{});if(ngBad(PRF.name))PRF.name='ソーセージ';
  const d=new Date();const ds=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
  if(!PRF.ms||PRF.ms.d!==ds){let h=0;for(const c of ds)h=(h*31+c.charCodeAt(0))>>>0;const pool=MPOOL.slice(),L=[];while(L.length<3){h=(h*1103515245+12345)>>>0;L.push(pool.splice(h%pool.length,1)[0].id);}PRF.ms={d:ds,list:L.map(id=>({id,p:0,c:0}))};}pfSave();}
@@ -3648,7 +3648,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
 
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ss/.test(k)||SKIP.test(k))continue;o[k]=localStorage.getItem(k);}return o;}
- async function push(force){if(!A||!W)return;try{if(typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
+ async function push(force){if(!A||!W)return;try{if(!window.__pfLock&&typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
   if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const B0=bOk(getB(),t),q=nextQ();const j=await call('save',Object.assign({p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q}:{}));if(j.ok){lastSave=t;setPT(j.pt);setB(o,q);if(j.mg)mgLoad();}else if(j.err==='stale')onStale();}
  /* 保存の土台（12/13）：この端末のデータが、最後にサーバーとそろった時の中身。保存のたびに一緒に送ると、サーバーは「土台からこの端末で増えた分」を
     ほかの端末の分に足し合わせる（前は、ほかの端末があとから保存していると断られて、ホームで読み込み直した時に増えたコインや持ち物が消えていた） */
@@ -3701,7 +3701,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   const out=[...m.values()].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,100);   // 12/13：40で切ると、2台の分を合わせた時に古いフレンドが消えていた
   const rq=new Map();for(const q of [...J_(p['ss-frq']),...J_(localStorage.getItem('ss-frq'))])if(q&&q.id&&!m.has(q.id)&&!del.includes(q.id))rq.set(q.id,q);
   return {'ss-friends':JSON.stringify(out),'ss-frq':JSON.stringify([...rq.values()]),'ss-frdel':JSON.stringify(del.slice(-200))};}
- function applySnap(p,merge){if(!p||typeof p!=='object')return;const M=merge?frMerge(p):null;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,M&&M[k]!=null?M[k]:p[k]);}catch(e){}}
+ function applySnap(p,merge){if(!p||typeof p!=='object')return;const M=merge?frMerge(p):null;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,M&&M[k]!=null?M[k]:p[k]);}catch(e){}
+  /* 読み込んだ後は、かならず開き直す（呼ぶ側がすぐ reload する）。それまでの約1秒に、画面が持っている古いプロフィールを保存されると、読み込んだデータが古いデータに戻ってしまう（週のミッションの作り直しなどが、ちょうどその間に保存していた）。開き直すまで止める */
+  window.__pfLock=1;setTimeout(()=>{try{location.reload();}catch(e){}},6000);}   // 万一、呼ぶ側の開き直しが動かなかった時も、古いデータのまま続けない
 
  /* ---- サーバーで買ったもの（キャラ・ギア）を手元の持ち物にも入れる ---- */
  window.ssAdFree=()=>!!(W&&(W.pass||W.bpu));   // 広告なし：月パス、またはこのシーズンのバトルパスをアップグレードした人（動画の広告を入れるときはこれで分ける）
@@ -4035,7 +4037,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pf]');if(!t)return;if(e.target.closest('[data-k],[data-a],[data-c]')&&e.target.closest('[data-k],[data-a],[data-c]')!==t&&t.contains(e.target.closest('[data-k],[data-a],[data-c]')))return;e.stopPropagation();if(t.closest('#clM'))try{clClose();}catch(x){}const v=t.dataset.pf,i=v.indexOf(':');ssProf(v.slice(0,i)==='fid'?{fid:v.slice(i+1)}:{pk:v.slice(i+1)});},true);
  window.ssDel=function(){   /* 設定：アカウントを削除（サーバーのデータと、この端末のデータを消す） */
   modal('<div class="uo3" style="font-size:20px;text-align:center">アカウントを削除</div>'+
-   '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal;text-align:left">レベル・コイン・ジェム・ギア・キャラ・レート・フレンドなど、このアカウントのデータがすべて消えます。クランからも抜けます。<br><b style="color:#ff8a8a">消したデータは元に戻せません。</b>ジェムや月パスの返金もできません。</div>'+
+   '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal;text-align:left">レベル・コイン・ジェム・ギア・キャラ・レート・フレンドなど、このアカウントのデータがすべて消えます。クランからも抜けます。<br><b style="color:#ff8a8a">消したデータは元に戻せません。</b>ジェムや月パスの返金もできません。<br><b style="color:#ff8a8a">'+(APP?'引き継ぎのコードを使っても戻せません。':'Googleでログインしても、引き継ぎのコードを使っても戻せません。')+'</b></div>'+
    '<div style="display:flex;gap:10px;justify-content:center">'+btn('削除する','delGo','ur',150,42,15)+btn('やめる','x','ugy',110,42,15)+'</div>',400);};
  window.ssBug=function(){if(!A){toast('少したってからもう一度お試しください');return;}
   modal('<div class="uo3" style="font-size:20px;text-align:center">不具合を報告</div>'+
@@ -4393,7 +4395,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k.startsWith('gx:')){const[,g,id]=k.split(':');const j=await call('buy',{kind:g,k:id});close();if(j.id){W=j;own();toast('解放しました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
   if(k==='delGo'){const el=document.querySelector('[data-k="delGo"]');if(el&&!el.dataset.ok){el.dataset.ok='1';const sp=el.querySelector('span');if(sp)sp.textContent='もう一度押すと削除します';else el.textContent='もう一度押すと削除します';return;}
    if(A){const j=await call('adel');if(!(j&&j.ok)&&j.err!=='auth'){toast('削除できませんでした。少したってからもう一度お試しください');return;}}
-   reloading=true;try{localStorage.clear();}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
+   reloading=true;window.__pfLock=1;   /* 消してから開き直すまでの間に、画面が持っているプロフィールを書き戻さない（消したはずのデータが、新しいアカウントに残っていた） */
+   try{localStorage.clear();}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
   if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
