@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=27;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=28;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -1573,7 +1573,7 @@ function mkNet(host,code,hk){hk=hk||{};const n={t0:Date.now(),host,code,conn:nul
    onNet(m);});
   c.on('close',()=>{const i=n.conns.indexOf(c);if(i<0)return;n.conns.splice(i,1);const nm=n.roster[c.seat];n.roster[c.seat]=null;if(!n.started){lobby();return;}
    const q=P[c.seat];if(q){q.ai=true;q.isNet=false;q.netPos=null;}n.human[c.seat]=0;say((nm||'相手')+'が抜けました',2500);try{if(n.rand&&NET===n&&phase==='over'){delete AG.r[c.seat];if(Object.keys(AG.r).length)agCheck();}}catch(e){}});};
- const attach=c=>{n.conn=c;c.on('open',()=>{n.conn=c;n.ok=true;if(host){hk.bind&&hk.bind(n);n.send({t:'start'});netStart();}else{try{c.send({t:'hello',n:PRF.name,pt:window.PTID||'',sq:window.DQSQ||0});}catch(e){}}});c.on('data',m=>{if(m&&m.t==='start'){hk.bind&&hk.bind(n);hk.onStart&&hk.onStart();}onNet(m);});c.on('close',()=>{if(n.conn!==c)return;n.ok=false;if(!n.started){if(host)n.conn=null;hk.onClose&&hk.onClose();window.u2Closed&&window.u2Closed();return;}if(window.ssFf&&window.ssFf(n))return;say('相手との接続が切れました',3000);
+ const attach=c=>{n.conn=c;c.on('open',()=>{n.conn=c;n.ok=true;if(host){hk.bind&&hk.bind(n);n.send({t:'start'});netStart();}else{try{c.send({t:'hello',n:PRF.name,pt:window.PTID||'',sq:window.DQSQ||0});}catch(e){}}});c.on('data',m=>{if(m&&m.t==='start'){hk.bind&&hk.bind(n);hk.onStart&&hk.onStart();}onNet(m);});c.on('close',()=>{if(n.conn!==c)return;n.ok=false;if(!n.started){if(host)n.conn=null;hk.onClose&&hk.onClose();window.u2Closed&&window.u2Closed();return;}if(window.ssFf&&window.ssFf(n))return;if(window.ssDqFf&&window.ssDqFf(n))return;if(n.dqff)return;say('相手との接続が切れました',3000);
   if(!n.multi||!host)setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3200);});};   // 4人の部屋で、部屋を作った人との接続が切れた：試合を進める人がいなくなって固まるので、知らせてからホームに戻す。1対1（フレンド対戦）も、前は相手のサーブ番のまま止まって戻れなかったので、同じようにホームに戻す（2026-12-13）
  const err=e=>{if(hk.onErr){hk.onErr(e);return;}const ty=(e&&e.type)||'x';try{window.ssFlog&&ssFlog('room_'+(host?'h_':'j_')+ty);}catch(x){}if(n.self||NET!==n)return;
   /* 部屋の番号を友達に送る間に画面を離れると、仲介との通信が切れて部屋が消えていた。切れたらつなぎ直し、入る側は少し待って何度か探す */
@@ -1766,7 +1766,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13r';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13s';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4804,7 +4804,7 @@ if(m&&m.t==='ffend'){try{
  window.ssHbFin=()=>{try{if(NET&&NET.multi&&NET.dq)hbSend(1);}catch(e){}};
  window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
    n.ffAt=Date.now();n.ffMsg=told?'通信が切れました。結果を確認しています…':'相手が抜けました。結果を確認しています…';say(n.ffMsg,10000);
-   {const at=n.ffAt,live=()=>NET===n&&n.ffd&&n.ffAt===at&&phase!=='over'&&phase!=='menu';setTimeout(()=>{try{if(live()){say('通信が切れました',3000);setTimeout(()=>{try{if(live())goHome();}catch(e){}},3000);}}catch(e){}},45000);}   // 試合は止めてあるので、45秒たっても決着が届かない時（サーバーに届かない）は、知らせてホームへ戻す
+   {const at=n.ffAt,live=()=>NET===n&&n.ffd&&n.ffAt===at&&phase!=='over'&&phase!=='menu';setTimeout(()=>{try{if(live()){n.ffMsg='';say('通信が切れました',3000);setTimeout(()=>{try{if(live())goHome();}catch(e){}},3000);}}catch(e){}},45000);}   // 試合は止めてあるので、45秒たっても決着が届かない時（サーバーに届かない）は、知らせてホームへ戻す
    const win=(d,rt)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}if(d)window.__rtLast={d,rt,t:Date.now()};if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('相手が抜けたので、あなたの勝ち！',1500);setTimeout(()=>{try{showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d)toast('相手が抜けたので勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
    const solo=async()=>{const j=await call('rate',{m:rid12(),solo:1,win:true,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j&&j.id)W=j;win(j&&j.d>0?j.d:0,j&&j.rt);};
    const sc0=[pts[0]|0,pts[1]|0],sv0=(typeof server!=='undefined'&&server===0)?1:0;
@@ -4813,9 +4813,24 @@ if(m&&m.t==='ffend'){try{
     if(j&&j.id&&j.d>0){W=j;win(j.d,j.rt);}
     else if(j&&j.id&&j.d<0){W=j;lose(-j.d,j.rt);}
     else if(j&&j.id&&j.prot){W=j;if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れました。レートとランクは減りません',2600);setTimeout(()=>{try{window.SS_PROT=1;showResult(false);}catch(e){}window.SS_PROT=0;},1800);}else toast('通信が切れた試合は、レートが減りません');}   // どちらが切ったか分からない時：残った側のレートは守る
-    else if(j&&j.void){say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}   // 試合は止めてあるので、知らせてからホームへ戻す
+    else if(j&&j.void){n.ffMsg='';say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}   // 試合は止めてあるので、知らせてからホームへ戻す
     else solo();};
    if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
+ /* ダブルスのランダム：部屋を作った人が試合の途中で抜けた（2026-12-13）。前は試合が無かったことになり、負けそうな時に抜ければレートが減らなかった。
+    残った人がサーバーに申し出る。部屋を作った人の合図が止まっていれば、その人だけ負け・相手チームは勝ち・残された味方は減らない。決まらない時は今までどおり、知らせてホームへ戻す */
+ window.ssDqFf=function(n){try{if(!n||!n.multi||n.host||!n.rand||!n.dq||!n.dq.code||n.stub||!A||n.dqff||!n.started||window.__RP||typeof phase==='undefined'||phase==='over'||phase==='menu')return false;
+   n.dqff=1;n.ffAt=Date.now();n.ffMsg='部屋を作った人との接続が切れました。結果を確認しています…';say(n.ffMsg,10000);
+   const code=n.dq.code,rn=n.dq.n|0,live=()=>NET===n&&phase!=='over'&&phase!=='menu';
+   const home=(msg,t)=>{n.ffMsg='';if(live()){say(msg,3400);setTimeout(()=>{try{if(live())goHome();if(t)toast(t);}catch(e){}},3500);}else if(t)toast(t);};
+   const go=async k=>{const j=await call('dqff',{code,n:rn});
+    if(j&&(j.wait||j.err==='net')&&k<10){setTimeout(()=>go(k+1),3000);return;}   // 待ち・通信の失敗は聞き直す（30秒まで）
+    if(j&&j.id)W=j;
+    if(j&&j.lv&&j.d>0){n.dq.sent=1;home('部屋を作った人が抜けたため、あなたのチームの勝ちになりました','ダブルスのレート +'+j.d+'（'+(j.drt||j.rt)+'）');}
+    else if(j&&j.lv&&j.mate){n.dq.sent=1;home('味方が抜けたため、試合を終わります。あなたのレートは減りません');}
+    else home('相手との接続が切れました');try{draw();}catch(e){}};
+   go(0);return true;}catch(e){return false;}};
+ /* 部屋を作った人のタブが突然消えると、切れたと分かるまで長くかかることがある。15秒何も届かなければ申し出る（1対1と同じ） */
+ setInterval(()=>{try{const n=NET;if(!n||!n.started||!n.ok||!n.rand||!n.multi||n.host||!n.dq||n.stub||n.dqff||phase==='over'||phase==='menu'||!n.rxAt||document.hidden||window.__RP)return;if(Date.now()-n.rxAt>15000)window.ssDqFf(n);}catch(e){}},2000);
  /* 対人戦のラグ表示：通信の往復の時間を出し、遅いと黄・赤。相手の通信が止まった時、自分の端末が重い時は文字で知らせる */
  setInterval(()=>{try{let e=$('lagP');const on=NET&&NET.started&&NET.ok&&typeof phase!=='undefined'&&phase!=='menu'&&phase!=='over'&&!window.__RP;
    if(!on){if(e)e.style.display='none';return;}
@@ -4858,7 +4873,7 @@ if(m&&m.t==='ffend'){try{
   window.step=function(dt){window.ssStAt=Date.now();try{const n=NET;
     /* 相手が抜けた／通信が切れたとサーバーに申し出てから決着が出るまでは、試合を止める（2026-12-13）。
        前は、申し出ると止める仕組みが外れて試合が動き、サーブ権のある側が、動かない相手に1人で点を足せた。その点数で決着がつき、切れた時に勝っていた側が負けになっていた */
-    if(n&&n.ffd&&!n.multi&&n.started&&!n.stub&&!window.__RP&&phase!=='over'&&phase!=='menu'){ffS-=dt;if(ffS<=0){ffS=1.5;if(n.ffMsg&&Date.now()-(n.ffAt||0)>9000)say(n.ffMsg,1600);}return;}
+    if(n&&((n.ffd&&!n.multi)||n.dqff)&&n.started&&!n.stub&&!window.__RP&&phase!=='over'&&phase!=='menu'){ffS-=dt;if(ffS<=0){ffS=1.5;if(n.ffMsg&&Date.now()-(n.ffAt||0)>9000)say(n.ffMsg,1600);}return;}
     if(n&&n.multi){
      if(dblOn()&&n.ok&&n.started&&!n.stub&&!window.__RP&&(phase==='rally'||phase==='serve')){
       if(dblStall(n)){if(!frz){frz=true;fzOff=false;sayT=0;fzT=0;}try{netStep(dt);}catch(e){}fzT-=dt;if(n.host&&fzT<=0){fzT=1;try{n.send({t:'fz',on:1});}catch(e){}}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
