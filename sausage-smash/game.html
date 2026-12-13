@@ -680,11 +680,15 @@ function dblSet(on){DBL=!!on;HW=DBL?HWD:HWS;
  if(DBL){if(!PX){PX=[mkPlayer(1,0xffd23f,0xff7a1f,0xffe066),mkPlayer(-1,0x7fe3ff,0x2f7bff,0xff5a5a)];for(const q of PX){q.ai=true;q.tech=[];q.bld=null;}}P[2]=PX[0];P[3]=PX[1];PX[1].pro=P[1].pro;}
  else{P.length=2;if(PX)for(const q of PX){try{if(q.sg)for(const G of q.sg){G.t=-9;G.m.visible=false;G.m.material.opacity=0;}resetPl(q);q.x=400;q.bx=400;drawRig(q,0.016);}catch(e){}}}}
 // 相手が打った球を、受ける側のどちらが取りに行くか：届きやすい方（サーブはレシーバー）
-function ownerOf(i){if(!DBL)return 1-i;if(B.svc)return RCVR;const t=1-tm(i),a=t,b=t+2,Ia=intercept(a),Ib=intercept(b);return (Ib?Ib.d:99)<(Ia?Ia.d:99)?b:a;}
+let SVH=-1;   // 人が高いサーブを上げた直後だけ：その味方のCPUの番号（次の返球の担当を決めたら -1 に戻す）
+function ownerOf(i){if(!DBL)return 1-i;if(B.svc)return RCVR;const t=1-tm(i),a=t,b=t+2,Ia=intercept(a),Ib=intercept(b);
+ if(SVH>=0){const m=SVH,h=mate(m),Ih=h===a?Ia:Ib;SVH=-1;if(tm(m)===t&&P[m]&&P[m].ai&&!(Ih&&Ih.d<=1.3)&&Math.abs(B.traj.land.z)>=3.0)return m;}   // 高いサーブの返球：コートの後ろ半分に来る球は、人のすぐ近くを通るもののほかは、後ろにいる味方のCPUが取りに行く（前に落ちる球は今までどおり近い方）
+ return (Ib?Ib.d:99)<(Ia?Ia.d:99)?b:a;}
 // 打った後の陣形：攻める球なら前後に、上げたら左右に並ぶ（+z＝ネット側）
 const ATK=['smash','halfsmash','kill','drop','sdrop','cut','net','spinnet','stop','push','drive','short'];
 function formAfter(i,type,js){if(!DBL)return;const pl=P[i],m=P[mate(i)];let a,b;
  if(js||ATK.includes(type)){const front=Math.abs(pl.z)<Math.abs(m.z)-0.3;a=front?[0,1.7]:[0,-1.4];b=front?[0,-1.4]:[0,1.7];}
+ else if(type==='long'&&window.SVFIX!==false&&!NET&&!pl.ai&&m.ai){a=[0,1.2];b=[0,-1.0];SVH=mate(i);}   // 人が高いサーブを上げた直後：人は前にいるので、味方のCPUが後ろの真ん中で左右とも受ける
  else{const right=pl.lx>=m.lx;a=[(right?1:-1)*HW*0.5,-0.3];b=[(right?-1:1)*HW*0.5,-0.3];}
  pl.form=a;m.form=b;if(m.ai&&!(m.sw&&!m.sw.done)){m.tgt=b;m.lgDone=true;m.plan=null;}}   // CPUマッチはふつうの強さ（?cpu=pro でプロ）
 let T=0,stopT=0,slowT=0,camKick=0;const SLOWD=0.15;
@@ -1170,7 +1174,7 @@ function updScore(){$('score').innerHTML=`あなた<b>${pts[0]}</b>-<b>${pts[1]}
    ・打つまでは、どちらも動けない（移動・ジャンプは打ち合いの間だけ）
    ・対角のサービスコート（ショートサービスラインより奥、センターラインの向こう側）に落ちなければフォルト */
 let SVC=1;   // サーブを入れるコートの側（+1＝xが正の側、-1＝負の側）
-function toServe(){phase='serve';if(pts[0]+pts[1]===0)for(const q of P){q.itS={};q.zn=0;q.glowT=0;q.rkD=0;q.rkS=0;}B.zb=false;if(MS)MS.rally=0;SHOWT=12+Math.floor(Math.random()*14);for(const q of P)q.sta=Math.min(bdMod(q,'staMax'),(q.sta??1)+STC.rest);bdReset();bdN=0;B.live=false;serveT=0;
+function toServe(){phase='serve';SVH=-1;if(pts[0]+pts[1]===0)for(const q of P){q.itS={};q.zn=0;q.glowT=0;q.rkD=0;q.rkS=0;}B.zb=false;if(MS)MS.rally=0;SHOWT=12+Math.floor(Math.random()*14);for(const q of P)q.sta=Math.min(bdMod(q,'staMax'),(q.sta??1)+STC.rest);bdReset();bdN=0;B.live=false;serveT=0;
  for(const pl of P){resetPl(pl);pl.drC=0;pl.rdN=0;}
  {const st=tm(server),c=pts[st]%2===0?0:1,e=c?-1:1;SVC=-P[server].side*e;RCVR=DBL?SVP[1-st][c]:1-server;   // c＝サーブを打つコート（0＝右、1＝左）
   P.forEach((pl,k)=>{pl.form=null;let lx,lz;
@@ -1762,7 +1766,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13k';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13l';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -2366,12 +2370,12 @@ requestAnimationFrame(frame);
  window.startMatch=function(sv){
   /* 観戦・リプレイを閉じないまま本物の試合が始まったとき（待っていた対戦が見つかった等）：観戦を片づけてから始める。片づけないと、観戦していた人の装備が自分に付いたままになる */
   if(RP&&!RPGO){const r=RP;r._out=1;if(r.bye)try{r.bye();}catch(e){}RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;try{rpUI(false);}catch(e){}}
-  const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;   // リプレイは、記録した時に入っていたかどうかで決める
+  const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;window.SVFIX=RP&&RP.d?!!RP.d.sf:true;   // リプレイは、記録した時に入っていたかどうかで決める
   const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);P[i].rkSp=c.rs!=null?c.rs:null;P[i].gr=c.gr&&window.grFix?grFix(c.gr):null;}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
-  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?2:0,cz:1,as:1,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
+  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?2:0,cz:1,as:1,sf:1,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
    pl:P.map(q=>({ai:!!q.ai,isNet:!!q.isNet,pro:!!q.pro,ace:!!q.ace,lv:q.lv!=null?q.lv:1,tech:(q.tech||[]).slice(),rk:q.rkt|0,rs:q.rkSp!=null?q.rkSp:null,gr:q.gr||null,cl:q.cl!=null?q.cl:null})),tu:Object.assign({},TU),sx:JSON.parse(JSON.stringify(SEQX)),me:PRF.name,ev:[],ls:'0',lk:'0,0'};};
  const VERL=()=>{const m=(($('fps')&&$('fps').textContent)||'').match(/版[\d/a-z]+/);return m?m[0]:'';};
  /* 1回分の計算 */
