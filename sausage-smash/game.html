@@ -492,7 +492,7 @@ function sauBuild(R,M){{const n=M.P0.length/3,g=new THREE.BufferGeometry(),pos=n
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(M.UV,2));g.setIndex(new THREE.BufferAttribute(M.IX,1));
   const og=new THREE.BufferGeometry(),opos=new Float32Array(n*3);og.setAttribute('position',new THREE.BufferAttribute(opos,3));og.setIndex(new THREE.BufferAttribute(M.IX,1));
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:M.tex,side:THREE.DoubleSide})),o=new THREE.Mesh(og,INK);m.frustumCulled=o.frustumCulled=false;scene.add(m);scene.add(o);
-  const old=R.sau;if(old){scene.remove(old.m);scene.remove(old.o);old.m.geometry.dispose();old.o.geometry.dispose();if(old.m.material.map&&old.m.material.map!==M.tex&&old.m.material.map!==(old.M||SAU).tex)old.m.material.map.dispose();old.m.material.dispose();}
+  const old=R.sau;if(old){if(old.hat&&old.hat.parent)old.hat.parent.remove(old.hat);   /* キャラを替える時、前の体に付けていた被り物も外す（外さないと、被り物を「なし」にしても王冠などが残っていた） */scene.remove(old.m);scene.remove(old.o);old.m.geometry.dispose();old.o.geometry.dispose();if(old.m.material.map&&old.m.material.map!==M.tex&&old.m.material.map!==(old.M||SAU).tex)old.m.material.map.dispose();old.m.material.dispose();}
   R.sau={M,m,o,pos,nor,opos,q:[...Array(11)].map(()=>new THREE.Quaternion()),o3:[...Array(11)].map(()=>new THREE.Vector3()),k:new Float32Array(11).fill(1),d:[...Array(11)].map(()=>new THREE.Vector3())};
   for(const k of['torso','hip','head','hair','foot'])[].concat(R[k]).forEach(x=>{if(x&&x.visible!==undefined)x.visible=false;});
   for(const k of['ua','fa','th','shn'])R[k].forEach(x=>x.g?x.g.visible=false:0);R.neck&&R.neck.g&&(R.neck.g.visible=false);if(R.rhead)R.rhead.visible=true;if(R.shaft&&R.shaft.g)R.shaft.g.visible=true;}}
@@ -1766,7 +1766,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13l';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13m';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3386,7 +3386,7 @@ requestAnimationFrame(frame);
   const bb=o.g.boundingBox,f=x.fit||[0.27,0.08,0,0],s=f[0]/(bb.max.x-bb.min.x),g=new THREE.Group(),h=(bb.max.y-bb.min.y)*s;
   const mk=(mat,k)=>{const m=new THREE.Mesh(o.g,mat);m.matrixAutoUpdate=false;
    m.matrix.makeTranslation(0,-f[1]+(k>1?-h*(k-1)/2:0),f[2]).multiply(new THREE.Matrix4().makeRotationY(f[3]||0)).multiply(new THREE.Matrix4().makeScale(s*k,s*k,s*k)).multiply(new THREE.Matrix4().makeTranslation(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2));g.add(m);};
-  mk(o.m,1);if(f[6]!==0)mk(INKM,f[6]||1.07);   // f[6]：縁取りの太さ（0で無し）
+  mk(o.m,1);if(f[6]!==0)mk(INKM,f[6]||1.07);g.userData.hat=1;   // f[6]：縁取りの太さ（0で無し）
   if(R)for(const m of g.children){m.userData.l=m.matrix.clone();m.frustumCulled=false;m.layers.enable(1);m.onBeforeRender=function(){this.matrixWorld.multiplyMatrices(hatM(R),this.userData.l);};}
   return g;}
  const hatOff=h=>{if(h&&h.parent)h.parent.remove(h);};
@@ -3409,7 +3409,8 @@ requestAnimationFrame(frame);
   for(const o of [R.sau.m,R.sau.o,R.rhead,R.shaft&&R.shaft.g])if(o)o.traverse(q=>q.layers.enable(1));
   hatM(R);const top=R.sau.top,c=R.sau.o3[0],H=Math.max(0.6,top.y)*1.42,hh=H/2*1.06,me=R.sau.hm.elements,dx=me[8],dz=me[10],dl=Math.hypot(dx,dz)||1;   // 体の正面から映す
   BC.top=hh;BC.bottom=-hh;BC.left=-hh*w/h;BC.right=hh*w/h;BC.updateProjectionMatrix();BC.position.set(c.x+dx/dl*8,H/2+1.2,c.z+dz/dl*8);BC.lookAt(c.x,H/2-0.02,c.z);
-  const bg=scene.background,fg=scene.fog;scene.background=null;scene.fog=null;try{BR.render(scene,BC);}finally{scene.background=bg;scene.fog=fg;}}
+  const hid=[];for(const o of scene.children)if(o.userData&&o.userData.hat&&o!==R.sau.hat&&o.visible){o.visible=false;hid.push(o);}   // ほかの選手（前の試合の相手など）の被り物は、この絵には映さない
+  const bg=scene.background,fg=scene.fog;scene.background=null;scene.fog=null;try{BR.render(scene,BC);}finally{scene.background=bg;scene.fog=fg;for(const o of hid)o.visible=true;}}
  function bodyLoop(){braf=0;const V=$('vGr');if(!V||!V.classList.contains('on')||tab!=='st')return;braf=requestAnimationFrame(bodyLoop);try{own3(bodyDraw);}catch(e){}}
  /* 試合・ホームの選手の靴を、付けているシューズの色にする（描くだけなので試合の流れには関わらない） */
  setInterval(()=>{try{if(!sok()||typeof P==='undefined')return;const me=true;
