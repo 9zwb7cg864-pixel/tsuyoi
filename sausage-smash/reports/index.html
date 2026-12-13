@@ -32,13 +32,14 @@ button{cursor:pointer}button.pri{background:var(--gold);color:#1b1408;border:0;f
 <div id="svy" hidden></div>
 <script>
 const API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
-let PW='';try{PW=localStorage.getItem('ss-stats-pw')||'';}catch(e){}
+// 合言葉はこのページ専用の置き場に覚える（利用状況のページと同じ置き場だと、そちらで消されて毎回入力が要っていた）
+const PK='ss-owner-pw';let PW='';try{PW=localStorage.getItem(PK)||localStorage.getItem('ss-stats-pw')||'';}catch(e){}
 const post=async(a,b)=>{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({code:PW},b||{}))});const j=await r.json().catch(()=>({}));j._s=r.status;return j;};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SL={new:'新しい',doing:'対応中',done:'対応ずみ'};
 let L=[];
-async function load(){$('msg').textContent='読み込み中…';const j=await post('rpl');if(j._s===401){$('login').hidden=false;$('ctl').hidden=true;$('msg').textContent='';$('list').innerHTML='<p>合言葉がちがいます</p>';return;}
- try{localStorage.setItem('ss-stats-pw',PW);}catch(e){}$('login').hidden=true;$('ctl').hidden=false;$('tabs').hidden=false;L=j.list||[];draw();}
+async function load(){$('msg').textContent='読み込み中…';const j=await post('rpl');if(j._s===401){try{localStorage.removeItem(PK);}catch(e){}PW='';$('login').hidden=false;$('ctl').hidden=true;$('msg').textContent='';$('list').innerHTML='<p>合言葉がちがいます</p>';return;}
+ try{localStorage.setItem(PK,PW);}catch(e){}$('login').hidden=true;$('ctl').hidden=false;$('tabs').hidden=false;L=j.list||[];draw();}
 function draw(){const f=$('flt').value,a=L.filter(r=>f==='all'||(f==='open'?r.s!=='done':r.s===f));
  $('msg').textContent='全部で'+L.length+'件・まだのもの'+L.filter(r=>r.s!=='done').length+'件';
  $('list').innerHTML=a.map(r=>{let inf={};try{inf=JSON.parse(r.inf||'{}');}catch(e){}
