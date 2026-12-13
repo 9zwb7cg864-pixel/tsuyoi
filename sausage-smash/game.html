@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=28;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=29;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -1690,7 +1690,7 @@ setInterval(()=>{if(SR.on)srPill();},1000);
    列で10秒見つからなければ、古い版の人と当たるために従来の待ち合わせ番号（r0〜r5）ものぞく（入るだけ）。アカウントが無い時は従来どおり */
 const sqCall=b=>{try{const D=window.__spDbg;if(D&&D.A&&D.call)return D.call('sq',{v:2,...(b||{})});}catch(e){}return Promise.resolve(null);};
 window.__sqX=()=>{try{sqCall({x:1});}catch(e){}};
-async function randomMatch(){if(SR.on)return;if(NET&&!NET.started){NET.close();NET=null;}if(NET&&NET.started)return;SR.on=1;SR.t0=Date.now();RM=0;initAudio();srPill();
+async function randomMatch(){if(SR.on)return;if(window.ssUpBlock&&ssUpBlock())return;if(NET&&!NET.started){NET.close();NET=null;}if(NET&&NET.started)return;SR.on=1;SR.t0=Date.now();RM=0;initAudio();srPill();
  say('相手を探しています。見つかるまでCPU戦や練習で遊べます',2600);
  while(SR.on){let m=null,qok=!!(window.__spDbg&&__spDbg.A);
   if(qok){while(SR.on){const j=await sqCall({});if(j&&j.m){m=j.m;break;}if(!j||j.err||!('w' in j)){qok=false;break;}await srSleep(1800);}
@@ -1706,7 +1706,7 @@ async function randomMatch(){if(SR.on)return;if(NET&&!NET.started){NET.close();N
    if(!qok&&r==='empty'){const h=await rmHost(code,20000+Math.random()*10000);if(h==='ok'||!SR.on)return;if(h==='taken'){r=await rmTry(code);if(r==='ok'||!SR.on)return;}}}
   if(!qok)await srSleep(1500);}}
 $('mRand').addEventListener('click',randomMatch);
-function startNet(host,code){window.srStop&&srStop();if(NET)NET.close();NET=mkNet(host,code);
+function startNet(host,code){if(window.ssUpBlock&&ssUpBlock())return;window.srStop&&srStop();if(NET)NET.close();NET=mkNet(host,code);
  if(host){const url=((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?'https://sausagesmash.com/':location.origin+location.pathname)+'?room='+code;$('nst').innerHTML='部屋 <b>'+code+'</b>　相手を待っています…　<a id="cpy" style="color:#ffd23f">リンクをコピー</a>';
   $('cpy').onclick=()=>{try{navigator.clipboard.writeText(url).then(()=>{$('nst').innerHTML='部屋 <b>'+code+'</b>　リンクをコピーしました。相手に送ってください';});}catch(e){}};}
  else $('nst').textContent='部屋 '+code+' に入っています…';}
@@ -2196,7 +2196,7 @@ requestAnimationFrame(frame);
  window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
  const stop=()=>{RM=0;if(NET){NET.close();NET=null;}$('nst').textContent='';};
  function randUI(found){$('uNs').textContent=found===0?'見つかりませんでした':'さがしています…';$('uNb').style.visibility=found===0?'hidden':'visible';$('uNt').textContent=found===0?'もう一度さがすか、CPUマッチで遊べます':'見つからない時はCPUマッチに切りかえられます';$('uNa').innerHTML=found===0?btn('rand','uy','もう一度',150)+btn('cpu','uk','CPUマッチ',150)+btn('quitR','ur','やめる',120):btn('quitR','ur','やめる',140);}
- function join(){if(jc.length!==4){$('uJs').textContent='4けたの番号を入れてください';return;}$('uJs').textContent='部屋 '+jc+' に入っています…';initAudio();goFull();startNet(false,jc);
+ function join(){if(jc.length!==4){$('uJs').textContent='4けたの番号を入れてください';return;}if(window.ssUpBlock&&ssUpBlock())return;$('uJs').textContent='部屋 '+jc+' に入っています…';initAudio();goFull();startNet(false,jc);
   /* 返事が何も来ないまま「入っています…」で止まり続けることがあった（部屋を作った人がアプリを裏に回している時など）：12秒でつなぎ直し、30秒でやめて知らせる。「見つかりません」のやり直し中は今までどおり */
   const nn=NET;if(!nn)return;try{nn.peer.on('error',e=>{if(e&&e.type==='peer-unavailable')nn._pu=1;});}catch(e){}
   setTimeout(()=>{try{if(NET===nn&&!nn.ok&&!nn.started&&!nn._pu&&nn.jn&&nn.peer&&nn.peer.open)nn.jn();}catch(e){}},12000);
@@ -2216,7 +2216,7 @@ requestAnimationFrame(frame);
   else if(c==='cpu'){stop();show('H');dblSet(dbl);$('go').click();}
   else if(c==='rand'){show('H');randomMatch();}
   else if(c==='quitR'){window.srStop&&srStop();stop();show('H');}
-  else if(c==='mk'){room=String(1000+Math.floor(Math.random()*9000));initAudio();goFull();startNet(true,room);if(NET&&dbl&&mode==='friend'){NET.multi=true;NET.seat=0;NET.roster[0]=PRF.name;}show('R');tiles('uCd',room);drawRoom();}
+  else if(c==='mk'){if(window.ssUpBlock&&ssUpBlock())return;room=String(1000+Math.floor(Math.random()*9000));initAudio();goFull();startNet(true,room);if(NET&&dbl&&mode==='friend'){NET.multi=true;NET.seat=0;NET.roster[0]=PRF.name;}show('R');tiles('uCd',room);drawRoom();}
   else if(c==='go4'){if(NET&&NET.go)NET.go();}
   else if(c==='team'){if(NET&&NET.multi&&!NET.host){const t=1-(NET.seat&1),to=[t,t+2].find(q=>q!==0&&!NET.roster[q]);if(to!=null)NET.send({t:'seat',to});}}
   else if(c==='quitF'){stop();show('F');}
@@ -2696,17 +2696,21 @@ requestAnimationFrame(frame);
  function fApi(a,b){let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(m[1]);return fetch(u+a,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>null);}
  /* 版の番号。サーバー（ss_acct.js の SS_VER）の方が大きいと「新しい版があります」を出す */
  const SSV=2;
- function upShow(){if(document.getElementById('uUp')||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()))return;   /* アプリはApp Storeで更新するので、この帯は出さない */const b=document.createElement('div');b.id='uUp';
+ /* アプリ：中のゲームは入れた時の版のまま。サーバーが知らせる a.v（App Store に出ている版）・a.m（これより古いと対戦できない版）を SSV と比べる */
+ let upApp=false,upUrl='';
+ function upChk(j){if(!window.SSAPP){if((j.v|0)>SSV)upShow();return;}const a=j.a;if(!a)return;const u=String(a.u||'');upUrl=/^https:\/\/apps\.apple\.com\//.test(u)?u:'';window.__upMin=(a.m|0)>SSV;if((a.v|0)>SSV||window.__upMin){upApp=true;upShow();}}
+ window.ssUpBlock=()=>{if(!window.__upMin)return false;try{window.ssToast&&ssToast('この版は古いため、オンライン対戦ができません。App Storeで更新してください');}catch(e){}return true;};
+ function upShow(){if(document.getElementById('uUp')||(window.SSAPP&&!upApp))return;const b=document.createElement('div');b.id='uUp';
   b.style.cssText='position:fixed;left:50%;top:calc(58px + var(--sat,0px));transform:translateX(-50%);z-index:60;background:linear-gradient(180deg,#ffe46b,#f0a400);color:#2a1a00;font:800 14px "Hiragino Sans",system-ui,sans-serif;padding:9px 16px;border-radius:14px;border:2px solid #1d1630;box-shadow:0 3px 0 #1d1630;white-space:nowrap;cursor:pointer;display:none';
-  b.textContent='新しい版があります　タップで更新';
-  const go=e=>{e.stopPropagation();e.preventDefault();location.href='/?t='+Date.now();};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',go);
+  b.textContent=upApp?'新しい版があります　App Storeで更新してください':'新しい版があります　タップで更新';
+  const go=e=>{e.stopPropagation();e.preventDefault();if(upApp){if(upUrl)try{window.open(upUrl,'_blank');}catch(x){}return;}location.href='/?t='+Date.now();};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',go);
   document.body.appendChild(b);setInterval(()=>{let m=false;try{m=phase==='menu'&&!NET;}catch(e){}b.style.display=m?'block':'none';},700);}
  window.__upShow=upShow;
  let fsT=0,fsBusy=false,flN=0;
  function flog(e){if(flN++>=12)return;fApi('flog',{e:e+(window.ssIceOK?'':'_noice')});}
  window.ssFlog=flog;
  function fSync(){if(!/^\d{8}$/.test(ME)||fsBusy)return;fsBusy=true;fsT=Date.now();
-  fApi('fsync',{me:ME,s:myState(),ids:FR.filter(f=>!f.p).map(f=>f.id)}).then(j=>{fsBusy=false;if(!j)return;if((j.v|0)>SSV)upShow();let ch=false;const ns=[];
+  fApi('fsync',{me:ME,s:myState(),ids:FR.filter(f=>!f.p).map(f=>f.id)}).then(j=>{fsBusy=false;if(!j)return;upChk(j);let ch=false;const ns=[];
    for(const x of (j.q||[])){const id=String(x.f||''),n=ngSafe(String(x.n||'').slice(0,12));if(!/^\d{8}$/.test(id))continue;
     if(x.k==='inv'){if(!isFr(id))continue;const f=frAdd(id,n||undefined);if(f&&!PT.on)invShow(f.n,'',id);continue;}
     if(x.k==='acc'){const had=isFr(id),f=frAdd(id,n||'フレンド');if(!f)continue;if(n)f.n=n;delete f.p;frSave();RQ=RQ.filter(q=>q.id!==id);rqSave();ch=true;if(!had)ns.push(f.n);continue;}
@@ -2817,7 +2821,7 @@ requestAnimationFrame(frame);
     NET.lobby&&NET.lobby();},300);return;}   // 自動では始めない：リーダーが部屋の画面でCPUの札を押して強さを決め、「はじめる」を押す
   if(md==='rnd2'){for(const id in PT.cs){try{PT.cs[id].send({t:'pdq',g:ME});}catch(e){}}window.dqStart(ME,2);}}
  /* 組んでランダムマッチ：d0〜d5 の部屋を順に試し、空いていれば自分が部屋を作って待つ */
- async function ptRandom(){const tryJoin=code=>new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;res(r);}};const n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f(n.ok?'busy':'empty')});n.rand=true;NET=n;
+ async function ptRandom(){if(window.ssUpBlock&&ssUpBlock())return;const tryJoin=code=>new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;res(r);}};const n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f(n.ok?'busy':'empty')});n.rand=true;NET=n;
    const t=setInterval(()=>{if(n.multi&&(n.seat===1||n.seat===3)){clearInterval(t);f('ok');}},150);setTimeout(()=>{clearInterval(t);f(n.ok?'busy':'empty');},9000);}).then(r=>{if(r!=='ok'&&NET){try{NET.close();}catch(e){}NET=null;}return r;});
   const host=code=>new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;res(r);}};const n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>f('wait')});n.multi=true;n.seat=0;n.roster[0]=PRF.name;n.pair=true;n.pt=ME;n.rand=true;NET=n;setTimeout(()=>f('fail'),8000);}).then(r=>{if(r!=='wait'&&NET){try{NET.close();}catch(e){}NET=null;}return r;});
   ptMsg('相手を探しています…');
@@ -2836,7 +2840,7 @@ requestAnimationFrame(frame);
    b.querySelector('#dqX').addEventListener('click',e=>{e.stopPropagation();if(DQS.st){dqAbort();}else dqStop(true);});document.body.appendChild(b);}
   const s=Math.floor((Date.now()-DQS.t0)/1000);b.querySelector('#dqT').textContent=DQS.st||'ダブルスの相手を探しています';b.querySelector('#dqC').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
  setInterval(()=>{if(DQS.on||DQS.st)dqPill();},1000);
- function dqStart(g,gn){if(DQS.on||DQS.st)return;if(window.srOn&&srOn())srStop();if(NET&&NET.started)return;if(NET){try{NET.close();}catch(e){}NET=null;}
+ function dqStart(g,gn){if(DQS.on||DQS.st)return;if(window.ssUpBlock&&ssUpBlock())return;if(window.srOn&&srOn())srStop();if(NET&&NET.started)return;if(NET){try{NET.close();}catch(e){}NET=null;}
   DQS.on=1;DQS.g=g||'';DQS.gn=gn===2?2:1;DQS.t0=Date.now();DQS.w=0;try{initAudio();}catch(e){}dqPill();
   if(typeof say==='function')say('相手を探しています。見つかるまでCPU戦や練習で遊べます',2600);dqPoll();}
  async function dqPoll(){if(!DQS.on)return;const j=await dqCall({g:DQS.g||undefined,gn:DQS.gn,nm:PRF.name});if(!DQS.on)return;
