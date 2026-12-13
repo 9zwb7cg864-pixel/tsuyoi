@@ -1676,7 +1676,7 @@ function srBind(n){SR.on=0;SR.n=null;srPill();
  if(NET&&NET!==n){try{NET.close();}catch(e){}}
  B.live=false;$('res').classList.add('hide');P[0].ai=false;NET=n;say('対戦相手が見つかりました！',2200);}
 function rmTry(code){return new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};const n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f('busy'),onStart:()=>f('ok'),bind:srBind});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>f(n.started||NET===n?'ok':'busy'),5000);}).then(r=>{if(r!=='ok'&&SR.n){try{SR.n.close();}catch(e){}SR.n=null;}return r;});}
-function rmHost(code,wait){return new Promise(res=>{let done=0,opened=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};const n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>{opened=1;setTimeout(()=>f(NET===n?'ok':'timeout'),wait);},bind:x=>{srBind(x);f('ok');}});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>{if(!opened)f('fail');},8000);}).then(r=>{if(r!=='ok'&&SR.n){try{SR.n.close();}catch(e){}SR.n=null;}return r;});}
+function rmHost(code,wait){return new Promise(res=>{let done=0,opened=0;const f=r=>{if(!done){done=1;SR.end=null;SR.abort=null;res(r);}};SR.abort=()=>f('timeout');const n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>{opened=1;setTimeout(()=>f(NET===n?'ok':'timeout'),wait);},bind:x=>{srBind(x);f('ok');}});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>{if(!opened)f('fail');},8000);}).then(r=>{if(r!=='ok'&&SR.n){try{SR.n.close();}catch(e){}SR.n=null;}return r;});}
 function srStop(){if(!SR.on)return;SR.on=0;try{window.__sqX&&window.__sqX();}catch(e){}if(SR.end)SR.end();if(SR.n){try{SR.n.close();}catch(e){}SR.n=null;}srPill();}
 window.srStop=srStop;window.srOn=()=>!!SR.on;
 function srPill(){let b=document.getElementById('srPill');if(!SR.on){if(b)b.remove();return;}
@@ -1695,7 +1695,10 @@ async function randomMatch(){if(SR.on)return;if(NET&&!NET.started){NET.close();N
  while(SR.on){let m=null,qok=!!(window.__spDbg&&__spDbg.A);
   if(qok){while(SR.on){const j=await sqCall({});if(j&&j.m){m=j.m;break;}if(!j||j.err||!('w' in j)){qok=false;break;}await srSleep(1800);}
    if(!SR.on){sqCall({x:1});return;}
-   if(m){if(m.host){const h=await rmHost(m.code,20000);if(h==='ok'||!SR.on)return;}
+   if(m){if(m.host){
+     /* 組まれた相手が、知らせを受け取りに来ているかをサーバーに聞く（2026-12-13）。探すのをやめた直後の人・閉じた人と組まれると、前は来ない相手を20秒待っていた。6秒たっても来なければ並び直す */
+     let wt=setTimeout(async function ck(){try{if(!SR.on||!SR.abort)return;const j=await sqCall({q:m.code});if(!SR.on||!SR.abort)return;if(j&&j.gone){SR.abort();return;}if(j&&j.wait)wt=setTimeout(ck,2500);}catch(e){}},6300);
+     const h=await rmHost(m.code,20000);clearTimeout(wt);if(h==='ok'||!SR.on)return;}
     else{for(let k=0;k<14&&SR.on;k++){const r=await rmTry(m.code);if(r==='ok'||!SR.on)return;if(r==='busy')break;await srSleep(900);}}
     continue;}
    sqCall({x:1});}
@@ -1766,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13s';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/13t';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -2840,7 +2843,7 @@ requestAnimationFrame(frame);
   if(j.m){DQS.on=0;dqGo(j.m);return;}if(j.err==='auth'||j._s===0){}DQS.tk=setTimeout(dqPoll,2000);}
  function dqStop(tell){if(!DQS.on)return;DQS.on=0;clearTimeout(DQS.tk);dqCall({x:1});dqPill();
   if(tell&&DQS.gn===2&&PT.on){if(PT.lead){for(const id in PT.cs){try{PT.cs[id].send({t:'pdqx'});}catch(e){}}}else if(PT.lc){try{PT.lc.send({t:'pdqx'});}catch(e){}}}}
- function dqAbort(){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);if(NET&&!NET.started){try{NET.close();}catch(e){}NET=null;}dqPill();}
+ function dqAbort(){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);if(NET&&!NET.started){try{NET.close();}catch(e){}NET=null;}dqPill();}
  /* 見つかった：席0の人が部屋を作り、ほかの3人がそこに入る。そろわなければもう一度並ぶ */
  function dqGo(m){const code=String(m.code||''),seat=m.seat|0;if(!/^q[a-z0-9]{6,12}$/.test(code))return;
   try{if(typeof phase!=='undefined'&&phase!=='menu'&&!(NET&&NET.started))goHome();}catch(e){}
@@ -2849,11 +2852,13 @@ requestAnimationFrame(frame);
   const info={code,r:Array.isArray(m.r)?m.r.map(x=>ngSafe(String(x||'').slice(0,12))):[null,null,null,null]};
   const fail=()=>{if(!DQS.st)return;const g=DQS.g,gn=DQS.gn;dqAbort();if(typeof say==='function')say('そろわなかったので、もう一度探します',2400);setTimeout(()=>dqStart(g,gn),800);};
   DQS.tk2=setTimeout(()=>{if(!(NET&&NET.started))fail();},35000);
+  /* 4人のうち、知らせを受け取りに来ない人がいれば（探すのをやめた・閉じた）、35秒待たずに並び直す（2026-12-13） */
+  clearTimeout(DQS.tk3);DQS.tk3=setTimeout(async function ck(){try{if(!DQS.st||(NET&&NET.started))return;const j=await dqCall({q:code});if(!DQS.st||(NET&&NET.started))return;if(j&&j.gone){fail();return;}if(j&&j.wait)DQS.tk3=setTimeout(ck,2500);}catch(e){}},6500);
   if(seat===0){const n=mkNet(true,code,{onErr:()=>fail()});n.multi=true;n.seat=0;n.roster=info.r.slice();n.rand=true;n.dq=info;NET=n;return;}
   window.DQSQ=seat;let k=0;const tryJ=()=>{if(!DQS.st)return;const n=mkNet(false,code,{onErr:e=>{if(NET!==n)return;try{n.close();}catch(x){}NET=null;if(e&&e.type==='peer-unavailable'&&++k<16)setTimeout(tryJ,1500);else fail();},onClose:()=>{if(NET===n&&!n.started)fail();}});n.rand=true;n.dq=info;NET=n;};tryJ();}
  window.dqLobby=()=>{if(!NET||!NET.dq)return;const c=NET.roster.filter(Boolean).length;DQS.st='そろっています…';dqPill();};
- const ns2=window.netStart;window.netStart=function(){if(NET&&NET.dq&&DQS.st){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);dqPill();}return ns2.apply(this,arguments);};
- window.dqStart=dqStart;window.dqStop=dqStop;window.frWatch=(id,n)=>{if(!/^\d{8}$/.test(String(id||'')))return;watch({id:String(id),n:n||''},'CL');};window.ptJoinId=(id,n)=>{if(/^\d{8}$/.test(String(id||''))&&String(id)!==ME)ptJoin(String(id),n||'');};window.dqOn=()=>!!(DQS.on||DQS.st);
+ const ns2=window.netStart;window.netStart=function(){if(NET&&NET.dq&&DQS.st){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);dqPill();}return ns2.apply(this,arguments);};
+ window.dqStart=dqStart;window.dqStop=dqStop;window.__dqOn=()=>!!DQS.on;window.frWatch=(id,n)=>{if(!/^\d{8}$/.test(String(id||'')))return;watch({id:String(id),n:n||''},'CL');};window.ptJoinId=(id,n)=>{if(/^\d{8}$/.test(String(id||''))&&String(id)!==ME)ptJoin(String(id),n||'');};window.dqOn=()=>!!(DQS.on||DQS.st);
  /* ---- ホームの見た目：仲間のソーセージ・名前・準備OK・モードの札・プレイボタン ---- */
  window.HX=[];const HXO=[-1.35,-2.5,1.35];   // 画面の右側（+xは画面の左）に並べる
  const pst=document.createElement('style');pst.textContent='#ptTag{position:fixed;inset:0;pointer-events:none;z-index:2}#ptTag div{position:absolute;transform:translate(-50%,-100%);text-align:center;font:400 14px "LIL","Hiragino Sans",system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 '+INK+',0 0 3px '+INK+';white-space:nowrap}#ptTag b{display:inline-block;margin-top:2px;font-size:11px;padding:1px 8px;border:2px solid '+INK+';border-radius:8px;background:#5dff8a;color:'+INK+';text-shadow:none}#ptTag b.w{background:#8a84a8;color:#fff}'+
@@ -3644,6 +3649,22 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
  const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
  const setA=a=>{A=a;try{localStorage.setItem(AK,JSON.stringify(a));}catch(e){}};
+ /* iPhoneアプリ：アカウントの鍵をキーチェーンにも置く（2026-12-13）。前は鍵がアプリの中の保存にしか無く、アプリを消す・機種を変えると前のデータに二度と戻れなかった。
+    d＝この端末の鍵（アプリを入れ直した時に戻す）、s＝iCloudキーチェーンで同じApple IDの端末に配られる鍵（機種を変えた時に戻す）。
+    s は、空の時と、この端末の鍵と同じだった時だけ書きかえる（ほかの端末が別のアカウントで遊んでいても、最初の鍵を消さない） */
+ const kcN=(m,o)=>{try{const C=window.Capacitor;if(!APP||!C)return Promise.resolve(null);if(C.Plugins&&C.Plugins.SSKey&&typeof C.Plugins.SSKey[m]==='function')return Promise.resolve(C.Plugins.SSKey[m](o||{})).catch(()=>null);if(C.nativePromise)return Promise.resolve(C.nativePromise('SSKey',m,o||{})).catch(()=>null);}catch(e){}return Promise.resolve(null);};
+ let KC=null,kcOff=false;
+ const kcP=v=>{try{const o=JSON.parse(v||'null');if(o&&/^[A-Za-z0-9]{4,20}$/.test(o.id||'')&&typeof o.sec==='string'&&o.sec.length>=8&&o.sec.length<=80)return {id:o.id,sec:o.sec};}catch(e){}return null;};
+ const kcV=a=>JSON.stringify({id:a.id,sec:a.sec});
+ async function kcLoad(){if(KC||!APP||kcOff)return;const r=await Promise.race([kcN('get'),new Promise(f=>setTimeout(()=>f(null),8000))]);if(r&&typeof r==='object'&&('d' in r||'s' in r))KC={d:String(r.d||''),s:String(r.s||'')};else kcOff=true;}   // 読めなかった時は、この回は書かない（前の鍵を知らないまま上書きしない）
+ const kcPick=()=>KC?(kcP(KC.d)||kcP(KC.s)):null;
+ const kcDrop=k=>{try{if(!KC||!k)return;const v=kcV(k);if(KC.d===v){KC.d='';kcN('del',{sync:false});}if(KC.s===v){KC.s='';kcN('del',{sync:true});}}catch(e){}};
+ const kcSync=()=>{try{if(!APP||!KC||kcOff||!A||!A.id||!A.sec||reloading)return;const v=kcV(A);
+   if(v!==KC.d){const fol=!KC.s||KC.s===KC.d;KC.d=v;kcN('set',{v,sync:false});if(fol){KC.s=v;kcN('set',{v,sync:true});}}
+   else if(!KC.s){KC.s=v;kcN('set',{v,sync:true});}}catch(e){}};
+ if(APP)setInterval(kcSync,5000);
+ /* 相手を探している間に画面を閉じた：列からすぐ外れる（2026-12-13）。前は8秒残り、いない人と組まれた相手が待たされた */
+ addEventListener('pagehide',()=>{try{if(!A)return;const bye=x=>{try{fetch(API+x,{method:'POST',body:JSON.stringify({id:A.id,sec:A.sec,v:2,x:1}),keepalive:true}).catch(()=>{});}catch(e){}};if(window.srOn&&window.srOn())bye('sq');if(window.__dqOn&&window.__dqOn())bye('dq');}catch(e){}});
  const skipMode=()=>!!(window.SCR||window.__RP||/[?&](scr|rp|demo)=/.test(location.search));
 
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
@@ -3723,10 +3744,18 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   setTimeout(()=>toast('古いアドレスのデータ（Lv'+m[2]+'）は「引き継ぎ・連携」の「前のアカウントに戻す」から使えます'),5000);}
  async function boot(){if(skipMode())return;
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}   // ブラウザが空きを作る時に、このサイトのデータを消さないように頼む
+  if(APP){await kcLoad();
+   /* アプリを入れ直した・機種を変えた：キーチェーンに前の鍵があれば、新しいアカウントを作らずに前のデータを読み込む */
+   if(!A){const k=kcPick();if(k){setA(k);const j=await call('me',{});
+     if(j&&j.id){try{localStorage.setItem('ss-appwel','1');localStorage.setItem('ss-wel','1');}catch(e){}applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast('前のデータを読み込みました');setTimeout(()=>location.reload(),1200);return;}
+     A=null;try{localStorage.removeItem(AK);}catch(e){}
+     if(j&&j._s===401){kcDrop(k);return boot();}   // もう使えない鍵（アカウントを消した・ほかへ引き継いだ）：捨てて、次の鍵か新しいアカウントへ
+     return setTimeout(boot,30000);}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   const fresh=!A&&!((typeof PRF!=='undefined'&&PRF.games)|0);migNote();
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lastSave='';push(true);}
-  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
+  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');if(APP)kcDrop(A);localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   if(pull())return;
+  if(APP)kcSync();
   if(fresh)inAppAsk();
   own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();setTimeout(rhSync,6000);
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
@@ -4396,7 +4425,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='delGo'){const el=document.querySelector('[data-k="delGo"]');if(el&&!el.dataset.ok){el.dataset.ok='1';const sp=el.querySelector('span');if(sp)sp.textContent='もう一度押すと削除します';else el.textContent='もう一度押すと削除します';return;}
    if(A){const j=await call('adel');if(!(j&&j.ok)&&j.err!=='auth'){toast('削除できませんでした。少したってからもう一度お試しください');return;}}
    reloading=true;window.__pfLock=1;   /* 消してから開き直すまでの間に、画面が持っているプロフィールを書き戻さない（消したはずのデータが、新しいアカウントに残っていた） */
-   try{localStorage.clear();}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
+   if(APP&&A)kcDrop(A);try{localStorage.clear();}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
   if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
