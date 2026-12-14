@@ -120,7 +120,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
         <div class="t"><div class="l">いまオンライン</div><div class="v" id="kOn">—</div><div class="s" id="kOnS"></div></div>
         <div class="t"><div class="l">DAU（直近7日の平均）</div><div class="v" id="kDau">—</div><div id="kDauD"></div></div>
         <div class="t"><div class="l">今日遊んだ人</div><div class="v" id="kToday">—</div><div id="kTodayD"></div></div>
-        <div class="t"><div class="l">今日開いた人</div><div class="v" id="kOpen">—</div><div id="kOpenD"></div></div>
+        <div class="t"><div class="l">今日開いた人</div><div class="v" id="kOpen">—</div><div id="kOpenD"></div><div class="s" id="kApp"></div></div>
         <div class="t"><div class="l">新しく来た人（直近7日）</div><div class="v" id="kNew">—</div><div class="s" id="kNewS"></div></div>
         <div class="t"><div class="l">翌日また来た率（遊んだ人・7日）</div><div class="v" id="kRet">—</div><div class="s" id="kRetS"></div></div>
         <div class="t"><div class="l">ホームに追加した人（累計）</div><div class="v" id="kA2">—</div><div class="s" id="kA2S"></div></div>
@@ -194,7 +194,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
         <div class="wrapT"><table><thead><tr><th>1試合も始めずに離れるまで</th><th>人数</th><th>割合</th></tr></thead><tbody id="entryQ"></tbody></table></div>
       </div></details>
       <details><summary>日ごとの表<span class="hint">日本時間・最大45日</span></summary><div class="dbody">
-        <div class="wrapT"><table><thead><tr><th>日付</th><th>遊んだ人</th><th>開いた人</th><th>初めて来た人</th><th>試合</th><th>プレイ時間</th></tr></thead><tbody id="days"></tbody></table></div>
+        <div class="wrapT"><table><thead><tr><th>日付</th><th>遊んだ人</th><th>開いた人</th><th>うちアプリ版</th><th>初めて来た人</th><th>試合</th><th>プレイ時間</th></tr></thead><tbody id="days"></tbody></table></div>
       </div></details>
       <details><summary>数え方の説明</summary><div class="dbody note" id="note"></div></details>
     </section>
@@ -239,7 +239,7 @@ async function load(){onl();
   const dau=cur.length?sum(cur,'players')/cur.length:0,dauP=prv.length?sum(prv,'players')/prv.length:null;
   $('kDau').innerHTML=r1(dau)+'<small>人</small>';$('kDauD').innerHTML=delta(dau,dauP,'その前の7日');
   const td=D(keys[0]),yd=keys[1]?D(keys[1]):null;
-  $('kToday').innerHTML=fmt(td.players)+'<small>人</small>';$('kTodayD').innerHTML=delta(td.players||0,yd?yd.players||0:null,'昨日');$('kOpen').innerHTML=fmt(td.visitors)+'<small>人</small>';$('kOpenD').innerHTML=delta(td.visitors||0,yd?yd.visitors||0:null,'昨日');
+  $('kToday').innerHTML=fmt(td.players)+'<small>人</small>';$('kTodayD').innerHTML=delta(td.players||0,yd?yd.players||0:null,'昨日');$('kOpen').innerHTML=fmt(td.visitors)+'<small>人</small>';$('kOpenD').innerHTML=delta(td.visitors||0,yd?yd.visitors||0:null,'昨日');$('kApp').textContent='うちアプリ版 '+fmt(td.app_v)+'人（遊んだ '+fmt(td.app_p)+'人・累計 '+fmt(t.app_v)+'人）';
   const nv7=sum(cur,'nv'),fs7=sum(cur,'fs');
   $('kNew').innerHTML=fmt(nv7)+'<small>人</small>';$('kNewS').textContent='そのうち1試合目を始めた '+pc(fs7,nv7);
   // 次の日にまた来た：今日はまだ戻れないので、昨日以前に来た人だけで割る
@@ -278,7 +278,7 @@ async function load(){onl();
    $('entryA2').innerHTML=!ks.length?none:[['「ホームに追加」の案内を見た','a2s'],['追加のボタンを押した','a2c'],['追加した（Androidだけ分かる）','a2i'],['ホームのアイコンから開いた','a2l'],['ホームから開いた人が次の日にも来た','ar1']].map(([l,f])=>row(l,sm(f),n0)).join('');
    const grp=(id,F)=>{const tt=F.reduce((a,[,f])=>a+sm(f),0);$(id).innerHTML=!ks.length?none:F.map(([l,f])=>row(l,sm(f),tt)).join('')};
    grp('entryL',[['2秒未満','l1'],['2〜5秒','l2'],['5〜10秒','l3'],['10秒以上','l4']]);grp('entryQ',[['10秒未満','q1'],['10〜30秒','q2'],['30秒〜2分','q3'],['2分以上','q4']])}
-  $('days').innerHTML=keys.slice(0,45).map(k=>{const d=D(k);return '<tr><td>'+(+k.slice(5,7))+'/'+(+k.slice(8))+'</td><td>'+fmt(d.players)+'</td><td>'+fmt(d.visitors)+'</td><td>'+(d.nv!=null?fmt(d.nv):'—')+(d.n0!=null?'<span class="sub">全'+fmt(d.n0)+'</span>':'')+'</td><td>'+fmt(d.games)+'</td><td>'+Math.round((d.sec||0)/60)+'分</td></tr>'}).join('')||'<tr><td colspan="6">まだ記録がありません</td></tr>';
+  $('days').innerHTML=keys.slice(0,45).map(k=>{const d=D(k);return '<tr><td>'+(+k.slice(5,7))+'/'+(+k.slice(8))+'</td><td>'+fmt(d.players)+'</td><td>'+fmt(d.visitors)+'</td><td>'+(d.app_v!=null?fmt(d.app_v)+'<span class="sub">遊んだ'+fmt(d.app_p)+'</span>':'—')+'</td><td>'+(d.nv!=null?fmt(d.nv):'—')+(d.n0!=null?'<span class="sub">全'+fmt(d.n0)+'</span>':'')+'</td><td>'+fmt(d.games)+'</td><td>'+Math.round((d.sec||0)/60)+'分</td></tr>'}).join('')||'<tr><td colspan="7">まだ記録がありません</td></tr>';
   $('note').innerHTML=['<p>集計の開始：'+(keys[keys.length-1]||'—')+'。それより前のプレイ時間・試合数・人数は記録されていません。</p>',
    '<p>送っているのは端末ごとのランダムな番号と数だけです。名前・フレンド番号・試合の記録は送っていません。置き場は bocch の中継サーバーの中の Sausage Smash 用の場所で、bocch の数字とは混ざりません。</p>',
    '<p>人数は端末（ブラウザ）ごとに数えます。同じ人がスマホとパソコンで遊ぶと2人になります。<b>iPhone は、Safari で開いた時とホーム画面のアイコンから開いた時が別の端末として数えられます</b>（保存場所が別のため）。そのため iPhone の人は「開いた人」「初めて来た人」に2回入ることがあります。</p>',
@@ -287,7 +287,8 @@ async function load(){onl();
    '<p><b>次の日にまた来た</b>：直近7日（今日を除く）に初めて来て、その日に1試合でも遊んだ人のうち、翌日にも開いた割合。</p>',
    '<p><b>来た場所・国・端末・言語</b>：初めて来た端末の初日だけ。「直接」はリンク元がわからない来方（ブックマーク・URLの入力・LINEやXのアプリから開いたときなど）も含みます。リンクに ?ref=x や ?ref=line などを付けると、来た場所がはっきりわかります。国は接続している場所から判定します。</p>',
    '<p><b>入口の細かい流れ</b>：初めて来た端末の初日だけ、各段階を1回ずつ数えます。「離れる」はタブを閉じた・別のアプリに切り替えたときで、あとで戻ってきた人も入ります。</p>',
-   '<p><b>機能の使われ方</b>：回数は押すたびに数え、「使った人」はその機能を初めて使った端末の数です。</p>'].join('');
+   '<p><b>アプリ版</b>：iPhoneのアプリから開いた端末の数です（2026年12月14日から数えています。それより前の分は入りません）。ホーム画面に追加して開いた人は、アプリ版には入りません。</p>',
+    '<p><b>機能の使われ方</b>：回数は押すたびに数え、「使った人」はその機能を初めて使った端末の数です。</p>'].join('');
 }
 
 // ユーザー数の推移（折れ線3本・同じ単位なので軸は1つ）
