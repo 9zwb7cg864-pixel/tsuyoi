@@ -32,6 +32,13 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER" \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive | tail -60
+      - name: 出来合いの部品（広告の SDK）の元の署名を外す（上げる時に自分の署名を付け直すため）
+        run: |
+          F="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/Frameworks"
+          for f in "$F"/*.framework; do
+            if codesign -dv "$f" 2>&1 | grep -q 'Authority\|TeamIdentifier=[A-Z0-9]'; then echo "外す: $(basename "$f")"; codesign --remove-signature "$f"; fi
+          done
+          ls "$F"
       - name: App Store Connect に上げる
         run: |
           set -o pipefail
