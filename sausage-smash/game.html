@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14j';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14k';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5070,10 +5070,14 @@ if(m&&m.t==='ffend'){try{
      if(frz){const ds=drStat();frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'rs'});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);drH={s:ds,t:Date.now(),fz:fz0};fz0=null;drJudge();}else{try{n.send({t:'rq',d:Date.now()-(frzAt||Date.now()),dr:ds});}catch(e){}}}}
     else frz=false;}catch(e){}
    return st0.apply(this,arguments);};}
+ /* 最後の1点が入ってから結果の画面が出るまで（1.5秒）の間に、相手の接続が閉じた試合（2026-12-14）：
+    前は、接続が閉じると NET.ok が false になって rated() が通らず、勝った側の結果がサーバーに送られなかった（勝ったのにレートが上がらない。負けた瞬間に抜けた相手のレートも減らない）。
+    点数で終わった試合（サーバーに確認中＝ffd ではない）で、試合の番号と相手の番号があれば、接続が閉じていても結果を送る。サーバーは今までどおり、相手の端末の合図の点数と合う時だけ勝ちを認める */
+ const ratedEnd=()=>{try{const n=NET;return !!n&&!n.ok&&!!n.rand&&!n.multi&&!n.stub&&!!n.started&&!n.ffd&&!!n.fm&&!!n.opId&&!!A&&!window.__RP&&!window.SCR&&!window.DEMO;}catch(e){return false;}};
  const sr1=window.showResult;window.showResult=function(win){try{const n=NET;if(!win&&n&&n.rand&&!n.stub&&!window.__RP&&window.ssLqMark){const m=n.multi?dqKey(n):n.fm;if(m)ssLqMark(m);}}catch(e){}   // この試合の負けは、いまこの画面でランクを引く（あとで二重に引かないための印）
   const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
-   else if(rated()&&NET.opId){
-   if(NET.host){const m=NET.fm||rid12();NET.send({t:'rmid',m});rkSend(m,win);}
+   else if((rated()||ratedEnd())&&NET.opId){
+   if(NET.host){const m=NET.fm||rid12();try{NET.send({t:'rmid',m});}catch(e){}rkSend(m,win);}
    else if(rkPend){rkSend(rkPend,win);rkPend=null;}else{rkLast={t:Date.now(),win};const fm=NET.fm,op=NET.opId,me=rkLast;if(fm)setTimeout(()=>{try{if(rkLast===me){rkLast=null;rkSend(fm,win,0,0,op).catch(()=>{});}}catch(e){}},4000);}}   // 部屋を作った側から試合の番号が4秒届かない時（相手がすぐ閉じた）：試合の始めに受け取った番号で送る
    if(A&&NET&&NET.multi&&NET.dq&&NET.ok&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO&&!NET.dq.sent){NET.dq.sent=1;try{window.ssHbFin&&ssHbFin();}catch(e){}rk2Send(NET.dq.code,win,0,NET.dq.n|0);}}catch(e){}return r;};
  async function rk2Send(code,win,k,n){const j=await call('rate2',{code,n:n|0,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j.id)W=j;
