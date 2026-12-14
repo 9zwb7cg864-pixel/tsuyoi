@@ -23,6 +23,8 @@ jobs:
         run: |
           test -n "$P8" || { echo "秘密の値 ASC_KEY_P8 がありません"; exit 1; }
           printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+      - name: アプリのIDで「Appleでサインイン」を使えるようにする（もう使えるなら何もしない）
+        run: node scripts/asc-cap.mjs "$RUNNER_TEMP/AuthKey.p8" "$ASC_KEY_ID" "$ASC_ISSUER"
       - name: 組み立て（アーカイブ。署名は上げる直前にする）
         run: |
           set -o pipefail
@@ -40,7 +42,20 @@ jobs:
             echo "== $(basename "$f")"; codesign -dvv "$f" 2>&1 | grep -E 'Authority|TeamIdentifier|Signature|not signed' || true
             codesign --force --sign - --timestamp=none "$f"
           done
-          codesign -dvv "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" 2>&1 | grep -E 'Authority|TeamIdentifier|Signature|not signed' || true
+      - name: アプリ本体に仮の署名と「使う機能」（Appleでサインイン）を付ける（上げる時に、この機能を引き継いで自分の署名へ付け直される）
+        run: |
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          cat > "$RUNNER_TEMP/ent.plist" <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>application-identifier</key><string>$TEAM_ID.com.sausagesmash.game</string>
+            <key>com.apple.developer.team-identifier</key><string>$TEAM_ID</string>
+            <key>com.apple.developer.applesignin</key><array><string>Default</string></array>
+          </dict></plist>
+          PL
+          codesign --force --sign - --timestamp=none --entitlements "$RUNNER_TEMP/ent.plist" "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | head -30
       - name: App Store Connect に上げる
         run: |
           set -o pipefail
@@ -58,6 +73,11 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
             -exportPath "$RUNNER_TEMP/out" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER" | tail -60
+      - name: 上げたアプリに入った機能を見る（Appleでサインインが入っているか）
+        if: always()
+        run: |
+          P="$RUNNER_TEMP/out/DistributionSummary.plist"
+          test -f "$P" && { plutil -p "$P" | grep -i -A12 'entitlements' | head -40; } || ls "$RUNNER_TEMP/out" || true
       - name: 鍵を消す
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"

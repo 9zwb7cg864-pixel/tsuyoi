@@ -2,6 +2,7 @@ import SwiftUI
 import Capacitor
 import StoreKit
 import Security
+import AuthenticationServices
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -17,6 +18,7 @@ class SSViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(SSIAPPlugin())
         bridge?.registerPluginInstance(SSKeyPlugin())
         bridge?.registerPluginInstance(SSEnvPlugin())
+        bridge?.registerPluginInstance(SSAuthPlugin())
     }
 }
 
@@ -180,5 +182,71 @@ public class SSEnvPlugin: CAPPlugin, CAPBridgedPlugin {
         let tf = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
         call.resolve(["tf": tf])
         #endif
+    }
+}
+
+// ログイン（連携）。ゲーム（game.html）から SSAuth として呼ぶ。
+// apple＝「Appleでサインイン」の窓を出し、Apple が出した証明（identityToken）をゲームに渡す。サーバーがその証明を確かめてデータをつなぐ。
+// web＝ログイン用のページを安全な窓（ASWebAuthenticationSession）で開き、戻ってきた行き先（url）をゲームに渡す（Googleでログイン用）。
+@objc(SSAuthPlugin)
+public class SSAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding, ASWebAuthenticationPresentationContextProviding {
+    public let identifier = "SSAuthPlugin"
+    public let jsName = "SSAuth"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "apple", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "web", returnType: CAPPluginReturnPromise)
+    ]
+    private var pending: CAPPluginCall?
+    private var session: ASWebAuthenticationSession?
+
+    private func anchor() -> ASPresentationAnchor {
+        if let w = bridge?.viewController?.view.window { return w }
+        return ASPresentationAnchor()
+    }
+    public func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { return anchor() }
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { return anchor() }
+
+    @objc func apple(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if self.pending != nil { call.reject("busy"); return }
+            self.pending = call
+            let req = ASAuthorizationAppleIDProvider().createRequest()
+            req.requestedScopes = []   // 名前もメールももらわない（その人の番号だけ使う）
+            let c = ASAuthorizationController(authorizationRequests: [req])
+            c.delegate = self
+            c.presentationContextProvider = self
+            c.performRequests()
+        }
+    }
+
+    public func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        let call = pending; pending = nil
+        if let cred = authorization.credential as? ASAuthorizationAppleIDCredential, let d = cred.identityToken, let t = String(data: d, encoding: .utf8) {
+            call?.resolve(["token": t])
+        } else {
+            call?.reject("notoken")
+        }
+    }
+
+    public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        let call = pending; pending = nil
+        let code = (error as NSError).code
+        if code == ASAuthorizationError.canceled.rawValue { call?.reject("cancel") } else { call?.reject("apple \(code)") }
+    }
+
+    @objc func web(_ call: CAPPluginCall) {
+        guard let u = call.getString("url"), let url = URL(string: u), url.scheme == "https", let scheme = call.getString("scheme"), !scheme.isEmpty else { call.reject("url"); return }
+        DispatchQueue.main.async {
+            let s = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { back, error in
+                self.session = nil
+                if let back = back { call.resolve(["url": back.absoluteString]); return }
+                let code = (error as NSError?)?.code ?? -1
+                if code == ASWebAuthenticationSessionError.canceledLogin.rawValue { call.reject("cancel") } else { call.reject("web \(code)") }
+            }
+            s.presentationContextProvider = self
+            s.prefersEphemeralWebBrowserSession = false
+            self.session = s
+            if !s.start() { self.session = nil; call.reject("start") }
+        }
     }
 }
