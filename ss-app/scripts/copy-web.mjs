@@ -5,6 +5,13 @@ const SKIP = new Set(['game_t.html', 'stats', 'reports', '_headers', 'robots.txt
 fs.rmSync(DST, { recursive: true, force: true }); fs.mkdirSync(DST);
 for (const n of fs.readdirSync(SRC)) { if (SKIP.has(n) || n.startsWith('.')) continue; fs.cpSync(path.join(SRC, n), path.join(DST, n), { recursive: true }); }
 fs.rmSync(path.join(DST, 'chara', 'admin.html'), { force: true });
+// アプリの版の番号（ゲームの SSV）。App Store に出す版を上げるたびに1つ進める（1.0＝2、1.0.1＝3）。
+// サーバーの APP_VER がこれより大きいと「App Storeで更新してください」が出る。ブラウザ版の番号は変えない
+const APP_SSV = 3;
+{ const g = path.join(DST, 'game.html'); let s = fs.readFileSync(g, 'utf8'), hit = 0;
+  s = s.replace(/const SSV=(\d+);/, (_, n) => { hit++; return 'const SSV=' + Math.max(+n, APP_SSV) + ';'; });
+  if (hit !== 1) { console.error('game.html に const SSV= が見つかりません'); process.exit(1); }
+  fs.writeFileSync(g, s); }
 // アプリはゲームの画面から始める
 fs.copyFileSync(path.join(DST, 'game.html'), path.join(DST, 'index.html'));
 console.log('copied', fs.readdirSync(DST).length, 'items');
