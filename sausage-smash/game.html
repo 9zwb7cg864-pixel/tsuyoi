@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14b';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14c';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3596,14 +3596,17 @@ requestAnimationFrame(frame);
  window.ssAdLive=live;   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
  /* iPhoneアプリ：AdMob のリワード広告（2026-12-14〜）。広告の部品が入っている版のアプリだけ。追跡の許可は求めない（その人向けでない広告） */
  const ADU='ca-app-pub-7697290378023391/1093153338';   // AdMob の広告枠（gem100_reward という名前で作った枠）。空にするとアプリでは出さない
- const ADTEST=true;   // true＝Google のテスト用広告を出す（TestFlight で動きを確かめる間だけ。App Store に出す前に必ず false に戻す）
+ /* テスト用の広告にするかどうかは、アプリ自身が決める：TestFlight で入れたアプリだけ true（SSEnv）。App Store から入れたアプリは必ず本物の広告。
+    分からない時（聞けなかった・古いアプリ）は本物にする。手で切り替える所は作らない */
+ let adTest=null;
+ async function adIsTest(){if(adTest!==null)return adTest;try{const C=window.Capacitor,r=await(C.Plugins&&C.Plugins.SSEnv&&C.Plugins.SSEnv.get?C.Plugins.SSEnv.get():C.nativePromise('SSEnv','get',{}));adTest=!!(r&&r.tf===true);}catch(e){adTest=false;}return adTest;}
  const adN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.AdMob&&typeof C.Plugins.AdMob[m]==='function')return C.Plugins.AdMob[m](o||{});if(C&&C.nativePromise)return C.nativePromise('AdMob',m,o||{});return Promise.reject(new Error('noad'));};
  const appAd=()=>{const C=window.Capacitor;return !!(ADU&&nat()&&C.isPluginAvailable&&C.isPluginAvailable('AdMob'));};
  window.ssAdApp=appAd;
  let adInit=0;
  async function appShow(reward){if(busy)return;busy=true;let got=false,gone=null,h=null;
   try{if(!adInit){await adN('initialize',{maxAdContentRating:'ParentalGuidance'});adInit=1;}
-   await adN('prepareRewardVideoAd',{adId:ADU,npa:true,isTesting:ADTEST});}catch(e){busy=false;let c='';try{c=String((e&&(e.code||e.message))||'').slice(0,40);}catch(x){}say('今は広告がありません。少したってからお試しください'+(c?'（'+c+'）':''));return;}
+   await adN('prepareRewardVideoAd',{adId:ADU,npa:true,isTesting:await adIsTest()});}catch(e){busy=false;let c='';try{c=String((e&&(e.code||e.message))||'').slice(0,40);}catch(x){}say('今は広告がありません。少したってからお試しください'+(c?'（'+c+'）':''));return;}
   try{const P=window.Capacitor.Plugins.AdMob;if(P&&P.addListener)gone=new Promise(ok=>{h=P.addListener('onRewardedVideoAdDismissed',()=>ok());});}catch(e){}
   try{if(window.ssAdPause)ssAdPause(true);}catch(e){}
   try{const r=await adN('showRewardVideoAd',{});got=!!r;}catch(e){}

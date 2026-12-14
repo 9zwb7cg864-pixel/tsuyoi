@@ -16,6 +16,7 @@ class SSViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SSIAPPlugin())
         bridge?.registerPluginInstance(SSKeyPlugin())
+        bridge?.registerPluginInstance(SSEnvPlugin())
     }
 }
 
@@ -157,5 +158,27 @@ public class SSKeyPlugin: CAPPlugin, CAPBridgedPlugin {
         let sync = call.getBool("sync") ?? false
         SecItemDelete(query(sync) as CFDictionary)
         call.resolve()
+    }
+}
+
+// どこから入れたアプリかをゲームに教える。ゲーム（game.html）から SSEnv として呼ぶ。
+// TestFlight で入れたアプリ（とシミュレーター・開発用）の時だけ tf=true。App Store から入れたアプリは必ず false。
+// 広告を「TestFlight ではテスト用、App Store では本物」に分けるのに使う（手で切り替えない＝取り違えが起きない）。
+@objc(SSEnvPlugin)
+public class SSEnvPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "SSEnvPlugin"
+    public let jsName = "SSEnv"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func get(_ call: CAPPluginCall) {
+        #if targetEnvironment(simulator)
+        call.resolve(["tf": true])
+        #else
+        // TestFlight・開発用のアプリは、購入の控えの置き場の名前が sandboxReceipt になる（App Store のアプリは receipt）
+        let tf = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        call.resolve(["tf": tf])
+        #endif
     }
 }
