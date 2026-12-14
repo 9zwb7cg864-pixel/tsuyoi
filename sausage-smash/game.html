@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14k';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14l';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5198,6 +5198,15 @@ if(m&&m.t==='ffend'){try{
   const f=Math.min(1,s.heat/115);if(f>0.01){g.beginPath();g.roundRect(x+1.5,y+1.5,(W-3)*f,7,3);g.fillStyle=c;g.fill();}
   g.fillStyle='#170a2e';for(const t of CHC.fLv)g.fillRect(x+W*t/115-1,y,2,10);
   g.beginPath();g.roundRect(x,y,W,10,5);g.lineWidth=2;g.strokeStyle='#170a2e';g.stroke();};
+ /* フランクフルト：試合中の表示（名前の欄 #tvA／#tvB）にも同じゲージを出す。上の CHF.hud は動画の書き出し用で、試合中の画面には出ていなかった */
+ setInterval(()=>{try{for(let j=0;j<2;j++){const g=document.getElementById(j?'tvB':'tvA');if(!g)continue;let e=g.querySelector('.fz');const pl=P[j],on=!!pl&&cid(pl)===2&&phase!=='menu';
+   if(!on){if(e&&e.__on!==0){e.__on=0;e.style.display='none';}continue;}
+   if(!e){e=document.createElement('div');e.className='fz';e.style.cssText='position:absolute;'+(j?'left:8px':'right:8px')+';bottom:8px;width:84px;pointer-events:none';
+    const tk=CHC.fLv.map(t=>'<s style="position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#170a2e;left:'+(t/115*100).toFixed(1)+'%"></s>').join('');
+    e.innerHTML='<div style="font-size:11px;line-height:13px;font-weight:900;letter-spacing:.5px;text-align:'+(j?'left':'right')+';text-shadow:0 1px 0 #170a2e,1px 0 0 #170a2e,-1px 0 0 #170a2e,0 -1px 0 #170a2e"></div><div style="position:relative;height:10px;box-sizing:border-box;border:2px solid #170a2e;border-radius:5px;background:#2a1a10;overflow:hidden"><b style="position:absolute;top:0;bottom:0;right:0;background:#4a3a32;left:'+(CHC.fLv[2]/115*100).toFixed(1)+'%"></b><u style="position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;text-decoration:none"></u>'+tk+'</div>';g.appendChild(e);}
+   if(e.__on!==1){e.__on=1;e.style.display='block';}
+   const s=S(pl),l=fLv(s),c=s.burnt?'#9a9a9a':ZC[Math.min(2,l)],w=Math.round(Math.min(1,s.heat/115)*100),k=l+'|'+c+'|'+w;
+   if(e.__k!==k){e.__k=k;const t=e.firstChild,u=e.querySelector('u');t.textContent=LBJ[l];t.style.color=c;u.style.width=w+'%';u.style.background=c;}}}catch(x){}},120);
  /* 見た目：輪切り（床に立てた薄い円盤）とフランクフルトの焼け色 */
  let SLG=null,SLM=null,SLO=null,SLR=null,SLRM=null,SLRIM=null,SLRIMM=null,SLDOT=null,SLDOTM=null;const SLDP=[[0.1,0.05],[-0.12,0.1],[-0.04,-0.14],[0.15,-0.11],[-0.17,-0.05],[0.02,0.17]];
  function slOff(pl){if(pl.chM){for(const m of pl.chM)scene.remove(m);pl.chM=null;}}
