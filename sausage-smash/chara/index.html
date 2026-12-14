@@ -22,8 +22,8 @@ textarea{min-height:92px;resize:vertical}
 a{color:#ffe066}.ft{text-align:center;font-size:13px;margin-top:18px}
 </style></head><body><div class="w">
 <div class="lg">Sausage Smash</div>
-<h1>新キャラ案 <b>大募集！</b></h1>
-<div class="sub">あなたの考えたキャラが、ゲームに入るかも。</div>
+<h1 id="h1">新キャラ案 <b>大募集！</b></h1>
+<div class="sub" id="sub">あなたの考えたキャラが、ゲームに入るかも。</div>
 <div class="card"><div style="font-size:16px">選ばれるまでの流れ</div><ol class="steps">
 <li>このページからキャラ案を送る</li><li>届いた案から運営が10案を選ぶ</li><li>公式Discordの投票（1人3票）で3案に絞る</li><li>決勝の投票（1人1票）で1つに決定 → ゲームに登場！</li></ol></div>
 <div class="card" style="border-color:#ffd23f"><div style="font-size:16px;color:#ffe066">採用されたら、ジェム1000個＋そのキャラをプレゼント！</div>
@@ -40,19 +40,23 @@ a{color:#ffe066}.ft{text-align:center;font-size:13px;margin-top:18px}
 （フランクフルトの「強い球を打つたびに焼けて速くなる」のような、このキャラだけの仕組み）"></textarea><div class="cnt" id="c3">0/250</div>
 <div id="left" style="text-align:center;font-size:14px;margin-top:14px"></div><button class="btn" id="go" type="submit">この案を送る</button><div class="msg" id="msg"></div></form>
 <a class="btn" href="https://discord.gg/AusxzphP3Z" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#5865f2;color:#fff;font-size:17px;margin-top:4px">投票は公式Discordで → 参加する</a>
-<div class="ft">1人2案まで送れます<br><a href="/">ゲームで遊ぶ</a></div>
+<div class="ft"><span id="ft2">1人2案まで送れます<br></span><a href="/">ゲームで遊ぶ</a></div>
 </div><script>
 const A='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
 let AC=null;try{AC=JSON.parse(localStorage.getItem('ss-acct')||'null');}catch(e){}const HAD=!!(AC&&AC.id);
 /* 返事が15秒来なければ打ち切る（通信が詰まると「送っています…」のまま止まっていた） */
 const post1=async(a,b)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(A+a,{method:'POST',body:JSON.stringify(b||{}),signal:c.signal});return await r.json();}finally{clearTimeout(t);}};
 const post=async(a,b,n)=>{for(let i=0;;i++){try{return await post1(a,b);}catch(e){if(i>=(n==null?2:n))throw e;await new Promise(r=>setTimeout(r,1500));}}};
+/* 締切（12月14日 23:59 日本時間）。過ぎたら入力欄をしまって、投票の案内に変える。サーバーも同じ時刻で受け付けを止める */
+const END=Date.parse('2026-12-14T23:59:59+09:00');let CLOSED=false;
+function shut(){if(CLOSED)return;CLOSED=true;$('h1').innerHTML='新キャラ案の募集は <b>締め切りました</b>';$('sub').textContent='たくさんの案をありがとうございました。ここからは公式Discordの投票で決まります。';$('f').style.display='none';$('ft2').style.display='none';}
+if(Date.now()>END)shut();else setInterval(()=>{if(Date.now()>END)shut();},15000);
 function showLeft(n){$('left').textContent=n>0?'あと'+n+'案送れます':'送れるのは1人2案までです。ありがとうございました！';$('go').disabled=n<=0;}
 async function acct(){if(AC&&AC.id)return AC;if(HAD)return null;   /* ゲームのアカウントがある端末では、新しいアカウントで上書きしない */
 const j=await post('new');if(j.id){AC={id:j.id,sec:j.sec};try{localStorage.setItem('ss-acct',JSON.stringify(AC));}catch(e){}}return AC;}
 const fidV=()=>$('fid').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
 try{const p=JSON.parse(localStorage.getItem('ss-prof')||'null');if(p&&/^\d{8}$/.test(String(p.fid||'')))$('fid').value=p.fid;}catch(e){}
-(async()=>{if(!AC)return showLeft(2);try{const j=await post('ileft',{id:AC.id,sec:AC.sec});if(j.left!=null){showLeft(j.left);if(j.fid){$('fid').value=j.fid;$('fmsg').textContent='登録ずみです（変えるときは書き直して登録）';}}else{if(!HAD)AC=null;showLeft(2);}}catch(e){}})();
+(async()=>{if(!AC)return showLeft(2);try{const j=await post('ileft',{id:AC.id,sec:AC.sec});if(j.closed)shut();if(j.left!=null){showLeft(j.left);if(j.fid){$('fid').value=j.fid;$('fmsg').textContent='登録ずみです（変えるときは書き直して登録）';}}else{if(!HAD)AC=null;showLeft(2);}}catch(e){}})();
 $('fgo').addEventListener('click',async()=>{const v=fidV();if(v.length!==8){$('fmsg').textContent='フレンドIDは数字8けたです';return;}$('fgo').disabled=true;$('fmsg').textContent='登録しています…';
  try{const ac=await acct();if(!ac)throw 0;const j=await post('ifid',{id:ac.id,sec:ac.sec,fid:v});$('fmsg').textContent=j.ok?'登録しました！':'登録できませんでした。もう一度お試しください';}catch(x){$('fmsg').textContent='登録できませんでした。通信を確認してください';}$('fgo').disabled=false;});
 const cn=(t,c,n)=>{const u=()=>c.textContent=t.value.length+'/'+n;t.addEventListener('input',u);u();};cn($('look'),$('c1'),200);cn($('ab3'),$('c3'),250);
@@ -63,6 +67,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const a1=$('ab1').
  $('go').disabled=true;$('msg').textContent='送っています…（少しかかることがあります）';
  try{const ac=await acct();if(!ac)throw 0;const j=await post('idea',Object.assign({id:ac.id,sec:ac.sec},b));
   if(j.ok){$('fmsg').textContent='登録ずみです（変えるときは書き直して登録）';$('msg').innerHTML='送りました！ありがとうございます'+(j.left>0?'<br>あと1案送れます':'');['nm','look','ab1','ab2','ab3'].forEach(i=>$(i).value='');$('look').dispatchEvent(new Event('input'));$('ab3').dispatchEvent(new Event('input'));}
+  else if(j.err==='closed'){shut();scrollTo(0,0);return;}
   else $('msg').textContent=j.err==='max'?'送れるのは1人2案までです':j.err==='limit'?'少し時間をおいてから送ってください':'送れませんでした。もう一度お試しください';
   if(j.ok||j.err==='max'){showLeft(j.ok?j.left:0);if(j.ok&&j.left>0)$('go').disabled=false;$('msg').scrollIntoView({block:'center'});return;}}
  catch(x){$('msg').textContent='送れませんでした。少し待ってもう一度「この案を送る」を押すか、内容を公式DiscordのDMで送ってください（書いた内容はそのまま残っています）';}
