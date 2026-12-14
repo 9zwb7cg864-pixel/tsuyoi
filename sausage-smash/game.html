@@ -457,7 +457,7 @@ const SAUHW={bologna:0.142,frank:0.11};const SAU={S:+(Q.get('ss')||1.5),ready:fa
 const SAUM={};function sauLoad(){sauLoadK('sausage');}
 /* キャラのモデル（sausage＝今のソーセージ。ほかは ch_名前.glb：胴体だけ差し替えたもの） */
 function sauLoadK(k){const M=SAUM[k]||(SAUM[k]=k==='sausage'?SAU:{ready:false,cbs:[],k});if(M.loading)return M;M.loading=1;
- fetch((k==='sausage'?'sausage3':'ch_'+k)+'.glb?v=1').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v=1').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
    return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
   const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices);
@@ -3281,9 +3281,12 @@ requestAnimationFrame(frame);
  /* 試合に持ち込む形（相手やリプレイにもこの形で渡す） */
  window.CHK=['sausage','chorizo','frank','wiener','bologna'];
  const chMine=()=>{const c=PRF.ch,k=c&&c.eq;const i=CHK.indexOf(k);return i>0&&c.own&&c.own[k]?i:0;};window.chMine=chMine;
- window.grMine=()=>{const G=inv();return{st:G.st.slice(),sh:G.sh.eq|0,gt:G.gt.eq|0,hd:G.hd.eq|0,it:G.it.eq|0,ch:chMine()};};
+ /* 衣装（キャラ専用）：PRF.cos={own:{名前:1},eq:{キャラ:名前}}。0番は「着ていない」。モデルは cos_名前.glb */
+ window.COSD=[null,{k:'sausage_santa',ch:'sausage',n:'サンタ'}];
+ const cosMine=c=>{const C=PRF.cos,k=CHK[c|0],e=C&&C.eq&&C.eq[k];const i=e?COSD.findIndex(x=>x&&x.k===e):-1;return i>0&&C.own&&C.own[e]?i:0;};window.cosMine=cosMine;
+ window.grMine=()=>{const G=inv(),c=chMine();return{st:G.st.slice(),sh:G.sh.eq|0,gt:G.gt.eq|0,hd:G.hd.eq|0,it:G.it.eq|0,ch:c,cs:cosMine(c)};};
  const ok=g=>g&&Array.isArray(g.st)&&g.st.length===5&&g.st.every(v=>v>=0&&v<=MAX)&&g.st.reduce((a,b)=>a+b,0)<=TOTAL;
- window.grFix=g=>ok(g)?{st:g.st.map(v=>v|0),sh:SH[g.sh|0]?g.sh|0:0,gt:GT[g.gt|0]?g.gt|0:0,hd:HD[g.hd|0]?g.hd|0:0,it:IT[g.it|0]?g.it|0:0,ch:(g.ch|0)>=0&&(g.ch|0)<5?g.ch|0:0}:null;
+ window.grFix=g=>ok(g)?{st:g.st.map(v=>v|0),sh:SH[g.sh|0]?g.sh|0:0,gt:GT[g.gt|0]?g.gt|0:0,hd:HD[g.hd|0]?g.hd|0:0,it:IT[g.it|0]?g.it|0:0,ch:(g.ch|0)>=0&&(g.ch|0)<5?g.ch|0:0,cs:COSD[g.cs|0]&&COSD[g.cs|0].ch===CHK[(g.ch|0)>=0&&(g.ch|0)<5?g.ch|0:0]?g.cs|0:0}:null;
 
  /* ---------- 試合への効き方 ---------- */
  const lv=(x,k,T)=>{for(const[q,l]of x.tr||x.pk||[])if(q===k)return T[k][2][l];return 0;};
@@ -3364,7 +3367,7 @@ requestAnimationFrame(frame);
    let w=Math.max(0,(lo-0.16)/0.84),cc=Math.min(1,Math.max(0,(r/255-lo)/0.68));if(w+cc>1){const q=w+cc;w/=q;cc/=q;}const d=1-w-cc,dk=Math.max(r,g,b)/255<0.1?0.55:1,t=m/255;   // 線（まっ黒）は濃いまま
    D[o]=r+(Math.min(255,w*A[0]+cc*M[0]+d*S[0]*dk)-r)*t;D[o+1]=g+(Math.min(255,w*A[1]+cc*M[1]+d*S[1]*dk)-g)*t;D[o+2]=b+(Math.min(255,w*A[2]+cc*M[2]+d*S[2]*dk)-b)*t;}
   k.putImageData(I,0,0);return c;}
- const chShoe=(M,id)=>{M=M||SAU;if(M===SAU)return id?shoeTex(id):SAU.tex;if(!id)return M.tex;M.st=M.st||{};if(M.st[id])return M.st[id];
+ const chShoe=(M,id)=>{M=M||SAU;if(M.k&&M.k.startsWith('cos_'))return M.tex;if(M===SAU)return id?shoeTex(id):SAU.tex;if(!id)return M.tex;M.st=M.st||{};if(M.st[id])return M.st[id];
   const src=shoeCv(id),im=M.tex.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const k=c.getContext('2d');k.drawImage(im,0,0);k.drawImage(src,0,0,im.width/2,im.height);
   const t=new THREE.Texture(c);t.flipY=false;if(M.tex.colorSpace!==undefined)t.colorSpace=M.tex.colorSpace;if(M.tex.encoding!==undefined)t.encoding=M.tex.encoding;t.needsUpdate=true;t.userData.keep=1;return M.st[id]=t;};
  const shoeTex=id=>own3(()=>{const t=new THREE.Texture(shoeCv(id));t.flipY=false;if(SAU.tex.encoding!==undefined)t.encoding=SAU.tex.encoding;if(SAU.tex.colorSpace!==undefined)t.colorSpace=SAU.tex.colorSpace;t.needsUpdate=true;return t;});
@@ -3407,7 +3410,7 @@ requestAnimationFrame(frame);
    TC.position.set(0,0,2);TC.lookAt(0,0,0);TR.render(TS,TC);const u=TR.domElement.toDataURL('image/png');TS.remove(p);himg[key]=u;return u;});}
  /* 選手の頭に、付けている被り物を乗せる（見えているかも合わせる） */
  function hatSync(){if(!sok()||typeof P==='undefined')return;const me=true,menu=typeof phase!=='undefined'&&phase==='menu';
-  for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;let id=i===0&&menu?(me?inv().hd.eq|0:0):pl.gr?pl.gr.hd|0:0;if(!HD[id]||!HD[id].k)id=0;
+  for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;let id=i===0&&menu?(me?inv().hd.eq|0:0):pl.gr?pl.gr.hd|0:0;if(!HD[id]||!HD[id].k)id=0;if(R.sauK&&R.sauK.startsWith('cos_'))id=0;   // 衣装を着ている間は被り物を出さない
    if((R.sau.hdId|0)!==id){hatOff(R.sau.hat);R.sau.hat=id?own3(()=>mkHat(id,R)):null;if(R.sau.hat)scene.add(R.sau.hat);if(!id||R.sau.hat)R.sau.hdId=id;else R.sau.hdId=-1;}
    if(R.sau.hat)R.sau.hat.visible=!!R.sau.m.visible;}}
  (function hl(){requestAnimationFrame(hl);try{hatSync();}catch(e){}})();
@@ -3426,7 +3429,7 @@ requestAnimationFrame(frame);
  setInterval(()=>{try{if(!sok()||typeof P==='undefined')return;const me=true;
    for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;const menu=typeof phase!=='undefined'&&phase==='menu';let id=i===0&&menu?(me?inv().sh.eq|0:0):pl.gr?pl.gr.sh|0:0;if(!SH[id]||!SH[id].pal)id=0;
     if(i===0&&menu&&$('gHi')&&$('gHi').dataset.s!==''+id){const u=sthumb(id);if(u){$('gHi').src=u;$('gHi').dataset.s=''+id;}}if(i===0&&menu&&$('gHr')&&window.rkThumb){const r=rkEqId();if($('gHr').dataset.s!==''+r){$('gHr').src=rkThumb(r);$('gHr').dataset.s=''+r;}}if((R.sau.shId|0)===id&&R.sau.shM===R.sau.M)continue;R.sau.shM=R.sau.M;const old=R.sau.m.material.map;R.sau.m.material.map=chShoe(R.sau.M,id);R.sau.m.material.needsUpdate=true;if(old&&old!==SAU.tex&&!(R.sau.M&&old===R.sau.M.tex)&&!old.userData.keep)old.dispose();R.sau.shId=id;}}catch(e){}},400);
- setInterval(()=>{try{if(typeof P==='undefined'||!window.sauSwap)return;const menu=typeof phase!=='undefined'&&phase==='menu';for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau)continue;const c=i===0&&menu&&!window.DEMO?chMine():pl.gr?pl.gr.ch|0:0;sauSwap(R,CHK[c]||'sausage');}}catch(e){}},300);
+ setInterval(()=>{try{if(typeof P==='undefined'||!window.sauSwap)return;const menu=typeof phase!=='undefined'&&phase==='menu';for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau)continue;const me=i===0&&menu&&!window.DEMO,c=me?chMine():pl.gr?pl.gr.ch|0:0,cs=window.DEMO&&i===0?0:me?cosMine(c):pl.gr?pl.gr.cs|0:0;sauSwap(R,cs&&COSD[cs]?'cos_'+COSD[cs].k:CHK[c]||'sausage');}}catch(e){}},300);
  document.head.appendChild(css);
  let tab='st',sel=0;
  const icon=(k,x,big)=>{const sz=big?120:56;if(k==='it'){if(!x.k)return '<div class="uo3" style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'">'+(big?'':'×')+'</div>';return '<img class="gim" src="ui/it_'+x.k+'.webp?v=2" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.src+\'&r=\'+Date.now();}" style="'+(big?'position:relative;left:auto;top:auto;width:124px;height:124px;margin:2px 0 6px':'')+'">';}if(k==='hd'){const u0=hthumb(x.id,big),u=u0||(x.std?'':'ui/gi_hd.webp?v=1');   /* 3Dの絵がまだできていない時は、いったん被り物のアイコン（できたら差しかえる。「なし」だけ×） */return u?'<img class="gim"'+(u0?'':' data-hdw="'+x.id+(big?'b':'')+'"')+' src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">':'<div style="'+(big?'height:126px':'position:absolute;top:14px;font-size:26px;opacity:.6')+'" class="uo3">'+(big?'':'×')+'</div>';}if(k==='sh'){const u=sthumb(x.id,big);if(u)return '<img class="gim" src="'+u+'" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">';}return '<div class="gic'+(k==='gt'?' gstr':'')+'" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+sz+'px;height:'+sz+'px;background-color:'+x.c+';font-size:'+(big?64:30)+'px">'+(k==='sh'?'<img src="ui/gi_sh.webp?v=1" style="width:1.2em;height:1.2em">':'')+'</div>';};
@@ -3785,6 +3788,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  window.ssAdFree=()=>!!(W&&(W.pass||W.bpu));   // 広告なし：月パス、またはこのシーズンのバトルパスをアップグレードした人（動画の広告を入れるときはこれで分ける）
  function own(){if(!W||typeof PRF==='undefined')return;let ch=false;
   if(!PRF.ch||typeof PRF.ch!=='object')PRF.ch={own:{},eq:'sausage'};for(const k of W.chars||[])if(!PRF.ch.own[k]){PRF.ch.own[k]=1;ch=true;}
+  if(W.cos&&W.cos.length){if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};for(const k of W.cos)if(!PRF.cos.own[k]){PRF.cos.own[k]=1;ch=true;}}
   const G=W.gear||{};
   if(G.rk&&G.rk.length){if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};for(const id of G.rk)if(!PRF.rk.own[id]){PRF.rk.own[id]=1;ch=true;}}
   if(window.__grDbg){__grDbg.inv();for(const k of ['sh','gt','hd'])for(const id of G[k]||[])if(!PRF.gr[k].own[id]){PRF.gr[k].own[id]=1;ch=true;}}
@@ -4402,7 +4406,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
       '<div style="width:126px;height:126px;border-radius:16px;border:3px solid '+INK+';background:radial-gradient(circle at 50% 40%,#fff6,transparent 70%),'+c.c+';overflow:hidden;flex:none'+(soon?';filter:brightness(.35)':'')+'"><img src="ui/ch_'+c.k+'.webp?v=1" style="width:100%;height:100%;object-fit:cover"></div>'+
       '<div class="uo3" style="font-size:18px;white-space:nowrap">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:9px;font-size:11px;box-shadow:none">'+c.a+'</div><span style="flex:1"></span>'+
       (eq?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">使用中</span></div>':have?'<div class="up ub uc" style="width:120px;height:30px;font-size:14px;box-shadow:none"><span class="uo2">使う</span></div>':soon?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">近日公開</span></div>':'<div class="up uy uc" style="width:120px;height:30px;font-size:15px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(14)+'<span>300</span></div>')+'</div>';}).join('')+'</div>'+
-    (chEq()!=='sausage'?'<div style="display:flex;justify-content:center;margin-top:10px"><div class="up ug uc tp" data-k="use:sausage" style="height:34px;padding:0 14px;font-size:13px"><span class="uo2">ソーセージに戻す</span></div></div>':'')+foot;}
+    (chEq()!=='sausage'?'<div style="display:flex;justify-content:center;margin-top:10px"><div class="up ug uc tp" data-k="use:sausage" style="height:34px;padding:0 14px;font-size:13px"><span class="uo2">ソーセージに戻す</span></div></div>':'')+cosList()+foot;}
   else if(tab==='gr'){const L=gearList(gk);h='<div style="display:flex;gap:8px;margin-bottom:10px">'+GEARK.map(([k,n])=>'<div class="up '+(gk===k?'ub':'ug')+' uc tp" data-k="g:'+k+'" style="height:32px;padding:0 14px;font-size:14px"><span class="uo2">'+n+'</span></div>').join('')+
     '</div><div class="uo1" style="font-size:11px;color:#e4dcff;margin:-4px 0 8px">'+(GDE()?'スタートアップキャンペーンは1月31日で終わりました。ショップの「今日のおすすめ」で買えます（10連はレア以上が1つ確定）':'下の一覧から好きなものを選んで解放できます')+'</div>'+(GDE()?'':'<div class="up uk uc uo1" style="height:auto;padding:5px 12px;margin:0 0 10px;border-radius:10px;font-size:12px;line-height:16px;box-shadow:none;justify-content:flex-start;white-space:normal">スタートアップキャンペーン中！ 1月31日まで、好きなギアを一覧から直接買えます。2月1日からは、ショップの「今日のおすすめ」とガチャで手に入れる形になります</div>')+
     (L.length?'<div style="display:flex;flex-wrap:wrap;gap:10px">'+L.map(x=>'<div class="up tp" data-k="gb:'+gk+':'+x.id+'" style="width:116px;height:132px;background:'+RBG[x.r]+';display:flex;flex-direction:column;align-items:center;padding:6px 4px">'+
@@ -4420,6 +4424,12 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '<div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;margin-top:10px;text-align:center">毎月自動で更新されます。いつでも解約でき、解約しても期限までは使えます。</div></div></div>'+foot;}
   B.innerHTML=h;}
  function ownedG(k,id){if(typeof PRF==='undefined')return false;if(k==='rk')return !!(PRF.rk&&PRF.rk.own&&PRF.rk.own[id]);if(!window.__grDbg)return false;__grDbg.inv();return !!PRF.gr[k].own[id];}
+ /* 衣装の一覧：持っていれば着る／脱ぐ。持っていなければ手に入れ方 */
+ function cosList(){const L=(window.COSD||[]).filter(Boolean);if(!L.length)return '';const C=(typeof PRF!=='undefined'&&PRF.cos)||{own:{},eq:{}};
+  return '<div style="display:flex;align-items:baseline;gap:10px;margin:18px 4px 10px"><span class="uo3" style="font-size:20px">衣装</span><span class="uo1" style="font-size:12px;color:#e4dcff">そのキャラを使っている時に着ます。着ている間は被り物は出ません</span></div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">'+
+   L.map(x=>{const have=!!(C.own&&C.own[x.k]),on=have&&C.eq&&C.eq[x.ch]===x.k,cn=x.ch==='sausage'?'ソーセージ':((CH.find(y=>y.k===x.ch)||{}).n||'');
+    return '<div class="up ug tp" data-k="cw:'+x.k+'" style="width:146px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;gap:4px"><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:11px;color:#e4dcff">'+cn+'用</div><span style="flex:1"></span>'+
+     (on?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">着ている（脱ぐ）</span></div>':have?'<div class="up ub uc" style="width:120px;height:30px;font-size:14px;box-shadow:none"><span class="uo2">着る</span></div>':'<div class="up ugy uc" style="width:130px;height:30px;font-size:11px;box-shadow:none"><span class="uo2">バトルパス50段目</span></div>')+'</div>';}).join('')+'</div>';}
  function chEq(){return typeof PRF!=='undefined'&&PRF.ch&&PRF.ch.own&&PRF.ch.own[PRF.ch.eq]?PRF.ch.eq:'sausage';}
  function gearList(k){if(typeof PRF==='undefined')return [];
   if(k==='rk'){const own=(PRF.rk&&PRF.rk.own)||{0:1};return (window.RKD||[]).filter(r=>!r.std&&!r.lim&&!own[r.id]);}
@@ -4489,6 +4499,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    modal('<img src="ui/ch_'+c.k+'.webp?v=1" style="width:110px;height:110px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:22px;margin-top:6px">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin:4px 0 8px">'+c.a+'</div><div class="uo1" style="font-size:13px;line-height:18px;width:100%;white-space:normal">'+c.d+'</div><div class="uo1" style="font-size:12px;line-height:17px;width:100%;white-space:normal;color:#ffb0b0;margin-top:6px">'+(c.w?'弱点：'+c.w:'')+'</div>'+
     (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):CH_SOON[c.k]?btn('近日公開','x','ud',200):btn(gemI(16)+'300 で買う','ch:'+c.k,'uy',200)+(W&&W.cht>0?btn('キャラ引換券で解放（'+W.cht+'枚）','ct:'+c.k,'ug',260,38,14):''))+btn('とじる','x','ugy',140,34,13));return;}
   if(k==='xco'){close();xcOpen();return;}
+  if(k.startsWith('cw:')){const c=k.slice(3),x=(window.COSD||[]).find(y=>y&&y.k===c);if(!x)return;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};const C=PRF.cos;C.eq=C.eq||{};
+   if(!C.own||!C.own[c]){toast('バトルパスの有料50段目で手に入ります');return;}C.eq[x.ch]=C.eq[x.ch]===c?'':c;pfSave();push(true);
+   toast(C.eq[x.ch]?(x.n+'を着ます'+(chEq()===x.ch?'':'（'+(x.ch==='sausage'?'ソーセージ':(CH.find(y=>y.k===x.ch)||{}).n)+'を使う時）')):'衣装を脱ぎました');body();return;}
   if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]||chHave(c)){if(c!=='sausage')PRF.ch.own[c]=1;PRF.ch.eq=c;pfSave();push(true);close();toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
   if(k.startsWith('ch:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;if(CH_SOON[c.k]){toast(c.n+'は近日公開です');return;}
    modal('<div class="uo3" style="font-size:20px">'+c.n+'を買いますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">300</span></div>'+btn('買う','cb:'+c.k,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
@@ -5272,11 +5285,11 @@ if(m&&m.t==='ffend'){try{
    if(r.rr){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};const L=(window.RKD||[]).filter(x=>x.r==='R'&&!x.lim&&!PRF.rk.own[x.id]);
     if(L.length){const x=L[Math.floor(Math.random()*L.length)];PRF.rk.own[x.id]=1;(B.rr=B.rr||{})[row+t]=x.id;r.rn=x.n;try{window.rkOwn&&rkOwn();}catch(e){}}else{PRF.coin+=500;r.rc=500;}}
    if(r.rk!=null){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};PRF.rk.own[r.rk]=1;try{window.rkOwn&&rkOwn();}catch(e){}}
-   if(r.cos){B.cos=1;}
+   if(r.cos){B.cos=1;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};const c=r.cos===1?'sausage_santa':r.cos;PRF.cos.own[c]=1;PRF.cos.eq=PRF.cos.eq||{};if(!PRF.cos.eq.sausage)PRF.cos.eq.sausage=c;}   // 限定の衣装（サーバーにも記録される）
    try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}
    toast(t+'段のごほうび：'+txt(r));}finally{busy=0;draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}}
  async function claimAll(){for(let t=1;t<=tier();t++){for(const row of ['f','p'])if(can(row,t))await claim(row,t);}draw();}   // パスの段のごほうびだけを一度に
- const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装（準備中）':''].filter(Boolean).join('・');
+ const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装「サンタ」（ソーセージ用。ショップのキャラで着替えられます）':''].filter(Boolean).join('・');
 
  /* ---------- 毎日のミッション：ポイントを付ける・1日1回入れ替え ---------- */
  function dailyTick(){const L=PRF.ms&&PRF.ms.list;if(!L)return;const B=bp();if(B.dn.d!==PRF.ms.d)B.dn={d:PRF.ms.d,n:L.filter(m=>m.c).length,a:L.every(m=>m.c)?1:0};
