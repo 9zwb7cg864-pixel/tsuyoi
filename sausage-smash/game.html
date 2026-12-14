@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14i';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14j';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5442,6 +5442,38 @@ if(m&&m.t==='ffend'){try{
  {const t=setInterval(()=>{const E=document.getElementById('tutE');if(E&&E.classList.contains('on')){S.once('hl',{hl:1});clearInterval(t);}},1000);}
  /* 表示までの時間（初日だけ）：LOADING の幕が消えるまで */
  if(S.ent()){const t=setInterval(()=>{if(document.getElementById('ldc'))return;clearInterval(t);const ms=performance.now();S.once('lt',{[ms<2000?'l1':ms<5000?'l2':ms<10000?'l3':'l4']:1});},200);}
+})();
+</script>
+<script>
+/* ===== 調整のための集計（2026-12-14）=====
+   人どうしのシングルスの対戦で、1打ごとの「球の種類・打った場所・落ちた場所・その後どうなったか」を数え、
+   試合の終わりに数字の表だけをサーバーへ1回送る。名前・番号・リプレイは送らない（送り主の確認にアカウントの鍵を使うが、サーバーは保存しない）。
+   部屋を作った側の端末だけが送る（同じ試合を2回数えない）。CPU戦・練習・ダブルス・リプレイ・観戦では何もしない。 */
+(function(){
+ const CAT={net:'net',spinnet:'net',stop:'net',lift:'lift',highlift:'lift',smash:'smash',halfsmash:'smash',block:'block',cblock:'block',drop:'drop',sdrop:'drop',cut:'drop',push:'push',clear:'clear',drive:'drive',kill:'kill',short:'short',long:'long'};
+ const zone=d=>d<=2.2?0:d<=4.5?1:2,zone4=d=>d<=2.2?0:d<=4.5?1:d<=5.4?2:3;
+ let cur=[],R=[],last=-1,on=false,sent=false;
+ const ok=()=>{try{if(window.__bstTest)return true;const D=window.__rpDbg;if(D&&D.RP)return false;return !!(typeof NET!=='undefined'&&NET&&!NET.stub&&NET.host&&!NET.multi&&!DBL&&!window.PRAC&&!window.TUT&&!window.DEMO&&!P[0].ai&&!P[1].ai);}catch(e){return false;}};
+ const poll=()=>{try{if(B.live&&B.fireT!==last&&B.traj&&B.traj.land){last=B.fireT;const p=B.traj.pts[0],Ld=B.traj.land;cur.push([B.type,B.hitter,p.x,p.y,p.z,Ld.x,Ld.z,B.js?1:0,B.weak?1:0]);}}catch(e){}};
+ const endRally=w=>{try{if(cur.length){const Ld=B.traj&&B.traj.land,lh=cur[cur.length-1][1],out=Ld?(Math.abs(Ld.x)>HW||Math.abs(Ld.z)>HL):false;R.push({h:cur,w,e:lh===w?'win':out?'out':'net'});}}catch(e){}cur=[];last=-1;};
+ /* 集計：T＝種類ごと[回数,返された,そのまま決まった,打った側のミス,跳んで打った,甘い球]、S＝場面（打った場所|相手の球|打点1上2下）ごと{種類:[回数,その後ラリーを取った]}、
+    L＝種類ごと{深さ(0〜3)+コース(S,C,X):回数}、H＝打数の分布、E＝終わり方 */
+ function agg(){const T={},S={},L={},H={},E={win:0,out:0,net:0};let n=0;const add=(o,k,i,len)=>{const a=o[k]=o[k]||new Array(len).fill(0);a[i]++;};
+  for(const r of R){const hs=r.h,m=hs.length;E[r.e]++;const hk=m<=3?'1-3':m<=6?'4-6':m<=10?'7-10':m<=15?'11-15':m<=25?'16-25':'26+';H[hk]=(H[hk]||0)+1;
+   for(let k=0;k<m;k++){const h=hs[k],c=CAT[h[0]]||'unk',nx=hs[k+1],pv=hs[k-1];n++;add(T,c,0,6);if(nx)add(T,c,1,6);else if(r.e==='win')add(T,c,2,6);else add(T,c,3,6);if(h[7])add(T,c,4,6);if(h[8])add(T,c,5,6);
+    if(c==='short'||c==='long'||c==='unk')continue;const z=zone(Math.abs(h[4])),hh=h[3]>=1.55?1:2,key=z+'|'+(pv?(CAT[pv[0]]||'unk'):'none')+'|'+hh,s=S[key]=S[key]||{},e=s[c]=s[c]||[0,0];e[0]++;if(r.w===h[1])e[1]++;
+    const lx=nx?nx[2]:h[5],lz=Math.abs(nx?nx[4]:h[6]),a=h[2],crs=Math.abs(lx)<0.78?'C':Math.abs(a)<0.39?'S':(a>0)===(lx>0)?'S':'X',lk=zone4(Math.min(lz,6.7))+crs,l=L[c]=L[c]||{};l[lk]=(l[lk]||0)+1;}}
+  return {n,r:R.length,T,S,L,H,E};}
+ function send(){if(sent||R.length<6)return;sent=true;try{const A=JSON.parse(localStorage.getItem('ss-acct')||'null');if(!A&&!window.__bstTest)return;
+   const m=(((document.getElementById('fps')||{}).textContent)||'').match(/版[\d/a-z]+/),d=Object.assign({id:A&&A.id,sec:A&&A.sec,v:m?m[0]:'',md:typeof MODE!=='undefined'?String(MODE):''},agg());
+   if(window.__bstTest){window.__bstOut=d;return;}
+   let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const q=location.search.match(/[?&]acct=([^&]+)/);if(q&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(q[1]);
+   fetch(u+'bst',{method:'POST',body:JSON.stringify(d),keepalive:true}).catch(()=>{});}catch(e){}}
+ try{const ep0=window.endPoint;if(typeof ep0!=='function')return;
+  window.endPoint=function(w){if(on)endRally(w);return ep0.apply(this,arguments);};
+  setInterval(()=>{try{const live=typeof phase!=='undefined'&&(phase==='rally'||phase==='serve'||phase==='point');
+    if(live&&!on&&ok()&&pts[0]+pts[1]===0){on=true;sent=false;R=[];cur=[];last=-1;}
+    if(on){poll();if(phase==='over'){send();on=false;}else if(phase==='menu')on=false;}}catch(e){}},25);}catch(e){}
 })();
 </script>
 </body></html>
