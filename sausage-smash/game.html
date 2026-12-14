@@ -3544,7 +3544,8 @@ requestAnimationFrame(frame);
  const mt=()=>{if(!mount())setTimeout(mt,500);else draw();};mt();setInterval(draw,1000);
  window.__enDbg={load,MAX,REG};
 })();
-/* ===== テレビ：広告を見てコインGET（2026-12-12〜。見るかどうかは自分で選ぶ。1回100コイン、1日3回まで） ===== */
+/* ===== テレビ：広告を見てコインGET（2026-12-12〜。見るかどうかは自分で選ぶ。1回100コイン、1日3回まで） =====
+   2026-12-14：iPhoneアプリでは AdMob の動画広告で出す。入口は「プレイ」の上のボタンと、コインの数の横の「＋」 */
 (function(){
  const $=id=>document.getElementById(id),INK='#170a2e',PER=100,DAY=3,KEY='ssTv';
  const day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);   // 日本の日付で数える
@@ -3563,62 +3564,28 @@ requestAnimationFrame(frame);
   $('tvGo').addEventListener('click',ev=>{ev.stopPropagation();if(left()<1)return;D.style.display='none';
    window.ssRewarded(()=>{const o=load();if(o.n>=DAY)return;o.n++;save(o);
     try{PRF.coin+=PER;pfSave();if(typeof homeDraw==='function')homeDraw();}catch(e){}
-    try{if(window.sfx)sfx('point');}catch(e){}try{if(window.spToast)spToast(PER+'コインを受け取りました（今日あと'+left()+'回）');}catch(e){}draw();});});}
+    try{if(window.sfx)sfx('point');}catch(e){}try{if(window.spToast)spToast(PER+'コインを受け取りました（今日あと'+left()+'回）');}catch(e){}draw();},{app:1});});}
  function open(){dlg();$('tvD').style.display='flex';draw();}
  function draw(){const n=left(),T=$('tvT');if(T)T.innerHTML=n>0?'動画を最後まで見ると<br>'+PER+'コインもらえます。今日はあと <b>'+n+'</b> 回':'今日の分はおしまいです。<br>また明日どうぞ！';
   const G=$('tvGo');if(G){G.style.opacity=n>0?'1':'.45';G.style.pointerEvents=n>0?'':'none';}
   const B=$('uTvN');if(B){B.textContent=n;B.style.display=n>0?'':'none';}}
- function mount(){if($('uTv'))return true;const H=$('vH'),g=$('uGaH');if(!H||!g)return false;
-  if(!(window.ssAdLive&&ssAdLive())&&!/[?&]tvtest=1/.test(location.search))return false;   // 広告の審査が通るまで出さない（?tvtest=1 で確認だけできる）
-  const b=document.createElement('div');b.className='ua ucl tp';b.id='uTv';b.style.cssText='top:192px;width:80px;height:56px;background:none;border:none;box-shadow:none;animation:tvF 2.4s ease-in-out infinite';
-  if(!$('tvFk')){const st=document.createElement('style');st.id='tvFk';st.textContent='@keyframes tvF{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}';document.head.appendChild(st);}
-  b.innerHTML='<div style="height:32px;display:flex;align-items:center"><img src="ui/ic_tv.webp?v=1" style="width:46px;height:46px;image-rendering:pixelated;margin-top:-6px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))"></div><span class="uo2" style="font-size:10px;line-height:12px;text-align:center;text-shadow:0 0 3px #170a2e,0 0 3px #170a2e,0 1px 2px #170a2e">広告を見て<br>コインGET</span>'+
-   '<i class="ua uc ur" id="uTvN" style="right:-7px;top:-7px;min-width:20px;height:20px;border-radius:10px;font-size:12px;font-style:normal;padding:0 4px">'+left()+'</i>';
-  b.addEventListener('click',ev=>{ev.stopPropagation();open();});H.appendChild(b);return true;}
- function lay(){const g=$('uGaH'),b=$('uTv');if(!g||!b||!g.offsetWidth)return;const L=(g.offsetLeft+g.offsetWidth+8)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==g.style.top)b.style.top=g.style.top;
-  const gh=g.offsetHeight;if(gh&&b.style.height!==gh+'px')b.style.height=gh+'px';}
+ const on=()=>!!((window.ssAdLive&&ssAdLive())||(window.ssAdApp&&ssAdApp())||/[?&]tvtest=1/.test(location.search));   // 広告が出せる所だけ（ブラウザは審査が通るまで出さない。?tvtest=1 で見た目だけ確認できる）
+ function mount(){if($('uTv'))return true;const H=$('vH');if(!H||!on())return false;
+  /* 「プレイ」のすぐ上（メールの左）。テレビの絵と「+100」 */
+  const b=document.createElement('div');b.className='up ua ug tp';b.id='uTv';b.style.cssText='right:calc(max(14px,var(--sar)) + 88px);bottom:90px;width:116px;height:56px;display:flex;align-items:center;gap:2px;padding:0 6px 0 3px;box-sizing:border-box';
+  b.innerHTML='<img src="ui/ic_tv.webp?v=1" style="flex:none;width:42px;height:42px;image-rendering:pixelated;margin-top:-4px;filter:drop-shadow(0 2px 1px rgba(0,0,0,.45))">'+
+   '<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="uo1" style="font-size:10px;line-height:13px;white-space:nowrap">広告を見て</span>'+
+   '<span style="display:flex;align-items:center;gap:3px"><i class="ucn" style="transform:scale(.8);margin:0 -2px"></i><span class="uo2" style="font-size:18px;line-height:22px;color:#ffe066">+'+PER+'</span></span></div>'+
+   '<i class="ua uc ur" id="uTvN" style="right:-7px;top:-9px;min-width:20px;height:20px;border-radius:10px;font-size:12px;font-style:normal;padding:0 4px;color:#fff;border:2px solid '+INK+';box-sizing:border-box">'+left()+'</i>';
+  b.addEventListener('click',ev=>{ev.stopPropagation();open();});H.appendChild(b);
+  /* コインの数の横の「＋」：押すと同じ窓が開く */
+  const co=H.querySelector('.uco');if(co&&co.parentNode&&!$('uTvP')){const P=co.parentNode,p=document.createElement('span');p.id='uTvP';p.className='up uy uc';
+   p.style.cssText='width:22px;height:22px;border-radius:50%;border-width:2.5px;font-size:16px;color:'+INK+';box-shadow:none;margin-right:-6px;flex:none';p.textContent='+';P.appendChild(p);
+   P.classList.add('tp');P.addEventListener('click',ev=>{ev.stopPropagation();open();});}
+  return true;}
+ function lay(){}
  setInterval(()=>{if(mount()){lay();draw();}},700);
  window.tvOpen=open;
-})();
-/* ===== iPhoneアプリだけ：広告を見て100ジェム（2026-12-14〜。見るかどうかは自分で選ぶ。回数はサーバーが数える） ===== */
-(function(){
- const $=id=>document.getElementById(id),INK='#170a2e',G=()=>window.ssAdGem;
- const say=t=>{try{if(window.spToast)spToast(t);}catch(e){}};
- const left=()=>{try{return G()?G().left():0;}catch(e){return 0;}};
- let run=false;
- function dlg(){if($('agD'))return;const D=document.createElement('div');D.id='agD';D.className='ua';
-  D.style.cssText='inset:0;z-index:60;background:rgba(15,6,32,.78);display:none;align-items:center;justify-content:center';
-  D.innerHTML='<div class="up ud ucl" style="width:320px;padding:16px 14px 14px;gap:6px;border-radius:18px">'+
-   '<div class="uo3" style="font-size:22px">広告を見てジェムGET</div><img src="ui/ic_tv.webp?v=1" style="width:84px;height:84px;image-rendering:pixelated;margin:2px 0">'+
-   '<div class="uo2" id="agT" style="font-size:14px;line-height:20px;text-align:center"></div>'+
-   '<div class="up uy uc tp" id="agGo" style="width:250px;height:46px;font-size:17px;margin-top:6px;color:'+INK+'"><span>▶ 動画を見て '+G().per+'ジェム</span></div>'+
-   '<div class="up ub uc tp" id="agX" style="width:250px;height:38px;font-size:15px"><span class="uo2">とじる</span></div></div>';
-  document.body.appendChild(D);D.addEventListener('click',ev=>{ev.stopPropagation();if(ev.target===D&&!run)D.style.display='none';});
-  $('agX').addEventListener('click',ev=>{ev.stopPropagation();if(!run)D.style.display='none';});
-  $('agGo').addEventListener('click',async ev=>{ev.stopPropagation();if(run||left()<1)return;run=true;draw();
-   let r='net';try{r=await G().go();}catch(e){}run=false;
-   if(r==='ok'){try{if(window.sfx)sfx('point');}catch(e){}say(G().per+'ジェムを受け取りました！');D.style.display='none';}
-   else if(r==='limit')say('今日の分はおしまいです');
-   else if(r==='quit')say('最後まで見るともらえます');
-   else if(r==='late'){say('確認に時間がかかっています。少しすると届きます');D.style.display='none';}
-   else if(r==='none')say('今は広告がありません。少したってからお試しください');
-   else say('通信できませんでした。少したってからお試しください');
-   draw();});}
- function open(){dlg();$('agD').style.display='flex';draw();}
- function draw(){const n=left(),T=$('agT');if(T)T.innerHTML=run?'読み込み中…':n>0?'動画を最後まで見ると<br>'+G().per+'ジェムもらえます。今日はあと <b>'+n+'</b> 回':'今日の分はおしまいです。<br>また明日どうぞ！';
-  const B=$('agGo');if(B){const on=n>0&&!run;B.style.opacity=on?'1':'.45';B.style.pointerEvents=on?'':'none';}
-  const N=$('uAgN');if(N){N.textContent=n;N.style.display=n>0?'':'none';}}
- function mount(){if($('uAg'))return true;const H=$('vH'),g=$('uGaH');if(!H||!g)return false;
-  if(!(G()&&G().has()))return false;   // アプリで、広告の部品が入っている版だけ
-  const b=document.createElement('div');b.className='ua ucl tp';b.id='uAg';b.style.cssText='top:192px;width:80px;height:56px;background:none;border:none;box-shadow:none;animation:tvF 2.4s ease-in-out infinite';
-  if(!$('tvFk')){const st=document.createElement('style');st.id='tvFk';st.textContent='@keyframes tvF{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}';document.head.appendChild(st);}
-  b.innerHTML='<div style="height:32px;display:flex;align-items:center"><img src="ui/ic_tv.webp?v=1" style="width:46px;height:46px;image-rendering:pixelated;margin-top:-6px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))"></div><span class="uo2" style="font-size:10px;line-height:12px;text-align:center;text-shadow:0 0 3px #170a2e,0 0 3px #170a2e,0 1px 2px #170a2e">広告を見て<br>ジェムGET</span>'+
-   '<i class="ua uc ur" id="uAgN" style="right:-7px;top:-7px;min-width:20px;height:20px;border-radius:10px;font-size:12px;font-style:normal;padding:0 4px">'+left()+'</i>';
-  b.addEventListener('click',ev=>{ev.stopPropagation();open();});H.appendChild(b);return true;}
- function lay(){const g=$('uGaH'),b=$('uAg');if(!g||!b||!g.offsetWidth)return;const L=(g.offsetLeft+g.offsetWidth+8)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==g.style.top)b.style.top=g.style.top;
-  const gh=g.offsetHeight;if(gh&&b.style.height!==gh+'px')b.style.height=gh+'px';}
- setInterval(()=>{if(mount()){lay();draw();}},700);
- window.agOpen=open;
 })();
 /* ==== リワード広告（AppLixir）：見るかどうかはプレイヤーが選び、最後まで見たときだけごほうびを渡す ==== */
 (function(){
@@ -3627,6 +3594,22 @@ requestAnimationFrame(frame);
  const nat=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
  const live=()=>!!AXK&&!nat()&&location.protocol==='https:'&&/(^|\.)sausagesmash\.com$/.test(location.hostname);
  window.ssAdLive=live;   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
+ /* iPhoneアプリ：AdMob のリワード広告（2026-12-14〜）。広告の部品が入っている版のアプリだけ。追跡の許可は求めない（その人向けでない広告） */
+ const ADU='ca-app-pub-7697290378023391/1093153338';   // AdMob の広告枠（gem100_reward という名前で作った枠）。空にするとアプリでは出さない
+ const adN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.AdMob&&typeof C.Plugins.AdMob[m]==='function')return C.Plugins.AdMob[m](o||{});if(C&&C.nativePromise)return C.nativePromise('AdMob',m,o||{});return Promise.reject(new Error('noad'));};
+ const appAd=()=>{const C=window.Capacitor;return !!(ADU&&nat()&&C.isPluginAvailable&&C.isPluginAvailable('AdMob'));};
+ window.ssAdApp=appAd;
+ let adInit=0;
+ async function appShow(reward){if(busy)return;busy=true;let got=false,gone=null,h=null;
+  try{if(!adInit){await adN('initialize',{maxAdContentRating:'ParentalGuidance'});adInit=1;}
+   await adN('prepareRewardVideoAd',{adId:ADU,npa:true});}catch(e){busy=false;say('今は広告がありません。少したってからお試しください');return;}
+  try{const P=window.Capacitor.Plugins.AdMob;if(P&&P.addListener)gone=new Promise(ok=>{h=P.addListener('onRewardedVideoAdDismissed',()=>ok());});}catch(e){}
+  try{if(window.ssAdPause)ssAdPause(true);}catch(e){}
+  try{const r=await adN('showRewardVideoAd',{});got=!!r;}catch(e){}
+  if(got&&gone)await Promise.race([gone,new Promise(r=>setTimeout(r,90000))]);   // 広告を閉じてから渡す（お知らせが広告の下に隠れないように）
+  try{const x=await h;if(x&&x.remove)x.remove();}catch(e){}
+  try{if(window.ssAdPause)ssAdPause(false);}catch(e){}busy=false;
+  if(got)reward();else say('最後まで見るともらえます');}
  const say=t=>{try{if(window.ssToast)ssToast(t);}catch(e){}};
  let loading=null,busy=false;
  function load(){if(window.initializeAndOpenPlayer)return Promise.resolve();if(loading)return loading;
@@ -3635,7 +3618,8 @@ requestAnimationFrame(frame);
   b.style.cssText='position:fixed;inset:0;z-index:9999;background:#000c;display:flex;align-items:center;justify-content:center';
   b.innerHTML='<div id="applixir-ad-container" style="width:min(92vw,640px);aspect-ratio:16/9;background:#000"></div>';document.body.appendChild(b);return b;}
  function done(){const b=document.getElementById('axWrap');if(b)b.remove();busy=false;try{if(window.ssAdPause)ssAdPause(false);}catch(e){}}
- window.ssRewarded=function(reward){
+ window.ssRewarded=function(reward,o){
+  if(o&&o.app&&appAd()){appShow(reward);return;}   // アプリの「広告を見てコインGET」だけ。エナジーの回復は、アプリではこれまでどおり押すだけ
   if(!live()){reward();return;}   // キーがない・アプリ・試験のページ：これまでどおり
   if(busy)return;busy=true;let got=false,fin=false;
   const end=(why)=>{if(fin)return;fin=true;done();if(got){reward();return;}
@@ -3864,30 +3848,6 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function toast(t){const P=$('u2s')||document.body;let T=$('spT');if(!T){T=document.createElement('div');T.id='spT';T.className='up ud uc uo2';T.style.cssText='position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:40;padding:8px 18px;border-radius:20px;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .3s';P.appendChild(T);}
   T.textContent=t;T.style.opacity='1';clearTimeout(T._t);T._t=setTimeout(()=>{T.style.opacity='0';},3200);}
  window.spToast=toast;
- /* ---- iPhoneアプリだけ：広告を見て100ジェム（AdMob のリワード広告。2026-12-14〜） ----
-    見終わると Google がサーバーへ直接知らせ、サーバーが確かめてから足す（ゲームからは足せない。連打・作り物では増えない）。
-    1日の回数もサーバーが数える（W.ad＝今日の残り）。ブラウザ版には出さない */
- const ADU='ca-app-pub-7697290378023391/1093153338';   // AdMob の広告枠の番号（gem100_reward）。空にするとボタンを出さない
- const ADG=100;
- const adN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.AdMob&&typeof C.Plugins.AdMob[m]==='function')return C.Plugins.AdMob[m](o||{});if(C&&C.nativePromise)return C.nativePromise('AdMob',m,o||{});return Promise.reject(new Error('noad'));};
- const adHas=()=>{const C=window.Capacitor;return !!(APP&&ADU&&C&&C.isPluginAvailable&&C.isPluginAvailable('AdMob'));};
- const adWait=ms=>new Promise(r=>setTimeout(r,ms));
- let adBusy=false,adInit=0;
- /* 返す値：ok＝ジェムが付いた／limit＝今日の分は終わり／quit＝途中でやめた／none＝広告が出せなかった／late＝見終わったがまだ届いていない／net＝通信 */
- async function adGo(){if(!adHas()||adBusy||!A||!W)return 'none';adBusy=true;const g0=W.gem|0,a0=W.ad|0;
-  try{const j=await call('adgo',{});
-   if(!j||!j.ok){if(j&&j.err==='limit'){W.ad=0;return 'limit';}return 'net';}
-   try{if(!adInit){await adN('initialize',{maxAdContentRating:'ParentalGuidance'});adInit=1;}
-    await adN('prepareRewardVideoAd',{adId:ADU,npa:true,ssv:{userId:String(A.id),customData:String(j.n)}});}catch(e){return 'none';}
-   let got=false;try{if(window.ssAdPause)ssAdPause(true);}catch(e){}
-   try{const r=await adN('showRewardVideoAd',{});got=!!r;}catch(e){}
-   try{if(window.ssAdPause)ssAdPause(false);}catch(e){}
-   if(!got)return 'quit';
-   for(let i=0;i<10;i++){await adWait(i<2?800:1500);const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});
-    if(m&&m.id&&((m.gem|0)>=g0+ADG||(m.ad|0)<a0)){W.gem=m.gem|0;W.ad=m.ad|0;try{body();}catch(e){}return 'ok';}}
-   return 'late';
-  }catch(e){return 'net';}finally{adBusy=false;}}
- window.ssAdGem={has:adHas,left:()=>(W&&W.ad)|0,go:adGo,per:ADG};
 
  /* ---- ホーム：ジェムの数（エナジーの左）とショップのボタン ---- */
  function mountHome(){const H=$('vH');if(!H)return false;if($('uGem'))return true;if(!$('uEn'))return false;
