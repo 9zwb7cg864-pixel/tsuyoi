@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14e';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4431,7 +4431,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連の10回目だけは、それまでにレア以上が出ていなければレアになります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
-  if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='aLogin'){aGo();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){const j=gPend;gPend=null;if(j&&j.id&&j.sec&&(!A||j.id!==A.id)){let pr={};try{pr=JSON.parse((j.p||{})['ss-prof']||'{}')||{};}catch(e){}const L=prevList().filter(x=>x.id!==j.id);L.unshift({id:j.id,sec:j.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);}gAuth(1);return;}   // 12/13：Googleにつながっていた方も消えないように、③「前のアカウントに戻す」に残す
+  if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='aLogin'){aGo();return;}if(k==='gaLogin'){gaGo();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){const j=gPend;gPend=null;if(j&&j.id&&j.sec&&(!A||j.id!==A.id)){let pr={};try{pr=JSON.parse((j.p||{})['ss-prof']||'{}')||{};}catch(e){}const L=prevList().filter(x=>x.id!==j.id);L.unshift({id:j.id,sec:j.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);}gAuth(1);return;}   // 12/13：Googleにつながっていた方も消えないように、③「前のアカウントに戻す」に残す
   if(k.startsWith('age:')){const j=await call('age',{band:k.slice(4)});if(j.id){W=j;close();if(el&&el.dataset.next)act(el.dataset.next);}return;}
   if(k.startsWith('buy:')){const pk=k.slice(4);if(!W)return;
    if(!W.age){modal('<div class="uo3" style="font-size:20px">年齢を選んでください</div><div class="uo1" style="font-size:12px;line-height:17px;margin:6px 0 4px;text-align:center">年齢によって、1か月に使える金額の上限が決まります。<br>あとから変えられません。</div>'+
@@ -4502,7 +4502,22 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   try{const r=await authN('apple');if(r&&r.token){gCred=r.token;gPv='ap';await push(true);await gAuth(0);}else toast('Appleでサインインできませんでした');}
   catch(e){const m=String((e&&(e.message||e.errorMessage))||e||'');if(!/cancel/i.test(m))toast(/noauth|not implemented|unimplemented/i.test(m)?'アプリを新しい版にすると使えます':'Appleでサインインできませんでした');}
   aBusy=0;}
- function gSec(){if(APP)return aSec();
+ /* アプリの Googleでログイン：アプリの中の画面では Google の窓が出せない決まりなので、安全な窓（ASWebAuthenticationSession）で Google を開き、戻ってきた合図をサーバーで証明に換える */
+ const GIOS='468117021162-0mta02t26ns6cev3ceencd8n7enkvs4q';
+ const b64uA=u=>btoa(String.fromCharCode.apply(null,u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ function gaSec(){
+  if(W&&W.g)return '<div class="uo2" style="font-size:14px;line-height:19px;color:#7dff9a;margin-top:10px;text-align:center;white-space:normal">✓ Googleでログインずみ</div>';
+  return '<div style="margin-top:2px">'+btn('Googleでログイン','gaLogin','ub',260,48,17)+'</div>';}
+ async function gaGo(){if(aBusy)return;aBusy=1;
+  try{const ver=b64uA(crypto.getRandomValues(new Uint8Array(48))),st=b64uA(crypto.getRandomValues(new Uint8Array(12))),ch=b64uA(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)))),sc='com.googleusercontent.apps.'+GIOS;
+   const r=await authN('web',{url:'https://accounts.google.com/o/oauth2/v2/auth?client_id='+GIOS+'.apps.googleusercontent.com&redirect_uri='+encodeURIComponent(sc+':/oauth2redirect')+'&response_type=code&scope=openid&code_challenge='+ch+'&code_challenge_method=S256&state='+st+'&prompt=select_account',scheme:sc});
+   const q=new URLSearchParams(String((r&&r.url)||'').split('?')[1]||''),code=q.get('code');
+   if(!code||q.get('state')!==st){toast('Googleでログインできませんでした');aBusy=0;return;}
+   const j=await call('gx',{code,ver});
+   if(j&&j.cred){gCred=j.cred;gPv='g';await push(true);await gAuth(0);}else toast('Googleでログインできませんでした');}
+  catch(e){const m=String((e&&(e.message||e.errorMessage))||e||'');if(!/cancel/i.test(m))toast(/noauth|not implemented|unimplemented/i.test(m)?'アプリを新しい版にすると使えます':'Googleでログインできませんでした');}
+  aBusy=0;}
+ function gSec(){if(APP)return aSec()+gaSec();
   if(W&&W.g)return '<div class="uo2" style="font-size:14px;line-height:19px;color:#7dff9a;margin-top:12px;text-align:center;white-space:normal">✓ Googleでログインずみ<br><span style="font-size:11px;color:#e4dcff">ほかの端末でも「Googleでログイン」を押すだけで同じデータになります</span></div>';
   return '<div style="margin-top:12px">'+btn('Googleでログイン','gLogin','ub',260,48,17)+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">どの端末でも、押すだけで同じデータで遊べます</div>';}
  function gLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.async=true;x.onload=()=>res();x.onerror=rej;document.head.appendChild(x);});}
@@ -4524,7 +4539,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function prevDel(id){prevSave(prevList().filter(x=>x.id!==id));}
  const inp=(id,ph,ty)=>'<input id="'+id+'" type="'+(ty||'text')+'" placeholder="'+ph+'" autocomplete="off" style="width:240px;height:34px;margin-top:6px;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:700 15px system-ui;color:'+INK+';background:#fff;outline:none">';
  function HK(){return '<div class="uo3" style="font-size:20px">引き継ぎ・連携</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center">つないだ端末どうしで、コイン・装備・ジェム・キャラが同じになります</div>'+gSec()+
-  (APP?'':'<div class="up ugy uc tp" id="hkMore" data-k="hkMore" style="flex:none;width:220px;height:32px;margin-top:2px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer">ほかの方法で引き継ぐ ▼</div>')+'<div id="hkOther" style="display:'+(APP?'flex':'none')+';flex-direction:column;align-items:center;width:100%">'+
+  '<div class="up ugy uc tp" id="hkMore" data-k="hkMore" style="flex:none;width:220px;height:32px;margin-top:8px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer">ほかの方法で引き継ぐ ▼</div>'+'<div id="hkOther" style="display:none;flex-direction:column;align-items:center;width:100%">'+
   '<div class="uo2" style="font-size:14px;margin-top:10px;align-self:flex-start">① この端末のデータを、ほかの端末へ移す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">いま遊んでいる端末（移す元）で、合言葉を決めてコードを出します</div>'+inp('hkPw','合言葉（4文字以上）')+btn('コードを出す','hkMake','ub',200,36,14)+'<div class="uo1" id="hkMsg" style="font-size:12px;color:#ffb0b0;min-height:16px"></div><div id="hkOut" style="display:flex;flex-direction:column;align-items:center;gap:2px"></div>'+
   '<div style="width:100%;height:3px;background:'+INK+';opacity:.5;margin:10px 0"></div>'+
   '<div class="uo2" style="font-size:14px;align-self:flex-start">② ほかの端末のデータを、この端末に入れる</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">新しい端末（移す先）で、①のコードと合言葉を入れます</div>'+inp('hkCode','引き継ぎコード')+inp('hkPw2','合言葉')+btn('中身を見る','hkTake','uy',200,36,14)+'<div class="uo1" id="hkMsg2" style="font-size:12px;color:#ffb0b0;min-height:16px;text-align:center"></div></div>'+hkPrev()+btn('とじる','x','ugy',140,32,13);}
