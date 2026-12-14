@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14f';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14h';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3772,6 +3772,15 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const inApp=()=>/Instagram|FBAN|FBAV|FB_IAB|\bLine\/|TikTok|musical_ly|BytedanceWebview|Discord|Snapchat|Twitter|YJApp|KAKAOTALK/i.test(navigator.userAgent||'');
  function inAppAsk(){if(APP||!inApp())return;try{if(sessionStorage.getItem('ssInApp'))return;sessionStorage.setItem('ssInApp','1');}catch(e){}
   setTimeout(()=>{try{if(typeof phase!=='undefined'&&phase!=='menu')return;modal('<div class="uo3" style="font-size:18px;text-align:center">前に遊んだことがある人へ</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">いまはアプリの中のブラウザで開いています。前に遊んだデータは、いつものブラウザ（Safari・Chrome）の方に残っています。<br>いつものブラウザで sausagesmash.com を開くか、Googleでログインすると、前のデータで遊べます。</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('Googleでログイン','gLogin','ub',240,44,15)+btn('はじめて遊ぶ','x','ugy',240,36,14)+'</div>',380);}catch(e){}},2500);}
+ /* アプリを入れた人への連携の案内（12/14）：アプリを初めて開いた時（前から入れていた人は新しい版で初めて開いた時）に、1回だけ出す。
+    まだ Apple にも Google にもつないでいない人だけ。ホームにいる時だけ出し、出せなかった時は次に開いた時に出す */
+ function appLkAsk(){if(!APP)return;try{if(localStorage.getItem('ss-applk'))return;}catch(e){return;}
+  setTimeout(()=>{try{if(!W||W.g||W.ap)return;if(typeof phase!=='undefined'&&phase!=='menu')return;const M=$('spM');if(M&&M.style.display==='flex')return;
+   localStorage.setItem('ss-applk','1');
+   modal('<div class="uo3" style="font-size:19px;text-align:center">データを連携しよう</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">サインインしておくと、機種を変えてもデータが残ります。<br>ブラウザ版（sausagesmash.com）で遊んでいた人は、同じ方法でサインインすると前のデータで遊べます。</div>'+
+    '<div class="up uc tp" data-k="aLogin" style="width:260px;height:46px;margin-top:10px;background:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font:600 18px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:none;-webkit-text-stroke:0">'+APLG+'Appleでサインイン</span></div>'+
+    btn('Googleでログイン','gaLogin','ub',260,46,16)+btn('あとで','x','ugy',160,34,13)+
+    '<div class="uo1" style="font-size:10.5px;line-height:14px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">あとからでも、設定の「引き継ぎ・連携」でできます</div>',400);}catch(e){}},2500);}
  function migNote(){let n='';try{n=sessionStorage.getItem('ssMigNote')||'';sessionStorage.removeItem('ssMigNote');}catch(e){}const m=n.match(/^(keep|swap):(\d+)$/);if(!m)return;
   setTimeout(()=>toast('古いアドレスのデータ（Lv'+m[2]+'）は「引き継ぎ・連携」の「前のアカウントに戻す」から使えます'),5000);}
  async function boot(){if(skipMode())return;
@@ -3789,6 +3798,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(pull())return;
   if(APP)kcSync();
   if(fresh)inAppAsk();
+  appLkAsk();
   own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();setTimeout(rhSync,6000);setTimeout(lqCheck,5000);setTimeout(async()=>{try{if(typeof NET!=='undefined'&&NET&&NET.started)return;await refresh();lqCheck();}catch(e){}},60000);
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
   if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0;const t=setInterval(async()=>{n++;await refresh();if((W.gem|0)>g0||W.pass!==p0){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
@@ -4493,9 +4503,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- Google と連携：データを Google アカウントにひもづけ、ほかの端末では「Googleでログイン」で同じデータを読み込む（引き継ぎと同じく、サーバーのデータをそのまま読み込んでから開き直すので、ずれない）。アプリ版は「Appleでサインイン」（12/14〜。同じ決まりで、どちらのデータも消さない） ---- */
  const GCID='468117021162-36727fupsucv55kqbqg986pcr9pr3u37.apps.googleusercontent.com';
  const PVN=()=>gPv==='ap'?'Apple':'Google';
+ /* Apple のマーク（絵で持つ。Apple の端末にしか入っていない文字を使うと、Windows や Android で四角になる） */
+ const APLG='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-2px;margin-right:6px" fill="#fff" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
  function aSec(){
   if(W&&W.ap)return '<div class="uo2" style="font-size:14px;line-height:19px;color:#7dff9a;margin-top:12px;text-align:center;white-space:normal">✓ Appleでサインインずみ<br><span style="font-size:11px;color:#e4dcff">ほかの端末でも「Appleでサインイン」を押すだけで同じデータになります</span></div>';
-  return '<div class="up uc tp" data-k="aLogin" style="width:260px;height:48px;margin-top:12px;background:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><span style="font:600 19px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:none;-webkit-text-stroke:0">\uF8FF Appleでサインイン</span></div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">どの端末でも、押すだけで同じデータで遊べます</div>';}
+  return '<div class="up uc tp" data-k="aLogin" style="width:260px;height:48px;margin-top:12px;background:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><span style="font:600 19px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:none;-webkit-text-stroke:0">'+APLG+'Appleでサインイン</span></div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">どの端末でも、押すだけで同じデータで遊べます</div>';}
  const authN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.SSAuth&&typeof C.Plugins.SSAuth[m]==='function')return C.Plugins.SSAuth[m](o||{});if(C&&C.nativePromise)return C.nativePromise('SSAuth',m,o||{});return Promise.reject(new Error('noauth'));};
  let aBusy=0;
  async function aGo(){if(aBusy)return;aBusy=1;
