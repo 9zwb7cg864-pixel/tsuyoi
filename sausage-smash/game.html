@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14h';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14i';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3691,9 +3691,31 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function kcLoad(){if(KC||!APP||kcOff)return;const r=await Promise.race([kcN('get'),new Promise(f=>setTimeout(()=>f(null),8000))]);if(r&&typeof r==='object'&&('d' in r||'s' in r))KC={d:String(r.d||''),s:String(r.s||'')};else kcOff=true;}   // 読めなかった時は、この回は書かない（前の鍵を知らないまま上書きしない）
  const kcPick=()=>KC?(kcP(KC.d)||kcP(KC.s)):null;
  const kcDrop=k=>{try{if(!KC||!k)return;const v=kcV(k);if(KC.d===v){KC.d='';kcN('del',{sync:false});}if(KC.s===v){KC.s='';kcN('del',{sync:true});}}catch(e){}};
- const kcSync=()=>{try{if(!APP||!KC||kcOff||!A||!A.id||!A.sec||reloading)return;const v=kcV(A);
-   if(v!==KC.d){const fol=!KC.s||KC.s===KC.d;KC.d=v;kcN('set',{v,sync:false});if(fol){KC.s=v;kcN('set',{v,sync:true});}}
-   else if(!KC.s){KC.s=v;kcN('set',{v,sync:true});}}catch(e){}};
+ /* 12/14：iCloud で配る鍵（s）は、書く直前に読み直す。前は起動した時に読んだ中身のまま判断していたので、新しい iPhone で
+    iCloud の鍵が届く前にアプリを開くと、できたばかりの空のアカウントの鍵で、前の端末の鍵を上書きしていた（前のデータに戻れなくなる）。
+    今は、①別の鍵がもう届いていたら上書きしない ②まだ1試合もしていないアカウントの鍵は s に書かない（あとから届く鍵を待つ） */
+ let kcB=0;
+ const kcSync=async()=>{if(kcB)return;try{if(!APP||!KC||kcOff||!A||!A.id||!A.sec||reloading)return;const v=kcV(A);if(v===KC.d&&KC.s)return;kcB=1;
+   const r=await Promise.race([kcN('get'),new Promise(f=>setTimeout(()=>f(null),8000))]);
+   if(!r||typeof r!=='object'||!('s' in r)||!A||kcV(A)!==v||reloading){kcB=0;return;}
+   const s0=String(r.s||''),d0=KC.d,fol=s0?s0===d0:((typeof PRF!=='undefined'&&PRF.games)|0)>0;KC.s=s0;
+   if(v!==d0){KC.d=v;kcN('set',{v,sync:false});}
+   if(fol&&s0!==v){KC.s=v;kcN('set',{v,sync:true});}
+   if(s0&&s0!==v)kcOther();}catch(e){}kcB=0;};
+ /* iCloud の鍵が、今のアカウントと別のアカウントだった（同じ Apple ID のほかの端末のデータ）：③「前のアカウントに戻す」に入れて、知らせる。
+    この端末がまだほとんど遊んでいない時は、そのデータで遊ぶかを聞く。どちらのデータも消さない */
+ let kcOB=0;
+ async function kcOther(){try{if(kcOB||!APP||!KC||!A||reloading)return;const k=kcP(KC.s);if(!k||k.id===A.id||prevList().some(x=>x.id===k.id))return;kcOB=1;
+   const r=await fetch(API+'me',{method:'POST',body:JSON.stringify({id:k.id,sec:k.sec})});let j={};try{j=await r.json();}catch(e){}
+   if(!j.id||!A||k.id===A.id||reloading){kcOB=0;return;}
+   let pr={};try{pr=JSON.parse((j.p||{})['ss-prof']||'{}')||{};}catch(e){}
+   const ml=(typeof PRF!=='undefined'&&PRF.lv)|0,mg=(typeof PRF!=='undefined'&&PRF.games)|0,ol=pr.lv|0,og=pr.games|0;
+   if(og<1&&(j.gem|0)<=60&&!(j.spent|0))return;   // 向こうも空：知らせない（一覧にも足さない）
+   const L=prevList().filter(x=>x.id!==k.id);L.unshift({id:k.id,sec:k.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);
+   const ask=()=>{try{if(reloading||!A||k.id===A.id)return;if(typeof phase!=='undefined'&&phase!=='menu'){setTimeout(ask,20000);return;}
+     if(mg<3||ol>ml)modal('<div class="uo3" style="font-size:18px;text-align:center">前のデータが見つかりました</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">同じ Apple ID のほかの端末で遊んだデータです。<br>'+esc2(pr.name||'（名前なし）')+'　Lv.'+(ol||1)+'　ジェム '+(j.gem|0)+'<br>このデータで遊びますか？（今のデータも消えずに残り、「引き継ぎ・連携」の「前のアカウントに戻す」から戻せます）</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('前のデータで遊ぶ','kcUse:'+k.id,'uy',240,44,15)+btn('今のまま','x','ugy',240,36,14)+'</div>',400);
+     else toast('ほかの端末のデータ（Lv'+(ol||1)+'）は「引き継ぎ・連携」の「前のアカウントに戻す」から使えます');}catch(e){}};
+   setTimeout(ask,3000);}catch(e){kcOB=0;}}
  if(APP)setInterval(kcSync,5000);
  /* 相手を探している間に画面を閉じた：列からすぐ外れる（2026-12-13）。前は8秒残り、いない人と組まれた相手が待たされた */
  addEventListener('pagehide',()=>{try{if(!A)return;const bye=x=>{try{fetch(API+x,{method:'POST',body:JSON.stringify({id:A.id,sec:A.sec,v:2,x:1}),keepalive:true}).catch(()=>{});}catch(e){}};if(window.srOn&&window.srOn())bye('sq');if(window.__dqOn&&window.__dqOn())bye('dq');}catch(e){}});
@@ -3702,7 +3724,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ss/.test(k)||SKIP.test(k))continue;o[k]=localStorage.getItem(k);}return o;}
  async function push(force){if(!A||!W)return;try{if(!window.__pfLock&&typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
-  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000)return;const B0=bOk(getB(),t),q=nextQ();const j=await call('save',Object.assign({p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q}:{}));if(j.ok){lastSave=t;setPT(j.pt);setB(o,q);if(j.mg)mgLoad();}else if(j.err==='stale')onStale();}
+  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000){try{if(!sessionStorage.getItem('ssBig')){sessionStorage.setItem('ssBig','1');toast('データが大きくなり、サーバーに保存できていません。設定の「不具合の報告」から知らせてください');}}catch(e){}return;}const B0=bOk(getB(),t),q=nextQ();const j=await call('save',Object.assign({p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q}:{}));if(j.ok){lastSave=t;setPT(j.pt);setB(o,q);if(j.mg)mgLoad();}else if(j.err==='stale')onStale();}
  /* 保存の土台（12/13）：この端末のデータが、最後にサーバーとそろった時の中身。保存のたびに一緒に送ると、サーバーは「土台からこの端末で増えた分」を
     ほかの端末の分に足し合わせる（前は、ほかの端末があとから保存していると断られて、ホームで読み込み直した時に増えたコインや持ち物が消えていた） */
  function getB(){try{const x=JSON.parse(localStorage.getItem('ss-base')||'null');return x&&A&&x.id===A.id&&x.p&&typeof x.p==='object'&&x.q>0?x:null;}catch(e){return null;}}
@@ -3781,6 +3803,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '<div class="up uc tp" data-k="aLogin" style="width:260px;height:46px;margin-top:10px;background:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer"><span style="font:600 18px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:none;-webkit-text-stroke:0">'+APLG+'Appleでサインイン</span></div>'+
     btn('Googleでログイン','gaLogin','ub',260,46,16)+btn('あとで','x','ugy',160,34,13)+
     '<div class="uo1" style="font-size:10.5px;line-height:14px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">あとからでも、設定の「引き継ぎ・連携」でできます</div>',400);}catch(e){}},2500);}
+ /* iPhone・iPad のホーム画面のアイコン（12/14）：Safari とはデータの置き場が別なので、Safari で遊んでから追加した人は、最初に開いた時に空のデータになる */
+ function a2Ask(){if(APP||inApp())return;try{const ua=navigator.userAgent||'',isI=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(!isI||navigator.standalone!==true)return;
+   if(sessionStorage.getItem('ssInApp'))return;sessionStorage.setItem('ssInApp','1');}catch(e){return;}
+  setTimeout(()=>{try{if(typeof phase!=='undefined'&&phase!=='menu')return;modal('<div class="uo3" style="font-size:18px;text-align:center">前に遊んだことがある人へ</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">ホーム画面のアイコンは、Safari とはデータの置き場が別です。Safari で遊んだデータは、消えずに Safari の方に残っています。<br>ログインするか、Safari の「引き継ぎ・連携」でコードを出してここに入れると、前のデータで遊べます。</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('ログイン・引き継ぎ','hikitsugi','ub',240,44,15)+btn('はじめて遊ぶ','x','ugy',240,36,14)+'</div>',380);}catch(e){}},2500);}
  function migNote(){let n='';try{n=sessionStorage.getItem('ssMigNote')||'';sessionStorage.removeItem('ssMigNote');}catch(e){}const m=n.match(/^(keep|swap):(\d+)$/);if(!m)return;
   setTimeout(()=>toast('古いアドレスのデータ（Lv'+m[2]+'）は「引き継ぎ・連携」の「前のアカウントに戻す」から使えます'),5000);}
  async function boot(){if(skipMode())return;
@@ -3796,8 +3822,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lastSave='';push(true);}
   else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');if(APP)kcDrop(A);localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   if(pull())return;
-  if(APP)kcSync();
-  if(fresh)inAppAsk();
+  if(APP){kcSync();kcOther();}
+  if(fresh){inAppAsk();a2Ask();}
   appLkAsk();
   own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();setTimeout(rhSync,6000);setTimeout(lqCheck,5000);setTimeout(async()=>{try{if(typeof NET!=='undefined'&&NET&&NET.started)return;await refresh();lqCheck();}catch(e){}},60000);
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
@@ -4475,7 +4501,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='delGo'){const el=document.querySelector('[data-k="delGo"]');if(el&&!el.dataset.ok){el.dataset.ok='1';const sp=el.querySelector('span');if(sp)sp.textContent='もう一度押すと削除します';else el.textContent='もう一度押すと削除します';return;}
    if(A){const j=await call('adel');if(!(j&&j.ok)&&j.err!=='auth'){toast('削除できませんでした。少したってからもう一度お試しください');return;}}
    reloading=true;window.__pfLock=1;   /* 消してから開き直すまでの間に、画面が持っているプロフィールを書き戻さない（消したはずのデータが、新しいアカウントに残っていた） */
-   if(APP&&A)kcDrop(A);try{localStorage.clear();}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
+   if(APP&&A)kcDrop(A);try{const pv=prevList().filter(x=>!A||x.id!==A.id);localStorage.clear();if(pv.length)prevSave(pv);}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
   if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
@@ -4494,6 +4520,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='hkGo'){if(!hkPend)return;const {code,pw}=hkPend;hkPend=null;await push(true);   // 切りかえる前に、今のデータを預けておく
    const j=await call('take',{code,pw});if(j.id){prevAdd();setA({id:j.id,sec:j.sec});applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast('入れかえました。読み込み直します…');setTimeout(()=>location.reload(),900);}
    else toast(j.err==='wait'?'しばらくしてからお試しください':'うまくいきませんでした');return;}
+  if(k.startsWith('kcUse:')){const i=prevList().findIndex(x=>x.id===k.slice(6));if(i<0)return;k='hkBack:'+i;el=el||document.createElement('div');el.dataset.ok='1';}
   if(k.startsWith('hkBack:')){const L=prevList(),p=L[+k.slice(7)];if(!p)return;
    if(!el.dataset.ok){el.dataset.ok='1';el.querySelector('span')&&(el.querySelector('span').textContent='もう一度押すと戻します');return;}
    await push(true);const cur=A;setA({id:p.id,sec:p.sec});const j=await call('me',{});
@@ -4550,7 +4577,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(j.linked){W=j;if(!j.same)rhUp(1);toast(j.same?'もうログインずみです':N==='Apple'?'Appleでサインインしました':'Googleでログインしました');modal(HK());try{draw();}catch(e){}return;}
   if(!j.load){if(M)M.textContent='ログインできませんでした。もう一度どうぞ';else toast('ログインできませんでした。もう一度どうぞ');return;}
   const lvOf=p=>{try{return JSON.parse((p||{})['ss-prof']||'{}').lv|0;}catch(e){return 0;}},nl=lvOf(j.p),ml=(typeof PRF!=='undefined'&&PRF.lv)|0;
-  if(ml>nl){gPend=j;modal('<div class="uo3" style="font-size:18px">どちらのデータで遊びますか？</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff;text-align:center;white-space:normal">この'+N+'には、別のデータがつながっています</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">選ばなかった方も消えずに残り、「引き継ぎ・連携」の「前のアカウントに戻す」から戻せます</div><div style="display:flex;gap:10px;margin-top:10px">'+btn('この端末（Lv '+ml+'）','gKeep','ub',165,44,13)+btn(N+'の（Lv '+nl+'）','gGo','ugy',165,44,13)+'</div>',400);return;}
+  const mgm=(W&&W.gem)|0,ngm=j.gem|0,mgs=(typeof PRF!=='undefined'&&PRF.games)|0,pk=ml>nl;   // 12/14：前は手元のレベルが高い時だけ聞いた。手元で1試合でもしている・ジェムを持っている時は必ず聞く（買ったジェムが、だまって別のデータに切りかわって消えたように見えた）
+  if(ml>nl||mgs>0||mgm>60||(W&&(W.spent|0)>0)){gPend=j;modal('<div class="uo3" style="font-size:18px">どちらのデータで遊びますか？</div><div class="uo1" style="font-size:12px;line-height:16px;color:#e4dcff;text-align:center;white-space:normal">この'+N+'には、別のデータがつながっています</div><div class="uo2" style="font-size:12.5px;line-height:18px;text-align:center;white-space:normal;margin-top:4px">この端末：Lv '+ml+'・ジェム '+mgm+'<br>'+N+'の：Lv '+nl+'・ジェム '+ngm+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">選ばなかった方も消えずに残り、「引き継ぎ・連携」の「前のアカウントに戻す」から戻せます</div><div style="display:flex;gap:10px;margin-top:10px">'+btn('この端末（Lv '+ml+'）','gKeep',pk?'ub':'ugy',165,44,13)+btn(N+'の（Lv '+nl+'）','gGo',pk?'ugy':'ub',165,44,13)+'</div>',400);return;}
   gUse(j);}
  let gPend=null,gCred='',gPv='g';
  function gUse(j){prevAdd();setA({id:j.id,sec:j.sec});applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast(PVN()+'のデータを読み込みました。読み込み直します…');setTimeout(()=>location.reload(),900);}
