@@ -1,0 +1,34 @@
+# Sausage Smash の Android アプリ（ss-app/android）をクラウドで組み立てる。
+# いまは試し用（デバッグ版の APK）。組み立てが通るかを確かめ、できた APK を Android の端末に入れて試せる。
+# Google Play に上げる署名つきの版（AAB）は、Play のアカウントとアップロード用の鍵が決まってから足す。
+name: ss-android
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ss-app/android/**', 'ss-app/package.json', 'ss-app/capacitor.config.json', '.github/workflows/ss-android.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ss-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: node scripts/copy-web.mjs
+      - run: npx cap sync android
+      - name: 組み立て（試し用の APK）
+        working-directory: ss-app/android
+        run: ./gradlew --no-daemon assembleDebug -PssCode="${{ github.run_number }}"
+      - name: 中身を見る（権限と版）
+        working-directory: ss-app/android
+        run: |
+          A=app/build/outputs/apk/debug/app-debug.apk
+          ls -la "$A"
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/aapt2 dump badging "$A" | grep -E "^package|sdkVersion|uses-permission|application-label:" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sausage-smash-android-debug-${{ github.run_number }}
+          path: ss-app/android/app/build/outputs/apk/debug/app-debug.apk
