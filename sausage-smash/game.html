@@ -783,6 +783,7 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   const sh=(hx,k)=>{const q=new THREE.Color(hx);q.multiplyScalar(k);return '#'+q.getHexString();};
   /* 首まわりの形（上のふちの高さ） */
   const NK={round:th=>.618+.13*sm(Math.abs(th-PI)/1.25),v:th=>.55+.198*Math.pow(Math.min(1,Math.abs(th-PI)/.85),.85),high:th=>.63+.118*sm(Math.abs(th-PI)/1.35)};
+  for(const k in NK){const f=NK[k];NK[k]=th=>f(th)+.02*Math.exp(-Math.pow((Math.abs(th-PI)-PI/2)/.5,2));}   // 肩のところは低く（なで肩）
   const nk=NK[w.nk||'round'];
   /* 胴：首から yb まで。map＝模様（横が体のまわり、たてが高さ）。fl＝すその広がり、cap＝下をすぼめて閉じる */
   const torso=(yb,nkf,off,map,fl,cap)=>{const pt=(u,v,o)=>{const th=u*PI*2,yt=nkf(th),y=yt+(yb-yt)*v,ee=E(Math.max(.35,y));o.p.y=y;
@@ -805,7 +806,7 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
    const s=cosSheet(22,24,true,.008,(u,v,o,d)=>{setJ(d);const an=u*PI*2,t=t0+(t1-t0)*v,r=(r0+(r1-r0)*v+(cuff||0)*Math.max(0,1-(1-v)*14))*sc*(b>=5?.3+.7*sm((t-t0)/.3):1)+(b<5?.008*sc*(1-sm((t-t0)/.3)):0);
      cen(t+.012,pA);cen(t-.012,pB);T.subVectors(pA,pB).normalize();Xa.crossVectors(nrm,T);if(Xa.lengthSq()<1e-6)Xa.crossVectors(Fw,T);Xa.normalize();Ya.crossVectors(T,Xa);
      o.n.copy(Xa).multiplyScalar(Math.cos(an)).addScaledVector(Ya,Math.sin(an));cen(t,o.p).addScaledVector(o.n,r);},colF,Object.assign({lit:.85,sh:.04},op||{}));s.b='w';L.push(s);
-   if(b<5){const a=SAU.A[b],R=r0+.01,sb=cosBall(20,14,(d,f)=>{f.c.set(a[0],a[1],a[2]);f.r.set(R,R,R);},(u,v,i)=>op&&op.map?cosMul(c0,i?.6:1):colF(.5,.02,i),Object.assign({lit:.85,sh:.04},op&&op.map?{}:op||{}));sb.b=b;L.push(sb);}   // 肩：関節のまわりを丸くつつむ（腕をどこへ回しても、そでと胴が丸くつながる）
+   if(b<5){const a=SAU.A[b],R=r0,sx=Math.sign(a[0]),sb=cosBall(20,14,(d,f)=>{f.c.set(a[0]-sx*.005,a[1]-.02,a[2]+.035);f.r.set(R*1.2,R*.95,R*1.05);},(u,v,i)=>op&&op.map?cosMul(c0,i?.6:1):colF(.5,.02,i),Object.assign({lit:.85,sh:.04},op&&op.map?{}:op||{}));sb.b=b;L.push(sb);}   // 肩：関節のまわりを丸くつつむ（腕をどこへ回しても、そでと胴が丸くつながる）
    return s;};
   const rA=limbR(1),rL=limbR(5);
   const solid=(c,cc,k0)=>(u,v,i)=>cosMul(cc&&v>(k0||.82)?cc:c,i?.6:1);
