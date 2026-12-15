@@ -557,12 +557,21 @@ function cosProf(M){if(M.cpf)return M.cpf;const P0=M.P0,bi=M.bi,n=P0.length/3,N=
  const E=B.map(b=>b[1]>b[0]?{cx:(b[0]+b[1])/2,rx:(b[1]-b[0])/2,cz:(b[2]+b[3])/2,rz:(b[3]-b[2])/2}:null);
  for(let j=0;j<N;j++)if(!E[j]){let a=j,b=j;while(a>0&&!E[a])a--;while(b<N-1&&!E[b])b++;E[j]=E[a]||E[b]||{cx:0,rx:.1,cz:0,rz:.12};}
  let top=0;for(let i=0;i<n;i++)if(bi[i*2]===0)top=Math.max(top,P0[i*3+1]);
- const F=y=>{const t=Math.min(40,Math.max(0,y*40)),j=Math.min(39,Math.floor(t)),f=t-j,a=E[j],b=E[j+1];return{cx:a.cx+(b.cx-a.cx)*f,rx:a.rx+(b.rx-a.rx)*f,cz:a.cz+(b.cz-a.cz)*f,rz:a.rz+(b.rz-a.rz)*f};};F.top=top;return M.cpf=F;}
+ /* 向きごとの本当の太さ（顔のでっぱりなどにめり込まないように）：決まった中心から見て、高さ81×向き32のます目ごとに、いちばん遠い点 */
+ let c0x=0,c0z=0,cn=0;for(let j=14;j<=38;j++){c0x+=E[j].cx;c0z+=E[j].cz;cn++;}c0x/=cn;c0z/=cn;
+ const NA=32,NH=81,RD=[...Array(NH)].map(()=>new Float32Array(NA));
+ for(let i=0;i<n;i++){if(bi[i*2]!==0)continue;const j=Math.round(P0[i*3+1]*80);if(j<0||j>=NH)continue;const dx=P0[i*3]-c0x,dz=P0[i*3+2]-c0z,k=((Math.round(Math.atan2(dx,-dz)/(Math.PI*2)*NA)%NA)+NA)%NA;RD[j][k]=Math.max(RD[j][k],Math.hypot(dx,dz));}
+ for(let it=0;it<3;it++){const S2=RD.map(r=>Float32Array.from(r));for(let j=0;j<NH;j++)for(let k=0;k<NA;k++){let m=0;for(let dj=it?0:-1;dj<=(it?0:1);dj++)for(let dk=-1;dk<=1;dk++){const jj=j+dj;if(jj<0||jj>=NH)continue;m=Math.max(m,S2[jj][(k+dk+NA)%NA]*(dj||dk?.985:1));}RD[j][k]=m;}}   // すき間をうめ、少しなめらかに
+ const rdAt=(y,th)=>{const t=Math.min(80,Math.max(0,y*80)),j=Math.min(79,Math.floor(t)),f=t-j,q=((th/(Math.PI*2)*NA)%NA+NA)%NA,k=Math.floor(q),g=q-k,k2=(k+1)%NA;return(RD[j][k]*(1-g)+RD[j][k2]*g)*(1-f)+(RD[j+1][k]*(1-g)+RD[j+1][k2]*g)*f;};
+ const F=y=>{const t=Math.min(40,Math.max(0,y*40)),j=Math.min(39,Math.floor(t)),f=t-j,a=E[j],b=E[j+1];
+  return{cx:a.cx+(b.cx-a.cx)*f,rx:a.rx+(b.rx-a.rx)*f,cz:a.cz+(b.cz-a.cz)*f,rz:a.rz+(b.rz-a.rz)*f,c0x,c0z,rd:th=>rdAt(y,th)};};F.top=top;return M.cpf=F;}
+/* だ円ではなく本当の太さで、体の表面の点を出す（新しい飾り用） */
+const cosOnR=(e,th,off,o)=>{const s=Math.sin(th),c=Math.cos(th),r=e.rd(th);o.p.set(e.c0x+(r+off)*s,o.p.y,e.c0z-(r+off)*c);o.n.set(s/e.rx,0,-c/e.rz).normalize();return o;};
 /* だ円の上の点（th=0が背中、+がx+の側、πが正面）と外向きの向き */
 const cosOn=(e,th,off,o)=>{const s=Math.sin(th),c=Math.cos(th);o.p.set(e.cx+(e.rx+off)*s,o.p.y,e.cz-(e.rz+off)*c);o.n.set(s/e.rx,0,-c/e.rz).normalize();return o;};
 const cosHx=c=>{const q=new THREE.Color(c);return[q.r,q.g,q.b];},cosMul=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
 /* 薄い板（表と裏と縁のある、閉じた形）。fn(u,v,o,d)で形を決める（o.p＝位置、o.n＝表の向き、どちらもモデルの座標）。毎フレーム形を作り直す */
-function cosSheet(nu,nv,loop,th,fn,colF){const N=nu*nv,pos=new Float32Array(N*6),col=new Float32Array(N*6),op=new Float32Array(N*6),U=new Float32Array(N),Vv=new Float32Array(N),rest=[],o={p:new THREE.Vector3(),n:new THREE.Vector3()};
+function cosSheet(nu,nv,loop,th,fn,colF,op){const N=nu*nv,pos=new Float32Array(N*6),col=new Float32Array(N*6),ol=new Float32Array(N*6),U=new Float32Array(N),Vv=new Float32Array(N),rest=[],o={p:new THREE.Vector3(),n:new THREE.Vector3()};
  for(let j=0;j<nv;j++)for(let k=0;k<nu;k++){const i=j*nu+k,u=loop?k/nu:k/(nu-1),v=j/(nv-1);U[i]=u;Vv[i]=v;o.p.set(0,0,0);fn(u,v,o,null);rest[i]=[o.p.clone(),o.n.clone()];col.set(colF(u,v,0),i*3);col.set(colF(u,v,1),(N+i)*3);}
  const R=i=>i<N?rest[i][0].clone():rest[i-N][0].clone().addScaledVector(rest[i-N][1],-th),ix=[];
  const tri=(a,b,c,ref)=>{const A=R(a),n=R(b).sub(A).cross(R(c).sub(A));if(n.dot(ref)<0)ix.push(a,c,b);else ix.push(a,b,c);};   // 表は外向き・裏は内向き・縁は横向きにそろえる（縁取りが正しく出るように）
@@ -571,12 +580,24 @@ function cosSheet(nu,nv,loop,th,fn,colF){const N=nu*nv,pos=new Float32Array(N*6)
  const rim=(a,b,inn)=>{const ref=rest[a][0].clone().sub(rest[inn][0]);tri(a,b,b+N,ref);tri(a,b+N,a+N,ref);};
  for(let k=0;k<ku;k++){const k2=(k+1)%nu;rim(k,k2,nu+k);rim((nv-1)*nu+k,(nv-1)*nu+k2,(nv-2)*nu+k);}
  if(!loop)for(let j=0;j<nv-1;j++){rim(j*nu,(j+1)*nu,j*nu+1);rim(j*nu+nu-1,(j+1)*nu+nu-1,j*nu+nu-2);}
- const g=new THREE.BufferGeometry(),og=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(ix);og.setAttribute('position',new THREE.BufferAttribute(op,3));og.setIndex(ix);
+ const bc=col.slice(),lt=op&&op.lit||0,sh=op&&op.sh||0;
+ const g=new THREE.BufferGeometry(),og=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(ix);og.setAttribute('position',new THREE.BufferAttribute(ol,3));og.setIndex(ix);
  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})),om=new THREE.Mesh(og,INK);m.frustumCulled=om.frustumCulled=false;m.layers.enable(1);om.layers.enable(1);
  const t=new THREE.Vector3();
  return{ms:[m,om],upd(d,W){for(let i=0;i<N;i++){o.p.set(0,0,0);fn(U[i],Vv[i],o,d);W(t.copy(o.p).addScaledVector(o.n,-th));pos[(N+i)*3]=t.x;pos[(N+i)*3+1]=t.y;pos[(N+i)*3+2]=t.z;W(t.copy(o.p));pos[i*3]=t.x;pos[i*3+1]=t.y;pos[i*3+2]=t.z;}
-   g.attributes.position.needsUpdate=true;g.computeVertexNormals();const nr=g.attributes.normal.array,gw=0.011;for(let i=0;i<N*6;i++)op[i]=pos[i]+nr[i]*gw;og.attributes.position.needsUpdate=true;},
+   g.attributes.position.needsUpdate=true;g.computeVertexNormals();const nr=g.attributes.normal.array,gw=0.011;for(let i=0;i<N*6;i++)ol[i]=pos[i]+nr[i]*gw;og.attributes.position.needsUpdate=true;
+   if(lt){for(let i=0;i<N*2;i++){const q=Math.max(0,nr[i*3]*COSL.x+nr[i*3+1]*COSL.y+nr[i*3+2]*COSL.z),k=1+(.6+.48*q-1)*lt,s=sh*Math.pow(q,24);for(let c=0;c<3;c++)col[i*3+c]=Math.min(1,bc[i*3+c]*k+s);}g.attributes.color.needsUpdate=true;}},
   dispose(){g.dispose();og.dispose();m.material.dispose();}};}
+/* 光と影：面の向きで明るさを変える（上・手前から光が当たる）。lit＝効かせる強さ、sh＝つや */
+const COSL=new THREE.Vector3(.35,.85,.4).normalize();
+/* 管（ツノ・輪・バンド）：fn(v,d,f)で中心f.cと太さf.rを決める。ref＝管をねじらないための向き、closed＝輪 */
+function cosTube(na,nl,fn,colF,op){const f={c:new THREE.Vector3(),r:0},a=new THREE.Vector3(),b=new THREE.Vector3(),T=new THREE.Vector3(),X=new THREE.Vector3(),Y=new THREE.Vector3(),ref=op.ref||new THREE.Vector3(0,1,0),cl=!!op.closed;
+ return cosSheet(na,nl,true,.002,(u,v,o,d)=>{const vp=cl?(v+.01)%1:Math.min(1,v+.01),vm=cl?(v+.99)%1:Math.max(0,v-.01);fn(vp,d,f);a.copy(f.c);fn(vm,d,f);b.copy(f.c);T.subVectors(a,b).normalize();fn(v,d,f);
+  X.crossVectors(ref,T).normalize();Y.crossVectors(T,X);const an=u*Math.PI*2;o.n.copy(X).multiplyScalar(Math.cos(an)).addScaledVector(Y,Math.sin(an));o.p.copy(f.c).addScaledVector(o.n,f.r);},colF,op);}
+/* 玉（結び目・鈴・耳あて）：fn(d,f)で中心f.c、半径f.r（X,Y,Zの向きごと）を決める */
+function cosBall(nu,nv,fn,colF,op){const f={c:new THREE.Vector3(),r:new THREE.Vector3(),X:new THREE.Vector3(1,0,0),Y:new THREE.Vector3(0,1,0),Z:new THREE.Vector3(0,0,1)};
+ return cosSheet(nu,nv,true,.002,(u,v,o,d)=>{fn(d,f);const lo=u*Math.PI*2,la=(v-.5)*Math.PI*.97,cl=Math.cos(la),x=cl*Math.sin(lo),y=Math.sin(la),z=cl*Math.cos(lo);
+  o.p.copy(f.c).addScaledVector(f.X,x*f.r.x).addScaledVector(f.Y,y*f.r.y).addScaledVector(f.Z,z*f.r.z);o.n.set(0,0,0).addScaledVector(f.X,x/f.r.x).addScaledVector(f.Y,y/f.r.y).addScaledVector(f.Z,z/f.r.z).normalize();},colF,op);}
 /* 揺れ：ぶら下がり点からの向きを、x軸まわりにa（+で後ろへ）、z軸まわりにb（+でx-の側へ）回す */
 const cosRot=(v,a,b)=>{let c=Math.cos(a),s=Math.sin(a),y=v.y*c-v.z*s,z=v.z*c+v.y*s;v.y=y;v.z=z;c=Math.cos(b);s=Math.sin(b);const x=v.x*c+v.y*s;y=v.y*c-v.x*s;v.x=x;v.y=y;return v;};
 const cosCl=(x,a,b)=>x<a?a:x>b?b:x;
@@ -593,59 +614,70 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   L.push(cosSheet(15,10,false,.007,(u,v,o,d)=>{base(u,0,o);top.copy(o.p);base(u,v,o);if(d){const s=cosSwing(d,v,u*2,1);o.p.sub(top);cosRot(o.p,s[0],s[1]);cosRot(o.n,s[0],s[1]);o.p.add(top);}},
    (u,v,i)=>{const f=.5-.5*Math.cos(u*Math.PI*6),k=(1-.16*v*f)*(1-.1*v);return cosMul(i?c1:c0,i?k*.92:k);}));
   if(e.collar)L.push(cosSheet(13,3,false,.006,(u,v,o)=>{const th=(u-.5)*2*1.5,y=Y0-.01+v*.13,ee=E(Y0);o.p.y=y;cosOn(ee,th,.012+v*v*.07,o);o.n.y=-.6*v;o.n.normalize();},(u,v,i)=>cosMul(i?c1:c0,1-.12*v)));}
- if(e.band){const c0=cosHx(e.band[0]),c1=cosHx(e.band[1]),Y=.875,H=.055;
-  L.push(cosSheet(48,2,true,.014,(u,v,o)=>{const y=Y+(.5-v)*H;o.p.y=y;cosOn(E(y),u*Math.PI*2,.007,o);},(u,v,i)=>{const a=Math.abs(u-.5)*Math.PI*2;return i?cosMul(c0,.85):a<.32?c1:cosMul(c0,1-.08*v);}));
-  const e0=E(Y),A=new THREE.Vector3(e0.cx,Y-.005,e0.cz-e0.rz-.01);
-  for(const[sp,ph]of[[-.2,0],[.26,1.3]])L.push(cosTail(M,A,.15,.028,.35,sp,ph,(u,v,i)=>cosMul(c0,(1-.1*v)*(i?.85:1))));}
  if(e.scarf){const c0=cosHx(e.scarf[0]),c1=cosHx(e.scarf[1]),Y=.66,H=.075,st=(u)=>Math.floor(u*14)%2?c1:c0;
   L.push(cosSheet(56,4,true,.016,(u,v,o)=>{const y=Y+(.5-v)*H;o.p.y=y;cosOn(E(y),u*Math.PI*2,.008+.014*Math.sin(v*Math.PI),o);},(u,v,i)=>cosMul(st(u),(1-.12*Math.abs(v-.5))*(i?.85:1))));
   const e0=E(Y-.02),th=-.55,A=new THREE.Vector3(e0.cx+(e0.rx+.03)*Math.sin(th),Y-.03,e0.cz-(e0.rz+.03)*Math.cos(th));
   L.push(cosTail(M,A,.27,.07,.28,-.12,.4,(u,v,i)=>cosMul(Math.floor(v*7)%2?c1:c0,i?.85:1)));}
- if(e.belt){const c0=cosHx(e.belt[0]),c1=cosHx(e.belt[1]),Y=.435,H=.05;
-  L.push(cosSheet(44,2,true,.012,(u,v,o)=>{const y=Y+(.5-v)*H;o.p.y=y;cosOn(E(y),u*Math.PI*2,.007,o);},(u,v,i)=>cosMul(c0,i?.8:1)));
-  L.push(cosSheet(9,6,false,.01,(u,v,o)=>{const y=Y+(.5-v)*.115,ee=E(y);o.p.y=y;cosOn(ee,Math.PI+(u-.5)*1.25,.02+.012*Math.sin(u*Math.PI)*Math.sin(v*Math.PI),o);},
-   (u,v,i)=>{const r=Math.hypot((u-.5)*2,(v-.5)*2);return i?cosMul(c1,.7):cosMul(c1,r<.55?1.12:r>.95?.78:.95);}));}
- const bow=(Y,TH,S,col,up)=>{const c0=cosHx(col);   // TH：中心の向き（π＝正面）、S：大きさ
-  for(const sd of[-1,1])L.push(cosSheet(5,5,false,.01,(u,v,o)=>{const hh=(.008+.034*u*u+.012*u)*S,y=Y+(v-.5)*2*hh,ee=E(y);o.p.y=y;cosOn(ee,TH+sd*(.022+.058*u)*S/((ee.rx+ee.rz)/2),.012+(.008+.022*Math.sin(u*Math.PI)*(1-Math.abs(v-.5)*1.6))*S,o);if(up)o.n.y+=.15;},
-   (u,v,i)=>cosMul(c0,i?.75:.82+.18*u*(1-Math.abs(v-.5)))));
-  L.push(cosSheet(3,3,false,.012,(u,v,o)=>{const y=Y+(v-.5)*.04*S,ee=E(y);o.p.y=y;cosOn(ee,TH+(u-.5)*.032*S/((ee.rx+ee.rz)/2),.03*S,o);},(u,v,i)=>cosMul(c0,i?.7:.78)));};
- if(e.halo){const c0=cosHx(e.halo),T=E.top,e0=E(T-.06);   // 天使の輪：頭の上にうかぶ
-  L.push(cosSheet(36,2,true,.012,(u,v,o,d)=>{const a=u*Math.PI*2,r=.085+(v-.5)*.026;o.p.set(e0.cx+r*Math.sin(a),T+.075+(d?.008*Math.sin(d.t*2.5):0),e0.cz-r*Math.cos(a));o.n.set(0,1,0);},(u,v,i)=>cosMul(c0,i?.78:1.05-.1*v)));}
- if(e.medal){const c0=cosHx(e.medal[0]),c1=cosHx(e.medal[1]);   // メダル：首のひもと、胸の前の丸い金具
-  L.push(cosSheet(40,2,true,.008,(u,v,o)=>{const a=u*Math.PI*2,y=.7-.085*(.5-.5*Math.cos(a))+(.5-v)*.02;o.p.y=y;cosOn(E(y),a,.006,o);},(u,v,i)=>cosMul(c0,i?.8:1)));
-  L.push(cosSheet(5,5,false,.012,(u,v,o)=>{const a=u*2-1,b=v*2-1,R=.042,xl=a*Math.sqrt(1-b*b/2)*R,y=.56-b*Math.sqrt(1-a*a/2)*R,ee=E(y);o.p.y=y;cosOn(ee,Math.PI+xl/((ee.rx+ee.rz)/2),.022+.006*(1-(a*a+b*b)/2),o);},
-   (u,v,i)=>{const r=Math.hypot(u*2-1,v*2-1);return cosMul(c1,i?.7:r<.5?1.12:r>.9?.8:.96);}));}
- if(e.bandana){const c0=cosHx(e.bandana),T=E.top,Y0=T-.12;   // バンダナ：頭のてっぺんにかぶせて、後ろで結ぶ
-  L.push(cosSheet(36,6,true,.01,(u,v,o)=>{const y=Y0+v*(T-Y0+.004),ee=E(Math.min(y,T-.004)),k=v>.8?Math.max(.15,1-(v-.8)*4):1;o.p.y=y;cosOn(ee,u*Math.PI*2,.009,o);o.p.x=ee.cx+(o.p.x-ee.cx)*k;o.p.z=ee.cz+(o.p.z-ee.cz)*k;o.n.y+=v*v*1.2;o.n.normalize();},
-   (u,v,i)=>cosMul(c0,i?.8:(v<.12?.82:1)*(.92+.08*Math.cos(u*Math.PI*2)))));
-  const e0=E(Y0+.02),A=new THREE.Vector3(e0.cx,Y0+.02,e0.cz-e0.rz-.012);
-  for(const[sp,ph]of[[-.25,0],[.3,1.1]])L.push(cosTail(M,A,.12,.04,.4,sp,ph,(u,v,i)=>cosMul(c0,(1-.12*v)*(i?.8:1))));}
- const disc=(a,b)=>[a*Math.sqrt(1-b*b/2),b*Math.sqrt(1-a*a/2)];   // 四角(-1〜1)を丸にうつす
- if(e.ears){const c0=cosHx(e.ears[0]),c1=cosHx(e.ears[1]),T=E.top,Yb=T-.075,eb=E(Yb);   // ネコ耳：頭の上の左右に三角
-  for(const sd of[-1,1])L.push(cosSheet(7,5,false,.012,(u,v,o)=>{const th=Math.PI+sd*1.0+(u-.5)*1.5*(1-v),ap=Math.PI+sd*1.1;o.p.y=Yb;cosOn(eb,th,.004,o);const bx=o.p.x,bz=o.p.z;o.p.y=0;cosOn(eb,ap,.012,o);
-    o.p.set(bx+(o.p.x-bx)*v*.6,Yb+v*.13,bz+(o.p.z-bz)*v*.6);o.n.y=.35;o.n.normalize();},
-   (u,v,i)=>i?cosMul(c0,.85):(Math.abs(u-.5)<.26&&v<.5?c1:c0)));}
- if(e.horns){const c0=cosHx(e.horns),T=E.top,Yb=T-.06,eb=E(Yb),q={p:new THREE.Vector3(),n:new THREE.Vector3()};   // ツノ：頭の左右から上へ反って伸びる
-  for(const sd of[-1,1])L.push(cosSheet(10,6,true,.004,(u,v,o)=>{q.p.y=Yb;cosOn(eb,Math.PI+sd*.9,-.006,q);const r=Math.max(.003,.03*(1-v)),a=u*Math.PI*2,cx=q.p.x+q.n.x*.05*v+sd*.02*v*v,cz=q.p.z+q.n.z*.04*v,cy=Yb+.1*v+.02*v*v;
-    o.p.set(cx+r*Math.cos(a),cy,cz+r*Math.sin(a));o.n.set(Math.cos(a),.25,Math.sin(a)).normalize();},(u,v,i)=>cosMul(c0,(.82+.18*v)*(i?.8:1)*(.92+.08*Math.cos(u*Math.PI*2)))));}
- if(e.phones){const c0=cosHx(e.phones[0]),c1=cosHx(e.phones[1]),T=E.top,Yc=T-.14,ec=E(Yc),Rh=ec.rx+.03,Rv=T-Yc+.025;   // ヘッドホン：頭の上を通るバンドと、左右の耳あて
-  L.push(cosSheet(24,2,false,.012,(u,v,o)=>{const f=(u-.5)*Math.PI*.92;o.p.set(ec.cx+Rh*Math.sin(f),Yc+Rv*Math.cos(f),ec.cz+(v-.5)*.03);o.n.set(Math.sin(f)/Rh,Math.cos(f)/Rv,0).normalize();},(u,v,i)=>cosMul(c0,i?.8:1)));
-  for(const sd of[-1,1])L.push(cosSheet(5,5,false,.028,(u,v,o)=>{const[a,b]=disc(u*2-1,v*2-1),R=.05;o.p.set(ec.cx+sd*(ec.rx+.032+.006*(1-(a*a+b*b)/2)),Yc-.03+b*R,ec.cz+a*R*sd);o.n.set(sd,0,0);},
-   (u,v,i)=>{const r=Math.hypot(u*2-1,v*2-1);return cosMul(i?c0:c1,r<.55?1.08:r>.9?.8:.95);}));}
- if(e.sash){const c0=cosHx(e.sash[0]),c1=cosHx(e.sash[1]);   // たすき：肩から反対の腰へ、ななめにかける
-  L.push(cosSheet(56,4,true,.008,(u,v,o)=>{const a=u*Math.PI*2,y=.56+.14*Math.sin(a)+(.5-v)*.06;o.p.y=y;cosOn(E(y),a,.012,o);},(u,v,i)=>i?cosMul(c0,.8):(v<.2||v>.8?c1:c0)));}
- if(e.tie){const c0=cosHx(e.tie[0]),c1=cosHx(e.tie[1]);   // ネクタイ：首の結び目から胸へたらす
-  L.push(cosSheet(5,12,false,.01,(u,v,o)=>{const w=v<.12?.04-.06*v:v<.85?.03+.04*(v-.12)/.73:.07*(1-v)/.15,xl=(u-.5)*w,y=.68-v*.25,ee=E(y);o.p.y=y;cosOn(ee,Math.PI+xl/((ee.rx+ee.rz)/2),.016+.01*Math.max(0,1-v*6),o);},
-   (u,v,i)=>i?cosMul(c0,.75):v<.15?c0:(Math.floor(v*7)%2?c1:c0)));}
- if(e.hara){const c0=cosHx(e.hara);   // 腹巻き：おなかにまく、たてじまの太い帯
-  L.push(cosSheet(64,4,true,.014,(u,v,o)=>{const y=.475+(.5-v)*.13;o.p.y=y;cosOn(E(y),u*Math.PI*2,.012+.006*Math.sin(v*Math.PI),o);},(u,v,i)=>cosMul(c0,i?.8:(.86+.14*Math.cos(u*Math.PI*64))*(v<.15||v>.85?.85:1))));}
- if(e.bell){const c0=cosHx(e.bell[0]),c1=cosHx(e.bell[1]);   // すず：首輪と、胸の前の鈴
-  L.push(cosSheet(40,2,true,.01,(u,v,o)=>{const y=.675+(.5-v)*.03;o.p.y=y;cosOn(E(y),u*Math.PI*2,.008,o);},(u,v,i)=>cosMul(c0,i?.8:1)));
-  const ee=E(.63),q={p:new THREE.Vector3(0,.63,0),n:new THREE.Vector3()};cosOn(ee,Math.PI,.04,q);const C=q.p.clone();
-  L.push(cosSheet(12,7,true,.006,(u,v,o)=>{const a=u*Math.PI*2,la=(v-.5)*Math.PI*.96,R=.032;o.n.set(Math.cos(la)*Math.sin(a),-Math.sin(la),-Math.cos(la)*Math.cos(a));o.p.copy(C).addScaledVector(o.n,R);},
-   (u,v,i)=>cosMul(c1,i?.7:Math.abs(v-.55)<.08?.6:(.9+.2*(1-v))*(Math.abs(u-.5)<.2&&v>.6?.55:1))));}
- if(e.bow)bow(.66,Math.PI,1,e.bow);
- if(e.ribbon)bow(.87,Math.PI+.45,1.3,e.ribbon,1);
+ /* 体の表面の点での向き（正面π・背中0）：位置K、外向きZ、横X（x+の側）、上Y */
+ const frameAt=(y,th,off)=>{const q={p:new THREE.Vector3(0,y,0),n:new THREE.Vector3()};cosOnR(E(y),th,off,q);const Z=q.n.clone(),X=new THREE.Vector3(0,1,0).cross(Z).normalize();if(X.x*Math.cos(th)>0)X.negate();return{K:q.p,X,Y:new THREE.Vector3(0,1,0),Z};};
+ const knot=(F,rx,ry,rz,c,op)=>cosBall(14,10,(d,f)=>{f.c.copy(F.K);f.r.set(rx,ry,rz);f.X.copy(F.X);f.Y.copy(F.Y);f.Z.copy(F.Z);},(u,v,i)=>cosMul(c,i?.7:1-.12*Math.pow(Math.abs(Math.sin(u*Math.PI*2)),6)),op||{lit:1,sh:.15});
+ const tail=(A,len,w,a0,sp,ph,colF)=>cosSheet(4,10,false,.007,(u,v,o,d)=>{const s=cosSwing(d,v,ph,1.4),tw=Math.sin(v*5+ph)*.35;o.p.set((u-.5)*w*(1-.35*v)+sp*v*len,-v*len,(u-.5)*w*tw*.5);o.n.set(-tw*.5,0,-1).normalize();cosRot(o.p,a0+s[0],s[1]);cosRot(o.n,a0+s[0],s[1]);o.p.add(A);},colF,{lit:.8});
+ if(e.band){const c0=cosHx(e.band[0]),c1=cosHx(e.band[1]),Y=E.top-.125,H=.05,e1=E(Y),rr=(e1.rx+e1.rz)/2;   // はちまき：ふっくらした帯、前に日の丸、後ろに結び目と2本の端
+  L.push(cosSheet(128,9,true,.012,(u,v,o)=>{const y=Y+(.5-v)*H;o.p.y=y;cosOnR(E(y),u*Math.PI*2,.006+.009*Math.sin(v*Math.PI),o);},
+   (u,v,i)=>i?cosMul(c0,.85):Math.hypot(Math.abs(u-.5)*Math.PI*2*rr,(v-.5)*H)<.021?c1:c0,{lit:.8}));
+  const F=frameAt(Y,0,.022);L.push(knot(F,.024,.021,.016,c0));
+  for(const[sp,ph]of[[-.22,0],[.28,1.3]])L.push(tail(F.K.clone().add(new THREE.Vector3(0,-.008,-.004)),.17,.036,.35,sp,ph,(u,v,i)=>cosMul(c0,i?.85:1)));}
+ if(e.halo){const c0=cosHx(e.halo),T=E.top,e0=E(T-.06);   // 天使の輪：頭の上にうかぶ、金色の丸い輪
+  L.push(cosTube(10,48,(v,d,f)=>{const a=v*Math.PI*2;f.c.set(e0.cx+.088*Math.sin(a),T+.08+(d?.008*Math.sin(d.t*2.5):0),e0.cz-.088*Math.cos(a));f.r=.013;},(u,v,i)=>cosMul(c0,i?.7:1),{lit:1,sh:.7,closed:1,ref:new THREE.Vector3(0,1,0)}));}
+ if(e.bandana){const c0=cosHx(e.bandana),T=E.top,Y0=T-.12;   // バンダナ：頭にかぶせて、後ろで結ぶ
+  L.push(cosSheet(48,10,true,.01,(u,v,o)=>{const y=Y0+v*(T-Y0+.004),ee=E(Math.min(y,T-.004)),k=v>.8?Math.max(.15,1-(v-.8)*4):1;o.p.y=y;cosOnR(ee,u*Math.PI*2,.009+.007*Math.max(0,1-v/.15),o);o.p.x=ee.cx+(o.p.x-ee.cx)*k;o.p.z=ee.cz+(o.p.z-ee.cz)*k;o.n.y+=v*v*1.2;o.n.normalize();},
+   (u,v,i)=>cosMul(c0,i?.8:v<.12?.86:1),{lit:.85}));
+  const F=frameAt(Y0+.02,0,.024);L.push(knot(F,.026,.02,.016,c0));
+  for(const[sp,ph]of[[-.25,0],[.3,1.1]])L.push(tail(F.K.clone(),.13,.042,.4,sp,ph,(u,v,i)=>cosMul(c0,i?.85:1)));}
+ /* 蝶結び（蝶ネクタイ・リボン）：ふくらんだ左右の羽と、まん中の結び目 */
+ const bow=(Y,TH,S,col,tilt,tails)=>{const c0=cosHx(col),F=frameAt(Y,TH,.016*S);if(tilt){F.Y.applyAxisAngle(F.Z,tilt);F.X.applyAxisAngle(F.Z,tilt);}
+  for(const sd of[-1,1])L.push(cosSheet(14,10,true,.002,(u,v,o)=>{const a=u*Math.PI*2,tip=Math.max(0,(v-.8)/.2),cl=Math.sqrt(Math.max(0,1-tip*tip)),h=(.012+.03*v)*S*cl,t=(.006+.012*Math.sin(Math.min(1,v*1.2)*Math.PI*.5))*S*cl,lat=(.008+.055*v)*S;
+    o.p.copy(F.K).addScaledVector(F.X,sd*lat).addScaledVector(F.Y,h*Math.cos(a)).addScaledVector(F.Z,t*Math.sin(a)+.006*S);o.n.set(0,0,0).addScaledVector(F.Y,Math.cos(a)/Math.max(h,.002)).addScaledVector(F.Z,Math.sin(a)/Math.max(t,.002)).addScaledVector(F.X,sd*tip*.03).normalize();},
+   (u,v,i)=>cosMul(c0,i?.7:1-.16*Math.pow(Math.abs(Math.cos(u*Math.PI*2*1.5)),10)*v),{lit:.7,sh:.15}));
+  const K=Object.assign({},F,{K:F.K.clone().addScaledVector(F.Z,.012*S)});L.push(knot(K,.014*S,.019*S,.011*S,cosMul(c0,.9)));
+  if(tails)for(const sd of[-1,1])L.push(tail(K.K.clone(),.07*S,.022*S,.15,sd*.35,sd,(u,v,i)=>cosMul(c0,i?.8:.95)));};
+ if(e.bow)bow(.665,Math.PI,1,e.bow);
+ if(e.ribbon)bow(E.top-.07,Math.PI+.55,1.35,e.ribbon,-.35,1);
+ if(e.hara){const c0=cosHx(e.hara);   // 腹巻き：ふちが丸まった、たてうねの太い帯
+  L.push(cosSheet(96,8,true,.014,(u,v,o)=>{const y=.475+(.5-v)*.13;o.p.y=y;cosOnR(E(y),u*Math.PI*2,.012+.005*Math.sin(v*Math.PI)+.006*Math.max(0,1-Math.min(v,1-v)/.12)+.0025*Math.cos(u*Math.PI*96),o);},
+   (u,v,i)=>cosMul(c0,i?.8:(.9+.1*Math.cos(u*Math.PI*96))),{lit:.9}));}
+ if(e.horns){const c0=cosHx(e.horns),T=E.top;   // ツノ：頭の左右から、外へ反りながら上へ伸びる。根元に段
+  for(const sd of[-1,1]){const F=frameAt(T-.065,Math.PI+sd*.95,-.008),up=new THREE.Vector3(0,1,0);
+   L.push(cosTube(12,16,(v,d,f)=>{f.c.copy(F.K).addScaledVector(F.Z,.045*v).addScaledVector(up,.12*v+.015*v*v).addScaledVector(F.X,sd*.03*v*v);f.r=.032*Math.pow(1-v,.85)+.0015;},
+    (u,v,i)=>cosMul(c0,i?.7:(v<.5&&(v*10)%1<.22?.8:1)*(.88+.12*v)),{lit:1,sh:.4,ref:new THREE.Vector3(0,0,1)}));}}
+ if(e.phones){const c0=cosHx(e.phones[0]),c1=cosHx(e.phones[1]),T=E.top,Yc=T-.14,ec=E(Yc),Rh=ec.rx+.034,Rv=T-Yc+.028;   // ヘッドホン：頭を通る丸いバンド、左右の耳あてとクッション
+  L.push(cosTube(10,28,(v,d,f)=>{const a=(v-.5)*Math.PI*.9;f.c.set(ec.cx+Rh*Math.sin(a),Yc+.01+Rv*Math.cos(a),ec.cz);f.r=.011;},(u,v,i)=>cosMul(c0,i?.7:1),{lit:1,sh:.35,ref:new THREE.Vector3(0,0,1)}));
+  for(const sd of[-1,1]){const cx=ec.cx+sd*(ec.rx+.012);
+   L.push(cosTube(8,24,(v,d,f)=>{const a=v*Math.PI*2;f.c.set(cx,Yc-.025+.04*Math.cos(a),ec.cz+.038*Math.sin(a));f.r=.012;},(u,v,i)=>cosMul(c0,.35),{lit:.8,closed:1,ref:new THREE.Vector3(1,0,0)}));
+   L.push(cosBall(18,12,(d,f)=>{f.c.set(cx+sd*.026,Yc-.025,ec.cz);f.r.set(.022,.052,.047);f.X.set(1,0,0);f.Y.set(0,1,0);f.Z.set(0,0,1);},(u,v,i)=>cosMul(c1,i?.7:1),{lit:1,sh:.5}));}}
+ if(e.sash){const c0=cosHx(e.sash[0]),c1=cosHx(e.sash[1]);   // たすき：肩から反対の腰へ、ななめに。ふちに色の線
+  L.push(cosSheet(96,7,true,.01,(u,v,o)=>{const a=u*Math.PI*2,y=.56+.14*Math.sin(a)+(.5-v)*.065;o.p.y=y;cosOnR(E(y),a,.012+.004*Math.sin(v*Math.PI),o);},(u,v,i)=>i?cosMul(c0,.8):(v<.17||v>.83?c1:c0),{lit:.85}));}
+ if(e.medal){const c0=cosHx(e.medal[0]),c1=cosHx(e.medal[1]);   // メダル：首から前へV字にさがるリボンと、ふちのある丸いメダル
+  L.push(cosSheet(72,5,true,.008,(u,v,o)=>{const a=u*Math.PI*2,c=.5-.5*Math.cos(a),y=.69-.095*c*c+(.5-v)*.028;o.p.y=y;cosOnR(E(y),a,.02+.004*Math.sin(v*Math.PI),o);},(u,v,i)=>i?cosMul(c0,.8):Math.abs(v-.5)<.2?cosMul(c0,.65):c0,{lit:.7}));
+  const F=frameAt(.555,Math.PI,.03);
+  L.push(cosBall(24,14,(d,f)=>{f.c.copy(F.K);f.r.set(.045,.045,.011);f.X.copy(F.X);f.Y.copy(F.Y);f.Z.copy(F.Z);},(u,v,i)=>{const lo=u*Math.PI*2,la=(v-.5)*Math.PI,r=Math.hypot(Math.cos(la)*Math.sin(lo),Math.sin(la));return cosMul(c1,i?.7:Math.cos(lo)<0?.75:r>.8?1.1:r>.62?.8:1.05);},{lit:.55,sh:.7}));}
+ if(e.bell){const c0=cosHx(e.bell[0]),c1=cosHx(e.bell[1]);   // すず：丸い首輪と、割れ目のある金色の鈴
+  L.push(cosSheet(72,5,true,.012,(u,v,o)=>{const y=.68+(.5-v)*.032;o.p.y=y;cosOnR(E(y),u*Math.PI*2,.008+.007*Math.sin(v*Math.PI),o);},(u,v,i)=>cosMul(c0,i?.8:1),{lit:.9,sh:.2}));
+  const F=frameAt(.632,Math.PI,.04);
+  L.push(cosBall(20,14,(d,f)=>{f.c.copy(F.K);f.r.set(.032,.03,.03);f.X.copy(F.X);f.Y.copy(F.Y);f.Z.copy(F.Z);},(u,v,i)=>{const la=(v-.5)*Math.PI,lo=u*Math.PI*2;return cosMul(c1,i?.6:Math.abs(la+.15)<.12?.45:(la<-.15&&Math.abs(Math.sin(lo))<.12&&Math.cos(lo)>0)?.4:1);},{lit:1,sh:.8}));
+  L.push(cosBall(10,8,(d,f)=>{f.c.copy(F.K).addScaledVector(F.Y,.031);f.r.set(.01,.007,.01);f.X.copy(F.X);f.Y.copy(F.Y);f.Z.copy(F.Z);},(u,v,i)=>cosMul(c1,.85),{lit:1,sh:.6}));}
+ if(e.ears){const c0=cosHx(e.ears[0]),c1=cosHx(e.ears[1]),T=E.top;   // ネコ耳：厚みのある三角、前はくぼんで内側がピンク
+  for(const sd of[-1,1]){const F=frameAt(T-.07,Math.PI+sd*1.0,-.004),Yv=F.Y.clone().addScaledVector(F.Z,.3).addScaledVector(F.X,sd*.25).normalize(),Zv=new THREE.Vector3().crossVectors(F.X,Yv).normalize();
+   L.push(cosSheet(9,9,false,.02,(u,v,o)=>{const w=.05*Math.pow(1-v,.9)*(v>.85?Math.sqrt(1-(v-.85)/.15*.6):1),x=(u-.5)*2*w;o.p.copy(F.K).addScaledVector(F.X,x).addScaledVector(Yv,v*.13).addScaledVector(Zv,-.014*Math.sin(u*Math.PI)*(1-v));o.n.copy(Zv);},
+    (u,v,i)=>i?c0:(Math.abs(u-.5)<.32*(1-v*.6)&&v<.72?c1:c0),{lit:.85}));}}
+ if(e.tie){const c0=cosHx(e.tie[0]),c1=cosHx(e.tie[1]);   // ネクタイ：丸い結び目と、ななめじまの剣先
+  const F=frameAt(.672,Math.PI,.024);L.push(knot(F,.021,.018,.013,c0,{lit:.7,sh:.1}));
+  L.push(cosSheet(7,16,false,.008,(u,v,o)=>{const w=v<.85?.02+.032*v/.85:.052*(1-v)/.15,xl=(u-.5)*w,y=.668-v*.23,ee=E(y);o.p.y=y;cosOnR(ee,Math.PI+xl/((ee.rx+ee.rz)/2),.022+.005*Math.sin(u*Math.PI),o);},
+   (u,v,i)=>i?cosMul(c0,.75):(Math.floor((v*1.3+(u-.5)*.25)*7)%2?c1:c0),{lit:.7}));}
+ if(e.belt){const c0=cosHx(e.belt[0]),c1=cosHx(e.belt[1]),Y=.435;   // チャンピオンベルト：厚い革の帯と、前の大きな金の飾り
+  L.push(cosSheet(80,6,true,.014,(u,v,o)=>{const y=Y+(.5-v)*.055;o.p.y=y;cosOnR(E(y),u*Math.PI*2,.009+.004*Math.sin(v*Math.PI),o);},(u,v,i)=>cosMul(c0,i?.8:(v<.15||v>.85)?.75:1),{lit:.9,sh:.15}));
+  L.push(cosSheet(17,11,false,.012,(u,v,o)=>{const a=u*2-1,b=v*2-1,el=Math.min(1,Math.hypot(a,b*1.0)),y=Y-b*.062*Math.sqrt(1-a*a*.35),ee=E(y);o.p.y=y;cosOnR(ee,Math.PI+a*.7,.024+.014*Math.cos(Math.min(1,Math.hypot(a,b))*Math.PI*.5),o);},
+   (u,v,i)=>{const r=Math.hypot(u*2-1,v*2-1);return i?cosMul(c1,.7):cosMul(c1,r<.35?1.15:r<.45?.75:r>.92?.85:1.05);},{lit:.5,sh:.6}));}
  U.att=L;for(const a of L)for(const m of a.ms)scene.add(m);}
 function cosOff(U){if(!U||!U.att)return;for(const a of U.att){for(const m of a.ms)if(m.parent)m.parent.remove(m);a.dispose();}U.att=null;}
 /* 毎フレーム：体の動きに合わせて飾りを動かす（Wはモデルの座標→世界の座標） */
