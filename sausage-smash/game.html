@@ -510,7 +510,7 @@ window.sauSwap=sauSwap;
     halo＝天使の輪　medal＝メダル[ひも,金具]　bandana＝頭のバンダナ　cape＝マント[表,裏]（collar＝立てえり）　band＝はちまき[布,日の丸]　scarf＝マフラー[地,しま]　belt＝ベルト[帯,金具]　bow＝胸の蝶ネクタイ　ribbon＝頭のリボン
    noHat：着ている間は被り物を出さない */
 window.COSD=[null,
- {k:'sausage_santa',ch:'sausage',n:'サンタ',glb:1,noHat:1,fx:{t:'fall',c:['#ffffff','#bfefff'],s:'flake'}},
+ {k:'sausage_santa',ch:'sausage',n:'サンタ',glb:1,noHat:1,fx:{t:'run',c:['#ffffff','#bfefff'],s:'flake'}},
  {k:'sausage_hero',ch:'sausage',n:'ヒーロー',cape:['#d9262f','#ffcf33'],p:1000},
  {k:'sausage_hachimaki',ch:'sausage',n:'はちまき',band:['#fbfbf6','#e0262e'],p:500,noHat:1},
  {k:'sausage_halo',ch:'sausage',n:'天使の輪',halo:'#ffd84a',p:700,noHat:1},
@@ -734,9 +734,9 @@ window.COSD=[null,
  {k:'sausage_fx2_42',ch:'sausage',n:'緑の電気',fx:{t:'arc',c:['#d8ffc0','#2fd04a']},rare:1,p:3000},
  {k:'chorizo_fx2_43',ch:'chorizo',n:'虹の電気',fx:{t:'arc',c:['rainbow']},rare:1,p:3000},
  {k:'frank_fx2_43',ch:'frank',n:'虹の電気',fx:{t:'arc',c:['rainbow']},rare:1,p:3000},
- {k:'chorizo_santa',ch:'chorizo',n:'サンタ',glb:1,noHat:1,fx:{t:'fall',c:['#ffffff','#bfefff'],s:'flake'}},
- {k:'frank_santa',ch:'frank',n:'サンタ',glb:1,noHat:1,fx:{t:'fall',c:['#ffffff','#bfefff'],s:'flake'}},
- {k:'wiener_santa',ch:'wiener',n:'サンタ',glb:1,noHat:1,fx:{t:'fall',c:['#ffffff','#bfefff'],s:'flake'}}];
+ {k:'chorizo_santa',ch:'chorizo',n:'サンタ',glb:1,noHat:1,fx:{t:'run',c:['#ffffff','#bfefff'],s:'flake'}},
+ {k:'frank_santa',ch:'frank',n:'サンタ',glb:1,noHat:1,fx:{t:'run',c:['#ffffff','#bfefff'],s:'flake'}},
+ {k:'wiener_santa',ch:'wiener',n:'サンタ',glb:1,noHat:1,fx:{t:'run',c:['#ffffff','#bfefff'],s:'flake'}}];
 function cosE(k){return k&&k.startsWith('cos_')&&window.COSD?window.COSD.find(x=>x&&'cos_'+x.k===k):null;}window.cosE=cosE;
 /* 体の太さ：高さyでの胴の断面（だ円）。モデルごとに1回だけ測る */
 function cosProf(M){if(M.cpf)return M.cpf;const P0=M.P0,bi=M.bi,n=P0.length/3,N=41,B=[...Array(N)].map(()=>[9,-9,9,-9]);
@@ -1089,6 +1089,10 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
     /* ふってくる（雪・コインなど）：頭の上から、まわりにふる */
     if(T==='fall'){ac+=dt*(fx.r||18);while(ac>=1){ac--;const a=Math.random()*PI*2,rr=(.15+Math.random()*.35)*S,c0=W0(V3(0,E.top+.25,0));pickC(Math.random());
       const q=emit(c0.add(V3(Math.cos(a)*rr,Math.random()*.2*S,Math.sin(a)*rr)),V3(0,-(.5+Math.random()*.3)*S,0),1.8,(.1+Math.random()*.07)*S,cA,cB,0,(Math.random()-.5)*(fx.s==='coin'?8:2));q.wb=Math.random()*9;}}
+    /* 走った時だけ、体の後ろに流れる（サンタの雪）：体の速さを見て、速い時だけ後ろへ粒を残す */
+    if(T==='run'){const c=W0(V3(0,.5,0));if(!U.fxRp)U.fxRp=c.clone();const vx=(c.x-U.fxRp.x)/Math.max(dt,1e-3),vz=(c.z-U.fxRp.z)/Math.max(dt,1e-3);U.fxRp.copy(c);const sp=Math.hypot(vx,vz),TH=(fx.v||1.6)*S;
+     if(sp>TH&&dt>0){ac+=dt*(fx.r||40)*Math.min(2,sp/TH);const bx=-vx/sp,bz=-vz/sp;while(ac>=1){ac--;const y=(.15+Math.random()*.75)*S,sd=(Math.random()-.5)*.35*S;pickC(Math.random());
+       const q=emit(V3(c.x+bx*.12*S-bz*sd,(c.y-.5*S)+y,c.z+bz*.12*S+bx*sd),V3(bx*(.6+Math.random()*.5)*S,(.05+Math.random()*.25)*S,bz*(.6+Math.random()*.5)*S),.45+Math.random()*.35,(.06+Math.random()*.05)*S,cA,cB,-.1,(Math.random()-.5)*3);q.wb=Math.random()*9;}}else ac=0;}
     /* 体を走る電気：体の表面の2点を、ギザギザの光の線でつなぐ（すぐ消える） */
     if(T==='arc'){ac+=dt*(fx.r||10);while(ac>=1){ac--;const y0=.32+Math.random()*(E.top-.36),t0=Math.random()*PI*2,y1=Math.min(E.top+.05,y0+(Math.random()-.2)*.6),t1=t0+(Math.random()<.5?-1:1)*(.8+Math.random()*1.2);
       const[a,na]=onBody(y0,t0,.02,W0),[b,nb]=onBody(y1,t1,.02,W0);pickC(Math.random());const bow=na.clone().add(nb).normalize().multiplyScalar((.12+Math.random()*.15)*S),P2=[];let jx=0,jy=0,jz=0;
