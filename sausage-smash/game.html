@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=33;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=34;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -510,121 +510,141 @@ window.sauSwap=sauSwap;
    noHat：着ている間は被り物を出さない */
 window.COSD=[null,
  {k:'sausage_santa',ch:'sausage',n:'サンタ',glb:1,wip:1,noHat:1},
- {k:'sausage_hero',ch:'sausage',n:'ヒーロー',cape:['#d9262f','#ffcf33'],p:2500},
- {k:'sausage_hachimaki',ch:'sausage',n:'はちまき',band:['#fbfbf6','#e0262e'],p:1500,noHat:1},
- {k:'sausage_halo',ch:'sausage',n:'天使の輪',halo:'#ffd84a',p:2000,noHat:1},
- {k:'sausage_medal',ch:'sausage',n:'金メダル',medal:['#e0262e','#f5c542'],p:1500},
- {k:'sausage_bandana',ch:'sausage',n:'バンダナ',bandana:'#2a5bd7',p:1500,noHat:1},
- {k:'chorizo_vampire',ch:'chorizo',n:'ヴァンパイア',cape:['#1d1528','#c3122b'],collar:1,p:2500},
- {k:'chorizo_champion',ch:'chorizo',n:'チャンピオン',belt:['#2b1c12','#f5c542'],p:1500},
- {k:'chorizo_medal',ch:'chorizo',n:'金メダル',medal:['#22202a','#f5c542'],p:1500},
- {k:'chorizo_bandana',ch:'chorizo',n:'バンダナ',bandana:'#22202a',p:1500,noHat:1},
- {k:'chorizo_scarf',ch:'chorizo',n:'マフラー',scarf:['#22202a','#fbfbf6'],p:1500},
- {k:'frank_king',ch:'frank',n:'キング',cape:['#6a2fb5','#f5c542'],p:2500},
- {k:'frank_bowtie',ch:'frank',n:'蝶ネクタイ',bow:'#2f6fe0',p:1500},
- {k:'frank_scarf',ch:'frank',n:'マフラー',scarf:['#2f8a3c','#fbfbf6'],p:1500},
- {k:'frank_halo',ch:'frank',n:'天使の輪',halo:'#ffd84a',p:2000,noHat:1},
- {k:'frank_hachimaki',ch:'frank',n:'はちまき',band:['#23407d','#fbfbf6'],p:1500,noHat:1},
- {k:'wiener_knight',ch:'wiener',n:'ナイト',cape:['#23407d','#d4dbe8'],p:2500},
- {k:'wiener_scarf',ch:'wiener',n:'マフラー',scarf:['#e3382f','#fbfbf6'],p:1500},
- {k:'wiener_bandana',ch:'wiener',n:'バンダナ',bandana:'#e0262e',p:1500,noHat:1},
- {k:'wiener_medal',ch:'wiener',n:'銀メダル',medal:['#2a5bd7','#d9dee6'],p:1500},
- {k:'wiener_bowtie',ch:'wiener',n:'蝶ネクタイ',bow:'#e0262e',p:1500},
- {k:'bologna_angel',ch:'bologna',n:'エンジェル',cape:['#fbfbf6','#9fd6ff'],p:2500},
- {k:'bologna_ribbon',ch:'bologna',n:'リボン',ribbon:'#ff5c9e',p:1500,noHat:1},
- {k:'bologna_scarf',ch:'bologna',n:'マフラー',scarf:['#ff7ab8','#fbfbf6'],p:1500},
- {k:'bologna_halo',ch:'bologna',n:'天使の輪',halo:'#ffd84a',p:2000,noHat:1},
- {k:'bologna_bandana',ch:'bologna',n:'バンダナ',bandana:'#3fb5e8',p:1500,noHat:1},
- {k:'sausage_neko',ch:'sausage',n:'ネコ耳',ears:['#8a4a26','#ffb3c7'],p:2000,noHat:1},
- {k:'sausage_tie',ch:'sausage',n:'ネクタイ',tie:['#c3122b','#23407d'],p:1500},
- {k:'sausage_hara',ch:'sausage',n:'腹巻き',hara:'#c9a46a',p:1500},
- {k:'chorizo_horns',ch:'chorizo',n:'デビルのツノ',horns:'#2a2230',p:2000,noHat:1},
- {k:'chorizo_phones',ch:'chorizo',n:'ヘッドホン',phones:['#22202a','#e0262e'],p:2000,noHat:1},
- {k:'chorizo_bell',ch:'chorizo',n:'すず',bell:['#22202a','#f5c542'],p:1500},
- {k:'frank_neko',ch:'frank',n:'ネコ耳',ears:['#22202a','#ffb3c7'],p:2000,noHat:1},
- {k:'frank_sash',ch:'frank',n:'主役たすき',sash:['#fbfbf6','#e0262e'],p:1500},
- {k:'frank_tie',ch:'frank',n:'ネクタイ',tie:['#2f8a3c','#f5c542'],p:1500},
- {k:'wiener_phones',ch:'wiener',n:'ヘッドホン',phones:['#fbfbf6','#3fb5e8'],p:2000,noHat:1},
- {k:'wiener_hara',ch:'wiener',n:'腹巻き',hara:'#d9262f',p:1500},
- {k:'wiener_horns',ch:'wiener',n:'オニのツノ',horns:'#f5e3a0',p:2000,noHat:1},
- {k:'bologna_neko',ch:'bologna',n:'ネコ耳',ears:['#fbfbf6','#ffb3c7'],p:2000,noHat:1},
- {k:'bologna_bell',ch:'bologna',n:'すず',bell:['#e0262e','#f5c542'],p:1500},
- {k:'bologna_sash',ch:'bologna',n:'主役たすき',sash:['#ffd6e8','#ff5c9e'],p:1500},
- {k:'sausage_cape_blue',ch:'sausage',n:'青いマント',cape:['#2a5bd7','#fbfbf6'],p:2500},
- {k:'sausage_cape_black',ch:'sausage',n:'黒いマント',cape:['#22202a','#e0262e'],p:2500},
- {k:'sausage_scarf_blue',ch:'sausage',n:'青いマフラー',scarf:['#2a5bd7','#fbfbf6'],p:1500},
- {k:'sausage_scarf_yellow',ch:'sausage',n:'黄色いマフラー',scarf:['#f5c542','#e0262e'],p:1500},
- {k:'sausage_phones_red',ch:'sausage',n:'赤いヘッドホン',phones:['#22202a','#e0262e'],p:2000,noHat:1},
- {k:'sausage_horns_gold',ch:'sausage',n:'金のツノ',horns:'#f5c542',p:2000,noHat:1},
- {k:'sausage_bow_red',ch:'sausage',n:'赤い蝶ネクタイ',bow:'#e0262e',p:1500},
- {k:'sausage_bow_black',ch:'sausage',n:'黒い蝶ネクタイ',bow:'#22202a',p:1500},
- {k:'sausage_sash_white',ch:'sausage',n:'白いたすき',sash:['#fbfbf6','#e0262e'],p:1500},
- {k:'sausage_tie_blue',ch:'sausage',n:'青いネクタイ',tie:['#2a5bd7','#fbfbf6'],p:1500},
- {k:'sausage_bell_red',ch:'sausage',n:'赤いすず',bell:['#e0262e','#f5c542'],p:1500},
- {k:'sausage_bandana_red',ch:'sausage',n:'赤いバンダナ',bandana:'#e0262e',p:1500,noHat:1},
- {k:'sausage_set_0',ch:'sausage',n:'大天使',cape:['#fbfbf6','#f5c542'],halo:'#ffd84a',p:3500,noHat:1},
- {k:'sausage_set_1',ch:'sausage',n:'ロックスター',phones:['#22202a','#e0262e'],scarf:['#22202a','#e0262e'],p:3500,noHat:1},
- {k:'sausage_set_2',ch:'sausage',n:'お祭り',band:['#fbfbf6','#e0262e'],hara:'#c9a46a',p:3500,noHat:1},
- {k:'chorizo_cape_purple',ch:'chorizo',n:'紫のマント',cape:['#7b2fd0','#f5c542'],p:2500},
- {k:'chorizo_cape_white',ch:'chorizo',n:'白いマント',cape:['#fbfbf6','#e0262e'],p:2500},
- {k:'chorizo_scarf_red',ch:'chorizo',n:'赤いマフラー',scarf:['#e0262e','#fbfbf6'],p:1500},
- {k:'chorizo_scarf_sky',ch:'chorizo',n:'水色のマフラー',scarf:['#3fb5e8','#fbfbf6'],p:1500},
- {k:'chorizo_phones_silver',ch:'chorizo',n:'銀のヘッドホン',phones:['#22202a','#d9dee6'],p:2000,noHat:1},
- {k:'chorizo_horns_silver',ch:'chorizo',n:'銀のツノ',horns:'#d9dee6',p:2000,noHat:1},
- {k:'chorizo_bow_black',ch:'chorizo',n:'黒い蝶ネクタイ',bow:'#22202a',p:1500},
- {k:'chorizo_band_black',ch:'chorizo',n:'黒いはちまき',band:['#22202a','#e0262e'],p:1500,noHat:1},
- {k:'chorizo_hara_black',ch:'chorizo',n:'黒い腹巻き',hara:'#22202a',p:1500},
- {k:'chorizo_sash_gold',ch:'chorizo',n:'金のたすき',sash:['#f5c542','#e0262e'],p:1500},
- {k:'chorizo_tie_black',ch:'chorizo',n:'黒いネクタイ',tie:['#22202a','#e0262e'],p:1500},
- {k:'chorizo_bandana_sky',ch:'chorizo',n:'水色のバンダナ',bandana:'#3fb5e8',p:1500,noHat:1},
- {k:'chorizo_set_3',ch:'chorizo',n:'魔王',cape:['#22202a','#7b2fd0'],collar:1,horns:'#22202a',p:3500,noHat:1},
- {k:'chorizo_set_4',ch:'chorizo',n:'よっぱらい',tie:['#e0262e','#2a5bd7'],band:['#e0262e','#fbfbf6'],p:3500,noHat:1},
- {k:'chorizo_set_5',ch:'chorizo',n:'王者',belt:['#2b1c12','#f5c542'],cape:['#e0262e','#f5c542'],p:3500},
- {k:'frank_cape_red',ch:'frank',n:'赤いマント',cape:['#e0262e','#fbfbf6'],p:2500},
- {k:'frank_cape_green',ch:'frank',n:'緑のマント',cape:['#2f8a3c','#f5c542'],p:2500},
- {k:'frank_scarf_blue',ch:'frank',n:'青いマフラー',scarf:['#2a5bd7','#fbfbf6'],p:1500},
- {k:'frank_scarf_purple',ch:'frank',n:'紫のマフラー',scarf:['#7b2fd0','#f5c542'],p:1500},
- {k:'frank_phones_yellow',ch:'frank',n:'黄色いヘッドホン',phones:['#22202a','#f5c542'],p:2000,noHat:1},
- {k:'frank_horns_black',ch:'frank',n:'黒いツノ',horns:'#22202a',p:2000,noHat:1},
- {k:'frank_band_red',ch:'frank',n:'赤いはちまき',band:['#e0262e','#fbfbf6'],p:1500,noHat:1},
- {k:'frank_bandana_green',ch:'frank',n:'緑のバンダナ',bandana:'#2f8a3c',p:1500,noHat:1},
- {k:'frank_hara_green',ch:'frank',n:'緑の腹巻き',hara:'#2f8a3c',p:1500},
- {k:'frank_bell_green',ch:'frank',n:'緑のすず',bell:['#2f8a3c','#f5c542'],p:1500},
- {k:'frank_bow_yellow',ch:'frank',n:'黄色い蝶ネクタイ',bow:'#f5c542',p:1500},
- {k:'frank_tie_purple',ch:'frank',n:'紫のネクタイ',tie:['#7b2fd0','#f5c542'],p:1500},
- {k:'frank_set_6',ch:'frank',n:'ネコ執事',ears:['#22202a','#ffb3c7'],bow:'#22202a',p:3500,noHat:1},
- {k:'frank_set_7',ch:'frank',n:'DJ',phones:['#fbfbf6','#7b2fd0'],medal:['#7b2fd0','#f5c542'],p:3500,noHat:1},
- {k:'frank_set_2',ch:'frank',n:'お祭り',band:['#fbfbf6','#e0262e'],hara:'#c9a46a',p:3500,noHat:1},
- {k:'wiener_cape_red',ch:'wiener',n:'赤いマント',cape:['#e0262e','#fbfbf6'],p:2500},
- {k:'wiener_cape_pink',ch:'wiener',n:'ピンクのマント',cape:['#ff7ab8','#fbfbf6'],p:2500},
- {k:'wiener_scarf_green',ch:'wiener',n:'緑のマフラー',scarf:['#2f8a3c','#f5c542'],p:1500},
- {k:'wiener_scarf_black',ch:'wiener',n:'黒いマフラー',scarf:['#22202a','#e0262e'],p:1500},
- {k:'wiener_phones_pink',ch:'wiener',n:'ピンクのヘッドホン',phones:['#22202a','#ff7ab8'],p:2000,noHat:1},
- {k:'wiener_horns_gold',ch:'wiener',n:'金のツノ',horns:'#f5c542',p:2000,noHat:1},
- {k:'wiener_band_white',ch:'wiener',n:'白いはちまき',band:['#fbfbf6','#e0262e'],p:1500,noHat:1},
- {k:'wiener_bandana_black',ch:'wiener',n:'黒いバンダナ',bandana:'#22202a',p:1500,noHat:1},
- {k:'wiener_sash_blue',ch:'wiener',n:'青いたすき',sash:['#2a5bd7','#fbfbf6'],p:1500},
- {k:'wiener_tie_red',ch:'wiener',n:'赤いネクタイ',tie:['#e0262e','#fbfbf6'],p:1500},
- {k:'wiener_bell_blue',ch:'wiener',n:'青いすず',bell:['#2a5bd7','#f5c542'],p:1500},
- {k:'wiener_hara_blue',ch:'wiener',n:'青い腹巻き',hara:'#2a5bd7',p:1500},
- {k:'wiener_set_0',ch:'wiener',n:'大天使',cape:['#fbfbf6','#f5c542'],halo:'#ffd84a',p:3500,noHat:1},
- {k:'wiener_set_4',ch:'wiener',n:'よっぱらい',tie:['#e0262e','#2a5bd7'],band:['#e0262e','#fbfbf6'],p:3500,noHat:1},
- {k:'wiener_set_3',ch:'wiener',n:'魔王',cape:['#22202a','#7b2fd0'],collar:1,horns:'#22202a',p:3500,noHat:1},
- {k:'bologna_cape_purple',ch:'bologna',n:'紫のマント',cape:['#7b2fd0','#f5c542'],p:2500},
- {k:'bologna_cape_sky',ch:'bologna',n:'水色のマント',cape:['#3fb5e8','#fbfbf6'],p:2500},
- {k:'bologna_scarf_blue',ch:'bologna',n:'青いマフラー',scarf:['#2a5bd7','#fbfbf6'],p:1500},
- {k:'bologna_scarf_yellow',ch:'bologna',n:'黄色いマフラー',scarf:['#f5c542','#e0262e'],p:1500},
- {k:'bologna_phones_purple',ch:'bologna',n:'紫のヘッドホン',phones:['#22202a','#7b2fd0'],p:2000,noHat:1},
- {k:'bologna_horns_pink',ch:'bologna',n:'ピンクのツノ',horns:'#ff7ab8',p:2000,noHat:1},
- {k:'bologna_band_pink',ch:'bologna',n:'ピンクのはちまき',band:['#ff7ab8','#fbfbf6'],p:1500,noHat:1},
- {k:'bologna_bow_sky',ch:'bologna',n:'水色の蝶ネクタイ',bow:'#3fb5e8',p:1500},
- {k:'bologna_hara_pink',ch:'bologna',n:'ピンクの腹巻き',hara:'#ff7ab8',p:1500},
- {k:'bologna_tie_pink',ch:'bologna',n:'ピンクのネクタイ',tie:['#ff7ab8','#fbfbf6'],p:1500},
- {k:'bologna_bell_pink',ch:'bologna',n:'ピンクのすず',bell:['#ff7ab8','#f5c542'],p:1500},
- {k:'bologna_ribbon_sky',ch:'bologna',n:'水色のリボン',ribbon:'#3fb5e8',p:1500,noHat:1},
- {k:'bologna_set_8',ch:'bologna',n:'アイドル',ribbon:'#ff5c9e',sash:['#ffd6e8','#ff5c9e'],p:3500,noHat:1},
- {k:'bologna_set_1',ch:'bologna',n:'ロックスター',phones:['#22202a','#e0262e'],scarf:['#22202a','#e0262e'],p:3500,noHat:1},
- {k:'bologna_set_6',ch:'bologna',n:'ネコ執事',ears:['#22202a','#ffb3c7'],bow:'#22202a',p:3500,noHat:1}];
+ {k:'sausage_hero',ch:'sausage',n:'ヒーロー',cape:['#d9262f','#ffcf33'],p:1000},
+ {k:'sausage_hachimaki',ch:'sausage',n:'はちまき',band:['#fbfbf6','#e0262e'],p:500,noHat:1},
+ {k:'sausage_halo',ch:'sausage',n:'天使の輪',halo:'#ffd84a',p:700,noHat:1},
+ {k:'sausage_medal',ch:'sausage',n:'金メダル',medal:['#e0262e','#f5c542'],p:500},
+ {k:'sausage_bandana',ch:'sausage',n:'バンダナ',bandana:'#2a5bd7',p:500,noHat:1},
+ {k:'chorizo_vampire',ch:'chorizo',n:'ヴァンパイア',cape:['#1d1528','#c3122b'],collar:1,p:1000},
+ {k:'chorizo_champion',ch:'chorizo',n:'チャンピオン',belt:['#2b1c12','#f5c542'],p:500},
+ {k:'chorizo_medal',ch:'chorizo',n:'金メダル',medal:['#22202a','#f5c542'],p:500},
+ {k:'chorizo_bandana',ch:'chorizo',n:'バンダナ',bandana:'#22202a',p:500,noHat:1},
+ {k:'chorizo_scarf',ch:'chorizo',n:'マフラー',scarf:['#22202a','#fbfbf6'],p:500},
+ {k:'frank_king',ch:'frank',n:'キング',cape:['#6a2fb5','#f5c542'],p:1000},
+ {k:'frank_bowtie',ch:'frank',n:'蝶ネクタイ',bow:'#2f6fe0',p:500},
+ {k:'frank_scarf',ch:'frank',n:'マフラー',scarf:['#2f8a3c','#fbfbf6'],p:500},
+ {k:'frank_halo',ch:'frank',n:'天使の輪',halo:'#ffd84a',p:700,noHat:1},
+ {k:'frank_hachimaki',ch:'frank',n:'はちまき',band:['#23407d','#fbfbf6'],p:500,noHat:1},
+ {k:'wiener_knight',ch:'wiener',n:'ナイト',cape:['#23407d','#d4dbe8'],p:1000},
+ {k:'wiener_scarf',ch:'wiener',n:'マフラー',scarf:['#e3382f','#fbfbf6'],p:500},
+ {k:'wiener_bandana',ch:'wiener',n:'バンダナ',bandana:'#e0262e',p:500,noHat:1},
+ {k:'wiener_medal',ch:'wiener',n:'銀メダル',medal:['#2a5bd7','#d9dee6'],p:500},
+ {k:'wiener_bowtie',ch:'wiener',n:'蝶ネクタイ',bow:'#e0262e',p:500},
+ {k:'bologna_angel',ch:'bologna',n:'エンジェル',cape:['#fbfbf6','#9fd6ff'],p:1000},
+ {k:'bologna_ribbon',ch:'bologna',n:'リボン',ribbon:'#ff5c9e',p:500,noHat:1},
+ {k:'bologna_scarf',ch:'bologna',n:'マフラー',scarf:['#ff7ab8','#fbfbf6'],p:500},
+ {k:'bologna_halo',ch:'bologna',n:'天使の輪',halo:'#ffd84a',p:700,noHat:1},
+ {k:'bologna_bandana',ch:'bologna',n:'バンダナ',bandana:'#3fb5e8',p:500,noHat:1},
+ {k:'sausage_neko',ch:'sausage',n:'ネコ耳',ears:['#8a4a26','#ffb3c7'],p:700,noHat:1},
+ {k:'sausage_tie',ch:'sausage',n:'ネクタイ',tie:['#c3122b','#23407d'],p:500},
+ {k:'sausage_hara',ch:'sausage',n:'腹巻き',hara:'#c9a46a',p:500},
+ {k:'chorizo_horns',ch:'chorizo',n:'デビルのツノ',horns:'#2a2230',p:700,noHat:1},
+ {k:'chorizo_phones',ch:'chorizo',n:'ヘッドホン',phones:['#22202a','#e0262e'],p:700,noHat:1},
+ {k:'chorizo_bell',ch:'chorizo',n:'すず',bell:['#22202a','#f5c542'],p:500},
+ {k:'frank_neko',ch:'frank',n:'ネコ耳',ears:['#22202a','#ffb3c7'],p:700,noHat:1},
+ {k:'frank_sash',ch:'frank',n:'主役たすき',sash:['#fbfbf6','#e0262e'],p:500},
+ {k:'frank_tie',ch:'frank',n:'ネクタイ',tie:['#2f8a3c','#f5c542'],p:500},
+ {k:'wiener_phones',ch:'wiener',n:'ヘッドホン',phones:['#fbfbf6','#3fb5e8'],p:700,noHat:1},
+ {k:'wiener_hara',ch:'wiener',n:'腹巻き',hara:'#d9262f',p:500},
+ {k:'wiener_horns',ch:'wiener',n:'オニのツノ',horns:'#f5e3a0',p:700,noHat:1},
+ {k:'bologna_neko',ch:'bologna',n:'ネコ耳',ears:['#fbfbf6','#ffb3c7'],p:700,noHat:1},
+ {k:'bologna_bell',ch:'bologna',n:'すず',bell:['#e0262e','#f5c542'],p:500},
+ {k:'bologna_sash',ch:'bologna',n:'主役たすき',sash:['#ffd6e8','#ff5c9e'],p:500},
+ {k:'sausage_cape_blue',ch:'sausage',n:'青いマント',cape:['#2a5bd7','#fbfbf6'],p:1000},
+ {k:'sausage_cape_black',ch:'sausage',n:'黒いマント',cape:['#22202a','#e0262e'],p:1000},
+ {k:'sausage_scarf_blue',ch:'sausage',n:'青いマフラー',scarf:['#2a5bd7','#fbfbf6'],p:500},
+ {k:'sausage_scarf_yellow',ch:'sausage',n:'黄色いマフラー',scarf:['#f5c542','#e0262e'],p:500},
+ {k:'sausage_phones_red',ch:'sausage',n:'赤いヘッドホン',phones:['#22202a','#e0262e'],p:700,noHat:1},
+ {k:'sausage_horns_gold',ch:'sausage',n:'金のツノ',horns:'#f5c542',p:700,noHat:1},
+ {k:'sausage_bow_red',ch:'sausage',n:'赤い蝶ネクタイ',bow:'#e0262e',p:500},
+ {k:'sausage_bow_black',ch:'sausage',n:'黒い蝶ネクタイ',bow:'#22202a',p:500},
+ {k:'sausage_sash_white',ch:'sausage',n:'白いたすき',sash:['#fbfbf6','#e0262e'],p:500},
+ {k:'sausage_tie_blue',ch:'sausage',n:'青いネクタイ',tie:['#2a5bd7','#fbfbf6'],p:500},
+ {k:'sausage_bell_red',ch:'sausage',n:'赤いすず',bell:['#e0262e','#f5c542'],p:500},
+ {k:'sausage_bandana_red',ch:'sausage',n:'赤いバンダナ',bandana:'#e0262e',p:500,noHat:1},
+ {k:'sausage_set_0',ch:'sausage',n:'大天使',cape:['#fbfbf6','#f5c542'],halo:'#ffd84a',p:1500,noHat:1},
+ {k:'sausage_set_1',ch:'sausage',n:'ロックスター',phones:['#22202a','#e0262e'],scarf:['#22202a','#e0262e'],p:1500,noHat:1},
+ {k:'sausage_set_2',ch:'sausage',n:'お祭り',band:['#fbfbf6','#e0262e'],hara:'#c9a46a',p:1500,noHat:1},
+ {k:'chorizo_cape_purple',ch:'chorizo',n:'紫のマント',cape:['#7b2fd0','#f5c542'],p:1000},
+ {k:'chorizo_cape_white',ch:'chorizo',n:'白いマント',cape:['#fbfbf6','#e0262e'],p:1000},
+ {k:'chorizo_scarf_red',ch:'chorizo',n:'赤いマフラー',scarf:['#e0262e','#fbfbf6'],p:500},
+ {k:'chorizo_scarf_sky',ch:'chorizo',n:'水色のマフラー',scarf:['#3fb5e8','#fbfbf6'],p:500},
+ {k:'chorizo_phones_silver',ch:'chorizo',n:'銀のヘッドホン',phones:['#22202a','#d9dee6'],p:700,noHat:1},
+ {k:'chorizo_horns_silver',ch:'chorizo',n:'銀のツノ',horns:'#d9dee6',p:700,noHat:1},
+ {k:'chorizo_bow_black',ch:'chorizo',n:'黒い蝶ネクタイ',bow:'#22202a',p:500},
+ {k:'chorizo_band_black',ch:'chorizo',n:'黒いはちまき',band:['#22202a','#e0262e'],p:500,noHat:1},
+ {k:'chorizo_hara_black',ch:'chorizo',n:'黒い腹巻き',hara:'#22202a',p:500},
+ {k:'chorizo_sash_gold',ch:'chorizo',n:'金のたすき',sash:['#f5c542','#e0262e'],p:500},
+ {k:'chorizo_tie_black',ch:'chorizo',n:'黒いネクタイ',tie:['#22202a','#e0262e'],p:500},
+ {k:'chorizo_bandana_sky',ch:'chorizo',n:'水色のバンダナ',bandana:'#3fb5e8',p:500,noHat:1},
+ {k:'chorizo_set_3',ch:'chorizo',n:'魔王',cape:['#22202a','#7b2fd0'],collar:1,horns:'#22202a',p:1500,noHat:1},
+ {k:'chorizo_set_4',ch:'chorizo',n:'よっぱらい',tie:['#e0262e','#2a5bd7'],band:['#e0262e','#fbfbf6'],p:1500,noHat:1},
+ {k:'chorizo_set_5',ch:'chorizo',n:'王者',belt:['#2b1c12','#f5c542'],cape:['#e0262e','#f5c542'],p:1500},
+ {k:'frank_cape_red',ch:'frank',n:'赤いマント',cape:['#e0262e','#fbfbf6'],p:1000},
+ {k:'frank_cape_green',ch:'frank',n:'緑のマント',cape:['#2f8a3c','#f5c542'],p:1000},
+ {k:'frank_scarf_blue',ch:'frank',n:'青いマフラー',scarf:['#2a5bd7','#fbfbf6'],p:500},
+ {k:'frank_scarf_purple',ch:'frank',n:'紫のマフラー',scarf:['#7b2fd0','#f5c542'],p:500},
+ {k:'frank_phones_yellow',ch:'frank',n:'黄色いヘッドホン',phones:['#22202a','#f5c542'],p:700,noHat:1},
+ {k:'frank_horns_black',ch:'frank',n:'黒いツノ',horns:'#22202a',p:700,noHat:1},
+ {k:'frank_band_red',ch:'frank',n:'赤いはちまき',band:['#e0262e','#fbfbf6'],p:500,noHat:1},
+ {k:'frank_bandana_green',ch:'frank',n:'緑のバンダナ',bandana:'#2f8a3c',p:500,noHat:1},
+ {k:'frank_hara_green',ch:'frank',n:'緑の腹巻き',hara:'#2f8a3c',p:500},
+ {k:'frank_bell_green',ch:'frank',n:'緑のすず',bell:['#2f8a3c','#f5c542'],p:500},
+ {k:'frank_bow_yellow',ch:'frank',n:'黄色い蝶ネクタイ',bow:'#f5c542',p:500},
+ {k:'frank_tie_purple',ch:'frank',n:'紫のネクタイ',tie:['#7b2fd0','#f5c542'],p:500},
+ {k:'frank_set_6',ch:'frank',n:'ネコ執事',ears:['#22202a','#ffb3c7'],bow:'#22202a',p:1500,noHat:1},
+ {k:'frank_set_7',ch:'frank',n:'DJ',phones:['#fbfbf6','#7b2fd0'],medal:['#7b2fd0','#f5c542'],p:1500,noHat:1},
+ {k:'frank_set_2',ch:'frank',n:'お祭り',band:['#fbfbf6','#e0262e'],hara:'#c9a46a',p:1500,noHat:1},
+ {k:'wiener_cape_red',ch:'wiener',n:'赤いマント',cape:['#e0262e','#fbfbf6'],p:1000},
+ {k:'wiener_cape_pink',ch:'wiener',n:'ピンクのマント',cape:['#ff7ab8','#fbfbf6'],p:1000},
+ {k:'wiener_scarf_green',ch:'wiener',n:'緑のマフラー',scarf:['#2f8a3c','#f5c542'],p:500},
+ {k:'wiener_scarf_black',ch:'wiener',n:'黒いマフラー',scarf:['#22202a','#e0262e'],p:500},
+ {k:'wiener_phones_pink',ch:'wiener',n:'ピンクのヘッドホン',phones:['#22202a','#ff7ab8'],p:700,noHat:1},
+ {k:'wiener_horns_gold',ch:'wiener',n:'金のツノ',horns:'#f5c542',p:700,noHat:1},
+ {k:'wiener_band_white',ch:'wiener',n:'白いはちまき',band:['#fbfbf6','#e0262e'],p:500,noHat:1},
+ {k:'wiener_bandana_black',ch:'wiener',n:'黒いバンダナ',bandana:'#22202a',p:500,noHat:1},
+ {k:'wiener_sash_blue',ch:'wiener',n:'青いたすき',sash:['#2a5bd7','#fbfbf6'],p:500},
+ {k:'wiener_tie_red',ch:'wiener',n:'赤いネクタイ',tie:['#e0262e','#fbfbf6'],p:500},
+ {k:'wiener_bell_blue',ch:'wiener',n:'青いすず',bell:['#2a5bd7','#f5c542'],p:500},
+ {k:'wiener_hara_blue',ch:'wiener',n:'青い腹巻き',hara:'#2a5bd7',p:500},
+ {k:'wiener_set_0',ch:'wiener',n:'大天使',cape:['#fbfbf6','#f5c542'],halo:'#ffd84a',p:1500,noHat:1},
+ {k:'wiener_set_4',ch:'wiener',n:'よっぱらい',tie:['#e0262e','#2a5bd7'],band:['#e0262e','#fbfbf6'],p:1500,noHat:1},
+ {k:'wiener_set_3',ch:'wiener',n:'魔王',cape:['#22202a','#7b2fd0'],collar:1,horns:'#22202a',p:1500,noHat:1},
+ {k:'bologna_cape_purple',ch:'bologna',n:'紫のマント',cape:['#7b2fd0','#f5c542'],p:1000},
+ {k:'bologna_cape_sky',ch:'bologna',n:'水色のマント',cape:['#3fb5e8','#fbfbf6'],p:1000},
+ {k:'bologna_scarf_blue',ch:'bologna',n:'青いマフラー',scarf:['#2a5bd7','#fbfbf6'],p:500},
+ {k:'bologna_scarf_yellow',ch:'bologna',n:'黄色いマフラー',scarf:['#f5c542','#e0262e'],p:500},
+ {k:'bologna_phones_purple',ch:'bologna',n:'紫のヘッドホン',phones:['#22202a','#7b2fd0'],p:700,noHat:1},
+ {k:'bologna_horns_pink',ch:'bologna',n:'ピンクのツノ',horns:'#ff7ab8',p:700,noHat:1},
+ {k:'bologna_band_pink',ch:'bologna',n:'ピンクのはちまき',band:['#ff7ab8','#fbfbf6'],p:500,noHat:1},
+ {k:'bologna_bow_sky',ch:'bologna',n:'水色の蝶ネクタイ',bow:'#3fb5e8',p:500},
+ {k:'bologna_hara_pink',ch:'bologna',n:'ピンクの腹巻き',hara:'#ff7ab8',p:500},
+ {k:'bologna_tie_pink',ch:'bologna',n:'ピンクのネクタイ',tie:['#ff7ab8','#fbfbf6'],p:500},
+ {k:'bologna_bell_pink',ch:'bologna',n:'ピンクのすず',bell:['#ff7ab8','#f5c542'],p:500},
+ {k:'bologna_ribbon_sky',ch:'bologna',n:'水色のリボン',ribbon:'#3fb5e8',p:500,noHat:1},
+ {k:'bologna_set_8',ch:'bologna',n:'アイドル',ribbon:'#ff5c9e',sash:['#ffd6e8','#ff5c9e'],p:1500,noHat:1},
+ {k:'bologna_set_1',ch:'bologna',n:'ロックスター',phones:['#22202a','#e0262e'],scarf:['#22202a','#e0262e'],p:1500,noHat:1},
+ {k:'bologna_set_6',ch:'bologna',n:'ネコ執事',ears:['#22202a','#ffb3c7'],bow:'#22202a',p:1500,noHat:1},
+ {k:'sausage_r_jersey',ch:'sausage',n:'サッカー部',wear:{t:'jersey',c:['#e0262e','#fbfbf6','#22202a'],n:'10'},rare:1,p:3000},
+ {k:'sausage_r_tux',ch:'sausage',n:'タキシード',wear:{t:'tux',c:['#22202a','#fbfbf6','#e0262e']},rare:1,p:3000},
+ {k:'sausage_r_hoodie',ch:'sausage',n:'パーカー',wear:{t:'hoodie',c:['#3a7bd5','#fbfbf6','#4a4a55']},rare:1,p:3000},
+ {k:'sausage_r_chef',ch:'sausage',n:'コックさん',wear:{t:'chef',c:['#fbfbf6','#e0262e','#22202a']},rare:1,p:3000,noHat:1},
+ {k:'chorizo_r_gaku',ch:'chorizo',n:'学ラン',wear:{t:'gaku',c:['#1d1f2e','#f5c542']},rare:1,p:3000},
+ {k:'chorizo_r_karate',ch:'chorizo',n:'空手家',wear:{t:'karate',c:['#f6f3ea','#22202a']},rare:1,p:3000},
+ {k:'chorizo_r_sweater',ch:'chorizo',n:'冬のセーター',wear:{t:'sweater',c:['#2f6b3a','#fbfbf6','#e0262e']},rare:1,p:3000},
+ {k:'chorizo_r_aloha',ch:'chorizo',n:'アロハシャツ',wear:{t:'aloha',c:['#2a5bd7','#ff7ab8','#2f8a3c','#e2cf9e']},rare:1,p:3000},
+ {k:'frank_r_baseball',ch:'frank',n:'野球部',wear:{t:'baseball',c:['#23407d','#e0262e'],n:'7'},rare:1,p:3000,noHat:1},
+ {k:'frank_r_overall',ch:'frank',n:'オーバーオール',wear:{t:'overall',c:['#3b5a8c','#e0262e','#f5c542']},rare:1,p:3000},
+ {k:'frank_r_happi',ch:'frank',n:'お祭りはっぴ',wear:{t:'happi',c:['#23407d','#fbfbf6']},rare:1,p:3000,noHat:1},
+ {k:'frank_r_jersey',ch:'frank',n:'サッカー部',wear:{t:'jersey',c:['#2a5bd7','#f5c542','#fbfbf6'],n:'9'},rare:1,p:3000},
+ {k:'wiener_r_sailor',ch:'wiener',n:'セーラー服',wear:{t:'sailor',c:['#23407d','#e0262e']},rare:1,p:3000},
+ {k:'wiener_r_tux',ch:'wiener',n:'タキシード',wear:{t:'tux',c:['#23407d','#fbfbf6','#f5c542']},rare:1,p:3000},
+ {k:'wiener_r_hoodie',ch:'wiener',n:'パーカー',wear:{t:'hoodie',c:['#8a8f99','#fbfbf6','#22202a']},rare:1,p:3000},
+ {k:'wiener_r_karate',ch:'wiener',n:'空手家',wear:{t:'karate',c:['#f6f3ea','#e0262e']},rare:1,p:3000},
+ {k:'bologna_r_sailor',ch:'bologna',n:'セーラー服',wear:{t:'sailor',c:['#1d3f8a','#ff5c9e']},rare:1,p:3000},
+ {k:'bologna_r_sweater',ch:'bologna',n:'冬のセーター',wear:{t:'sweater',c:['#c3122b','#fbfbf6','#2f8a3c']},rare:1,p:3000},
+ {k:'bologna_r_chef',ch:'bologna',n:'コックさん',wear:{t:'chef',c:['#fbfbf6','#3fb5e8','#22202a']},rare:1,p:3000,noHat:1},
+ {k:'bologna_r_aloha',ch:'bologna',n:'アロハシャツ',wear:{t:'aloha',c:['#e0262e','#fbfbf6','#2f8a3c','#e2cf9e']},rare:1,p:3000}];
 function cosE(k){return k&&k.startsWith('cos_')&&window.COSD?window.COSD.find(x=>x&&'cos_'+x.k===k):null;}window.cosE=cosE;
 /* 体の太さ：高さyでの胴の断面（だ円）。モデルごとに1回だけ測る */
 function cosProf(M){if(M.cpf)return M.cpf;const P0=M.P0,bi=M.bi,n=P0.length/3,N=41,B=[...Array(N)].map(()=>[9,-9,9,-9]);
@@ -637,6 +657,7 @@ function cosProf(M){if(M.cpf)return M.cpf;const P0=M.P0,bi=M.bi,n=P0.length/3,N=
  const NA=32,NH=81,RD=[...Array(NH)].map(()=>new Float32Array(NA));
  for(let i=0;i<n;i++){if(bi[i*2]!==0)continue;const j=Math.round(P0[i*3+1]*80);if(j<0||j>=NH)continue;const dx=P0[i*3]-c0x,dz=P0[i*3+2]-c0z,k=((Math.round(Math.atan2(dx,-dz)/(Math.PI*2)*NA)%NA)+NA)%NA;RD[j][k]=Math.max(RD[j][k],Math.hypot(dx,dz));}
  for(let it=0;it<3;it++){const S2=RD.map(r=>Float32Array.from(r));for(let j=0;j<NH;j++)for(let k=0;k<NA;k++){let m=0;for(let dj=it?0:-1;dj<=(it?0:1);dj++)for(let dk=-1;dk<=1;dk++){const jj=j+dj;if(jj<0||jj>=NH)continue;m=Math.max(m,S2[jj][(k+dk+NA)%NA]*(dj||dk?.985:1));}RD[j][k]=m;}}   // すき間をうめ、少しなめらかに
+ for(let k=0;k<NA;k++){const c=Float32Array.from(RD.map(r=>r[k]));for(let j=0;j<NH;j++){let m=c[j];for(let a=1;a<=5;a++)for(let b=1;b<=5;b++){const ja=j-a,jb=j+b;if(ja<0||jb>=NH)continue;m=Math.max(m,(c[ja]*b+c[jb]*a)/(a+b));}RD[j][k]=m;}}   // 縦のすき間（頂点の少ない段）でへこまないように
  const rdAt=(y,th)=>{const t=Math.min(80,Math.max(0,y*80)),j=Math.min(79,Math.floor(t)),f=t-j,q=((th/(Math.PI*2)*NA)%NA+NA)%NA,k=Math.floor(q),g=q-k,k2=(k+1)%NA;return(RD[j][k]*(1-g)+RD[j][k2]*g)*(1-f)+(RD[j+1][k]*(1-g)+RD[j+1][k2]*g)*f;};
  const F=y=>{const t=Math.min(40,Math.max(0,y*40)),j=Math.min(39,Math.floor(t)),f=t-j,a=E[j],b=E[j+1];
   return{cx:a.cx+(b.cx-a.cx)*f,rx:a.rx+(b.rx-a.rx)*f,cz:a.cz+(b.cz-a.cz)*f,rz:a.rz+(b.rz-a.rz)*f,c0x,c0z,rd:th=>rdAt(y,th)};};F.top=top;return M.cpf=F;}
@@ -647,22 +668,23 @@ const cosOn=(e,th,off,o)=>{const s=Math.sin(th),c=Math.cos(th);o.p.set(e.cx+(e.r
 const cosHx=c=>{const q=new THREE.Color(c);return[q.r,q.g,q.b];},cosMul=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
 /* 薄い板（表と裏と縁のある、閉じた形）。fn(u,v,o,d)で形を決める（o.p＝位置、o.n＝表の向き、どちらもモデルの座標）。毎フレーム形を作り直す */
 function cosSheet(nu,nv,loop,th,fn,colF,op){const N=nu*nv,pos=new Float32Array(N*6),col=new Float32Array(N*6),ol=new Float32Array(N*6),U=new Float32Array(N),Vv=new Float32Array(N),rest=[],o={p:new THREE.Vector3(),n:new THREE.Vector3()};
- for(let j=0;j<nv;j++)for(let k=0;k<nu;k++){const i=j*nu+k,u=loop?k/nu:k/(nu-1),v=j/(nv-1);U[i]=u;Vv[i]=v;o.p.set(0,0,0);fn(u,v,o,null);rest[i]=[o.p.clone(),o.n.clone()];col.set(colF(u,v,0),i*3);col.set(colF(u,v,1),(N+i)*3);}
+ const mp=op&&op.map,uvA=mp?new Float32Array(N*4):null;
+ for(let j=0;j<nv;j++)for(let k=0;k<nu;k++){const i=j*nu+k,u=loop?k/nu:k/(nu-1),v=j/(nv-1);U[i]=u;Vv[i]=v;if(mp){const q=op.uvF?op.uvF(u,v):[u,1-v];uvA[i*2]=uvA[(N+i)*2]=q[0];uvA[i*2+1]=uvA[(N+i)*2+1]=q[1];}o.p.set(0,0,0);fn(u,v,o,null);rest[i]=[o.p.clone(),o.n.clone()];col.set(colF(u,v,0),i*3);col.set(colF(u,v,1),(N+i)*3);}
  const R=i=>i<N?rest[i][0].clone():rest[i-N][0].clone().addScaledVector(rest[i-N][1],-th),ix=[];
  const tri=(a,b,c,ref)=>{const A=R(a),n=R(b).sub(A).cross(R(c).sub(A));if(n.dot(ref)<0)ix.push(a,c,b);else ix.push(a,b,c);};   // 表は外向き・裏は内向き・縁は横向きにそろえる（縁取りが正しく出るように）
  const ku=loop?nu:nu-1;
  for(let j=0;j<nv-1;j++)for(let k=0;k<ku;k++){const k2=(k+1)%nu,a=j*nu+k,b=j*nu+k2,c=(j+1)*nu+k2,d=(j+1)*nu+k,n=rest[a][1],m=n.clone().negate();tri(a,b,c,n);tri(a,c,d,n);tri(a+N,b+N,c+N,m);tri(a+N,c+N,d+N,m);}
  const rim=(a,b,inn)=>{const ref=rest[a][0].clone().sub(rest[inn][0]);tri(a,b,b+N,ref);tri(a,b+N,a+N,ref);};
  for(let k=0;k<ku;k++){const k2=(k+1)%nu;rim(k,k2,nu+k);rim((nv-1)*nu+k,(nv-1)*nu+k2,(nv-2)*nu+k);}
- if(!loop)for(let j=0;j<nv-1;j++){rim(j*nu,(j+1)*nu,j*nu+1);rim(j*nu+nu-1,(j+1)*nu+nu-1,j*nu+nu-2);}
+ if(!loop&&!(op&&op.noSide))for(let j=0;j<nv-1;j++){rim(j*nu,(j+1)*nu,j*nu+1);rim(j*nu+nu-1,(j+1)*nu+nu-1,j*nu+nu-2);}
  const bc=col.slice(),lt=op&&op.lit||0,sh=op&&op.sh||0;
- const g=new THREE.BufferGeometry(),og=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(ix);og.setAttribute('position',new THREE.BufferAttribute(ol,3));og.setIndex(ix);
- const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})),om=new THREE.Mesh(og,INK);m.frustumCulled=om.frustumCulled=false;m.layers.enable(1);om.layers.enable(1);
+ const g=new THREE.BufferGeometry(),og=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));if(mp)g.setAttribute('uv',new THREE.BufferAttribute(uvA,2));g.setIndex(ix);og.setAttribute('position',new THREE.BufferAttribute(ol,3));og.setIndex(ix);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:mp||null})),om=new THREE.Mesh(og,INK);m.frustumCulled=om.frustumCulled=false;m.layers.enable(1);om.layers.enable(1);
  const t=new THREE.Vector3();
  return{ms:[m,om],upd(d,W){for(let i=0;i<N;i++){o.p.set(0,0,0);fn(U[i],Vv[i],o,d);W(t.copy(o.p).addScaledVector(o.n,-th));pos[(N+i)*3]=t.x;pos[(N+i)*3+1]=t.y;pos[(N+i)*3+2]=t.z;W(t.copy(o.p));pos[i*3]=t.x;pos[i*3+1]=t.y;pos[i*3+2]=t.z;}
    g.attributes.position.needsUpdate=true;g.computeVertexNormals();const nr=g.attributes.normal.array,gw=0.011;for(let i=0;i<N*6;i++)ol[i]=pos[i]+nr[i]*gw;og.attributes.position.needsUpdate=true;
    if(lt){for(let i=0;i<N*2;i++){const q=Math.max(0,nr[i*3]*COSL.x+nr[i*3+1]*COSL.y+nr[i*3+2]*COSL.z),k=1+(.6+.48*q-1)*lt,s=sh*Math.pow(q,24);for(let c=0;c<3;c++)col[i*3+c]=Math.min(1,bc[i*3+c]*k+s);}g.attributes.color.needsUpdate=true;}},
-  dispose(){g.dispose();og.dispose();m.material.dispose();}};}
+  dispose(){g.dispose();og.dispose();m.material.dispose();if(mp)mp.dispose();}};}
 /* 光と影：面の向きで明るさを変える（上・手前から光が当たる）。lit＝効かせる強さ、sh＝つや */
 const COSL=new THREE.Vector3(.35,.85,.4).normalize();
 /* 管（ツノ・輪・バンド）：fn(v,d,f)で中心f.cと太さf.rを決める。ref＝管をねじらないための向き、closed＝輪 */
@@ -753,13 +775,140 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   L.push(cosSheet(80,6,true,.014,(u,v,o)=>{const y=Y+(.5-v)*.055;o.p.y=y;cosOnR(E(y),u*Math.PI*2,.009+.004*Math.sin(v*Math.PI),o);},(u,v,i)=>cosMul(c0,i?.8:(v<.15||v>.85)?.75:1),{lit:.9,sh:.15}));
   L.push(cosSheet(17,11,false,.012,(u,v,o)=>{const a=u*2-1,b=v*2-1,el=Math.min(1,Math.hypot(a,b*1.0)),y=Y-b*.062*Math.sqrt(1-a*a*.35),ee=E(y);o.p.y=y;cosOnR(ee,Math.PI+a*.7,.024+.014*Math.cos(Math.min(1,Math.hypot(a,b))*Math.PI*.5),o);},
    (u,v,i)=>{const r=Math.hypot(u*2-1,v*2-1);return i?cosMul(c1,.7):cosMul(c1,r<.35?1.15:r<.45?.75:r>.92?.85:1.05);},{lit:.5,sh:.6}));}
+ /* ===== レア：体に着る服（胴・そで・ズボン・帽子）。e.wear={t:種類,c:[色…],n:背番号} ===== */
+ if(e.wear){const w=e.wear,T=w.t,PI=Math.PI,H=w.c,c0=cosHx(H[0]),c1=cosHx(H[1]||'#fbfbf6'),c2=cosHx(H[2]||'#22202a'),Y0=.33,Y1=.745,TW=512,TH=256;
+  const X=th=>(1-th/(PI*2))*TW,Yp=y=>(Y1-y)/(Y1-Y0)*TH,sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t),V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+  let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const tex=(draw,w2,h2)=>{const cv=document.createElement('canvas');cv.width=w2||TW;cv.height=h2||TH;const g=cv.getContext('2d');draw(g,cv.width,cv.height);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;};
+  const sh=(hx,k)=>{const q=new THREE.Color(hx);q.multiplyScalar(k);return '#'+q.getHexString();};
+  /* 首まわりの形（上のふちの高さ） */
+  const NK={round:th=>.618+.112*sm(Math.abs(th-PI)/1.25),v:th=>.55+.18*Math.pow(Math.min(1,Math.abs(th-PI)/.85),.85),high:th=>.63+.10*sm(Math.abs(th-PI)/1.35)};
+  const nk=NK[w.nk||'round'];
+  /* 胴：首から yb まで。map＝模様（横が体のまわり、たてが高さ）。fl＝すその広がり、cap＝下をすぼめて閉じる */
+  const torso=(yb,nkf,off,map,fl,cap)=>{const pt=(u,v,o)=>{const th=u*PI*2,yt=nkf(th),y=yt+(yb-yt)*v,ee=E(Math.max(.35,y));o.p.y=y;
+     cosOnR(ee,th,off+.004*Math.max(0,1-v*14)+.004*Math.max(0,1-(1-v)*14)+(fl||0)*sm((.45-y)/.12),o);
+     if(cap&&v>.8){const k=1-.55*sm((v-.8)/.2);o.p.x=ee.c0x+(o.p.x-ee.c0x)*k;o.p.z=ee.c0z+(o.p.z-ee.c0z)*k;o.p.y-=.02*sm((v-.8)/.2);o.n.y-=.8*sm((v-.8)/.2);o.n.normalize();}return y;};
+   const q={p:V3(0,0,0),n:V3(0,0,0)};
+   return cosSheet(97,28,false,.008,(u,v,o)=>{pt(u,v,o);},(u,v,i)=>i?[.55,.55,.55]:[1,1,1],{lit:.85,sh:.04,map,uvF:(u,v)=>{const y=pt(u,v,q);return[1-u,(y-Y0)/(Y1-Y0)];},noSide:1});};
+  /* 腕・脚の筒（b＝骨。1/3上腕 2/4前腕 5/7もも 6/8すね）。t0〜t1は骨の長さに対する割合 */
+  const bv=b=>{const a=SAU.A[b],q=SAU.Bp[b];return{A:V3(a[0],a[1],a[2]),D:V3(q[0]-a[0],q[1]-a[1],q[2]-a[2])};};
+  const limbR=b=>{const{A,D}=bv(b),Ln=D.length(),d=D.clone().normalize(),P0=M.P0,bi=M.bi,n=P0.length/3,v=V3(0,0,0);let r=0;
+   for(let i=0;i<n;i++){if(bi[i*2]!==b)continue;v.set(P0[i*3]-A.x,P0[i*3+1]-A.y,P0[i*3+2]-A.z);const t=v.dot(d);if(t<Ln*.2||t>Ln*.85)continue;r=Math.max(r,Math.sqrt(Math.max(0,v.lengthSq()-t*t)));}return Math.min(.05,r||.025);};
+  const tube=(b,t0,t1,r0,r1,colF,op,cuff,tp,tp0)=>{const{A,D}=bv(b),Ln=D.length(),d=D.clone().normalize(),P=Math.abs(d.y)>.7?V3(0,0,1):V3(0,1,0);P.addScaledVector(d,-P.dot(d)).normalize();const Q=V3(0,0,0).crossVectors(d,P);
+   const s=cosSheet(22,9,true,.008,(u,v,o)=>{const an=u*PI*2,t=t0+(t1-t0)*v,r=(r0+(r1-r0)*v)*(tp?1-tp*sm((v-.78)/.22):1)*(tp0?1-tp0*sm((.2-v)/.2):1)+(cuff||0)*Math.max(0,1-(1-v)*7);o.n.copy(P).multiplyScalar(Math.cos(an)).addScaledVector(Q,Math.sin(an));o.p.copy(A).addScaledVector(d,t*Ln).addScaledVector(o.n,r);},colF,Object.assign({lit:.85,sh:.04},op||{}));s.b=b;L.push(s);return s;};
+  const rA=limbR(1),rL=limbR(5);
+  const solid=(c,cc,k0)=>(u,v,i)=>cosMul(cc&&v>(k0||.82)?cc:c,i?.6:1);
+  /* そで：sl='s'半そで 'l'長そで 'm'七分。c＝色（またはmap） */
+  const sleeves=(sl,colF,op,cf)=>{for(const s of[1,3]){if(sl==='s')tube(s,-.05,.8,rA+.026,rA+.03,colF,op,.004);
+    else{tube(s,-.05,1.12,rA+.022,rA+.024,colF,op,0,.35);tube(s+1,-.1,sl==='m'?.5:.8,rA+.024,rA+(sl==='m'?.034:.026),cf||colF,op,.004,0,.35);}}};
+  /* ズボン：ln='s'半ズボン 'l'長ズボン */
+  const pants=(ln,colF,op,map)=>{L.push(torso(.335,()=>.47,.014,map||tex((g,W,Hh)=>{g.fillStyle='#fff';g.fillRect(0,0,W,Hh);}),0,1));
+   for(const s of[5,7]){if(ln==='s')tube(s,-.1,.62,rL+.03,rL+.034,colF,op,.004);else{tube(s,-.1,1.12,rL+.028,rL+.026,colF,op,0,.4);tube(s+1,-.12,.8,rL+.026,rL+.03,colF,op,.004,0,.4);}}};
+  const pantsC=(ln,hx,op)=>{const m=tex((g,W,Hh)=>{g.fillStyle=hx;g.fillRect(0,0,W,Hh);g.fillStyle=sh(hx,.82);g.fillRect(0,Hh*.18,W,7);});pants(ln,solid(cosHx(hx)),op,m);};
+  const skirt=hx=>{const c=cosHx(hx);L.push(cosSheet(97,10,false,.008,(u,v,o)=>{const th=u*PI*2,y=.475-v*.19,ee=E(Math.max(.35,y));o.p.y=y;cosOnR(ee,th,.014+.075*sm((.43-y)/.15)+.007*Math.abs(Math.sin(u*PI*28))*v,o);},
+   (u,v,i)=>cosMul(c,i?.55:(.86+.14*Math.abs(Math.sin(u*PI*28)))*(v<.08?.85:1)),{lit:.85}));};
+  const btn=(y,th,r,c,off)=>L.push(knot(frameAt(y,th,(off||.014)+r*.2),r,r,r*.45,c,{lit:.8,sh:.6}));
+  const ring=(y,h,off,c,op)=>L.push(cosSheet(72,5,true,.01,(u,v,o)=>{const yy=y+(.5-v)*h;o.p.y=yy;cosOnR(E(yy),u*PI*2,off+.006*Math.sin(v*PI),o);},(u,v,i)=>cosMul(c,i?.7:1),op||{lit:.9}));
+  const neckRing=(c,r,lift)=>L.push(cosTube(8,72,(v,d,f)=>{const th=v*PI*2,y=nk(th)-.004+(lift||0),q={p:V3(0,y,0),n:V3(0,0,0)};cosOnR(E(y),th,.012+r*.6,q);f.c.copy(q.p);f.r=r;},(u,v,i)=>cosMul(c,i?.7:1),{lit:.9,closed:1,ref:V3(0,1,0)}));
+  /* 帽子 */
+  const Tp=E.top;
+  const toque=()=>{const yb=Tp-.105,ec=E(yb+.02),rb=(ec.rx+ec.rz)/2+.016;
+   L.push(cosSheet(64,16,true,.01,(u,v,o)=>{const a=u*PI*2;let y,r,ny=0;if(v<.62){const s=v/.62;y=yb+s*.17;r=rb*(1+.34*sm((s-.25)/.75))+.006*Math.cos(a*12)*sm((s-.3)/.7);}else{const s=(v-.62)/.38;y=yb+.17+.06*Math.sin(s*PI*.5);r=rb*1.34*Math.cos(s*PI*.5)+.006*Math.cos(a*12)*(1-s);ny=s*2.5;}
+    o.p.set(ec.c0x+r*Math.sin(a),y,ec.c0z-r*Math.cos(a));o.n.set(Math.sin(a),ny,-Math.cos(a)).normalize();},(u,v,i)=>cosMul([.98,.98,.96],i?.7:v<.17?.9:(.92+.08*Math.cos(u*PI*24))),{lit:1,sh:.1}));};
+  const cap=hx=>{const c=cosHx(hx),Y0c=Tp-.115;
+   L.push(cosSheet(48,10,true,.01,(u,v,o)=>{const y=Y0c+v*(Tp-Y0c+.012),ee=E(Math.min(y,Tp-.004)),k=v>.7?Math.max(.05,Math.cos((v-.7)/.3*PI*.5)):1;o.p.y=y+.012*sm((v-.5)/.5);cosOnR(ee,u*PI*2,.012,o);o.p.x=ee.c0x+(o.p.x-ee.c0x)*k;o.p.z=ee.c0z+(o.p.z-ee.c0z)*k;o.n.y+=v*v*1.4;o.n.normalize();},
+    (u,v,i)=>cosMul(c,i?.65:(Math.abs(Math.sin(u*PI*3))<.06&&v>.15?.75:1)),{lit:.9,sh:.1}));
+   const F=frameAt(Y0c+.008,PI,.012);L.push(cosSheet(13,6,false,.01,(u,v,o)=>{const a=(u-.5)*2,l=.09*Math.sqrt(Math.max(0,1-a*a*.85))*v,q={p:V3(0,Y0c+.008,0),n:V3(0,0,0)};cosOnR(E(Y0c+.008),PI+a*1.05,.014,q);o.p.copy(q.p).addScaledVector(q.n,l);o.p.y-=.018*v*v;o.n.set(0,1,0).addScaledVector(q.n,.25*v).normalize();},(u,v,i)=>cosMul(c,i?.55:.92),{lit:.8}));
+   L.push(knot({K:V3(E(Tp).c0x,Tp+.012,E(Tp).c0z),X:V3(1,0,0),Y:V3(0,0,1),Z:V3(0,1,0)},.012,.012,.007,c));};
+  /* パーカーのフード（背中に下ろした形） */
+  const hood=c=>L.push(cosSheet(31,10,false,.012,(u,v,o)=>{const a=(u-.5)*2,th=a*1.75,y=.70+v*.085-.03*a*a,ee=E(y),bul=Math.sin(v*PI)*(1-Math.pow(Math.abs(a),3));o.p.y=y;cosOnR(ee,th,.014+.05*bul,o);o.n.y+=(v-.5)*1.2;o.n.normalize();},(u,v,i)=>cosMul(c,i?.5:(v>.85?.88:1)),{lit:1,sh:.05}));
+  const strings=(c,y)=>{for(const s of[-1,1]){const F=frameAt(y,PI+s*.28,.02);L.push(cosTube(6,8,(v,d,f)=>{f.c.copy(F.K).addScaledVector(F.Y,-.1*v).addScaledVector(F.Z,.004+.006*v);f.r=.0045;},(u,v,i)=>cosMul(c,i?.7:1),{lit:.8,ref:V3(1,0,0)}));
+    L.push(knot({K:F.K.clone().addScaledVector(F.Y,-.105).addScaledVector(F.Z,.011),X:F.X,Y:F.Y,Z:F.Z},.007,.012,.007,cosMul(c,.85)));}};
+  /* 背番号などの文字 */
+  const txt=(g,s,x,y,px,fill,stroke,lw)=>{g.font='900 '+px+'px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';if(stroke){g.lineWidth=lw||px*.12;g.strokeStyle=stroke;for(const dx of[0,TW])g.strokeText(s,x+dx,y);}g.fillStyle=fill;for(const dx of[0,TW])g.fillText(s,x+dx,y);};
+  const knit=(g,W,Hh,a)=>{g.fillStyle='rgba(0,0,0,'+(a||.07)+')';for(let x=0;x<W;x+=6)g.fillRect(x,0,2,Hh);};
+  const poly=(g,pts,fill)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=fill;g.fill();};
+  const F0=PI;   // 正面
+  if(T==='jersey'){   // サッカーのユニフォーム：わきの線、背番号、えりの輪、短パン
+   L.push(torso(.40,nk,.012,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);g.fillStyle=H[1];for(const th of[PI/2,PI*1.5])g.fillRect(X(th)-9,0,18,TH);g.fillRect(0,Yp(.415),TW,7);
+    txt(g,w.n||'10',0,Yp(.55),118,H[1],H[2],12);txt(g,w.n||'10',X(F0+.42),Yp(.6),34,H[1],H[2],5);g.fillStyle=sh(H[0],.8);g.fillRect(X(F0-.46)-12,Yp(.62)-12,24,24);}),.012));
+   neckRing(c1,.009);sleeves('s',solid(c0,c1,.8));pantsC('s',H[2]==='#22202a'?'#fbfbf6':H[2]);}
+  if(T==='tux'){   // タキシード：白いシャツと光るえり、ボタン、蝶ネクタイ、長ズボン
+   L.push(torso(.37,NK.round,.014,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);knit(g,TW,TH,.03);const cx=X(F0);
+    poly(g,[[cx-58,0],[cx,Yp(.5)],[cx+58,0]],'#f7f7f2');g.fillStyle='rgba(0,0,0,.12)';for(const dx of[-14,0,14])g.fillRect(cx+dx-1,Yp(.66),2,Yp(.53)-Yp(.66));
+    for(const s of[-1,1])poly(g,[[cx+s*58,0],[cx+s*82,0],[cx+s*40,Yp(.6)],[cx+s*6,Yp(.48)],[cx+s*2,Yp(.5)]],sh(H[0],1.9));
+    g.fillStyle='#fff';poly(g,[[cx+92,Yp(.6)],[cx+120,Yp(.6)],[cx+110,Yp(.63)],[cx+100,Yp(.635)]],'#fff');g.fillStyle='rgba(255,255,255,.18)';g.fillRect(cx+86,Yp(.6),40,3);}),.016,.008));
+   bow(.612,PI,1,H[2]);btn(.475,PI,.013,c0,.02);btn(.43,PI,.013,c0,.02);
+   sleeves('l',solid(c0),null,(u,v,i)=>cosMul(v>.85?[.97,.97,.95]:c0,i?.6:1));pantsC('l',H[0]);}
+  if(T==='gaku'){   // 学ラン：立てえり、金ボタン5つ、長ズボン
+   L.push(torso(.37,NK.high,.014,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);knit(g,TW,TH,.035);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X(F0)-1,0,3,TH);}),.006));
+   L.push(cosSheet(60,4,false,.01,(u,v,o)=>{const th=.14+u*(PI*2-.28),th2=th+PI,y=NK.high(th2>PI*2?th2-PI*2:th2)-.006+v*.034;o.p.y=y;cosOnR(E(y),th2,.016,o);},(u,v,i)=>i?cosMul(c0,.5):v>.78?[.95,.95,.95]:c0,{lit:.9}));
+   for(const y of[.6,.555,.51,.465,.42])btn(y,PI,.012,c1,.016);
+   sleeves('l',solid(c0));pantsC('l',H[0]);}
+  if(T==='sailor'){   // セーラー服：白い上、紺のえり（前はV字、後ろは四角）、赤いスカーフ、ひだのスカート
+   L.push(torso(.44,NK.round,.013,tex(g=>{g.fillStyle='#fbfbf8';g.fillRect(0,0,TW,TH);const cx=X(F0);g.lineCap='round';
+    for(const s of[-1,1]){g.strokeStyle=H[0];g.lineWidth=30;g.beginPath();g.moveTo(cx+s*80,-4);g.lineTo(cx,Yp(.555));g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(cx+s*95,-4);g.lineTo(cx+s*10,Yp(.555)-8);g.stroke();}}),.01));
+   L.push(cosSheet(25,8,false,.008,(u,v,o)=>{const a=(u-.5)*2,th=a*1.05,yt=NK.round(th<0?th+PI*2:th),y=yt-v*.15,ee=E(y);o.p.y=y;cosOnR(ee,th,.02+.004*v,o);},
+    (u,v,i)=>{if(i)return cosMul(c0,.6);const e1=Math.min(u,1-u),e2=1-v;return (e1>.06&&e1<.1&&v>.02)||(e2>.06&&e2<.1&&e1>.06)?[.97,.97,.97]:c0;},{lit:.85}));
+   const K=frameAt(.57,PI,.03);L.push(knot(K,.02,.018,.012,c1));for(const[s,ph]of[[-.2,0],[.2,1]])L.push(tail(K.K.clone(),.08,.03,.05,s,ph,(u,v,i)=>cosMul(c1,i?.75:1)));
+   sleeves('s',(u,v,i)=>cosMul(v>.72?(v>.8&&v<.86?[.97,.97,.97]:c0):[.98,.98,.97],i?.6:1));skirt(H[0]);}
+  if(T==='karate'){   // 空手着：重ねたえり、黒帯（結び目と2本の端）、白い長ズボン
+   L.push(torso(.37,NK.v,.016,tex(g=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,TW,TH);g.fillStyle='rgba(0,0,0,.05)';for(let i=0;i<40;i++)g.fillRect(rnd()*TW,rnd()*TH,40+rnd()*60,2);const cx=X(F0);
+    poly(g,[[cx+70,-2],[cx+100,-2],[cx-30,Yp(.39)],[cx-60,Yp(.39)]],'#e9e4d6');poly(g,[[cx-100,-2],[cx-70,-2],[cx+12,Yp(.565)],[cx-4,Yp(.6)]],'#e9e4d6');g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;g.beginPath();g.moveTo(cx+70,0);g.lineTo(cx-60,Yp(.39));g.stroke();}),.01,.01));
+   ring(.44,.042,.028,c1,{lit:.9,sh:.1});const K=frameAt(.44,PI,.04);L.push(knot(K,.022,.018,.014,c1));for(const[s,ph]of[[-.35,0],[.35,1.2]])L.push(tail(K.K.clone(),.12,.034,.05,s,ph,(u,v,i)=>cosMul(c1,i?.75:1)));
+   const wh=[.96,.95,.9];for(const s of[1,3]){tube(s,-.05,1.12,rA+.03,rA+.036,solid(wh),null,0,.35);tube(s+1,-.08,.5,rA+.036,rA+.05,solid(wh),null,.004);}
+   for(const s of[5,7]){tube(s,-.1,1.12,rL+.034,rL+.036,solid(wh),null,0,.4);tube(s+1,-.12,.8,rL+.036,rL+.044,solid(wh),null,.004,0,.4);}L.push(torso(.335,()=>.47,.016,tex(g=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,TW,TH);}),0,1));}
+  if(T==='chef'){   // コック服：ダブルのボタン、首のスカーフ、コック帽、千鳥格子のズボン
+   L.push(torso(.37,NK.round,.016,tex(g=>{g.fillStyle='#fbfbf8';g.fillRect(0,0,TW,TH);const cx=X(F0);g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=3;g.beginPath();g.moveTo(cx+58,0);g.quadraticCurveTo(cx+50,Yp(.6),cx+48,TH);g.stroke();
+    g.fillStyle='rgba(0,0,0,.06)';g.fillRect(cx+90,Yp(.63),34,4);}),.008));
+   for(const y of[.61,.545,.48])for(const s of[-1,1])btn(y,PI+s*.33,.01,c2,.018);
+   ring(.628,.026,.018,c1,{lit:.9});const K=frameAt(.612,PI,.03);L.push(knot(K,.016,.014,.01,c1));L.push(tail(K.K.clone(),.06,.03,.1,0,0,(u,v,i)=>cosMul(c1,i?.75:1)));
+   sleeves('l',solid([.98,.98,.97]));
+   const ck=tex((g,W,Hh)=>{g.fillStyle='#fff';g.fillRect(0,0,W,Hh);g.fillStyle=H[2];for(let y=0;y<Hh;y+=8)for(let x=(y/8)%2*8;x<W;x+=16)g.fillRect(x,y,8,8);},128,128);
+   pants('l',(u,v,i)=>i?[.5,.5,.5]:[1,1,1],{map:ck},tex((g,W,Hh)=>{g.fillStyle='#fff';g.fillRect(0,0,W,Hh);g.fillStyle=H[2];for(let y=0;y<Hh;y+=8)for(let x=(y/8)%2*8;x<W;x+=16)g.fillRect(x,y,8,8);}));toque();}
+  if(T==='aloha'){   // アロハシャツ：花と葉の柄、開いたえり、半そで、ベージュの短パン
+   const flw=(g,W,Hh,n,s)=>{g.fillStyle=H[0];g.fillRect(0,0,W,Hh);for(let i=0;i<n;i++){const x=rnd()*W,y=rnd()*Hh,r=(10+rnd()*6)*s;g.fillStyle=H[2];for(let k=0;k<2;k++){g.beginPath();g.ellipse(x+(k?-1:1)*r*1.2,y+r*.6,r*1.1,r*.45,k?.6:-.6,0,PI*2);g.fill();}
+     g.fillStyle=H[1];for(let k=0;k<5;k++){const a=k/5*PI*2+i;g.beginPath();g.ellipse(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6,r*.62,r*.42,a,0,PI*2);g.fill();}g.fillStyle='#ffe05a';g.beginPath();g.arc(x,y,r*.22,0,PI*2);g.fill();}};
+   L.push(torso(.385,NK.v,.012,tex(g=>{flw(g,TW,TH,38,1);const cx=X(F0);for(const s of[-1,1])poly(g,[[cx+s*4,Yp(.565)],[cx+s*60,-2],[cx+s*92,-2],[cx+s*16,Yp(.55)]],sh(H[0],1.15));g.fillStyle='#fff';for(const y of[.5,.44])g.fillRect(cx-4,Yp(y)-4,8,8);}),.012));
+   sleeves('s',(u,v,i)=>i?[.5,.5,.5]:[1,1,1],{map:tex((g,W,Hh)=>flw(g,W,Hh,6,.8),128,128)});pantsC('s',H[3]||'#e2cf9e');}
+  if(T==='sweater'){   // 冬のセーター：編み目、胸の雪と模様の帯、ゴム編みのすそとそで口、デニムの長ズボン
+   L.push(torso(.385,NK.round,.016,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);knit(g,TW,TH,.1);const a=Yp(.61),b=Yp(.5);g.fillStyle=H[1];g.fillRect(0,a,TW,b-a);
+    g.fillStyle=H[2];for(let x=0;x<TW;x+=16){g.fillRect(x,a+4,8,4);g.fillRect(x+8,b-8,8,4);}
+    for(let x=16;x<TW;x+=48){const y=(a+b)/2;for(let k=0;k<4;k++){g.save();g.translate(x,y);g.rotate(k*PI/4);g.fillRect(-11,-1.5,22,3);g.restore();}}
+    g.fillStyle='rgba(0,0,0,.12)';for(let x=0;x<TW;x+=8)g.fillRect(x,Yp(.415),3,TH);}),.008));
+   neckRing(cosMul(c0,.9),.01);const cf=(u,v,i)=>cosMul(v>.82?cosMul(c0,.88):v>.5&&v<.66?c1:c0,i?.6:1);sleeves('l',solid(c0),null,cf);pantsC('l','#3c5c92');}
+  if(T==='hoodie'){   // パーカー：おなかのポケット、背中に下ろしたフード、ひも、ゴムのそで口、スウェットの長ズボン
+   L.push(torso(.385,NK.round,.016,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);knit(g,TW,TH,.04);const cx=X(F0),a=Yp(.535),b=Yp(.425);
+    g.fillStyle=sh(H[0],.9);g.beginPath();g.moveTo(cx-80,b);g.lineTo(cx-58,a);g.lineTo(cx+58,a);g.lineTo(cx+80,b);g.closePath();g.fill();g.strokeStyle='rgba(0,0,0,.25)';g.setLineDash([5,4]);g.lineWidth=2;g.stroke();g.setLineDash([]);
+    g.fillStyle='rgba(0,0,0,.16)';for(let x=0;x<TW;x+=7)g.fillRect(x,Yp(.41),3,TH);if(w.n)txt(g,w.n,cx,Yp(.6),40,H[1],null);}),.008));
+   hood(cosMul(c0,.96));strings(c1,.605);const cf=(u,v,i)=>cosMul(v>.8?cosMul(c0,.85):c0,i?.6:1);sleeves('l',solid(c0),null,cf);pantsC('l',H[2]);}
+  if(T==='overall'){   // オーバーオール：しまのシャツの上に、胸当てとつりひものデニム、金ボタン
+   L.push(torso(.335,NK.round,.012,tex(g=>{g.fillStyle='#fbfbf6';g.fillRect(0,0,TW,TH);g.fillStyle=H[1];for(let y=0;y<TH;y+=22)g.fillRect(0,y,TW,11);const cx=X(F0),dn=(x,y,w2,h2)=>{g.fillStyle=H[0];g.fillRect(x,y,w2,h2);};
+    dn(0,Yp(.47),TW,TH);dn(cx-62,Yp(.615),124,Yp(.47)-Yp(.615));g.strokeStyle='rgba(255,220,120,.7)';g.setLineDash([4,3]);g.lineWidth=2;g.strokeRect(cx-55,Yp(.61),110,Yp(.47)-Yp(.61)-4);g.strokeRect(cx-26,Yp(.575),52,30);
+    g.lineCap='butt';g.setLineDash([]);g.strokeStyle=H[0];g.lineWidth=22;for(const s of[-1,1]){g.beginPath();g.moveTo(cx+s*52,Yp(.6));g.lineTo(cx+s*70,-2);g.stroke();g.beginPath();g.moveTo(X(s<0?PI*.25:PI*1.75),-2);g.lineTo(X(s<0?PI*1.9:PI*.1),Yp(.47));g.stroke();}
+    g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<600;i++)g.fillRect(rnd()*TW,Yp(.47)+rnd()*(TH-Yp(.47)),3,1);}),.012,0,1));
+   for(const s of[-1,1])btn(.6,PI+s*.36,.012,c2,.018);sleeves('s',solid([.98,.98,.96],c1,.7));for(const s of[5,7])tube(s,-.1,.62,rL+.03,rL+.034,solid(c0),null,.005);}
+  if(T==='happi'){   // はっぴ：前のえりの白い帯、背中に「祭」、すその波の線、広いそで
+   L.push(torso(.39,NK.v,.016,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);const cx=X(F0);g.lineCap='butt';g.strokeStyle=H[1];g.lineWidth=24;
+    for(const s of[-1,1]){g.beginPath();g.moveTo(cx+s*86,-4);g.lineTo(cx+s*8,Yp(.56));g.lineTo(cx+s*8,TH+4);g.stroke();}
+    g.fillStyle=H[1];g.fillRect(0,Yp(.415),TW,6);for(let x=0;x<TW;x+=24){g.beginPath();g.arc(x+12,Yp(.405),9,PI,0);g.fill();}
+    for(const dx of[0,TW]){g.beginPath();g.arc(dx,Yp(.585),48,0,PI*2);g.fillStyle=H[1];g.fill();}g.font='900 70px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=H[0];for(const dx of[0,TW])g.fillText('祭',dx,Yp(.585)+3);}),.012));
+   for(const s of[1,3]){tube(s,-.05,1.12,rA+.03,rA+.04,solid(c0));tube(s+1,-.08,.3,rA+.04,rA+.052,solid(c0,c1,.75),null,.004);}
+   ring(E.top-.125,.045,.008,c1,{lit:.8});}
+  if(T==='baseball'){   // 野球のユニフォーム：たてじま、胸の文字、前のボタン、背番号、帽子、白い長ズボン
+   L.push(torso(.385,NK.v,.012,tex(g=>{g.fillStyle='#fbfbf6';g.fillRect(0,0,TW,TH);g.fillStyle=H[0];g.globalAlpha=.55;for(let x=0;x<TW;x+=14)g.fillRect(x,0,2,TH);g.globalAlpha=1;const cx=X(F0);
+    for(const s of[-1,1]){g.strokeStyle=H[0];g.lineWidth=7;g.beginPath();g.moveTo(cx+s*58,-2);g.lineTo(cx,Yp(.566));g.stroke();}g.fillStyle=H[0];g.fillRect(cx-2,Yp(.566),4,TH);
+    g.save();g.translate(cx,Yp(.61));g.transform(1,0,-.2,1,0,0);g.font='900 italic 34px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.strokeStyle=H[1];g.strokeText('SMASH',0,0);g.fillStyle=H[0];g.fillText('SMASH',0,0);g.restore();
+    txt(g,w.n||'1',0,Yp(.55),110,H[0],H[1],10);}),.01));
+   for(const y of[.53,.475,.42])btn(y,PI,.008,[.95,.95,.95],.014);sleeves('s',solid(c0));pantsC('l','#f3f1ea');cap(H[0]);}
+ }
  U.att=L;for(const a of L)for(const m of a.ms)scene.add(m);}
 function cosOff(U){if(!U||!U.att)return;for(const a of U.att){for(const m of a.ms)if(m.parent)m.parent.remove(m);a.dispose();}U.att=null;}
 /* 毎フレーム：体の動きに合わせて飾りを動かす（Wはモデルの座標→世界の座標） */
-function cosStep(U,W){const now=performance.now()/1000,dt=Math.min(.1,Math.max(.004,now-(U.ct||now-.016))),p=U.o3[0];U.ct=now;
+function cosStep(U,W,WB){const now=performance.now()/1000,dt=Math.min(.1,Math.max(.004,now-(U.ct||now-.016))),p=U.o3[0];U.ct=now;
  if(!U.cp)U.cp=p.clone();const v=p.clone().sub(U.cp).divideScalar(dt);U.cp.copy(p);if(v.lengthSq()>100)v.set(0,0,0);   // 位置の飛び（点の合間の戻しなど）は無視
  v.applyQuaternion(U.q[0].clone().invert());const k=Math.min(1,dt*6);U.cvx=(U.cvx||0)+(v.x/SAU.S-(U.cvx||0))*k;U.cvz=(U.cvz||0)+(v.z/SAU.S-(U.cvz||0))*k;
- const d={t:now,vx:U.cvx,vz:U.cvz,sp:Math.hypot(U.cvx,U.cvz)};for(const a of U.att)a.upd(d,W);}
+ const d={t:now,vx:U.cvx,vz:U.cvz,sp:Math.hypot(U.cvx,U.cvz)};const wb={};for(const a of U.att)a.upd(d,a.b?(wb[a.b]||(wb[a.b]=WB(a.b))):W);}
 (function cv(){requestAnimationFrame(cv);try{if(typeof P==='undefined')return;for(const pl of P){const U=pl&&pl.rig&&pl.rig.sau;if(U&&U.att)for(const a of U.att)for(const m of a.ms)m.visible=!!U.m.visible;}}catch(e){}})();   // 見えているかを体に合わせる
 const BSG=[1,1,1,1];
 function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
@@ -789,7 +938,8 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
   pos[i*3]=r1.x;pos[i*3+1]=r1.y;pos[i*3+2]=r1.z;nor[i*3]=n1.x;nor[i*3+1]=n1.y;nor[i*3+2]=n1.z;
   const gw=0.016+0.055*Math.min(1,Math.max(0,U.gk||0));op[i*3]=r1.x+n1.x*gw;op[i*3+1]=r1.y+n1.y*gw;op[i*3+2]=r1.z+n1.z*gw;}
  U.m.geometry.attributes.position.needsUpdate=true;U.m.geometry.attributes.normal.needsUpdate=true;U.o.geometry.attributes.position.needsUpdate=true;
- if(U.att)cosStep(U,v=>{v.x-=SAUB.pel[0];v.y-=SAUB.pel[1];v.z-=SAUB.pel[2];if(bent)bend(v);return v.multiplyScalar(S).applyQuaternion(Qb).add(J.pel);});}
+ if(U.att)cosStep(U,v=>{v.x-=SAUB.pel[0];v.y-=SAUB.pel[1];v.z-=SAUB.pel[2];if(bent)bend(v);return v.multiplyScalar(S).applyQuaternion(Qb).add(J.pel);},
+  b=>{const a=A[b],dd=U.d[b],Ln=SAU.len[b],kk=U.k[b],qq=U.q[b],oo=U.o3[b];return v=>{v.x-=a[0];v.y-=a[1];v.z-=a[2];const t=v.dot(dd),t2=t<=Ln?t*kk:Ln*kk+(t-Ln);v.addScaledVector(dd,t2-t);return v.multiplyScalar(S).applyQuaternion(qq).add(oo);};});}   // そで・ズボンは腕や脚の骨について動く
 function mkRig2(st,shA,shB,rk){const R={},L=st==='low';
  if(L&&!window.__lit){window.__lit=1;scene.add(new THREE.HemisphereLight(0xffffff,0x553355,0.75));const d=new THREE.DirectionalLight(0xffffff,0.75);d.position.set(3,8,6);scene.add(d);}
  const M=(c)=>L?new THREE.MeshLambertMaterial({color:c,flatShading:true}):flat(c);
@@ -2032,7 +2182,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4689,15 +4839,15 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* 衣装の一覧：持っていれば着る／脱ぐ。持っていなければ手に入れ方 */
  /* 衣装の一覧：持っていれば着る／脱ぐ。持っていなければ買う（コイン）か手に入れ方。持っているキャラの分だけ出す（今のキャラが先） */
  const cosCN=k=>k==='sausage'?'ソーセージ':((CH.find(y=>y.k===k)||{}).n||'');
- const cosKind=x=>x.glb?'特別な衣装':x.k.includes('_set_')?'セット':x.cape?'マント':'ワンポイント';
- const cosSw=x=>{const c=x.bow||x.ribbon||x.halo||x.bandana||x.horns||x.hara||'',a=x.cape||x.band||x.scarf||x.belt||x.medal||x.ears||x.phones||x.sash||x.tie||x.bell;return 'background:'+(a?'linear-gradient(135deg,'+a[0]+' 0 55%,'+a[1]+' 55% 100%)':c||'linear-gradient(135deg,#e33 0 50%,#fff 50%)');};
+ const cosKind=x=>x.glb?'特別な衣装':x.wear?'服':x.k.includes('_set_')?'セット':x.cape?'マント':'ワンポイント';
+ const cosSw=x=>{if(x.wear)return 'background:linear-gradient(135deg,'+x.wear.c[0]+' 0 55%,'+(x.wear.c[1]||'#fff')+' 55% 100%)';const c=x.bow||x.ribbon||x.halo||x.bandana||x.horns||x.hara||'',a=x.cape||x.band||x.scarf||x.belt||x.medal||x.ears||x.phones||x.sash||x.tie||x.bell;return 'background:'+(a?'linear-gradient(135deg,'+a[0]+' 0 55%,'+a[1]+' 55% 100%)':c||'linear-gradient(135deg,#e33 0 50%,#fff 50%)');};
  const cosChOK=k=>k==='sausage'||!!(PRF.ch&&PRF.ch.own&&PRF.ch.own[k])||chHave(k);
  const coinI=s=>'<img src="ui/coin.webp?v=1" style="width:'+s+'px;height:'+s+'px">';
  function cosList(){const C=(typeof PRF!=='undefined'&&PRF.cos)||{own:{},eq:{}},cur=chEq();
-  const L=(window.COSD||[]).filter(x=>x&&cosChOK(x.ch)&&(!x.wip||(C.own&&C.own[x.k]))).sort((a,b)=>(b.ch===cur)-(a.ch===cur)||CHK.indexOf(a.ch)-CHK.indexOf(b.ch));if(!L.length)return '';
+  const L=(window.COSD||[]).filter(x=>x&&cosChOK(x.ch)&&(!x.wip||(C.own&&C.own[x.k]))).sort((a,b)=>(b.ch===cur)-(a.ch===cur)||CHK.indexOf(a.ch)-CHK.indexOf(b.ch)||(b.rare?1:0)-(a.rare?1:0));if(!L.length)return '';
   return '<div style="display:flex;align-items:baseline;gap:10px;margin:18px 4px 10px"><span class="uo3" style="font-size:20px">衣装</span><span class="uo1" style="font-size:12px;color:#e4dcff">そのキャラを使っている時に着ます</span></div>'+
    L.map((x,i)=>{const have=!!(C.own&&C.own[x.k]),on=have&&C.eq&&C.eq[x.ch]===x.k;
-    return (i&&L[i-1].ch===x.ch?'':(i?'</div>':'')+'<div class="uo3" style="font-size:16px;margin:12px 6px 6px"><span>'+cosCN(x.ch)+'</span></div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">')+'<div class="up ug tp" data-k="cw:'+x.k+'" style="width:146px;height:146px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;gap:3px"><div style="width:34px;height:34px;border-radius:50%;border:3px solid '+INK+';'+cosSw(x)+'"></div><div class="uo3" style="font-size:17px;white-space:nowrap">'+x.n+'</div><div class="uo1" style="font-size:11px;color:#e4dcff;white-space:nowrap"><span>'+cosCN(x.ch)+'</span>・<span>'+cosKind(x)+'</span></div><span style="flex:1"></span>'+
+    return (i&&L[i-1].ch===x.ch?'':(i?'</div>':'')+'<div class="uo3" style="font-size:16px;margin:12px 6px 6px"><span>'+cosCN(x.ch)+'</span></div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">')+'<div class="up ug tp" data-k="cw:'+x.k+'" style="width:146px;height:146px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;gap:3px"><div style="width:34px;height:34px;border-radius:50%;border:3px solid '+INK+';'+cosSw(x)+'"></div><div class="uo3" style="font-size:17px;white-space:nowrap">'+x.n+'</div>'+(x.glb?'':'<div style="font-size:10px;line-height:14px;padding:0 6px;border-radius:7px;background:'+(x.rare?'linear-gradient(90deg,#3a8dff,#b44dff)':'#8a8f99')+';color:#fff"><span>'+(x.rare?'レア':'ノーマル')+'</span></div>')+'<div class="uo1" style="font-size:11px;color:#e4dcff;white-space:nowrap"><span>'+cosCN(x.ch)+'</span>・<span>'+cosKind(x)+'</span></div><span style="flex:1"></span>'+
      (on?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">着ている（脱ぐ）</span></div>':have?(x.wip?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">準備中</span></div>':'<div class="up ub uc" style="width:120px;height:30px;font-size:14px;box-shadow:none"><span class="uo2">着る</span></div>'):x.p?'<div class="up uy uc" style="width:120px;height:30px;font-size:15px;gap:3px;color:'+INK+';box-shadow:none">'+coinI(18)+'<span>'+x.p.toLocaleString()+'</span></div>':'<div class="up ugy uc" style="width:130px;height:30px;font-size:11px;box-shadow:none"><span class="uo2">バトルパス50段目</span></div>')+'</div>';}).join('')+'</div>';}
  function chEq(){return typeof PRF!=='undefined'&&PRF.ch&&PRF.ch.own&&PRF.ch.own[PRF.ch.eq]?PRF.ch.eq:'sausage';}
  function gearList(k){if(typeof PRF==='undefined')return [];
