@@ -1,0 +1,63 @@
+// App Store Connect：アプリの版を審査に出す手伝い（鍵は TestFlight に上げるのと同じ API キー）。
+// 使い方: node asc-review.mjs <鍵のファイル> <鍵の番号> <発行者> <やること> <版> <ビルド番号>
+//   status  … 今の状態を見るだけ（版・ビルド・「このバージョンの新機能」・審査の状態）。何も変えない
+//   prepare … 版を作り（無ければ）、ビルドを選び、「このバージョンの新機能」を whatsnew-<版>.json の文にする。審査にはまだ出さない
+//   submit  … prepare で用意した版を審査に出す
+// ログは誰でも見られる所に出るので、審査用の連絡先などは出さない（版・状態・公開される文だけ）。
+import fs from 'node:fs'; import crypto from 'node:crypto';
+const [keyPath, kid, iss, mode = 'status', ver = '', bno = ''] = process.argv.slice(2), BUNDLE = 'com.sausagesmash.game';
+const key = fs.readFileSync(keyPath), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+let tok = '', tokT = 0;
+const jwt = () => { const now = Math.floor(Date.now() / 1000); if (tok && now - tokT < 300) return tok; const hp = b64({ alg: 'ES256', kid, typ: 'JWT' }) + '.' + b64({ iss, iat: now, exp: now + 900, aud: 'appstoreconnect-v1' });
+  tok = hp + '.' + crypto.sign('sha256', Buffer.from(hp), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url'); tokT = now; return tok; };
+const api = async (p, method = 'GET', body) => { const r = await fetch('https://api.appstoreconnect.apple.com/v1/' + p, { method, body: body ? JSON.stringify(body) : undefined, headers: { Authorization: 'Bearer ' + jwt(), 'Content-Type': 'application/json' } });
+  const j = await r.json().catch(() => ({})); return { s: r.status, ok: r.status < 300, j, d: j.data, e: (j.errors || []).map(x => (x.code || '') + ' ' + (x.title || '') + ' / ' + (x.detail || '') + (x.meta && x.meta.associatedErrors ? ' ← ' + Object.values(x.meta.associatedErrors).flat().map(y => (y.code || '') + ' ' + (y.detail || y.title || '')).join(' ; ') : '')).join(' | ').slice(0, 2400) }; };
+const die = (m, r) => { console.log('NG  ' + m, r ? r.s + ' ' + r.e : ''); process.exit(1); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const A = await api('apps?filter[bundleId]=' + BUNDLE + '&fields[apps]=bundleId,name,primaryLocale'); const app = (A.d || [])[0]; if (!app) die('アプリが見つかりません', A);
+console.log('アプリ:', app.attributes.name, ' おもな言語:', app.attributes.primaryLocale);
+const versions = async () => { const r = await api('apps/' + app.id + '/appStoreVersions?filter[platform]=IOS&limit=10&include=build&fields[appStoreVersions]=versionString,appStoreState,appVersionState,releaseType,createdDate,build&fields[builds]=version,processingState'); if (!r.ok) die('版の一覧が読めません', r);
+  const B = Object.fromEntries((r.j.included || []).filter(x => x.type === 'builds').map(x => [x.id, x.attributes]));
+  return r.d.map(v => ({ id: v.id, v: v.attributes.versionString, st: v.attributes.appVersionState || v.attributes.appStoreState, rel: v.attributes.releaseType, at: v.attributes.createdDate, b: (() => { const d = v.relationships && v.relationships.build && v.relationships.build.data; return d && B[d.id] ? B[d.id].version : ''; })() })); };
+const locs = async vid => { const r = await api('appStoreVersions/' + vid + '/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale,whatsNew&limit=50'); if (!r.ok) die('言語ごとの文が読めません', r); return r.d.map(x => ({ id: x.id, locale: x.attributes.locale, whatsNew: x.attributes.whatsNew || '' })); };
+const builds = async () => { const r = await api('builds?filter[app]=' + app.id + '&filter[processingState]=PROCESSING,FAILED,INVALID,VALID&sort=-uploadedDate&limit=8&include=preReleaseVersion&fields[builds]=version,processingState,expired,uploadedDate,usesNonExemptEncryption,preReleaseVersion&fields[preReleaseVersions]=version'); if (!r.ok) die('ビルドの一覧が読めません', r);
+  const P = Object.fromEntries((r.j.included || []).filter(x => x.type === 'preReleaseVersions').map(x => [x.id, x.attributes.version]));
+  return r.d.map(x => ({ id: x.id, n: x.attributes.version, st: x.attributes.processingState, exp: x.attributes.expired, at: x.attributes.uploadedDate, enc: x.attributes.usesNonExemptEncryption, v: (() => { const d = x.relationships && x.relationships.preReleaseVersion && x.relationships.preReleaseVersion.data; return d ? P[d.id] : ''; })() })); };
+const subs = async () => { const r = await api('reviewSubmissions?filter[app]=' + app.id + '&filter[platform]=IOS&limit=10&fields[reviewSubmissions]=state,submittedDate,platform'); if (!r.ok) { console.log('（審査の一覧は読めません）', r.s, r.e); return []; } return r.d.map(x => ({ id: x.id, st: x.attributes.state, at: x.attributes.submittedDate })); };
+const show = async () => { const V = await versions(); console.log('--- 版'); for (const v of V) console.log(' ', v.v, v.st, 'ビルド' + (v.b || '（なし）'), '公開のしかた:' + v.rel, (v.at || '').slice(0, 16));
+  const Bs = await builds(); console.log('--- 新しいビルド'); for (const x of Bs) console.log(' ', x.v, 'ビルド' + x.n, x.st, x.exp ? '期限切れ' : '', '暗号の申告:' + x.enc, (x.at || '').slice(0, 16));
+  { const r = await api('apps/' + app.id + '/buildUploads?limit=6&sort=-uploadedDate'); console.log('--- 上げた記録'); if (!r.ok) console.log('  （読めません）', r.s, r.e.slice(0, 300)); else for (const x of r.d) { const a = x.attributes || {}, st = a.state || {}; console.log(' ', a.cfBundleShortVersionString, 'ビルド' + a.cfBundleVersion, st.state || JSON.stringify(st).slice(0, 80), (a.uploadedDate || a.createdDate || '').slice(0, 16), [...(st.errors || []), ...(st.warnings || [])].map(e => (e.code || '') + ' ' + (e.description || '')).join(' ; ').slice(0, 600)); } }
+  const S = await subs(); console.log('--- 審査'); for (const x of S) console.log(' ', x.st, (x.at || '').slice(0, 16)); if (!S.length) console.log('  （なし）');
+  for (const v of V.slice(0, 2)) { console.log('--- 「このバージョンの新機能」', v.v); for (const l of await locs(v.id)) console.log('  [' + l.locale + ']', JSON.stringify(l.whatsNew)); }
+  const I = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50&fields[inAppPurchases]=productId,state'); if (I.ok) { console.log('--- アプリ内課金'); for (const x of I.d) console.log(' ', x.attributes.productId, x.attributes.state); }
+  return { V, Bs, S }; };
+if (mode === 'status') { await show(); process.exit(0); }
+if (!ver || !bno) die('版とビルド番号を付けてください');
+const EDIT = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
+if (mode === 'prepare') {
+  const WN = JSON.parse(fs.readFileSync(new URL('./whatsnew-' + ver + '.json', import.meta.url), 'utf8'));
+  let V = await versions(), v = V.find(x => x.v === ver);
+  if (!v) { const prev = V[0]; const r = await api('appStoreVersions', 'POST', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: ver, ...(prev && prev.rel ? { releaseType: prev.rel === 'SCHEDULED' ? 'MANUAL' : prev.rel } : {}) }, relationships: { app: { data: { type: 'apps', id: app.id } } } } });
+    if (!r.ok) die('版 ' + ver + ' を作れません', r); console.log('OK  版 ' + ver + ' を作りました'); V = await versions(); v = V.find(x => x.v === ver); }
+  if (!EDIT.includes(v.st)) die('版 ' + ver + ' は今は直せない状態です: ' + v.st);
+  let b = null; for (let i = 0; i < 40; i++) { b = (await builds()).find(x => x.n === String(bno) && x.v === ver); if (b && b.st === 'VALID') break; console.log('  ビルド' + bno + ' の処理待ち…', b ? b.st : '（まだ見えない）'); if (b && (b.st === 'INVALID' || b.st === 'FAILED')) die('ビルドが使えません: ' + b.st); await sleep(30000); }
+  if (!b || b.st !== 'VALID') die('ビルド' + bno + ' の処理が終わりません');
+  if (b.enc == null) { const r = await api('builds/' + b.id, 'PATCH', { data: { type: 'builds', id: b.id, attributes: { usesNonExemptEncryption: false } } }); console.log(r.ok ? 'OK  暗号の申告（使っていない）を入れました' : 'NG  暗号の申告 ' + r.s + ' ' + r.e); }
+  { const r = await api('appStoreVersions/' + v.id + '/relationships/build', 'PATCH', { data: { type: 'builds', id: b.id } }); if (!r.ok) die('ビルドを選べません', r); console.log('OK  ビルド' + bno + ' を選びました'); }
+  for (const l of await locs(v.id)) { const t = WN[l.locale] || WN['*']; if (!t) { console.log('  [' + l.locale + '] の文が whatsnew に無いので、そのまま'); continue; }
+    const r = await api('appStoreVersionLocalizations/' + l.id, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: t } } }); if (!r.ok) die('[' + l.locale + '] の文を入れられません', r); console.log('OK  [' + l.locale + '] の文を入れました'); }
+  await show(); process.exit(0);
+}
+if (mode === 'submit') {
+  const V = await versions(), v = V.find(x => x.v === ver); if (!v) die('版 ' + ver + ' がありません。先に prepare を動かしてください');
+  if (v.b !== String(bno)) die('版 ' + ver + ' に選ばれているビルドが ' + (v.b || 'なし') + ' です（' + bno + ' のはず）');
+  if (!EDIT.includes(v.st)) die('版 ' + ver + ' は今は出せない状態です: ' + v.st);
+  for (const l of await locs(v.id)) if (!l.whatsNew.trim()) die('[' + l.locale + '] の「このバージョンの新機能」が空です');
+  let S = (await subs()).find(x => x.st === 'READY_FOR_REVIEW');
+  if (!S) { const r = await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }); if (!r.ok) die('審査の申し込みを作れません', r); S = { id: r.d.id }; console.log('OK  審査の申し込みを作りました'); }
+  { const have = await api('reviewSubmissions/' + S.id + '/items?include=appStoreVersion&limit=20'); const inIt = have.ok && (have.d || []).some(x => x.relationships && x.relationships.appStoreVersion && x.relationships.appStoreVersion.data && x.relationships.appStoreVersion.data.id === v.id);
+    if (!inIt) { const r = await api('reviewSubmissionItems', 'POST', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: S.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } }); if (!r.ok) die('版を審査の申し込みに入れられません', r); console.log('OK  版 ' + ver + ' を申し込みに入れました'); } }
+  { const r = await api('reviewSubmissions/' + S.id, 'PATCH', { data: { type: 'reviewSubmissions', id: S.id, attributes: { submitted: true } } }); if (!r.ok) die('審査に出せません', r); console.log('OK  審査に出しました: ' + (r.d && r.d.attributes && r.d.attributes.state)); }
+  await sleep(4000); await show(); process.exit(0);
+}
+die('やることは status / prepare / submit のどれかです');

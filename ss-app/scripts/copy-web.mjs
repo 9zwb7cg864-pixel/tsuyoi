@@ -1,13 +1,13 @@
 // ゲームのファイル（sausagesmash.com と同じもの）をアプリの中に入れる。管理用のページと試験用のファイルは入れない
 import fs from 'node:fs'; import path from 'node:path';
 const SRC = process.env.SS_SRC || new URL('../../sausage-smash', import.meta.url).pathname, DST = 'www';
-const SKIP = new Set(['game_t.html', 'stats', 'reports', '_headers', 'robots.txt', 'sitemap.xml', 'ref', 'index.html']);
+const SKIP = new Set(['game_t.html', 't1.html', 'stats', 'reports', 'sales', '_headers', 'robots.txt', 'sitemap.xml', 'ref', 'index.html']);
 fs.rmSync(DST, { recursive: true, force: true }); fs.mkdirSync(DST);
 for (const n of fs.readdirSync(SRC)) { if (SKIP.has(n) || n.startsWith('.')) continue; fs.cpSync(path.join(SRC, n), path.join(DST, n), { recursive: true }); }
 fs.rmSync(path.join(DST, 'chara', 'admin.html'), { force: true });
-// アプリの版の番号（ゲームの SSV）。App Store に出す版を上げるたびに1つ進める（1.0＝2、1.0.1＝3）。
+// アプリの版の番号（ゲームの SSV）。App Store に出す版を上げるたびに1つ進める（1.0＝2、1.0.1＝3、1.0.2＝4）。
 // サーバーの APP_VER がこれより大きいと「App Storeで更新してください」が出る。ブラウザ版の番号は変えない
-const APP_SSV = 3;
+const APP_SSV = 4;
 { const g = path.join(DST, 'game.html'); let s = fs.readFileSync(g, 'utf8'), hit = 0;
   s = s.replace(/const SSV=(\d+);/, (_, n) => { hit++; return 'const SSV=' + Math.max(+n, APP_SSV) + ';'; });
   if (hit !== 1) { console.error('game.html に const SSV= が見つかりません'); process.exit(1); }
