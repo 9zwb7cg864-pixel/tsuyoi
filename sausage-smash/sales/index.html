@@ -25,14 +25,16 @@ tr.fresh td{background:rgba(201,169,110,.14)}#msg{color:var(--sub);font-size:13p
 <div id="main" hidden>
  <div class="sum" id="sum"></div>
  <div class="bar"><button id="rl">読み込み直す</button><label><input type="checkbox" id="tst"> テスト購入も見せる</label><span id="msg"></span></div>
- <table><thead><tr><th>日時</th><th>品物</th><th>値段</th><th>プレイヤー</th><th>国</th></tr></thead><tbody id="list"></tbody></table>
+ <table><thead><tr><th>日時</th><th>品物</th><th>値段</th><th>手取り</th><th>プレイヤー</th><th>国</th></tr></thead><tbody id="list"></tbody></table>
 </div>
 <p id="err"></p>
+<p style="font-size:12px;color:var(--sub)">手取りは、Apple の手数料 15%（Small Business Program）を引いた目安です。日本の値段で計算しているので、海外での購入や為替、消費税の納付で実際の入金額とは少しずれます。</p>
 <script>
 const API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
 const PK='ss-owner-pw';let PW='';try{PW=localStorage.getItem(PK)||localStorage.getItem('ss-stats-pw')||'';}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const yen=n=>'¥'+(n|0).toLocaleString('ja-JP');
+const KEEP=0.85,net=n=>Math.floor(n*KEEP);   // 手取りの目安：Apple の手数料 15%（App Store Small Business Program）を引いた額
 const jst=t=>new Date(t*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const jday=t=>new Date(t*1000+9*3600e3).toISOString().slice(0,10);
 let L=[],seen=-1,timer=0;
@@ -50,11 +52,11 @@ async function load(quiet){
 function draw(fresh){
  const R=L.filter(x=>!x.sb),now=Date.now()/1000,d=jday(now),m=d.slice(0,7);
  const s=a=>a.reduce((v,x)=>v+(x.yen|0),0),T=R.filter(x=>jday(x.t)===d),M=R.filter(x=>jday(x.t).slice(0,7)===m);
- $('sum').innerHTML=[['今日',T],['今月',M],['これまで',R]].map(([t,a])=>'<div class="box"><span>'+t+'</span><b>'+yen(s(a))+'</b><span>'+a.length+'件</span></div>').join('');
+ $('sum').innerHTML=[['今日',T],['今月',M],['これまで',R]].map(([t,a])=>'<div class="box"><span>'+t+'</span><b>'+yen(s(a))+'</b><span>手取り 約'+yen(net(s(a)))+'・'+a.length+'件</span></div>').join('');
  const A=(($('tst').checked?L:R).slice()).reverse();let k=0;
  $('list').innerHTML=A.map(x=>{const f=!x.sb&&k++<(fresh|0);
   const pr=x.pr!=null&&x.cur&&x.cur!=='JPY'?'<br><span style="font-weight:400;font-size:12px;color:var(--sub)">'+esc(x.pr/1000)+' '+esc(x.cur)+'</span>':'';
-  return '<tr class="'+(x.sb?'sb':'')+(f?' fresh':'')+'"><td>'+jst(x.t)+'</td><td>'+(x.bpu?'バトルパスのアップグレード':'ジェム'+(x.gem|0)+'個')+(x.sb?'<span class="tag">テスト</span>':'')+'</td><td class="y">'+yen(x.yen)+pr+'</td><td>'+esc(x.nm||'（名前なし）')+'</td><td>'+esc(x.sf||'')+'</td></tr>';}).join('')||'<tr><td colspan="5">まだありません</td></tr>';
+  return '<tr class="'+(x.sb?'sb':'')+(f?' fresh':'')+'"><td>'+jst(x.t)+'</td><td>'+(x.bpu?'バトルパスのアップグレード':'ジェム'+(x.gem|0)+'個')+(x.sb?'<span class="tag">テスト</span>':'')+'</td><td class="y">'+yen(x.yen)+pr+'</td><td>'+(x.sb?'—':'約'+yen(net(x.yen)))+'</td><td>'+esc(x.nm||'（名前なし）')+'</td><td>'+esc(x.sf||'')+'</td></tr>';}).join('')||'<tr><td colspan="6">まだありません</td></tr>';
 }
 $('go').addEventListener('click',()=>{PW=$('pw').value.trim();load();});$('pw').addEventListener('keydown',e=>{if(e.key==='Enter'){PW=$('pw').value.trim();load();}});
 $('rl').addEventListener('click',()=>load());$('tst').addEventListener('change',()=>draw(0));
