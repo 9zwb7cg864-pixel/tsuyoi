@@ -450,7 +450,7 @@ function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const mx=l
  return{mid:a.clone().addScaledVector(n,a1).addScaledVector(pp,h),end:a.clone().add(d)};}
 /* 見た目の候補：manq＝デッサン人形、low＝ローポリ、chibi＝ちびキャラ */
 /* ---------- ソーセージ（Tripoで作ったモデルを、棒人間の関節に合わせて動かす。手足は伸ばさず関節で回すだけ） ---------- */
-const SAUHW={bologna:0.142,frank:0.11};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
+const SAUHW={bologna:0.142,frank:0.11,cos_sausage_santa:0.155};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
 (function(){if(Q.get('edit')==='1'||Q.get('pose')||Q.get('demo'))return;const c=document.createElement('div');c.id='ldc';c.textContent='LOADING';c.style.cssText='position:fixed;inset:0;z-index:90;background:#1a0b33;display:flex;align-items:center;justify-content:center;color:#fff;font:400 30px "PKF","LIL",system-ui,sans-serif;letter-spacing:4px;text-shadow:0 3px 0 #170a2e';
  const put=()=>{if(document.body)document.body.appendChild(c);else setTimeout(put,30);};put();const t0=Date.now();
  const iv=setInterval(()=>{const im=[...document.querySelectorAll('#u2 img')],ok=SAU.ready&&im.length>0&&im.every(x=>x.complete);if(ok||Date.now()-t0>9000){clearInterval(iv);c.remove();}},120);})();
@@ -475,7 +475,7 @@ const SAUL={arm1:+(Q.get('sa1')||0.3),arm2:+(Q.get('sa2')||0.32),leg1:+(Q.get('s
 function sauBind(M){M=M||SAU;const P0=M.P0,n=P0.length/3,bi=new Uint8Array(n*2),bw=new Float32Array(n);
  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  for(let i=0;i<n;i++){const x=P0[i*3],y=P0[i*3+1],ax=Math.abs(x),sd=x<0?0:1;let a=0;
-  if(y>0.6&&ax>(SAUHW[M.k]||0.108))a=ax<0.21?1+sd*2:2+sd*2;
+  if(y>0.6&&ax>(SAUHW[M.k]||0.108)&&!(y>0.8&&String(M.k).startsWith('cos_')))a=ax<0.21?1+sd*2:2+sd*2;
   else if(y>=0.335)a=0;
   else if(y>0.228)a=5+sd*2;
   else if(y>0.075)a=6+sd*2;
@@ -509,7 +509,7 @@ window.sauSwap=sauSwap;
     halo＝天使の輪　medal＝メダル[ひも,金具]　bandana＝頭のバンダナ　cape＝マント[表,裏]（collar＝立てえり）　band＝はちまき[布,日の丸]　scarf＝マフラー[地,しま]　belt＝ベルト[帯,金具]　bow＝胸の蝶ネクタイ　ribbon＝頭のリボン
    noHat：着ている間は被り物を出さない */
 window.COSD=[null,
- {k:'sausage_santa',ch:'sausage',n:'サンタ',glb:1,wip:1,noHat:1},
+ {k:'sausage_santa',ch:'sausage',n:'サンタ',glb:1,noHat:1},
  {k:'sausage_hero',ch:'sausage',n:'ヒーロー',cape:['#d9262f','#ffcf33'],p:1000},
  {k:'sausage_hachimaki',ch:'sausage',n:'はちまき',band:['#fbfbf6','#e0262e'],p:500,noHat:1},
  {k:'sausage_halo',ch:'sausage',n:'天使の輪',halo:'#ffd84a',p:700,noHat:1},
@@ -732,7 +732,10 @@ window.COSD=[null,
  {k:'bologna_fx2_42',ch:'bologna',n:'緑の電気',fx:{t:'arc',c:['#d8ffc0','#2fd04a']},rare:1,p:3000},
  {k:'sausage_fx2_42',ch:'sausage',n:'緑の電気',fx:{t:'arc',c:['#d8ffc0','#2fd04a']},rare:1,p:3000},
  {k:'chorizo_fx2_43',ch:'chorizo',n:'虹の電気',fx:{t:'arc',c:['rainbow']},rare:1,p:3000},
- {k:'frank_fx2_43',ch:'frank',n:'虹の電気',fx:{t:'arc',c:['rainbow']},rare:1,p:3000}];
+ {k:'frank_fx2_43',ch:'frank',n:'虹の電気',fx:{t:'arc',c:['rainbow']},rare:1,p:3000},
+ {k:'chorizo_santa',ch:'chorizo',n:'サンタ',glb:1,wip:1,noHat:1},
+ {k:'frank_santa',ch:'frank',n:'サンタ',glb:1,wip:1,noHat:1},
+ {k:'wiener_santa',ch:'wiener',n:'サンタ',glb:1,wip:1,noHat:1}];
 function cosE(k){return k&&k.startsWith('cos_')&&window.COSD?window.COSD.find(x=>x&&'cos_'+x.k===k):null;}window.cosE=cosE;
 /* 体の太さ：高さyでの胴の断面（だ円）。モデルごとに1回だけ測る */
 function cosProf(M){if(M.cpf)return M.cpf;const P0=M.P0,bi=M.bi,n=P0.length/3,N=41,B=[...Array(N)].map(()=>[9,-9,9,-9]);
@@ -5934,11 +5937,11 @@ if(m&&m.t==='ffend'){try{
    if(r.rr){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};const L=(window.RKD||[]).filter(x=>x.r==='R'&&!x.lim&&!PRF.rk.own[x.id]);
     if(L.length){const x=L[Math.floor(Math.random()*L.length)];PRF.rk.own[x.id]=1;(B.rr=B.rr||{})[row+t]=x.id;r.rn=x.n;try{window.rkOwn&&rkOwn();}catch(e){}}else{PRF.coin+=500;r.rc=500;}}
    if(r.rk!=null){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};PRF.rk.own[r.rk]=1;try{window.rkOwn&&rkOwn();}catch(e){}}
-   if(r.cos){B.cos=1;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};const c=r.cos===1?'sausage_santa':r.cos;PRF.cos.own[c]=1;PRF.cos.eq=PRF.cos.eq||{};if(!PRF.cos.eq.sausage)PRF.cos.eq.sausage=c;}   // 限定の衣装（サーバーにも記録される）
+   if(r.cos){B.cos=1;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};PRF.cos.eq=PRF.cos.eq||{};for(const x of (window.COSD||[]).filter(y=>y&&/_santa$/.test(y.k))){PRF.cos.own[x.k]=1;if(!PRF.cos.eq[x.ch])PRF.cos.eq[x.ch]=x.k;}}   // 限定の衣装（サーバーにも記録される）
    try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}
    toast(t+'段のごほうび：'+txt(r));}finally{busy=0;draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}}
  async function claimAll(){for(let t=1;t<=tier();t++){for(const row of ['f','p'])if(can(row,t))await claim(row,t);}draw();}   // パスの段のごほうびだけを一度に
- const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装「サンタ」（ソーセージ用。ショップのキャラで着替えられます）':''].filter(Boolean).join('・');
+ const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装「サンタ」（ソーセージ・チョリソー・フランク・ウインナー用。ショップのキャラで着替えられます）':''].filter(Boolean).join('・');
 
  /* ---------- 毎日のミッション：ポイントを付ける・1日1回入れ替え ---------- */
  function dailyTick(){const L=PRF.ms&&PRF.ms.list;if(!L)return;const B=bp();if(B.dn.d!==PRF.ms.d)B.dn={d:PRF.ms.d,n:L.filter(m=>m.c).length,a:L.every(m=>m.c)?1:0};
