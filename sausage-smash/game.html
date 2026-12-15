@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5036,7 +5036,7 @@ if(m&&m.t==='ffend'){try{
  {const st0=window.step;let frz=false,sayT=0,frzAt=0;window.ssFrz=()=>frz;
   /* 入った側だけが止まっていた時：戻ったら部屋を作った側にやり直しを頼む（その間に入った点は取り消す） */
   window.ssRq=(d,dr)=>{try{const n=NET;if(!n||!n.host||!n.started||(phase!=='rally'&&phase!=='serve'&&phase!=='point'))return;if(n.multi){if(!dblOn())return;B.live=false;toServe();n.send({t:'fz',on:0});say('通信が戻りました。サーブからやり直します',1600);return;}if(!frzOn())return;
-    const now=Date.now(),hit=!!(epL&&epL.t>now-(Math.min(20000,d|0)+300));dr=typeof dr==='string'?dr:'';
+    const now=Date.now(),hit=!!(epL&&epL.n===n&&epL.t>now-(Math.min(20000,d|0)+300));dr=typeof dr==='string'?dr:'';
     if(dr){if(now-drDone<3000)return;   // たった今決めた分の、遅れて届いた知らせ
      if(frz){const ds=drStat();frz=false;drH={s:ds,t:now,fz:fz0};fz0=null;}   // こちらも止まっていて、まだ戻った処理をしていない（相手の知らせが先に届いた）：こちらの様子を今決める
      const fh=hit?{rally:true,p:[epL.p[0],epL.p[1]],sv:epL.sv}:null;   // 相手に何も届いていなかった間に入った点：とぎれ始めた時はラリー中だった。その点が入る前から数え直す
@@ -5053,7 +5053,7 @@ if(m&&m.t==='ffend'){try{
      片方が aw / off で、もう片方が on の時だけ、とぎれた側の失点。どちらか分からない時（両方 on・両方 off・相手が古い版）は今までどおりやり直し。
      決めるのは部屋を作った側。入った側は自分の様子を rq / dr で知らせる。12秒とぎれた時の決着（サーバー）は今までどおり */
   let awAt=0,drPr=null,drH=null,drG=null,fz0=null,fzA=null,drDone=0,stSnap=null;const drBad=x=>x==='aw'||x==='off';
-  const drProbe=()=>{if(drPr)drPr.on=0;const p={ok:0,ng:0,on:1};drPr=p;const go=()=>{if(!p.on||!frz){p.on=0;return;}if(navigator.onLine===false){p.ng++;setTimeout(go,500);return;}
+  const drProbe=()=>{if(drPr)drPr.on=0;const p={ok:0,ng:0,on:1},pn=NET;drPr=p;const go=()=>{if(!p.on||!frz||NET!==pn||phase==='menu'){p.on=0;return;}   /* その試合の間だけ確かめる（前は、試合が結果の画面なしで終わると、ホームでも0.5秒おきに送り続けていた） */if(navigator.onLine===false){p.ng++;setTimeout(go,500);return;}
     let ac=null,tm=0;try{ac=new AbortController();tm=setTimeout(()=>{try{ac.abort();}catch(e){}},900);}catch(e){}
     fetch(API+'ping',{method:'POST',body:'{}',cache:'no-store',signal:ac?ac.signal:undefined}).then(()=>{clearTimeout(tm);if(p.on&&frz)p.ok++;},()=>{clearTimeout(tm);if(p.on)p.ng++;}).then(()=>{if(p.on)setTimeout(go,500);});};go();};
   const drStat=()=>{const p=drPr,aw=awAt&&Date.now()-awAt<4000;drPr=null;awAt=0;if(p)p.on=0;return aw?'aw':!p?'':p.ng>0?'off':p.ok>0?'on':'';};   // 1回でも届かなければ off（戻りぎわに届いた分で on にしない）
@@ -5065,10 +5065,11 @@ if(m&&m.t==='ffend'){try{
     try{n.send({t:'dp',l:lose,p:[f.p[0],f.p[1]],sv:f.sv?1:0});}catch(e){}
     say(lose===0?'通信がとぎれたため、相手の得点になりました':'相手の通信がとぎれたため、あなたの得点になりました',2200);endPoint(1-lose);epL=null;try{window.ssFlog&&ssFlog('drpt');}catch(e){}}catch(e){}};
   const drJudge=()=>{const k=drWho();if(k<0)return false;drApply(k);return true;};
-  window.__drDbg=()=>({awAt,drH,drG,frz,drDone,fz0,fzA,stSnap,pr:drPr&&{ok:drPr.ok,ng:drPr.ng}});
+  window.__drDbg=()=>({awAt,drH,drG,frz,drDone,fz0,fzA,stSnap,epL:epL&&{p:epL.p,t:epL.t},pr:drPr&&{ok:drPr.ok,ng:drPr.ng}});
   window.ssDr=x=>{try{const n=NET;if(!n||!n.host||n.multi||!n.started)return;const now=Date.now();if(now-drDone<3000)return;drG={s:String(x||''),t:now};drJudge();}catch(e){}};
   /* とぎれ始めてから止まるまでの1秒に入った点は取り消す（部屋を作った側が、点が入る前の点数とサーバーを覚えておく） */
-  let epL=null;{const ep1=window.endPoint;window.endPoint=function(){const pv={p:[pts[0],pts[1]],sv:server,t:Date.now()};const r=ep1.apply(this,arguments);if(pts[0]!==pv.p[0]||pts[1]!==pv.p[1])epL=pv;return r;};}
+  /* 2026-12-15：覚えるのは、部屋を作った側の1対1の試合で入った点だけ（どの試合の点かも付ける）。前は CPU戦の点も覚えていて、次の試合に持ち込まれた */
+  let epL=null;{const ep1=window.endPoint;window.endPoint=function(){const n=NET,pv={p:[pts[0],pts[1]],sv:server,t:Date.now(),n};const r=ep1.apply(this,arguments);if(n&&n===NET&&n.host&&!n.multi&&n.started&&!n.stub&&!window.__RP){if(pts[0]!==pv.p[0]||pts[1]!==pv.p[1])epL=pv;}else epL=null;return r;};}
   const FRZ_ALL=true;   // true にすると全員に出る。false のあいだは、試す人（端末に ssFrzOn=1 を入れた人）だけ
   const frzOn=()=>{if(FRZ_ALL)return true;try{return localStorage.getItem('ssFrzOn')==='1';}catch(e){return false;}};
   /* ダブルス（4人までの部屋）：部屋を作った側が、人の席それぞれの信号を見る。だれかが1秒とぎれたら全員に「止めて」と送り、
@@ -5086,9 +5087,19 @@ if(m&&m.t==='ffend'){try{
   const dblStall=n=>{const now=Date.now();if(n.host){let st=false;for(let q=1;q<4;q++){if(!(n.human&&n.human[q]))continue;if(!rxS[q])rxS[q]=now;const g=now-rxS[q];if(g>1000&&g<15000)st=true;}return st;}
    return now<fzUntil||(n.rxAt&&now-n.rxAt>1000);};
   let ffS=0;
+  /* 試合の境目で、とぎれた時用の覚え書きを全部消す（2026-12-15）。前は「とぎれる前の点数」（epL）と「止まっている」しるし（frz）が次の試合まで残った。
+     部屋を作った側が相手を探しながら CPU戦で点を取った直後に試合が始まり、始まりで通信が一瞬とぎれる（または、入った側の前の試合が結果の画面なしで終わっていて、
+     しるしが残っている）と、入った側の「やり直して」の合図で、部屋を作った側が CPU戦・前の試合の点数に戻していた（試合が 0-8 などの途中から始まり、レートも動いた）。
+     消すのは、試合を始める時（「もう一度」も）と、相手（NET）が変わった時。ホームに戻る時も消す */
+  let fzN=null,fzSt=0;
+  const frzClr=()=>{frz=false;sayT=0;frzAt=0;awAt=0;if(drPr)drPr.on=0;drPr=null;drH=drG=null;fz0=fzA=null;drDone=0;stSnap=null;epL=null;fzUntil=0;fzOff=false;fzT=0;fzSt=0;for(const k in rxS)delete rxS[k];};
+  {const smF=window.startMatch;window.startMatch=function(){try{frzClr();if(NET)NET.mAt=Date.now();}catch(e){}return smF.apply(this,arguments);};   // mAt＝この試合が始まった時刻
+   const ghF=window.goHome;window.goHome=function(){try{frzClr();}catch(e){}return ghF.apply(this,arguments);};}
   window.step=function(dt){const pS=window.ssStAt||0,nw=Date.now();window.ssStAt=nw;try{const n=NET;
+    if(n!==fzN){frzClr();fzN=n;}   // 相手が変わった（ホームに戻った・次の試合が始まった）：前の試合の覚え書きは使わない
+    const st1=fzSt;fzSt=1;   // 試合が始まって最初のコマは「画面が止まっていた」に数えない（その前はホームや CPU戦のポーズで、試合の計算が動いていないだけ）
     /* 自分の画面が1秒より長く止まっていた（別のアプリ・タブに移っていた）：とぎれたのは自分の側 */
-    if(frzOn()&&n&&!n.multi&&n.ok&&n.started&&!n.stub&&!window.__RP&&pS>n.t0&&nw-pS>1000&&(phase==='rally'||phase==='serve'||phase==='point')){awAt=nw;const f=stSnap||{rally:phase==='rally',p:[pts[0],pts[1]],sv:server};   // stSnap＝止まる前の最後のコマの様子（止まっている間に届いた知らせで点が動いていることがある）
+    if(frzOn()&&st1&&n&&!n.multi&&n.ok&&n.started&&!n.stub&&!window.__RP&&pS>n.t0&&nw-pS>1000&&(phase==='rally'||phase==='serve'||phase==='point')){awAt=nw;const f=stSnap||{rally:phase==='rally',p:[pts[0],pts[1]],sv:server};   // stSnap＝止まる前の最後のコマの様子（止まっている間に届いた知らせで点が動いていることがある）
      if(n.host){fzA={t:nw,f};drH={s:'aw',t:nw,fz:f};drJudge();}else{try{n.send({t:'dr',s:'aw'});}catch(e){}}}
     stSnap=n&&!n.multi&&n.started?{rally:phase==='rally',p:[pts[0],pts[1]],sv:server}:null;
     /* 相手が抜けた／通信が切れたとサーバーに申し出てから決着が出るまでは、試合を止める（2026-12-13）。
@@ -5100,9 +5111,9 @@ if(m&&m.t==='ffend'){try{
       if(frz){frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'fz',on:0});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);}else if(!fzOff){try{n.send({t:'rq',d:0});}catch(e){}}}}
      else frz=false;}
     else if(frzOn()&&n&&n.ok&&n.started&&!n.stub&&!window.__RP&&(phase==='rally'||phase==='serve')&&n.rxAt){const gap=Date.now()-n.rxAt;
-     if(gap>1000){if(!frz){frz=true;frzAt=Date.now()-gap;sayT=0;const ral=phase==='rally';let had=false;if(n.host&&epL&&epL.t>n.rxAt){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;had=true;try{updScore();}catch(e){}}
+     if(gap>1000){if(!frz){frz=true;frzAt=Date.now()-gap;sayT=0;const ral=phase==='rally';let had=false;if(n.host&&epL&&epL.n===n&&epL.t>n.rxAt){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;had=true;try{updScore();}catch(e){}}
        if(n.host)fz0=(fzA&&Date.now()-fzA.t<3000)?fzA.f:{rally:ral||had,p:[pts[0],pts[1]],sv:server};drProbe();}try{netStep(dt);}catch(e){}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
-     if(frz){const ds=drStat();frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'rs'});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);drH={s:ds,t:Date.now(),fz:fz0};fz0=null;drJudge();}else{try{n.send({t:'rq',d:Date.now()-(frzAt||Date.now()),dr:ds});}catch(e){}}}}
+     if(frz){const ds=drStat();frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'rs'});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);drH={s:ds,t:Date.now(),fz:fz0};fz0=null;drJudge();}else{try{n.send({t:'rq',d:Math.max(0,Math.min(Date.now()-(frzAt||Date.now()),Date.now()-(n.mAt||0)-400)),dr:ds});}catch(e){}}}}   // d＝止まっていた長さ。試合が始まる前までは さかのぼらない（部屋を作った側が古い版でも、始まる前の CPU戦の点数に戻させない）
     else frz=false;}catch(e){}
    return st0.apply(this,arguments);};}
  /* 最後の1点が入ってから結果の画面が出るまで（1.5秒）の間に、相手の接続が閉じた試合（2026-12-14）：
