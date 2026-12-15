@@ -1769,7 +1769,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/14l';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3939,8 +3939,43 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    b.addEventListener('click',ev=>{ev.stopPropagation();ncOpen();});H.appendChild(b);}
   {const t=$('uNcT'),u=$('uNcS'),v=ncOpenNow()?'新キャラの案を送る':'新キャラの投票中',w=ncOpenNow()?'締切 12/14（'+ncLeft()+'）':'投票は公式Discordで';if(t&&t.textContent!==v)t.textContent=v;if(u&&u.textContent!==w)u.textContent=w;}
   banLay();}
+ /* ---- サーバーから出す帯（W.bn）：お知らせ・リンク・投票。中身はサーバーが決めるので、ゲームやアプリを更新しなくても出したり変えたりできる（2026-12-15〜） ---- */
+ const bnE=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ const bnL=()=>(W&&Array.isArray(W.bn)?W.bn:[]).filter(x=>x&&x.id&&Date.now()/1000<x.e);
+ const bnId=x=>'uBn_'+String(x.id).replace(/[^\w-]/g,'');
+ const bnEnd=x=>{const d=new Date(x.e*1000);return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');};
+ const bnSub=x=>x.p&&x.my&&x.my.length?'投票ずみ（'+x.my.length+'/'+x.p.max+'）・変えられます':x.s;
+ function bnBan(){const H=$('vH');if(!H)return;const L=bnL(),ids=L.map(bnId);
+  H.querySelectorAll('.uBn').forEach(b=>{if(!ids.includes(b.id))b.remove();});
+  for(const x of L){let b=$(bnId(x));
+   if(!b){b=document.createElement('div');b.id=bnId(x);b.className='up tp uBn';const c=Array.isArray(x.c)&&x.c.length===2&&x.c.every(v=>/^#[0-9a-fA-F]{3,8}$/.test(v))?x.c:['#6f7cff','#4752c4'];
+    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,'+c[0]+','+c[1]+');border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap;overflow:hidden';
+    b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1;min-width:0"><span class="uo2 bnS" style="font-size:10.5px;color:#fff"></span><span class="uo2 bnT" style="font-size:14px;color:#ffe066"></span></div>';
+    const id=x.id;b.addEventListener('click',ev=>{ev.stopPropagation();bnOpen(id);});H.appendChild(b);}
+   const T=b.querySelector('.bnT'),S=b.querySelector('.bnS'),s=bnSub(x);if(T&&T.textContent!==x.t)T.textContent=x.t;if(S&&S.textContent!==s)S.textContent=s;}
+  banLay();}
+ function bnOpen(id,res,sel){const x=bnL().find(q=>q.id===id);if(!x){toast('この企画は終わりました');return;}
+  const P=x.p,mine=(x.my||[]).map(String);sel=sel||mine.slice();
+  const rows=P?P.o.map(o=>{const k=String(o[0]),on=sel.includes(k),n=res&&res[k]!=null?'　'+(res[k]|0)+'票':'';
+    return '<div class="up tp bnO" data-bk="'+bnE(k)+'" style="display:flex;gap:9px;align-items:flex-start;width:100%;box-sizing:border-box;text-align:left;margin-top:7px;padding:7px 9px;border-radius:12px;box-shadow:none;cursor:pointer;background:'+(on?'rgba(125,255,154,.2)':'rgba(255,255,255,.06)')+';border-color:'+(on?'#7dff9a':INK)+'"><span class="uc" style="flex:none;width:24px;height:24px;border-radius:7px;border:2.5px solid '+INK+';background:'+(on?'#7dff9a':'#fff')+';color:'+INK+';font-size:16px;font-weight:900">'+(on?'✓':'')+'</span><span style="min-width:0;white-space:normal"><span class="uo2" style="font-size:14px;color:#ffe066">'+bnE(o[1])+n+'</span>'+(o[2]?'<br><span class="uo1" style="font-size:12px;line-height:16px">'+bnE(o[2]).replace(/\n/g,'<br>')+'</span>':'')+'</span></div>';}).join(''):'';
+  const safeU=/^https:\/\//.test(x.u||'')?x.u:'';
+  modal('<div class="uo3" style="font-size:19px;text-align:center;white-space:normal">'+bnE(x.h)+'</div>'+
+   (x.b||[]).map(t=>'<div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">'+bnE(t)+'</div>').join('')+
+   (P?'<div class="uo2" style="font-size:12.5px;text-align:center;margin-top:6px">1人'+P.max+'つまで選べます　締め切り：'+bnEnd(x)+'</div><div class="bnSc" style="max-height:46vh;overflow:auto;width:100%;-webkit-overflow-scrolling:touch">'+rows+'</div>'+
+      '<div id="bnM" class="uo1" style="font-size:12px;color:#ffb0b0;min-height:16px;margin-top:4px;text-align:center"></div>'+
+      '<div style="display:flex;gap:10px;justify-content:center;margin-top:4px"><div class="up ug ub uc tp" id="bnGo" style="width:170px;height:42px;font-size:16px"><span class="uo2">'+(mine.length?'この内容に変える':'投票する')+'</span></div><div class="up ug uc tp" data-k="x" style="height:42px;padding:0 20px"><span class="uo2">とじる</span></div></div>'
+     :(safeU?'<a href="'+bnE(safeU)+'" target="_blank" rel="noopener" class="up uc tp" style="display:flex;width:100%;box-sizing:border-box;flex:none;height:44px;min-height:44px;margin-top:10px;border-radius:14px;text-decoration:none;background:#5865f2;color:#fff;font-size:17px;font-weight:900">'+bnE(x.ul||'ひらく')+'</a>':'')+
+      '<div style="text-align:center;margin-top:8px"><div class="up ug uc tp" data-k="x" style="display:inline-flex;height:34px;padding:0 24px"><span class="uo2">とじる</span></div></div>'),440);
+  if(!P)return;const box=$('spMi');
+  box.querySelectorAll('.bnO').forEach(el=>el.addEventListener('click',ev=>{ev.stopPropagation();const k=el.dataset.bk,i=sel.indexOf(k);if(i>=0)sel.splice(i,1);else{if(sel.length>=P.max){const M=$('bnM');if(M)M.textContent='選べるのは'+P.max+'つまでです。ほかを外してから選んでください';return;}sel.push(k);}
+    const sc=box.querySelector('.bnSc'),y=sc?sc.scrollTop:0;bnOpen(id,res,sel);const s2=$('spMi').querySelector('.bnSc');if(s2)s2.scrollTop=y;}));
+  const go=$('bnGo');if(go)go.addEventListener('click',async ev=>{ev.stopPropagation();const M=$('bnM');if(!sel.length){if(M)M.textContent='1つ以上選んでください';return;}if(M)M.textContent='送っています…';
+    const j=await call('bnv',{bid:id,v:sel});
+    if(j.ok){x.my=j.my;toast('投票しました（'+j.my.length+'/'+P.max+'）');bnOpen(id,j.c||null);draw();}
+    else if(M)M.textContent=j.err==='done'?'投票は締め切りました':j.err==='new'?'あと少し遊ぶと投票できます（5試合）':j.err==='pick'?'選べるのは'+P.max+'つまでです':'送れませんでした。通信を確かめてください';});}
+ window.__bnOpen=bnOpen;
  /* 帯は1か所（ミッションの上・同じ幅）にまとめる。2枚あるときは5秒ごとに入れ替える */
- function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uVt'),$('uV2'),$('uGgb'),$('uSv'),$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
+ function banLay(){const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;const bs=[$('uVt'),$('uV2'),...document.querySelectorAll('.uBn'),$('uGgb'),$('uSv'),$('uNc'),$('uXc')].filter(b=>b&&b.isConnected);if(!bs.length)return;
   const k=Math.floor(Date.now()/5000)%bs.length;bs.forEach((b,i)=>{b.style.left=ms.offsetLeft+'px';b.style.top=(ms.offsetTop-52)+'px';b.style.width=ms.offsetWidth+'px';b.style.boxSizing='border-box';b.style.display=i===k?'flex':'none';});}
  setInterval(banLay,1000);
 
@@ -4320,7 +4355,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
   if(j&&(j.ok||j.err==='done')){if(m)m.got=1;if(j.ok){toast('ジェムを '+j.got+' 個受け取りました');try{if(window.sfx)sfx('point');}catch(e){}}}else toast('受け取れませんでした。もう一度どうぞ');
   modal(mlHtml(),440);draw();}
- function draw(){if(!mountHome())return;vtBan();v2Ban();glBan();glAsk();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ function draw(){if(!mountHome())return;vtBan();v2Ban();bnBan();glBan();glAsk();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て1回復';if(W.pass)ad.dataset.full='1';else delete ad.dataset.full;if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
