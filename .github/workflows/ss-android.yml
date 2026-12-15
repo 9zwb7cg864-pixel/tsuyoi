@@ -1,6 +1,7 @@
 # Sausage Smash の Android アプリ（ss-app/android）をクラウドで組み立てる。
 # いまは試し用（デバッグ版の APK）。組み立てが通るかを確かめ、できた APK を Android の端末に入れて試せる。
-# Google Play に上げる署名つきの版（AAB）は、Play のアカウントとアップロード用の鍵が決まってから足す。
+# Google Play に上げる版（AAB）も作る。秘密の値 ANDROID_KS_B64（アップロード用の鍵のファイルを base64 にしたもの）と ANDROID_KS_PASS（その合言葉）がある時だけ署名する。
+# Play Console へは、できた AAB を手で上げる（自動で上げる仕組みは、Play のアカウントができてから足す）。
 name: ss-android
 on:
   workflow_dispatch:
@@ -32,3 +33,17 @@ jobs:
         with:
           name: sausage-smash-android-debug-${{ github.run_number }}
           path: ss-app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Google Play 用の版（AAB）を組み立てる（鍵があれば署名つき）
+        working-directory: ss-app/android
+        env:
+          KS_B64: '${{ secrets.ANDROID_KS_B64 }}'
+          SS_KS_PASS: '${{ secrets.ANDROID_KS_PASS }}'
+        run: |
+          if [ -n "$KS_B64" ]; then printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"; export SS_KS_FILE="$RUNNER_TEMP/upload.jks"; echo "署名つきで作ります"; else echo "鍵が無いので署名なしで作ります（Google Play には上げられません）"; fi
+          ./gradlew --no-daemon bundleRelease -PssCode="${{ github.run_number }}"
+          ls -la app/build/outputs/bundle/release/
+          rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sausage-smash-android-aab-${{ github.run_number }}
+          path: ss-app/android/app/build/outputs/bundle/release/*.aab

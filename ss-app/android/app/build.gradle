@@ -23,8 +23,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Google Play に上げる時の署名（アップロード用の鍵）。クラウドの組み立てが、秘密の値から作った鍵のファイルの場所と合言葉を環境変数で渡す。無い時は署名しない
+    signingConfigs {
+        upload {
+            if (System.getenv("SS_KS_FILE")) {
+                storeFile file(System.getenv("SS_KS_FILE"))
+                storePassword System.getenv("SS_KS_PASS")
+                keyAlias System.getenv("SS_KS_ALIAS") ?: "upload"
+                keyPassword System.getenv("SS_KS_PASS")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("SS_KS_FILE")) signingConfig signingConfigs.upload
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
