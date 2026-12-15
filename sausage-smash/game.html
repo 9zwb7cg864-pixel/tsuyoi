@@ -787,23 +787,32 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   /* 胴：首から yb まで。map＝模様（横が体のまわり、たてが高さ）。fl＝すその広がり、cap＝下をすぼめて閉じる */
   const torso=(yb,nkf,off,map,fl,cap)=>{const pt=(u,v,o)=>{const th=u*PI*2,yt=nkf(th),y=yt+(yb-yt)*v,ee=E(Math.max(.35,y));o.p.y=y;
      cosOnR(ee,th,off+.004*Math.max(0,1-v*14)+.004*Math.max(0,1-(1-v)*14)+(fl||0)*sm((.45-y)/.12),o);
-     if(cap&&v>.8){const k=1-.55*sm((v-.8)/.2);o.p.x=ee.c0x+(o.p.x-ee.c0x)*k;o.p.z=ee.c0z+(o.p.z-ee.c0z)*k;o.p.y-=.02*sm((v-.8)/.2);o.n.y-=.8*sm((v-.8)/.2);o.n.normalize();}return y;};
+     if(cap&&v>.8){const k=1-.3*sm((v-.8)/.2);o.p.x=ee.c0x+(o.p.x-ee.c0x)*k;o.p.z=ee.c0z+(o.p.z-ee.c0z)*k;o.p.y-=.02*sm((v-.8)/.2);o.n.y-=.8*sm((v-.8)/.2);o.n.normalize();}return y;};
    const q={p:V3(0,0,0),n:V3(0,0,0)};
    return cosSheet(97,28,false,.008,(u,v,o)=>{pt(u,v,o);},(u,v,i)=>i?[.55,.55,.55]:[1,1,1],{lit:.85,sh:.04,map,uvF:(u,v)=>{const y=pt(u,v,q);return[1-u,(y-Y0)/(Y1-Y0)];},noSide:1});};
   /* 腕・脚の筒（b＝骨。1/3上腕 2/4前腕 5/7もも 6/8すね）。t0〜t1は骨の長さに対する割合 */
   const bv=b=>{const a=SAU.A[b],q=SAU.Bp[b];return{A:V3(a[0],a[1],a[2]),D:V3(q[0]-a[0],q[1]-a[1],q[2]-a[2])};};
   const limbR=b=>{const{A,D}=bv(b),Ln=D.length(),d=D.clone().normalize(),P0=M.P0,bi=M.bi,n=P0.length/3,v=V3(0,0,0);let r=0;
    for(let i=0;i<n;i++){if(bi[i*2]!==b)continue;v.set(P0[i*3]-A.x,P0[i*3+1]-A.y,P0[i*3+2]-A.z);const t=v.dot(d);if(t<Ln*.2||t>Ln*.85)continue;r=Math.max(r,Math.sqrt(Math.max(0,v.lengthSq()-t*t)));}return Math.min(.05,r||.025);};
-  const tube=(b,t0,t1,r0,r1,colF,op,cuff,tp,tp0)=>{const{A,D}=bv(b),Ln=D.length(),d=D.clone().normalize(),P=Math.abs(d.y)>.7?V3(0,0,1):V3(0,1,0);P.addScaledVector(d,-P.dot(d)).normalize();const Q=V3(0,0,0).crossVectors(d,P);
-   const s=cosSheet(22,9,true,.008,(u,v,o)=>{const an=u*PI*2,t=t0+(t1-t0)*v,r=(r0+(r1-r0)*v)*(tp?1-tp*sm((v-.78)/.22):1)*(tp0?1-tp0*sm((.2-v)/.2):1)+(cuff||0)*Math.max(0,1-(1-v)*7);o.n.copy(P).multiplyScalar(Math.cos(an)).addScaledVector(Q,Math.sin(an));o.p.copy(A).addScaledVector(d,t*Ln).addScaledVector(o.n,r);},colF,Object.assign({lit:.85,sh:.04},op||{}));s.b=b;L.push(s);return s;};
+  /* 腕・脚の筒（b＝1/3腕、5/7脚）。肩→ひじ→手首（股→ひざ→足首）を1本の筒でつなぎ、ひじ・ひざは丸く曲げる。t＝0〜1が上の骨、1〜2が下の骨 */
+  const tube=(b,t0,t1,r0,r1,colF,op,cuff)=>{const J=[0,1,2].map(()=>V3(0,0,0)),Fw=V3(0,0,1),nrm=V3(0,0,0),T=V3(0,0,0),Xa=V3(0,0,0),Ya=V3(0,0,0),q1=V3(0,0,0),q2=V3(0,0,0),Rs=[SAU.A[b],SAU.A[b+1],SAU.Bp[b+1]];let last=-1,sc=1;
+   const setJ=d=>{if(d===last)return;last=d;if(d&&d.WB){const w0=d.WB(b),w1=d.WB(b+1);J[0].set(...Rs[0]);w0(J[0]);J[1].set(...Rs[1]);w1(J[1]);J[2].set(...Rs[2]);w1(J[2]);sc=SAU.S;const a=d.W(V3(0,.5,0)),f=d.W(V3(0,.5,1));Fw.subVectors(f,a).normalize();}
+     else{for(let k=0;k<3;k++)J[k].set(...Rs[k]);sc=1;Fw.set(0,0,1);}
+     nrm.subVectors(J[0],J[1]).cross(q1.subVectors(J[2],J[1]));if(nrm.lengthSq()<1e-8*sc*sc)nrm.copy(Fw);else nrm.normalize();if(nrm.dot(Fw)<0&&b<5)nrm.negate();};
+   const ca=.28,cen=(t,o)=>{if(t>1-ca&&t<1+ca){const w=(t-(1-ca))/(2*ca);q1.lerpVectors(J[0],J[1],1-ca);q2.lerpVectors(J[1],J[2],ca);return o.copy(q1).multiplyScalar((1-w)*(1-w)).addScaledVector(J[1],2*w*(1-w)).addScaledVector(q2,w*w);}
+     return t<1?o.lerpVectors(J[0],J[1],t):o.lerpVectors(J[1],J[2],t-1);};
+   const pA=V3(0,0,0),pB=V3(0,0,0);
+   const s=cosSheet(22,24,true,.008,(u,v,o,d)=>{setJ(d);const an=u*PI*2,t=t0+(t1-t0)*v,r=(r0+(r1-r0)*v+(cuff||0)*Math.max(0,1-(1-v)*14))*sc*(b>=5?.3+.7*sm((t-t0)/.3):1);
+     cen(t+.012,pA);cen(t-.012,pB);T.subVectors(pA,pB).normalize();Xa.crossVectors(nrm,T);if(Xa.lengthSq()<1e-6)Xa.crossVectors(Fw,T);Xa.normalize();Ya.crossVectors(T,Xa);
+     o.n.copy(Xa).multiplyScalar(Math.cos(an)).addScaledVector(Ya,Math.sin(an));cen(t,o.p).addScaledVector(o.n,r);},colF,Object.assign({lit:.85,sh:.04},op||{}));s.b='w';L.push(s);return s;};
   const rA=limbR(1),rL=limbR(5);
   const solid=(c,cc,k0)=>(u,v,i)=>cosMul(cc&&v>(k0||.82)?cc:c,i?.6:1);
   /* そで：sl='s'半そで 'l'長そで 'm'七分。c＝色（またはmap） */
-  const sleeves=(sl,colF,op,cf)=>{for(const s of[1,3]){if(sl==='s')tube(s,-.05,.8,rA+.026,rA+.03,colF,op,.004);
-    else{tube(s,-.05,1.12,rA+.022,rA+.024,colF,op,0,.35);tube(s+1,-.1,sl==='m'?.5:.8,rA+.024,rA+(sl==='m'?.034:.026),cf||colF,op,.004,0,.35);}}};
+  const sleeves=(sl,colF,op,cf)=>{for(const s of[1,3]){if(sl==='s')tube(s,-.12,.8,rA+.026,rA+.03,colF,op,.004);
+    else tube(s,-.12,sl==='m'?1.5:1.82,rA+.022,rA+(sl==='m'?.034:.026),cf||colF,op,.004);}};
   /* ズボン：ln='s'半ズボン 'l'長ズボン */
   const pants=(ln,colF,op,map)=>{L.push(torso(.335,()=>.47,.014,map||tex((g,W,Hh)=>{g.fillStyle='#fff';g.fillRect(0,0,W,Hh);}),0,1));
-   for(const s of[5,7]){if(ln==='s')tube(s,-.1,.62,rL+.03,rL+.034,colF,op,.004);else{tube(s,-.1,1.12,rL+.028,rL+.026,colF,op,0,.4);tube(s+1,-.12,.8,rL+.026,rL+.03,colF,op,.004,0,.4);}}};
+   for(const s of[5,7]){if(ln==='s')tube(s,-.3,.62,rL+.03,rL+.034,colF,op,.004);else tube(s,-.3,1.82,rL+.028,rL+.03,colF,op,.004);}};
   const pantsC=(ln,hx,op)=>{const m=tex((g,W,Hh)=>{g.fillStyle=hx;g.fillRect(0,0,W,Hh);g.fillStyle=sh(hx,.82);g.fillRect(0,Hh*.18,W,7);});pants(ln,solid(cosHx(hx)),op,m);};
   const skirt=hx=>{const c=cosHx(hx);L.push(cosSheet(97,10,false,.008,(u,v,o)=>{const th=u*PI*2,y=.475-v*.19,ee=E(Math.max(.35,y));o.p.y=y;cosOnR(ee,th,.014+.075*sm((.43-y)/.15)+.007*Math.abs(Math.sin(u*PI*28))*v,o);},
    (u,v,i)=>cosMul(c,i?.55:(.86+.14*Math.abs(Math.sin(u*PI*28)))*(v<.08?.85:1)),{lit:.85}));};
@@ -856,8 +865,8 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
    L.push(torso(.37,NK.v,.016,tex(g=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,TW,TH);g.fillStyle='rgba(0,0,0,.05)';for(let i=0;i<40;i++)g.fillRect(rnd()*TW,rnd()*TH,40+rnd()*60,2);const cx=X(F0);
     poly(g,[[cx+70,-2],[cx+100,-2],[cx-30,Yp(.39)],[cx-60,Yp(.39)]],'#e9e4d6');poly(g,[[cx-100,-2],[cx-70,-2],[cx+12,Yp(.565)],[cx-4,Yp(.6)]],'#e9e4d6');g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;g.beginPath();g.moveTo(cx+70,0);g.lineTo(cx-60,Yp(.39));g.stroke();}),.01,.01));
    ring(.44,.042,.028,c1,{lit:.9,sh:.1});const K=frameAt(.44,PI,.04);L.push(knot(K,.022,.018,.014,c1));for(const[s,ph]of[[-.35,0],[.35,1.2]])L.push(tail(K.K.clone(),.12,.034,.05,s,ph,(u,v,i)=>cosMul(c1,i?.75:1)));
-   const wh=[.96,.95,.9];for(const s of[1,3]){tube(s,-.05,1.12,rA+.03,rA+.036,solid(wh),null,0,.35);tube(s+1,-.08,.5,rA+.036,rA+.05,solid(wh),null,.004);}
-   for(const s of[5,7]){tube(s,-.1,1.12,rL+.034,rL+.036,solid(wh),null,0,.4);tube(s+1,-.12,.8,rL+.036,rL+.044,solid(wh),null,.004,0,.4);}L.push(torso(.335,()=>.47,.016,tex(g=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,TW,TH);}),0,1));}
+   const wh=[.96,.95,.9];for(const s of[1,3])tube(s,-.12,1.5,rA+.03,rA+.05,solid(wh),null,.004);
+   for(const s of[5,7])tube(s,-.3,1.82,rL+.034,rL+.044,solid(wh),null,.004);L.push(torso(.335,()=>.47,.016,tex(g=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,TW,TH);}),0,1));}
   if(T==='chef'){   // コック服：ダブルのボタン、首のスカーフ、コック帽、千鳥格子のズボン
    L.push(torso(.37,NK.round,.016,tex(g=>{g.fillStyle='#fbfbf8';g.fillRect(0,0,TW,TH);const cx=X(F0);g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=3;g.beginPath();g.moveTo(cx+58,0);g.quadraticCurveTo(cx+50,Yp(.6),cx+48,TH);g.stroke();
     g.fillStyle='rgba(0,0,0,.06)';g.fillRect(cx+90,Yp(.63),34,4);}),.008));
@@ -887,13 +896,13 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
     dn(0,Yp(.47),TW,TH);dn(cx-62,Yp(.615),124,Yp(.47)-Yp(.615));g.strokeStyle='rgba(255,220,120,.7)';g.setLineDash([4,3]);g.lineWidth=2;g.strokeRect(cx-55,Yp(.61),110,Yp(.47)-Yp(.61)-4);g.strokeRect(cx-26,Yp(.575),52,30);
     g.lineCap='butt';g.setLineDash([]);g.strokeStyle=H[0];g.lineWidth=22;for(const s of[-1,1]){g.beginPath();g.moveTo(cx+s*52,Yp(.6));g.lineTo(cx+s*70,-2);g.stroke();g.beginPath();g.moveTo(X(s<0?PI*.25:PI*1.75),-2);g.lineTo(X(s<0?PI*1.9:PI*.1),Yp(.47));g.stroke();}
     g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<600;i++)g.fillRect(rnd()*TW,Yp(.47)+rnd()*(TH-Yp(.47)),3,1);}),.012,0,1));
-   for(const s of[-1,1])btn(.6,PI+s*.36,.012,c2,.018);sleeves('s',solid([.98,.98,.96],c1,.7));for(const s of[5,7])tube(s,-.1,.62,rL+.03,rL+.034,solid(c0),null,.005);}
+   for(const s of[-1,1])btn(.6,PI+s*.36,.012,c2,.018);sleeves('s',solid([.98,.98,.96],c1,.7));for(const s of[5,7])tube(s,-.3,.62,rL+.03,rL+.034,solid(c0),null,.005);}
   if(T==='happi'){   // はっぴ：前のえりの白い帯、背中に「祭」、すその波の線、広いそで
    L.push(torso(.39,NK.v,.016,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);const cx=X(F0);g.lineCap='butt';g.strokeStyle=H[1];g.lineWidth=24;
     for(const s of[-1,1]){g.beginPath();g.moveTo(cx+s*86,-4);g.lineTo(cx+s*8,Yp(.56));g.lineTo(cx+s*8,TH+4);g.stroke();}
     g.fillStyle=H[1];g.fillRect(0,Yp(.415),TW,6);for(let x=0;x<TW;x+=24){g.beginPath();g.arc(x+12,Yp(.405),9,PI,0);g.fill();}
     for(const dx of[0,TW]){g.beginPath();g.arc(dx,Yp(.585),48,0,PI*2);g.fillStyle=H[1];g.fill();}g.font='900 70px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=H[0];for(const dx of[0,TW])g.fillText('祭',dx,Yp(.585)+3);}),.012));
-   for(const s of[1,3]){tube(s,-.05,1.12,rA+.03,rA+.04,solid(c0));tube(s+1,-.08,.3,rA+.04,rA+.052,solid(c0,c1,.75),null,.004);}
+   for(const s of[1,3])tube(s,-.12,1.3,rA+.03,rA+.052,solid(c0,c1,.9),null,.004);
    ring(E.top-.125,.045,.008,c1,{lit:.8});}
   if(T==='baseball'){   // 野球のユニフォーム：たてじま、胸の文字、前のボタン、背番号、帽子、白い長ズボン
    L.push(torso(.385,NK.v,.012,tex(g=>{g.fillStyle='#fbfbf6';g.fillRect(0,0,TW,TH);g.fillStyle=H[0];g.globalAlpha=.55;for(let x=0;x<TW;x+=14)g.fillRect(x,0,2,TH);g.globalAlpha=1;const cx=X(F0);
@@ -908,7 +917,7 @@ function cosOff(U){if(!U||!U.att)return;for(const a of U.att){for(const m of a.m
 function cosStep(U,W,WB){const now=performance.now()/1000,dt=Math.min(.1,Math.max(.004,now-(U.ct||now-.016))),p=U.o3[0];U.ct=now;
  if(!U.cp)U.cp=p.clone();const v=p.clone().sub(U.cp).divideScalar(dt);U.cp.copy(p);if(v.lengthSq()>100)v.set(0,0,0);   // 位置の飛び（点の合間の戻しなど）は無視
  v.applyQuaternion(U.q[0].clone().invert());const k=Math.min(1,dt*6);U.cvx=(U.cvx||0)+(v.x/SAU.S-(U.cvx||0))*k;U.cvz=(U.cvz||0)+(v.z/SAU.S-(U.cvz||0))*k;
- const d={t:now,vx:U.cvx,vz:U.cvz,sp:Math.hypot(U.cvx,U.cvz)};const wb={};for(const a of U.att)a.upd(d,a.b?(wb[a.b]||(wb[a.b]=WB(a.b))):W);}
+ const d={t:now,vx:U.cvx,vz:U.cvz,sp:Math.hypot(U.cvx,U.cvz)};const wb={},WBc=b=>wb[b]||(wb[b]=WB(b)),ID=v=>v;d.WB=WBc;d.W=W;for(const a of U.att)a.upd(d,a.b==='w'?ID:a.b?WBc(a.b):W);}
 (function cv(){requestAnimationFrame(cv);try{if(typeof P==='undefined')return;for(const pl of P){const U=pl&&pl.rig&&pl.rig.sau;if(U&&U.att)for(const a of U.att)for(const m of a.ms)m.visible=!!U.m.visible;}}catch(e){}})();   // 見えているかを体に合わせる
 const BSG=[1,1,1,1];
 function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
