@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head>
-<meta charset="utf-8"><script src="mig.js?v=3"></script>
+<meta charset="utf-8"><script>/* Android アプリの「Appleでサインイン」の戻り：Apple からこのページに戻ってきたら（合図が ssand. で始まる時だけ）、証明を持ってアプリに戻る。ゲームは始めない */
+(function(){try{var h=location.hash||'';if(!/[#&]state=ssand\./.test(h)||!/[#&]id_token=/.test(h))return;window.__ssBack=1;var u='com.sausagesmash.game://auth'+h;try{history.replaceState(null,'',location.pathname);}catch(e){}
+ try{window.stop();}catch(e){}
+ var b=document.createElement('body');b.style.cssText='margin:0;background:#1a0d33';b.innerHTML='<div style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px system-ui,sans-serif;color:#fff"><div>サインインできました</div><a href="'+u.replace(/"/g,'')+'" style="margin-top:18px;background:#ffd23f;color:#2a1a00;padding:14px 28px;border-radius:14px;text-decoration:none">アプリにもどる</a></div>';document.documentElement.appendChild(b);
+ location.href=u;}catch(e){}})();</script><script src="mig.js?v=3"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sausage Smash（ソーセージスマッシュ）｜ブラウザで遊べる本格バドミントンゲーム</title>
 <meta name="description" content="ソーセージが本気でバドミントンをするゲーム。スマホを横にして指ではじいて打つだけで、スマッシュ・ドロップ・ヘアピン・ジャンプスマッシュを打ち分けられます。CPU5段階、友達とのオンライン対戦、ダブルス、観戦・リプレイ。無料・インストール不要。">
@@ -1769,7 +1773,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15c';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -2698,11 +2702,12 @@ requestAnimationFrame(frame);
  const SSV=2;
  /* アプリ：中のゲームは入れた時の版のまま。サーバーが知らせる a.v（App Store に出ている版）・a.m（これより古いと対戦できない版）を SSV と比べる */
  let upApp=false,upUrl='';
- function upChk(j){if(!window.SSAPP){if((j.v|0)>SSV)upShow();return;}const a=j.a;if(!a)return;const u=String(a.u||'');upUrl=/^https:\/\/apps\.apple\.com\//.test(u)?u:'';window.__upMin=(a.m|0)>SSV;if((a.v|0)>SSV||window.__upMin){upApp=true;upShow();}}
- window.ssUpBlock=()=>{if(!window.__upMin)return false;try{window.ssToast&&ssToast('この版は古いため、オンライン対戦ができません。App Storeで更新してください');}catch(e){}return true;};
+ const upSt=()=>window.SSAND?'Google Play':'App Store';   // Android アプリは Google Play、iPhone アプリは App Store
+ function upChk(j){if(!window.SSAPP){if((j.v|0)>SSV)upShow();return;}const a=window.SSAND?j.g:j.a;if(!a)return;const u=String(a.u||'');upUrl=(window.SSAND?/^https:\/\/play\.google\.com\//:/^https:\/\/apps\.apple\.com\//).test(u)?u:'';window.__upMin=(a.m|0)>SSV;if((a.v|0)>SSV||window.__upMin){upApp=true;upShow();}}
+ window.ssUpBlock=()=>{if(!window.__upMin)return false;try{window.ssToast&&ssToast('この版は古いため、オンライン対戦ができません。'+upSt()+'で更新してください');}catch(e){}return true;};
  function upShow(){if(document.getElementById('uUp')||(window.SSAPP&&!upApp))return;const b=document.createElement('div');b.id='uUp';
   b.style.cssText='position:fixed;left:50%;top:calc(58px + var(--sat,0px));transform:translateX(-50%);z-index:60;background:linear-gradient(180deg,#ffe46b,#f0a400);color:#2a1a00;font:800 14px "Hiragino Sans",system-ui,sans-serif;padding:9px 16px;border-radius:14px;border:2px solid #1d1630;box-shadow:0 3px 0 #1d1630;white-space:nowrap;cursor:pointer;display:none';
-  b.textContent=upApp?'新しい版があります　App Storeで更新してください':'新しい版があります　タップで更新';
+  b.textContent=upApp?'新しい版があります　'+upSt()+'で更新してください':'新しい版があります　タップで更新';
   const go=e=>{e.stopPropagation();e.preventDefault();if(upApp){if(upUrl)try{window.open(upUrl,'_blank');}catch(x){}return;}location.href='/?t='+Date.now();};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',go);
   document.body.appendChild(b);setInterval(()=>{let m=false;try{m=phase==='menu'&&!NET;}catch(e){}b.style.display=m?'block':'none';},700);}
  window.__upShow=upShow;
@@ -3595,7 +3600,9 @@ requestAnimationFrame(frame);
  const live=()=>!!AXK&&!nat()&&location.protocol==='https:'&&/(^|\.)sausagesmash\.com$/.test(location.hostname);
  window.ssAdLive=live;   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
  /* iPhoneアプリ：AdMob のリワード広告（2026-12-14〜）。広告の部品が入っている版のアプリだけ。追跡の許可は求めない（その人向けでない広告） */
- const ADU='ca-app-pub-7697290378023391/1093153338';   // AdMob の広告枠（gem100_reward という名前で作った枠）。空にするとアプリでは出さない
+ const ADAND=(()=>{try{return window.Capacitor.getPlatform()==='android';}catch(e){return false;}})();
+ const ADU=ADAND?'':'ca-app-pub-7697290378023391/1093153338';   // Android 用の広告枠はまだ作っていない（空の間は Android アプリでは広告の入口を出さない）
+ //   // AdMob の広告枠（gem100_reward という名前で作った枠）。空にするとアプリでは出さない
  /* テスト用の広告にするかどうかは、アプリ自身が決める：TestFlight で入れたアプリだけ true（SSEnv）。App Store から入れたアプリは必ず本物の広告。
     分からない時（聞けなかった・古いアプリ）は本物にする。手で切り替える所は作らない */
  let adTest=null;
@@ -3652,6 +3659,8 @@ requestAnimationFrame(frame);
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  /* iPhoneアプリの中かどうか（アプリでは、Stripeの購入と𝕏のキャンペーンを出さない：App Storeの決まり） */
  const APP=window.SSAPP=!!((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]app=1/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
+ /* Android アプリの中かどうか（Google Play のアプリ内課金、文言の出し分け） */
+ const AND=window.SSAND=APP&&(()=>{try{return window.Capacitor.getPlatform()==='android';}catch(e){return false;}})();
  if(APP){try{const st=document.createElement('style');st.textContent='*:not(input):not(textarea){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';document.head.appendChild(st);}catch(e){}}   // アプリ：長押しで文字の選択や拡大鏡が出ないように
  let W=null,busy=false,lastSave='',reloading=false;
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>!SKIP.test(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
@@ -3714,7 +3723,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const L=prevList().filter(x=>x.id!==k.id);L.unshift({id:k.id,sec:k.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);
    const ask=()=>{try{if(reloading||!A||k.id===A.id)return;if(typeof phase!=='undefined'&&phase!=='menu'){setTimeout(ask,20000);return;}
      if(mg<3||ol>ml){try{localStorage.removeItem('ss-applk');}catch(e){}}   // 連携の案内の窓を置きかえるので、案内は次に開いた時にもう一度出す
-     if(mg<3||ol>ml)modal('<div class="uo3" style="font-size:18px;text-align:center">前のデータが見つかりました</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">同じ Apple ID のほかの端末で遊んだデータです。<br>'+esc2(pr.name||'（名前なし）')+'　Lv.'+(ol||1)+'　ジェム '+(j.gem|0)+'<br>このデータで遊びますか？（今のデータも消えずに残り、「引き継ぎ・連携」の「前のアカウントに戻す」から戻せます）</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('前のデータで遊ぶ','kcUse:'+k.id,'uy',240,44,15)+btn('今のまま','x','ugy',240,36,14)+'</div>',400);
+     if(mg<3||ol>ml)modal('<div class="uo3" style="font-size:18px;text-align:center">前のデータが見つかりました</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">'+(AND?'同じ Google アカウントのほかの端末':'同じ Apple ID のほかの端末')+'で遊んだデータです。<br>'+esc2(pr.name||'（名前なし）')+'　Lv.'+(ol||1)+'　ジェム '+(j.gem|0)+'<br>このデータで遊びますか？（今のデータも消えずに残り、「引き継ぎ・連携」の「前のアカウントに戻す」から戻せます）</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('前のデータで遊ぶ','kcUse:'+k.id,'uy',240,44,15)+btn('今のまま','x','ugy',240,36,14)+'</div>',400);
      else toast('ほかの端末のデータ（Lv'+(ol||1)+'）は「引き継ぎ・連携」の「前のアカウントに戻す」から使えます');}catch(e){}};
    setTimeout(ask,3000);}catch(e){kcOB=0;}}
  if(APP)setInterval(kcSync,5000);
@@ -4065,7 +4074,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    '<div class="up uk uc" style="margin:0 auto 4px;padding:2px 12px;border-radius:10px;box-shadow:none;font-size:13px;font-weight:900;width:fit-content">'+(ncOpenNow()?'案の締切：12月14日（月）23:59　'+ncLeft():'案の募集は締め切りました。いまは投票中です')+'</div>'+
    st(1,'公式Discordに参加する')+st(2,'お知らせの募集ページから案を送る（1人2案）')+st(3,'運営が10案を選び、投票（1人3票）で3案に')+st(4,'決勝の投票（1人1票）で決定 → ゲームに登場！')+
    '<div class="up uc" style="margin-top:8px;padding:3px 10px;border-radius:10px;background:rgba(255,210,63,.18);border-color:#ffd23f;box-shadow:none;gap:6px;white-space:normal;text-align:center;font-size:12px;line-height:1.4;font-weight:900;color:#ffe066">'+gemI(16)+'<span>採用でジェム1000個＋そのキャラをプレゼント！</span></div>'+
-   (APP?'<div style="text-align:center;font-size:11px;opacity:.85;margin-top:5px;white-space:normal">この企画は Sausage Smash 運営が行うものです。Apple は関係しません。</div>':'')+
+   (APP&&!AND?'<div style="text-align:center;font-size:11px;opacity:.85;margin-top:5px;white-space:normal">この企画は Sausage Smash 運営が行うものです。Apple は関係しません。</div>':'')+
    '<a href="'+DC_URL+'" target="_blank" rel="noopener" class="up uc tp" style="display:flex;width:100%;box-sizing:border-box;flex:none;height:44px;min-height:44px;margin-top:8px;border-radius:14px;text-decoration:none;background:#5865f2;color:#fff;font-size:18px;font-weight:900">公式Discordに参加する</a>'+
    '<div style="text-align:center;margin-top:7px"><div class="up ug uc tp" data-k="x" style="display:inline-flex;height:34px;padding:0 24px"><span class="uo2">とじる</span></div></div>',380);}
  window.__ncOpen=ncOpen;
@@ -4389,7 +4398,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const iapN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.SSIAP&&typeof C.Plugins.SSIAP[m]==='function')return C.Plugins.SSIAP[m](o||{});if(C&&C.nativePromise)return C.nativePromise('SSIAP',m,o||{});return Promise.reject(new Error('noiap'));};
  async function iapLoad(){if(!APP||IAPP||iapL)return;iapL=1;try{const r=await iapN('products',{ids:Object.values(IAPID)}),o={};for(const p of (r&&r.products)||[]){const k=Object.keys(IAPID).find(x=>IAPID[x]===p.id);if(k)o[k]=p.price;}
    if(Object.keys(o).length){IAPP=o;window.__iapP=o;try{body();}catch(e){}}}catch(e){}iapL=0;}
- async function iapGive(x){const j=await call('iap',{jws:x.jws});if(j&&j.id){W=j;try{own();}catch(e){}try{await iapN('finish',{tid:x.tid});}catch(e){}return j;}return j||{};}
+ async function iapGive(x){const j=await call('iap',x.gp?{gp:x.gp,pid:x.pid}:{jws:x.jws});   // gp＝Android（Google Play の購入トークン）、jws＝iPhone
+  if(j&&j.id){W=j;try{own();}catch(e){}try{await iapN('finish',{tid:x.tid});}catch(e){}return j;}return j||{};}
  async function iapSweep(){if(!APP||!W||iapBusy)return;try{const r=await iapN('pending'),L=(r&&r.list)||[];let n=0;for(const x of L){const j=await iapGive(x);if(j.id&&!j.dup)n++;}if(n){toast('購入したものを受け取りました');try{push(true);}catch(e){}try{body();}catch(e){}}}catch(e){}}
  function iapTick(){if(!APP)return;iapLoad();const t=Date.now();if(t-iapT>30000){iapT=t;iapSweep();}}
  async function iapBuy(pk,el){if(!APP||iapBusy||!IAPID[pk])return false;iapBusy=true;try{el&&(el.style.opacity='.6');
@@ -4573,7 +4583,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   return '<div class="up uc tp" data-k="aLogin" style="width:260px;height:48px;margin-top:12px;background:#000;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><span style="font:600 19px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:none;-webkit-text-stroke:0">'+APLG+'Appleでサインイン</span></div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center;white-space:normal;margin-top:4px">どの端末でも、押すだけで同じデータで遊べます</div>';}
  const authN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.SSAuth&&typeof C.Plugins.SSAuth[m]==='function')return C.Plugins.SSAuth[m](o||{});if(C&&C.nativePromise)return C.nativePromise('SSAuth',m,o||{});return Promise.reject(new Error('noauth'));};
  let aBusy=0;
- async function aGo(){if(aBusy)return;aBusy=1;
+ /* Android アプリの Appleでサインイン：安全な窓（Chrome のカスタムタブ）で Apple のページを開く。Apple はサイト（sausagesmash.com/game）に戻し、サイトの先頭の小さい部品が証明を持ってアプリに戻す */
+ async function aAnd(){if(aBusy)return;aBusy=1;
+  try{const rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join(''),st='ssand.'+rnd(12);
+   const r=await authN('web',{url:'https://appleid.apple.com/auth/authorize?client_id=com.sausagesmash.web&redirect_uri='+encodeURIComponent('https://sausagesmash.com/game')+'&response_type='+encodeURIComponent('code id_token')+'&response_mode=fragment&state='+st+'&nonce='+rnd(12),scheme:'com.sausagesmash.game'});
+   const q=new URLSearchParams(String((r&&r.url)||'').split('#')[1]||''),t=q.get('id_token');
+   if(!t||q.get('state')!==st){toast('Appleでサインインできませんでした');aBusy=0;return;}
+   gCred=t;gPv='ap';await push(true);await gAuth(0);}
+  catch(e){const m=String((e&&(e.message||e.errorMessage))||e||'');if(!/cancel/i.test(m))toast('Appleでサインインできませんでした');}
+  aBusy=0;}
+ async function aGo(){if(aBusy)return;if(AND)return aAnd();aBusy=1;
   try{const r=await authN('apple');if(r&&r.token){gCred=r.token;gPv='ap';await push(true);await gAuth(0);}else toast('Appleでサインインできませんでした');}
   catch(e){const m=String((e&&(e.message||e.errorMessage))||e||'');if(!/cancel/i.test(m))toast(/noauth|not implemented|unimplemented/i.test(m)?'アプリを新しい版にすると使えます':'Appleでサインインできませんでした');}
   aBusy=0;}
