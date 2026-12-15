@@ -779,7 +779,19 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
  if(e.wear){const w=e.wear,T=w.t,PI=Math.PI,H=w.c,c0=cosHx(H[0]),c1=cosHx(H[1]||'#fbfbf6'),c2=cosHx(H[2]||'#22202a'),Y0=.33,Y1=.76,TW=512,TH=256;
   const X=th=>(1-th/(PI*2))*TW,Yp=y=>(Y1-y)/(Y1-Y0)*TH,sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t),V3=(x,y,z)=>new THREE.Vector3(x,y,z);
   let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const tex=(draw,w2,h2)=>{const cv=document.createElement('canvas');cv.width=w2||TW;cv.height=h2||TH;const g=cv.getContext('2d');draw(g,cv.width,cv.height);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;};
+  const tex=(draw,w2,h2)=>{const cv=document.createElement('canvas');cv.width=w2||TW;cv.height=h2||TH;const g=cv.getContext('2d');draw(g,cv.width,cv.height);cloth(g,cv.width,cv.height,!w2);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;};
+  /* 布の質感：織り目のざらつき、手描き風のむら、わきの縫い目（胴のみ） */
+  function cloth(g,W,Hh,body){g.save();for(let i=0;i<W*Hh/40;i++){const x=rnd()*W,y=rnd()*Hh,l=rnd()<.5;g.fillStyle=l?'rgba(255,255,255,.05)':'rgba(0,0,0,.06)';g.fillRect(x,y,1+rnd()*2,1);}
+   for(let i=0;i<W*Hh/1600;i++){const x=rnd()*W,y=rnd()*Hh,r=8+rnd()*22,gr=g.createRadialGradient(x,y,0,x,y,r),dk=rnd()<.6;gr.addColorStop(0,dk?'rgba(0,0,0,.07)':'rgba(255,255,255,.06)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+   /* 手描きのしわの線（キャラの絵と同じ、かすれた墨の線） */
+   const ink=(x,y,l,a,c)=>{g.strokeStyle='rgba(20,12,24,.42)';g.lineCap='round';g.lineWidth=1.2+rnd()*1.6;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.5+c,y+Math.sin(a)*l*.5-c,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();
+     g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1.5;g.beginPath();g.moveTo(x+1.5,y+2.5);g.quadraticCurveTo(x+Math.cos(a)*l*.5+c+1.5,y+Math.sin(a)*l*.5-c+2.5,x+Math.cos(a)*l+1.5,y+Math.sin(a)*l+2.5);g.stroke();};
+   if(body){for(const th of[PI/2,PI*1.5])for(let k=0;k<4;k++){const sg=th<PI?1:-1;ink(X(th)+sg*(6+rnd()*10),Hh*(.18+k*.09+rnd()*.03),22+rnd()*18,sg>0?.35+rnd()*.3:PI-.35-rnd()*.3,4);}
+     for(let k=0;k<10;k++)ink(rnd()*W,Hh*(.72+rnd()*.12),14+rnd()*16,(rnd()-.5)*.5,3);for(let k=0;k<6;k++){const x=X(PI)+(rnd()-.5)*W*.5;ink(x,Hh*(.3+rnd()*.3),12+rnd()*12,PI*.5+(rnd()-.5)*.6,3);}}
+   else{for(let k=0;k<7;k++)ink(rnd()*W,Hh*(.38+rnd()*.24),10+rnd()*12,(rnd()-.5)*.7,2);}
+   if(body){g.setLineDash([4,3]);g.lineWidth=1.5;for(const th of[PI/2,PI*1.5]){const x=X(th);g.strokeStyle='rgba(0,0,0,.28)';g.beginPath();g.moveTo(x,0);g.lineTo(x,Hh);g.stroke();g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(x+2.5,0);g.lineTo(x+2.5,Hh);g.stroke();}g.setLineDash([]);}
+   g.restore();}
+  let clothT=null;const clothMap=()=>clothT||(clothT=tex(g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);},128,128));
   const sh=(hx,k)=>{const q=new THREE.Color(hx);q.multiplyScalar(k);return '#'+q.getHexString();};
   /* 首まわりの形（上のふちの高さ） */
   const NK={round:th=>.618+.13*sm(Math.abs(th-PI)/1.25),v:th=>.55+.198*Math.pow(Math.min(1,Math.abs(th-PI)/.85),.85),high:th=>.63+.118*sm(Math.abs(th-PI)/1.35)};
@@ -787,10 +799,11 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   const nk=NK[w.nk||'round'];
   /* 胴：首から yb まで。map＝模様（横が体のまわり、たてが高さ）。fl＝すその広がり、cap＝下をすぼめて閉じる */
   const torso=(yb,nkf,off,map,fl,cap)=>{const pt=(u,v,o)=>{const th=u*PI*2,yt=nkf(th),y=yt+(yb-yt)*v,ee=E(Math.max(.35,y));o.p.y=y;
-     cosOnR(ee,th,off+.004*Math.max(0,1-v*14)+.004*Math.max(0,1-(1-v)*14)+(fl||0)*sm((.45-y)/.12),o);
+     const sd2=Math.abs(Math.abs(th-PI)-PI/2),fold=1.5*(.0032*(1+Math.sin(th*9+y*31+Math.sin(y*17)*2))+.0025*(1+Math.sin(th*5-y*23)))*sm((Y1-.03-y)/.14)+.005*Math.pow(Math.sin(y*105),2)*sm((yb+.07-y)/.07)+.006*(1+Math.sin(y*70+sd2*12))*Math.exp(-Math.pow(sd2/.35,2))*sm((y-.5)/.15);
+     cosOnR(ee,th,off+fold+.006*Math.max(0,1-v*16)+.007*Math.sin(Math.min(1,Math.max(0,(v-.93)/.07))*PI)+(fl||0)*sm((.45-y)/.12),o);   // しわ（体にそって流れるしわ、おなかのたるみ、わきの下のしわ）と、えり・すそのふくらみ
      if(cap&&v>.8){const k=1-.3*sm((v-.8)/.2);o.p.x=ee.c0x+(o.p.x-ee.c0x)*k;o.p.z=ee.c0z+(o.p.z-ee.c0z)*k;o.p.y-=.02*sm((v-.8)/.2);o.n.y-=.8*sm((v-.8)/.2);o.n.normalize();}return y;};
    const q={p:V3(0,0,0),n:V3(0,0,0)};
-   return cosSheet(97,28,false,.008,(u,v,o)=>{pt(u,v,o);},(u,v,i)=>i?[.55,.55,.55]:[1,1,1],{lit:.85,sh:.04,map,uvF:(u,v)=>{const y=pt(u,v,q);return[1-u,(y-Y0)/(Y1-Y0)];},noSide:1});};
+   return cosSheet(129,42,false,.008,(u,v,o)=>{pt(u,v,o);},(u,v,i)=>{if(i)return[.5,.5,.5];const k=(.86+.14*sm(v/.07))*(1-.18*Math.exp(-Math.pow((v-.925)/.012,2)));return[k,k,k];},{lit:1.05,sh:.06,map,uvF:(u,v)=>{const y=pt(u,v,q);return[1-u,(y-Y0)/(Y1-Y0)];},noSide:1});};
   /* 腕・脚の筒（b＝骨。1/3上腕 2/4前腕 5/7もも 6/8すね）。t0〜t1は骨の長さに対する割合 */
   const bv=b=>{const a=SAU.A[b],q=SAU.Bp[b];return{A:V3(a[0],a[1],a[2]),D:V3(q[0]-a[0],q[1]-a[1],q[2]-a[2])};};
   const limbR=b=>{const{A,D}=bv(b),Ln=D.length(),d=D.clone().normalize(),P0=M.P0,bi=M.bi,n=P0.length/3,v=V3(0,0,0);let r=0;
@@ -803,9 +816,9 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
    const ca=.28,cen=(t,o)=>{if(t>1-ca&&t<1+ca){const w=(t-(1-ca))/(2*ca);q1.lerpVectors(J[0],J[1],1-ca);q2.lerpVectors(J[1],J[2],ca);return o.copy(q1).multiplyScalar((1-w)*(1-w)).addScaledVector(J[1],2*w*(1-w)).addScaledVector(q2,w*w);}
      return t<1?o.lerpVectors(J[0],J[1],t):o.lerpVectors(J[1],J[2],t-1);};
    const pA=V3(0,0,0),pB=V3(0,0,0);
-   const s=cosSheet(22,24,true,.008,(u,v,o,d)=>{setJ(d);const an=u*PI*2,t=t0+(t1-t0)*v,r=(r0+(r1-r0)*v+(cuff||0)*Math.max(0,1-(1-v)*14))*sc*(b>=5?.3+.7*sm((t-t0)/.3):1)+(b<5?.008*sc*(1-sm((t-t0)/.3)):0);
+   const lg=t1>1.4,s=cosSheet(30,44,true,.008,(u,v,o,d)=>{setJ(d);const an=u*PI*2,t=t0+(t1-t0)*v,fo=.0055*Math.max(0,Math.sin(t*36+Math.sin(an*2+t*3)*1.3))*Math.exp(-Math.pow((t-1)/.24,2))+.002*(1+Math.sin(an*3+t*19))+(lg?.0045*Math.max(0,Math.sin(t*48+an))*sm((v-.78)/.18):0),r=(r0+(r1-r0)*v+fo+(cuff||0)*Math.max(0,1-(1-v)*14))*sc*(b>=5?.3+.7*sm((t-t0)/.3):1)+(b<5?.008*sc*(1-sm((t-t0)/.3)):0);
      cen(t+.012,pA);cen(t-.012,pB);T.subVectors(pA,pB).normalize();Xa.crossVectors(nrm,T);if(Xa.lengthSq()<1e-6)Xa.crossVectors(Fw,T);Xa.normalize();Ya.crossVectors(T,Xa);
-     o.n.copy(Xa).multiplyScalar(Math.cos(an)).addScaledVector(Ya,Math.sin(an));cen(t,o.p).addScaledVector(o.n,r);},colF,Object.assign({lit:.85,sh:.04},op||{}));s.b='w';L.push(s);
+     o.n.copy(Xa).multiplyScalar(Math.cos(an)).addScaledVector(Ya,Math.sin(an));cen(t,o.p).addScaledVector(o.n,r);},colF,Object.assign({lit:1.05,sh:.06,map:clothMap()},op||{}));s.b='w';L.push(s);
    if(b<5){const a=SAU.A[b],R=r0,sx=Math.sign(a[0]),sb=cosBall(20,14,(d,f)=>{f.c.set(a[0]-sx*.005,a[1]-.02,a[2]+.035);f.r.set(R*1.2,R*.95,R*1.05);},(u,v,i)=>op&&op.map?cosMul(c0,i?.6:1):colF(.5,.02,i),Object.assign({lit:.85,sh:.04},op&&op.map?{}:op||{}));sb.b=b;L.push(sb);}   // 肩：関節のまわりを丸くつつむ（腕をどこへ回しても、そでと胴が丸くつながる）
    return s;};
   const rA=limbR(1),rL=limbR(5);
@@ -819,9 +832,9 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   const pantsC=(ln,hx,op)=>{const m=tex((g,W,Hh)=>{g.fillStyle=hx;g.fillRect(0,0,W,Hh);g.fillStyle=sh(hx,.82);g.fillRect(0,Hh*.18,W,7);});pants(ln,solid(cosHx(hx)),op,m);};
   const skirt=hx=>{const c=cosHx(hx);L.push(cosSheet(97,10,false,.008,(u,v,o)=>{const th=u*PI*2,y=.475-v*.19,ee=E(Math.max(.35,y));o.p.y=y;cosOnR(ee,th,.014+.075*sm((.43-y)/.15)+.007*Math.abs(Math.sin(u*PI*28))*v,o);},
    (u,v,i)=>cosMul(c,i?.55:(.86+.14*Math.abs(Math.sin(u*PI*28)))*(v<.08?.85:1)),{lit:.85}));};
-  const btn=(y,th,r,c,off)=>L.push(knot(frameAt(y,th,(off||.014)+r*.2),r,r,r*.45,c,{lit:.8,sh:.6}));
-  const ring=(y,h,off,c,op)=>L.push(cosSheet(72,5,true,.01,(u,v,o)=>{const yy=y+(.5-v)*h;o.p.y=yy;cosOnR(E(yy),u*PI*2,off+.006*Math.sin(v*PI),o);},(u,v,i)=>cosMul(c,i?.7:1),op||{lit:.9}));
-  const neckRing=(c,r,lift)=>L.push(cosTube(8,72,(v,d,f)=>{const th=v*PI*2,y=nk(th)-.004+(lift||0),q={p:V3(0,y,0),n:V3(0,0,0)};cosOnR(E(y),th,.012+r*.6,q);f.c.copy(q.p);f.r=r;},(u,v,i)=>cosMul(c,i?.7:1),{lit:.9,closed:1,ref:V3(0,1,0)}));
+  const FO=.016,btn=(y,th,r,c,off)=>L.push(knot(frameAt(y,th,(off||.014)+FO+r*.2),r,r,r*.45,c,{lit:.8,sh:.6}));
+  const ring=(y,h,off,c,op)=>L.push(cosSheet(72,5,true,.01,(u,v,o)=>{const yy=y+(.5-v)*h;o.p.y=yy;cosOnR(E(yy),u*PI*2,off+FO+.006*Math.sin(v*PI),o);},(u,v,i)=>cosMul(c,i?.7:1),op||{lit:.9}));
+  const neckRing=(c,r,lift)=>L.push(cosTube(8,72,(v,d,f)=>{const th=v*PI*2,y=nk(th)-.004+(lift||0),q={p:V3(0,y,0),n:V3(0,0,0)};cosOnR(E(y),th,.012+FO*.7+r*.6,q);f.c.copy(q.p);f.r=r;},(u,v,i)=>cosMul(c,i?.7:1),{lit:.9,closed:1,ref:V3(0,1,0)}));
   /* 帽子 */
   const Tp=E.top;
   const toque=()=>{const yb=Tp-.105,ec=E(yb+.02),rb=(ec.rx+ec.rz)/2+.016;
@@ -833,8 +846,8 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
    const F=frameAt(Y0c+.008,PI,.012);L.push(cosSheet(13,6,false,.01,(u,v,o)=>{const a=(u-.5)*2,l=.09*Math.sqrt(Math.max(0,1-a*a*.85))*v,q={p:V3(0,Y0c+.008,0),n:V3(0,0,0)};cosOnR(E(Y0c+.008),PI+a*1.05,.014,q);o.p.copy(q.p).addScaledVector(q.n,l);o.p.y-=.018*v*v;o.n.set(0,1,0).addScaledVector(q.n,.25*v).normalize();},(u,v,i)=>cosMul(c,i?.55:.92),{lit:.8}));
    L.push(knot({K:V3(E(Tp).c0x,Tp+.012,E(Tp).c0z),X:V3(1,0,0),Y:V3(0,0,1),Z:V3(0,1,0)},.012,.012,.007,c));};
   /* パーカーのフード（背中に下ろした形） */
-  const hood=c=>L.push(cosSheet(31,10,false,.012,(u,v,o)=>{const a=(u-.5)*2,th=a*1.75,y=.70+v*.085-.03*a*a,ee=E(y),bul=Math.sin(v*PI)*(1-Math.pow(Math.abs(a),3));o.p.y=y;cosOnR(ee,th,.014+.05*bul,o);o.n.y+=(v-.5)*1.2;o.n.normalize();},(u,v,i)=>cosMul(c,i?.5:(v>.85?.88:1)),{lit:1,sh:.05}));
-  const strings=(c,y)=>{for(const s of[-1,1]){const F=frameAt(y,PI+s*.28,.02);L.push(cosTube(6,8,(v,d,f)=>{f.c.copy(F.K).addScaledVector(F.Y,-.1*v).addScaledVector(F.Z,.004+.006*v);f.r=.0045;},(u,v,i)=>cosMul(c,i?.7:1),{lit:.8,ref:V3(1,0,0)}));
+  const hood=c=>L.push(cosSheet(31,10,false,.012,(u,v,o)=>{const a=(u-.5)*2,th=a*1.75,y=.70+v*.085-.03*a*a,ee=E(y),bul=Math.sin(v*PI)*(1-Math.pow(Math.abs(a),3));o.p.y=y;cosOnR(ee,th,.014+FO+.05*bul,o);o.n.y+=(v-.5)*1.2;o.n.normalize();},(u,v,i)=>cosMul(c,i?.5:(v>.85?.88:1)),{lit:1,sh:.05}));
+  const strings=(c,y)=>{for(const s of[-1,1]){const F=frameAt(y,PI+s*.28,.02+FO);L.push(cosTube(6,8,(v,d,f)=>{f.c.copy(F.K).addScaledVector(F.Y,-.1*v).addScaledVector(F.Z,.004+.006*v);f.r=.0045;},(u,v,i)=>cosMul(c,i?.7:1),{lit:.8,ref:V3(1,0,0)}));
     L.push(knot({K:F.K.clone().addScaledVector(F.Y,-.105).addScaledVector(F.Z,.011),X:F.X,Y:F.Y,Z:F.Z},.007,.012,.007,cosMul(c,.85)));}};
   /* 背番号などの文字 */
   const txt=(g,s,x,y,px,fill,stroke,lw)=>{g.font='900 '+px+'px "Arial Black",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';if(stroke){g.lineWidth=lw||px*.12;g.strokeStyle=stroke;for(const dx of[0,TW])g.strokeText(s,x+dx,y);}g.fillStyle=fill;for(const dx of[0,TW])g.fillText(s,x+dx,y);};
@@ -854,27 +867,27 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
    sleeves('l',solid(c0),null,(u,v,i)=>cosMul(v>.93?[.97,.97,.95]:c0,i?.6:1));pantsC('l',H[0]);}
   if(T==='gaku'){   // 学ラン：立てえり、金ボタン5つ、長ズボン
    L.push(torso(.37,NK.high,.014,tex(g=>{g.fillStyle=H[0];g.fillRect(0,0,TW,TH);knit(g,TW,TH,.035);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X(F0)-1,0,3,TH);}),.006));
-   L.push(cosSheet(60,4,false,.01,(u,v,o)=>{const th=.14+u*(PI*2-.28),th2=th+PI,y=NK.high(th2>PI*2?th2-PI*2:th2)-.006+v*.034;o.p.y=y;cosOnR(E(y),th2,.016,o);},(u,v,i)=>i?cosMul(c0,.5):v>.78?[.95,.95,.95]:c0,{lit:.9}));
+   L.push(cosSheet(60,4,false,.01,(u,v,o)=>{const th=.14+u*(PI*2-.28),th2=th+PI,y=NK.high(th2>PI*2?th2-PI*2:th2)-.006+v*.034;o.p.y=y;cosOnR(E(y),th2,.016+FO,o);},(u,v,i)=>i?cosMul(c0,.5):v>.78?[.95,.95,.95]:c0,{lit:.9}));
    for(const y of[.6,.555,.51,.465,.42])btn(y,PI,.012,c1,.016);
    sleeves('l',solid(c0));pantsC('l',H[0]);}
   if(T==='sailor'){   // セーラー服：白い上、紺のえり（前はV字、後ろは四角）、赤いスカーフ、ひだのスカート
    L.push(torso(.44,NK.round,.013,tex(g=>{g.fillStyle='#fbfbf8';g.fillRect(0,0,TW,TH);const cx=X(F0);g.lineCap='round';
     for(const s of[-1,1]){g.strokeStyle=H[0];g.lineWidth=30;g.beginPath();g.moveTo(cx+s*80,-4);g.lineTo(cx,Yp(.555));g.stroke();g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(cx+s*95,-4);g.lineTo(cx+s*10,Yp(.555)-8);g.stroke();}}),.01));
-   L.push(cosSheet(25,8,false,.008,(u,v,o)=>{const a=(u-.5)*2,th=a*1.05,yt=NK.round(th<0?th+PI*2:th),y=yt-v*.15,ee=E(y);o.p.y=y;cosOnR(ee,th,.02+.004*v,o);},
+   L.push(cosSheet(25,8,false,.008,(u,v,o)=>{const a=(u-.5)*2,th=a*1.05,yt=NK.round(th<0?th+PI*2:th),y=yt-v*.15,ee=E(y);o.p.y=y;cosOnR(ee,th,.02+FO+.004*v,o);},
     (u,v,i)=>{if(i)return cosMul(c0,.6);const e1=Math.min(u,1-u),e2=1-v;return (e1>.06&&e1<.1&&v>.02)||(e2>.06&&e2<.1&&e1>.06)?[.97,.97,.97]:c0;},{lit:.85}));
-   const K=frameAt(.57,PI,.03);L.push(knot(K,.02,.018,.012,c1));for(const[s,ph]of[[-.2,0],[.2,1]])L.push(tail(K.K.clone(),.08,.03,.05,s,ph,(u,v,i)=>cosMul(c1,i?.75:1)));
+   const K=frameAt(.57,PI,.03+FO);L.push(knot(K,.02,.018,.012,c1));for(const[s,ph]of[[-.2,0],[.2,1]])L.push(tail(K.K.clone(),.08,.03,.05,s,ph,(u,v,i)=>cosMul(c1,i?.75:1)));
    sleeves('s',(u,v,i)=>cosMul(v>.72?(v>.8&&v<.86?[.97,.97,.97]:c0):[.98,.98,.97],i?.6:1));skirt(H[0]);}
   if(T==='karate'){   // 空手着：重ねたえり、黒帯（結び目と2本の端）、白い長ズボン
    L.push(torso(.37,NK.v,.016,tex(g=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,TW,TH);g.fillStyle='rgba(0,0,0,.05)';for(let i=0;i<40;i++)g.fillRect(rnd()*TW,rnd()*TH,40+rnd()*60,2);const cx=X(F0);
     poly(g,[[cx+70,-2],[cx+100,-2],[cx-30,Yp(.39)],[cx-60,Yp(.39)]],'#e9e4d6');poly(g,[[cx-100,-2],[cx-70,-2],[cx+12,Yp(.565)],[cx-4,Yp(.6)]],'#e9e4d6');g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=2;g.beginPath();g.moveTo(cx+70,0);g.lineTo(cx-60,Yp(.39));g.stroke();}),.01,.01));
-   ring(.44,.042,.028,c1,{lit:.9,sh:.1});const K=frameAt(.44,PI,.04);L.push(knot(K,.022,.018,.014,c1));for(const[s,ph]of[[-.35,0],[.35,1.2]])L.push(tail(K.K.clone(),.12,.034,.05,s,ph,(u,v,i)=>cosMul(c1,i?.75:1)));
+   ring(.44,.042,.028,c1,{lit:.9,sh:.1});const K=frameAt(.44,PI,.04+FO);L.push(knot(K,.022,.018,.014,c1));for(const[s,ph]of[[-.35,0],[.35,1.2]])L.push(tail(K.K.clone(),.12,.034,.05,s,ph,(u,v,i)=>cosMul(c1,i?.75:1)));
    const wh=[.96,.95,.9];for(const s of[1,3])tube(s,-.15,1.5,rA+.03,rA+.05,solid(wh),null,.004);
    for(const s of[5,7])tube(s,-.3,1.82,rL+.034,rL+.044,solid(wh),null,.004);L.push(torso(.335,()=>.47,.016,tex(g=>{g.fillStyle='#f6f3ea';g.fillRect(0,0,TW,TH);}),0,1));}
   if(T==='chef'){   // コック服：ダブルのボタン、首のスカーフ、コック帽、千鳥格子のズボン
    L.push(torso(.37,NK.round,.016,tex(g=>{g.fillStyle='#fbfbf8';g.fillRect(0,0,TW,TH);const cx=X(F0);g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=3;g.beginPath();g.moveTo(cx+58,0);g.quadraticCurveTo(cx+50,Yp(.6),cx+48,TH);g.stroke();
     g.fillStyle='rgba(0,0,0,.06)';g.fillRect(cx+90,Yp(.63),34,4);}),.008));
    for(const y of[.61,.545,.48])for(const s of[-1,1])btn(y,PI+s*.33,.01,c2,.018);
-   ring(.628,.026,.018,c1,{lit:.9});const K=frameAt(.612,PI,.03);L.push(knot(K,.016,.014,.01,c1));L.push(tail(K.K.clone(),.06,.03,.1,0,0,(u,v,i)=>cosMul(c1,i?.75:1)));
+   ring(.628,.026,.018,c1,{lit:.9});const K=frameAt(.612,PI,.03+FO);L.push(knot(K,.016,.014,.01,c1));L.push(tail(K.K.clone(),.06,.03,.1,0,0,(u,v,i)=>cosMul(c1,i?.75:1)));
    sleeves('l',solid([.98,.98,.97]));
    const ck=tex((g,W,Hh)=>{g.fillStyle='#fff';g.fillRect(0,0,W,Hh);g.fillStyle=H[2];for(let y=0;y<Hh;y+=8)for(let x=(y/8)%2*8;x<W;x+=16)g.fillRect(x,y,8,8);},128,128);
    pants('l',(u,v,i)=>i?[.5,.5,.5]:[1,1,1],{map:ck},tex((g,W,Hh)=>{g.fillStyle='#fff';g.fillRect(0,0,W,Hh);g.fillStyle=H[2];for(let y=0;y<Hh;y+=8)for(let x=(y/8)%2*8;x<W;x+=16)g.fillRect(x,y,8,8);}));toque();}
