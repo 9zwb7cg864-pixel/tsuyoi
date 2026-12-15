@@ -955,7 +955,7 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   const q0={p:V3(0,0,0),n:V3(0,0,0)};const onBody=(y,th,off,W)=>{q0.p.set(0,y,0);cosOnR(E(y),th,off,q0);const p=W(q0.p.clone()),n=W(q0.p.clone().add(q0.n)).sub(p).normalize();return[p,n];};
   const ms=[pts];let last=-1,ac=0,idx=-1,lastFire=null,gy=null;const fp=[{p:null},{p:null}];
   /* ラケットの軌跡：ヘッドの通り道を帯にする */
-  let tr=null;if(T==='trail'){const NT=22,tp=new Float32Array(NT*6),tc=new Float32Array(NT*6),ix=[];for(let i=0;i<NT-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
+  let tr=null;if(T==='trail'){const NT=30,tp=new Float32Array(NT*6),tc=new Float32Array(NT*6),ix=[];for(let i=0;i<NT-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
    const ta=new Float32Array(NT*2),tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(tp,3));tg.setAttribute('cl',new THREE.BufferAttribute(tc,3));tg.setAttribute('al',new THREE.BufferAttribute(ta,1));tg.setIndex(ix);
    const tm=new THREE.Mesh(tg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'attribute vec3 cl;attribute float al;varying vec3 vC;varying float vA;void main(){vC=cl;vA=al;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'varying vec3 vC;varying float vA;void main(){gl_FragColor=vec4(vC,vA);}'}));tm.frustumCulled=false;tm.layers.enable(1);ms.push(tm);
    tr={NT,tp,tc,ta,tg,H:[...Array(NT)].map(()=>[V3(0,0,0),V3(0,0,0)]),n:0};}
@@ -963,7 +963,7 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
   const FP=[];if(T==='steps'){const cv=document.createElement('canvas');cv.width=64;cv.height=128;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,64,4,32,64,60);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');
    if(fx.s==='petal'){g.fillStyle=gr;for(let i=0;i<5;i++){g.save();g.translate(32,64);g.rotate(i/5*PI*2);g.beginPath();g.ellipse(0,-18,9,17,0,0,PI*2);g.fill();g.restore();}}
    else{g.fillStyle=gr;g.beginPath();g.ellipse(32,76,17,34,0,0,PI*2);g.fill();for(const[x,y,r]of[[14,30,7],[25,22,7],[37,20,7],[48,26,6]]){g.beginPath();g.arc(x,y,r,0,PI*2);g.fill();}}
-   const ft=new THREE.CanvasTexture(cv),fg=new THREE.PlaneGeometry(.3,.58);fg.rotateX(-PI/2);
+   const ft=new THREE.CanvasTexture(cv),fg=new THREE.PlaneGeometry(.42,.8);fg.rotateX(-PI/2);
    for(let i=0;i<10;i++){const m=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({map:ft,transparent:true,depthWrite:false,opacity:0}));m.frustumCulled=false;m.layers.enable(1);m.visible=false;m.userData={l:0};FP.push(m);ms.push(m);}FP.ft=ft;FP.fg=fg;}
   /* 打った時の光の輪 */
   let ring=null;if(T==='burst'){const rg=new THREE.RingGeometry(.72,1,48),rm=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));rm.frustumCulled=false;rm.layers.enable(1);rm.userData={l:0};ms.push(rm);ring=rm;}
@@ -975,7 +975,7 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
    const rg=new THREE.BufferGeometry();rg.setAttribute('position',g0.attributes.position);rg.setAttribute('normal',g0.attributes.normal);rg.setIndex(keep);   // 胴だけ（腕・脚・手ぶくろは光らせない）
    rim=new THREE.Mesh(rg,rm);rim.frustumCulled=false;rim.layers.enable(1);ms.push(rim);}
   const findIdx=()=>{try{const PL=typeof P!=='undefined'?P:[];for(let i=0;i<PL.length;i++)if(PL[i]&&PL[i].rig&&PL[i].rig.sau===U)return i;}catch(e){}return -1;};
-  const head=()=>{if(!R.rhead)return null;return R.rhead.localToWorld(V3(0,0,RK_HC*.95));},grip=()=>R.rhead?R.rhead.localToWorld(V3(0,0,RK_HC*.45)):null;
+  const head=()=>{if(!R.rhead)return null;return R.rhead.localToWorld(V3(0,0,RK_HC*1.25));},grip=()=>R.rhead?R.rhead.localToWorld(V3(0,0,RK_HC*.3)):null;
   L.push({ms,b:'w',upd(d,W){if(!d)return;const t=d.t,dt=last<0?.016:Math.min(.05,Math.max(0,t-last));last=t;const W0=d.W;
     /* --- 種類ごとに粒を出す --- */
     if(T==='aura'){pickC(t*.25);rim.material.uniforms.c0.value.copy(cA);rim.material.uniforms.c1.value.copy(cB);rim.material.uniforms.t.value=t;
@@ -987,23 +987,23 @@ function cosMake(R,M){const e=M.cs,U=R.sau;if(!e)return;
       const q=emit(p,V3(0,0,0),.03,.6*S,cA,cA,0,0);q.l=q.L=.03;q.r=t*2+i;}
      if(fx.s==='petal'&&Math.random()<dt*14){const y=E.top+.1,th=Math.random()*PI*2,[p]=onBody(Math.min(y,E.top-.01),th,.25,W0);p.y+=.15*S;pickC(Math.random());emit(p,V3((Math.random()-.5)*.3,-.35*S,(Math.random()-.5)*.3),1.6,.16*S,cA,cB,0,(Math.random()-.5)*4);}}
     if(T==='trail'&&tr){const h=head(),gq=grip();if(h&&gq){const H=tr.H,NT=tr.NT;const sp=H[0][0].distanceTo(h)/Math.max(dt,1e-3);for(let i=NT-1;i>0;i--){H[i][0].copy(H[i-1][0]);H[i][1].copy(H[i-1][1]);}H[0][0].copy(h);H[0][1].copy(gq);if(tr.n<NT)tr.n++;
-      for(let i=0;i<NT;i++){const j=Math.min(i,tr.n-1),k=Math.pow(1-i/(NT-1),1.4)*Math.min(1,sp/6+.15);pickC(t*.5-i*.04);const a=cA,b=cB;
-       tr.tp.set([H[j][0].x,H[j][0].y,H[j][0].z,H[j][1].x,H[j][1].y,H[j][1].z],i*6);tr.tc.set([a.r,a.g,a.b,b.r,b.g,b.b],i*6);tr.ta[i*2]=Math.min(.95,k*1.1);tr.ta[i*2+1]=k*.15;}
+      for(let i=0;i<NT;i++){const j=Math.min(i,tr.n-1),k=Math.pow(1-i/(NT-1),1.1)*Math.min(1,sp/4+.1);pickC(t*.5-i*.04);const a=cA,b=cB;
+       tr.tp.set([H[j][0].x,H[j][0].y,H[j][0].z,H[j][1].x,H[j][1].y,H[j][1].z],i*6);tr.tc.set([a.r,a.g,a.b,b.r,b.g,b.b],i*6);tr.ta[i*2]=Math.min(1,k*1.6);tr.ta[i*2+1]=k*.35;}
       tr.tg.attributes.position.needsUpdate=tr.tg.attributes.cl.needsUpdate=tr.tg.attributes.al.needsUpdate=true;
       if(sp>5&&Math.random()<dt*80){pickC(t);emit(h,V3((Math.random()-.5)*.6,(Math.random()-.2)*.6,(Math.random()-.5)*.6),.5,.12*S,cA,cB,-1,(Math.random()-.5)*4);}
       if(Math.random()<dt*6){pickC(t);emit(h.clone().add(V3((Math.random()-.5)*.2,(Math.random()-.5)*.2,(Math.random()-.5)*.2)),V3(0,.1,0),.5,.09*S,cA,cB,0,0);}}}
     if(T==='steps'){for(let f=0;f<2;f++){const an=U.o3[9+f];if(!an)continue;const sole=an.y-.07*S;gy=gy==null?sole:Math.min(gy+dt*.05,sole);
       const down=sole<gy+.06*S,F=fp[f];if(down&&(!F.p||Math.hypot(F.p.x-an.x,F.p.z-an.z)>.3*S)){F.p=an.clone();const m=FP.find(x=>!(x.userData.l>0))||FP.reduce((a,b)=>a.userData.l<b.userData.l?a:b);
-        m.visible=true;m.userData.l=2.2;m.position.set(an.x,Math.max(gy,0)+.02,an.z);m.renderOrder=5;const q=U.q[9+f];const fw=V3(0,0,1).applyQuaternion(q);m.rotation.set(0,Math.atan2(fw.x,fw.z),0);pickC(t);m.userData.c=cA.clone();
-        for(let k=0;k<10;k++)emit(V3(an.x,gy+.03,an.z),V3((Math.random()-.5)*.8,(.3+Math.random()*.5)*S,(Math.random()-.5)*.8),.55,.11*S,cA,cB,-1.5,0);}}
-     for(const m of FP){if(!(m.userData.l>0))continue;m.userData.l-=dt;if(m.userData.l<=0){m.visible=false;m.material.opacity=0;continue;}const k=Math.min(1,m.userData.l/1.4);m.material.color.copy(m.userData.c);m.material.opacity=k*.9;}
+        m.visible=true;m.userData.l=2.2;m.position.set(an.x,.02,an.z);m.renderOrder=5;const q=U.q[9+f];const fw=V3(0,0,1).applyQuaternion(q);m.rotation.set(0,Math.atan2(fw.x,fw.z),0);pickC(t);m.userData.c=cA.clone();
+        for(let k=0;k<16;k++)emit(V3(an.x,.05,an.z),V3((Math.random()-.5)*.8,(.3+Math.random()*.5)*S,(Math.random()-.5)*.8),.55,.11*S,cA,cB,-1.5,0);}}
+     for(const m of FP){if(!(m.userData.l>0))continue;m.userData.l-=dt;if(m.userData.l<=0){m.visible=false;m.material.opacity=0;continue;}const k=Math.min(1,m.userData.l/1.4);m.material.color.copy(m.userData.c);m.material.opacity=k;}
      if(d.sp>.4&&Math.random()<dt*20){const y=.4+Math.random()*.3,[p]=onBody(y,Math.random()*PI*2,.02,W0);pickC(t);emit(p,V3(0,.2,0),.35,.06*S,cA,cB,0,0);}}
     if(T==='burst'){if(idx<0)idx=findIdx();const Bb=typeof B!=='undefined'?B:null;const h=head();
       if(Bb&&h&&idx>=0&&Bb.hitter===idx&&Bb.fireT!==lastFire&&lastFire!==null){const big=Bb.type==='smash'||Bb.zb;
        for(let k=0;k<(big?110:70);k++){const v=V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar((1.5+Math.random()*2.5)*(big?1.5:1));pickC(Math.random());emit(h,v,.5+Math.random()*.3,(.12+Math.random()*.12)*S,cA,cB,-1,(Math.random()-.5)*6);}
-       ring.userData.l=.4;ring.position.copy(h);ring.userData.big=big;}
+       ring.userData.l=.5;ring.position.copy(h);ring.userData.big=big;}
       if(Bb)lastFire=Bb.fireT;
-      if(ring.userData.l>0){ring.userData.l-=dt;const k=ring.userData.l/.4,sc=(.15+(1-k))*(ring.userData.big?1.5:1.05)*S;ring.scale.set(sc,sc,sc);ring.lookAt(camera.position);pickC(t);ring.material.color.copy(cA);ring.material.opacity=k*.9;}else ring.material.opacity=0;
+      if(ring.userData.l>0){ring.userData.l-=dt;const k=ring.userData.l/.5,sc=(.15+(1-k))*(ring.userData.big?2:1.5)*S;ring.scale.set(sc,sc,sc);ring.lookAt(camera.position);pickC(t);ring.material.color.copy(cA);ring.material.opacity=k*.9;}else ring.material.opacity=0;
       if(h&&Math.random()<dt*5){pickC(t);emit(h.clone().add(V3((Math.random()-.5)*.25,(Math.random()-.5)*.25,(Math.random()-.5)*.25)),V3(0,.15,0),.6,.08*S,cA,cB,0,0);}}
     /* --- 粒を動かす --- */
     for(let i=0;i<NP;i++){const q=PA[i];if(q.l>0){q.l-=dt;q.v.y+=q.g*dt*S;q.p.addScaledVector(q.v,dt);q.r+=q.dr*dt;}const k=Math.max(0,q.l/q.L),j=i*3;
