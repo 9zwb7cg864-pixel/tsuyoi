@@ -138,6 +138,8 @@ def main():
     ap.add_argument('--smooth', type=int, default=12, help='縁取り用に法線をならす回数')
     ap.add_argument('--flip', action='store_true', help='前後が逆に出たとき')
     ap.add_argument('--hw', type=float, default=None, help='胴の半幅（腕との境目）。省くと自動')
+    ap.add_argument('--legr', type=float, default=0.06, help='--cape のとき、脚の芯からこの距離までを脚として捨てる')
+    ap.add_argument('--cape', action='store_true', help='腰より下の長いマント・すそを残す（脚とくつだけ捨てる。残した分は胴=0について動く）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
 
@@ -193,9 +195,52 @@ def main():
         P[m, 1] = P[m, 1] * (1 - w) + ny * w; P[m, 2] = P[m, 2] * (1 - w) + nz * w
 
     # 4) 脚とくつはsausage3に差し替え：Tripoの下側を捨てる
-    keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
-    I = I[keepT]
-    P[:, 1] = np.maximum(P[:, 1], HIP_Y)
+    if a.cape:
+        # 長いマント：脚とくつ（sausage3の脚の芯のまわり）だけ捨てて、ほかの腰より下（マントのすそ）は残す
+        lg = bP[(bP[:, 1] > 0.10) & (bP[:, 1] < 0.30)]
+        cen = [np.median(lg[np.sign(lg[:, 0]) == sd][:, [0, 2]], axis=0) for sd in (-1, 1)]
+        d = np.min([np.hypot(P[:, 0] - c[0], P[:, 2] - c[1]) for c in cen], axis=0)
+        leg = (P[:, 1] < HIP_Y) & ((d < a.legr) | ((P[:, 1] < 0.10) & (d < 0.13)))
+        keepT = ~leg[I].any(1) | (P[I, 1] >= HIP_Y - 0.02).any(1)    # 胴につながる面は残して、脚の点を腰の高さへ上げる（いつもと同じ）
+        I = I[keepT]
+        P[leg, 1] = np.maximum(P[leg, 1], HIP_Y)
+        # 背中のすそ：Tripoは脚のあいだで後ろのマントに縦のすき間を空けがち→中心へ寄せて閉じる
+        lz = np.mean([c[1] for c in cen])
+        TOP = ARM_Y - 0.03                                   # 背中のすき間は肩の下まで閉じる
+        tw = np.asarray(img); th_, tw_ = tw.shape[:2]
+        col = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)].astype(int)
+        redish = (col[:, 0] > 90) & (col[:, 1] < 0.45 * col[:, 0]) & (col[:, 2] < 0.45 * col[:, 0])   # マントの赤（胴の茶色・橙は除く）
+        bk = (P[:, 1] < TOP) & ~leg & (P[:, 2] < lz - 0.05) & ((P[:, 1] < HIP_Y) | (redish & (P[:, 2] < lz - 0.09)))   # 腰より上は胴の背中を避けて、うしろのマントだけ
+        cb = bk & (np.abs(P[:, 0]) < 0.2)
+        ys = np.arange(0.0, TOP, 0.02)
+        gy = np.array([np.abs(P[cb & (np.abs(P[:, 1] - y0) < 0.02), 0]).min() if (cb & (np.abs(P[:, 1] - y0) < 0.02)).any() else np.nan for y0 in ys])
+        gy = np.where(np.isnan(gy), np.nanmedian(gy) if np.isfinite(gy).any() else 0, gy)
+        g = float(np.max(gy)) if len(gy) else 0.0
+        if g > 0.004:
+            R = 0.2; ax_ = np.abs(P[:, 0]); m = bk & (ax_ < R)
+            gv = np.minimum(np.interp(P[:, 1], ys, gy), R - 0.02)   # 高さごとのすき間の半幅
+            fade = sm((TOP - P[:, 1]) / 0.04)          # 腰より上へは少しずつ戻す
+            nx = np.sign(P[:, 0]) * np.maximum(ax_ - gv, 0) * R / (R - gv)
+            # すき間のふちの絵（茶色い脚が焼き込まれている）は、少し外側のマントの色を借りる
+            src = np.where(m & (ax_ > gv + 0.05) & (ax_ < gv + 0.09))[0]
+            dst = np.where(m & (ax_ < gv + 0.05))[0]
+            if len(src) and len(dst):
+                for i in dst:
+                    c = src[np.sign(P[src, 0]) == np.sign(P[i, 0])] if (np.sign(P[src, 0]) == np.sign(P[i, 0])).any() else src
+                    UV[i] = UV[c[np.argmin(np.abs(P[c, 1] - P[i, 1]) + 0.3 * np.abs(P[c, 2] - P[i, 2]))]]
+            P[m, 0] = P[m, 0] * (1 - fade[m]) + nx[m] * fade[m]
+        # 背中の上のほうはマントがV字に開いていて胴の背中が見える→その胴の背中をマントの赤で塗る
+        rr = np.where(redish & (P[:, 1] > HIP_Y) & (P[:, 1] < TOP) & (P[:, 2] < lz - 0.08) & (col[:, 0] > 150))[0]
+        bb = (P[:, 1] > HIP_Y - 0.01) & (P[:, 1] < TOP) & (P[:, 2] < lz - 0.03) & (np.abs(P[:, 0]) < 0.1) & ~redish
+        if len(rr) and bb.any():
+            UV[bb] = UV[rr[np.argmin(np.abs(P[rr, 1] - 0.6) + np.abs(P[rr, 0]))]]
+            print(f'胴の背中 {int(bb.sum())}点をマントの色に')
+            print(f'背中のすき間 半幅{g:.3f} を閉じた', np.round(gy, 3).tolist())
+        print(f'マントのすそ：腰より下に残した頂点 {int(((P[:, 1] < HIP_Y) & ~leg).sum())}')
+    else:
+        keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
+        I = I[keepT]
+        P[:, 1] = np.maximum(P[:, 1], HIP_Y)
     used = np.unique(I); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
     P, UV, I = P[used], UV[used], remap[I]
 
