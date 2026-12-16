@@ -26,7 +26,7 @@
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=37;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=38;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2422,7 +2422,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16e';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3351,12 +3351,30 @@ requestAnimationFrame(frame);
  const SSV=2;
  /* アプリ：中のゲームは入れた時の版のまま。サーバーが知らせる a.v（App Store に出ている版）・a.m（これより古いと対戦できない版）を SSV と比べる */
  let upApp=false,upUrl='';
- function upChk(j){if(!window.SSAPP){if((j.v|0)>SSV)upShow();return;}const a=j.a;if(!a)return;const u=String(a.u||'');upUrl=/^https:\/\/apps\.apple\.com\//.test(u)?u:'';window.__upMin=(a.m|0)>SSV;if((a.v|0)>SSV||window.__upMin){upApp=true;upShow();}}
+ const UPK='ss-upmin',UPU='https://apps.apple.com/jp/app/id6845876443',upGo=()=>{try{window.open(upUrl||UPU,'_blank');}catch(x){}};
+ /* 12/16（版12/16e〜のアプリ）：a.m が SSV より大きい＝この版ではもう遊べない時は、オンライン対戦だけでなくゲーム全体を止めて App Store へ案内する（upForce）。
+    届いた a.m は ss-upmin に覚え、次に開いた時は通信を待たずに止める（通信できない時も）。サーバーが a.m を下げれば次の fsync で外れる。
+    前の版（1.0〜1.0.3）のアプリはこの仕組みを持たないので、a.m でオンライン対戦の入口が止まり、帯が出るだけ */
+ function upChk(j){if(!window.SSAPP){if((j.v|0)>SSV)upShow();return;}const a=j.a;if(!a)return;const u=String(a.u||'');upUrl=/^https:\/\/apps\.apple\.com\//.test(u)?u:'';const m=a.m|0;try{localStorage.setItem(UPK,String(m));}catch(e){}window.__upMin=m>SSV;upForce(window.__upMin);if((a.v|0)>SSV||window.__upMin){upApp=true;upShow();}}
  window.ssUpBlock=()=>{if(!window.__upMin)return false;try{window.ssToast&&ssToast('この版は古いため、オンライン対戦ができません。App Storeで更新してください');}catch(e){}return true;};
+ /* 遊べなくする幕。試合中は出さず、試合が終わってホームに戻ったら出す（相手を待たせない・レートが変に動かないように） */
+ let upFOn=false;
+ function upForce(on){upFOn=!!on;let o=document.getElementById('uUpF');if(!upFOn){if(o)o.style.display='none';return;}if(o)return;
+  o=document.createElement('div');o.id='uUpF';o.style.cssText='position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;background:rgba(18,5,26,.93);font-family:"Hiragino Sans",system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none';
+  o.innerHTML='<div style="width:min(400px,90vw);box-sizing:border-box;word-break:keep-all;overflow-wrap:anywhere;background:linear-gradient(180deg,#3a1d6e,#24104a);border:3px solid #ffd23f;border-radius:20px;padding:22px 18px 18px;text-align:center;color:#fff;box-shadow:0 5px 0 #170a2e">'+
+   '<div style="font-weight:900;font-size:21px;line-height:1.3;color:#ffd23f;margin-bottom:10px">新しい版が出ました</div>'+
+   '<div style="font-weight:700;font-size:14px;line-height:1.6">遊ぶには、App Storeでアプリを更新してください。</div>'+
+   '<div style="font-weight:700;font-size:14px;line-height:1.6;margin-bottom:16px">データはそのまま残ります。</div>'+
+   '<div id="uUpFb" style="display:inline-block;background:linear-gradient(180deg,#ffe46b,#f0a400);color:#2a1a00;font-weight:900;font-size:17px;padding:12px 26px;border-radius:14px;border:2px solid #1d1630;box-shadow:0 3px 0 #1d1630;cursor:pointer">App Storeで更新</div></div>';
+  const st=e=>e.stopPropagation();for(const k of ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','wheel','keydown'])o.addEventListener(k,st);
+  o.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(e.target.closest&&e.target.closest('#uUpFb'))upGo();});
+  document.body.appendChild(o);setInterval(()=>{let m=false;try{m=upFOn&&phase==='menu'&&!NET;}catch(e){}o.style.display=m?'flex':'none';},700);}
+ {const bt=setInterval(()=>{if(typeof window.SSAPP==='undefined'||!document.body)return;clearInterval(bt);if(!window.SSAPP)return;let m=0;try{m=+localStorage.getItem(UPK)||0;}catch(e){}if(m>SSV){window.__upMin=true;upApp=true;upForce(true);upShow();}},300);}
+ window.__upForce=upForce;
  function upShow(){if(document.getElementById('uUp')||(window.SSAPP&&!upApp))return;const b=document.createElement('div');b.id='uUp';
   b.style.cssText='position:fixed;left:50%;top:calc(58px + var(--sat,0px));transform:translateX(-50%);z-index:60;background:linear-gradient(180deg,#ffe46b,#f0a400);color:#2a1a00;font:800 14px "Hiragino Sans",system-ui,sans-serif;padding:9px 16px;border-radius:14px;border:2px solid #1d1630;box-shadow:0 3px 0 #1d1630;white-space:nowrap;cursor:pointer;display:none';
   b.textContent=upApp?'新しい版があります　App Storeで更新してください':'新しい版があります　タップで更新';
-  const go=e=>{e.stopPropagation();e.preventDefault();if(upApp){if(upUrl)try{window.open(upUrl,'_blank');}catch(x){}return;}location.href='/?t='+Date.now();};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',go);
+  const go=e=>{e.stopPropagation();e.preventDefault();if(upApp){upGo();return;}location.href='/?t='+Date.now();};b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',go);
   document.body.appendChild(b);setInterval(()=>{let m=false;try{m=phase==='menu'&&!NET;}catch(e){}b.style.display=m?'block':'none';},700);}
  window.__upShow=upShow;
  let fsT=0,fsBusy=false,flN=0;

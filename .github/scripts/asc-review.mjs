@@ -16,7 +16,7 @@ const api = async (p, method = 'GET', body) => { const r = await fetch('https://
 const die = (m, r) => { console.log('NG  ' + m, r ? r.s + ' ' + r.e : ''); process.exit(1); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const A = await api('apps?filter[bundleId]=' + BUNDLE + '&fields[apps]=bundleId,name,primaryLocale'); const app = (A.d || [])[0]; if (!app) die('アプリが見つかりません', A);
-console.log('アプリ:', app.attributes.name, ' おもな言語:', app.attributes.primaryLocale);
+console.log('アプリ:', app.attributes.name, ' 番号:', app.id, ' おもな言語:', app.attributes.primaryLocale);
 const versions = async () => { const r = await api('apps/' + app.id + '/appStoreVersions?filter[platform]=IOS&limit=10&include=build&fields[appStoreVersions]=versionString,appStoreState,appVersionState,releaseType,createdDate,build&fields[builds]=version,processingState'); if (!r.ok) die('版の一覧が読めません', r);
   const B = Object.fromEntries((r.j.included || []).filter(x => x.type === 'builds').map(x => [x.id, x.attributes]));
   return r.d.map(v => ({ id: v.id, v: v.attributes.versionString, st: v.attributes.appVersionState || v.attributes.appStoreState, rel: v.attributes.releaseType, at: v.attributes.createdDate, b: (() => { const d = v.relationships && v.relationships.build && v.relationships.build.data; return d && B[d.id] ? B[d.id].version : ''; })() })); };
