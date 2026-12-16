@@ -70,3 +70,9 @@ python3 register.py frank_pirate 海賊 --hw <skin.shが出した値> [--price 3
 3. そのキャラのTripoキャンバスのチャット入力欄へ、JSで fetch → DataTransfer の drop で2枚を添付
 4. 「画像生成は一切しない、添付2枚をそのまま Multi-view で1体、分割しない・リグなし・質問しない、HDのあと約1万面リトポロジー」と頼み、プランの Continue を押す（約120クレジット・約7分）
 5. GLBを取り出して `build_cos.py`（広いそでなら --hw）→ `shoot.mjs check / close / spin` で確かめる
+
+### 12/16 追加のオプション
+- `--armbot Y --armbotside ±1`：腕の下になびく飾り（パイロットのマフラー）が腕に引っぱられるとき、その側の Y より下を腕にしない
+- `--novfix`：`--cape` で片側だけのマント（冒険者）に黒い穴が出るとき、背中のV字塗り・折れ目ならしをしない
+- `--crotch 0`：すその長い服（コック）で後ろに四角い切れ込みが出るとき
+- `--hw` を変えたら game.html の SAUHW も同じ値に（ゲームはここを見て腕を決める）

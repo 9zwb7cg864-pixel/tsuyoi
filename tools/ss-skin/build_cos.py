@@ -173,6 +173,10 @@ def main():
     ap.add_argument('--legr', type=float, default=0.06, help='--cape のとき、脚の芯からこの距離までを脚として捨てる')
     ap.add_argument('--cape', action='store_true', help='腰より下の長いマント・すそを残す（脚とくつだけ捨てる。残した分は胴=0について動く）')
     ap.add_argument('--armtop', type=float, default=0.8, help='これより上は腕にしない（はちまきの結び目など頭の横の飾りが腕に引っぱられて伸びたら下げる）')
+    ap.add_argument('--armbot', type=float, default=0.0, help='肩から先でこれより下は腕にしない（腕の下になびくマフラーが腕に引っぱられたら上げる）')
+    ap.add_argument('--armbotside', type=int, default=0, help='--armbot を片側だけに：1=+x側、-1=-x側、0=両側')
+    ap.add_argument('--novfix', action='store_true', help='--cape の背中のV字塗り・折れ目ならしをしない（片側だけのマントで黒い穴が出たとき）')
+    ap.add_argument('--crotch', type=float, default=None, help='脚のあいだを押しつぶす高さ（既定0.07）。長いすその服で後ろに四角い切れ込みが出たら0に')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
 
@@ -212,6 +216,8 @@ def main():
 
     # 3) 腕：芯を骨の線に寄せて、そでを細くする（帽子 y>0.8 は腕にしない）
     arm = (np.abs(P[:, 0]) > hw) & (np.abs(P[:, 1] - ARM_Y) < 0.16) & (P[:, 1] < a.armtop)
+    armlow = (P[:, 1] < a.armbot) & (np.abs(P[:, 0]) > hw + 0.04) & ((a.armbotside == 0) | (np.sign(P[:, 0]) == a.armbotside))     # 腕の下になびく飾り（パイロットのマフラーなど）は胴について動く
+    arm &= ~armlow
     for sd in (-1, 1):
         m = arm & (np.sign(P[:, 0]) == sd)
         if not m.any(): continue
@@ -234,9 +240,10 @@ def main():
         #    捨てると穴が開くので、真ん中の点は切る高さまで押し上げてつぶし、後ろ・前へ飛び出た分も胴の中へ寄せる
         keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
         I = I[keepT]
-        ycut = HIP_Y + CROTCH * sm((0.075 - np.abs(P[:, 0])) / 0.03)
+        CR = CROTCH if a.crotch is None else a.crotch
+        ycut = HIP_Y + CR * sm((0.075 - np.abs(P[:, 0])) / 0.03)
         up = P[:, 1] < ycut
-        ring = (P[:, 1] > HIP_Y + CROTCH) & (P[:, 1] < HIP_Y + CROTCH + 0.04) & (np.abs(P[:, 0]) < 0.09)
+        ring = (P[:, 1] > HIP_Y + CR) & (P[:, 1] < HIP_Y + CR + 0.04) & (np.abs(P[:, 0]) < 0.09)
         if ring.sum() > 10:
             z0, z1 = np.percentile(P[ring, 2], [3, 97])
             P[up, 2] = np.clip(P[up, 2], z0, z1)
@@ -251,7 +258,7 @@ def main():
         vc = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)][:, :3].astype(int)
         legv = (np.linalg.norm(vc - legcol, axis=1) < 45) & (P[:, 1] < HIP_Y + 0.1) & (np.abs(P[:, 0]) < 0.12)
         T = np.where(low[I].all(1) | legv[I].all(1))[0]
-        src = np.where(~low & (P[:, 1] < ycut + 0.05) & (P[:, 1] > ycut + 0.01))[0]
+        src = np.where(~low & (P[:, 1] < ycut + 0.05) & (P[:, 1] > ycut + 0.01) & (np.abs(P[:, 0]) < 0.08))[0]   # 真ん中だけ見る（すそが短くお尻が見える服で、上着の色の三角が出た）
         if len(T) and len(src):
             k = np.unique(I[T]); nm = -np.ones(len(P), int); nm[k] = len(P) + np.arange(len(k))
             cs = tw[np.clip((UV[src, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[src, 0] * tw_).astype(int), 0, tw_ - 1)][:, :3].astype(int) // 24
@@ -321,7 +328,7 @@ def main():
                     I[T] = (n0 + np.arange(len(T) * 3)).reshape(-1, 3)
             P[m, 0] = P[m, 0] * (1 - fade[m]) + nx[m] * fade[m]
 
-    if a.cape:
+    if a.cape and not a.novfix:
         # 背中の真ん中（腰の上〜ベルトの上）にTripoが胴の色・ベルトをV字に描いていることがある→マントの赤で塗る
         v = np.where((P[:, 1] > HIP_Y + 0.02) & (P[:, 1] < 0.6) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.05))[0]
         tw = np.asarray(img); th_, tw_ = tw.shape[:2]
@@ -356,7 +363,7 @@ def main():
     # 骨の印
     BN = np.zeros(len(P), np.float32)
     axp = np.abs(P[:, 0]); sd = (P[:, 0] > 0).astype(int)
-    isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop)
+    isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop) & ~((P[:, 1] < a.armbot) & (axp > hw + 0.04) & ((a.armbotside == 0) | (np.sign(P[:, 0]) == a.armbotside)))
     BN[isarm] = np.where(axp[isarm] < EL[0], 1, 2) + sd[isarm] * 2
     if a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
     N = smooth_normals(P, I, a.smooth)
