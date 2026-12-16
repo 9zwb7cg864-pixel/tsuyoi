@@ -2415,7 +2415,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15e';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4252,10 +4252,11 @@ requestAnimationFrame(frame);
   /* コインの数の横の「＋」：押すと同じ窓が開く */
   const co=H.querySelector('.uco');if(co&&co.parentNode&&!$('uTvP')){const P=co.parentNode,p=document.createElement('span');p.id='uTvP';p.className='up uy uc';
    p.style.cssText='width:22px;height:22px;border-radius:50%;border-width:2.5px;font-size:16px;color:'+INK+';box-shadow:none;margin-right:-6px;flex:none';p.textContent='+';P.appendChild(p);
-   P.classList.add('tp');P.addEventListener('click',ev=>{ev.stopPropagation();open();});}
+   P.classList.add('tp');P.addEventListener('click',ev=>{if(!on())return;ev.stopPropagation();open();});}
   return true;}
  function lay(){}
- setInterval(()=>{if(mount()){lay();draw();}},700);
+ setInterval(()=>{const ok=on();{const e=$('uTv');if(e)e.style.display=ok?'flex':'none';const p=$('uTvP');if(p)p.style.display=ok?'':'none';}   // 広告がない間は隠す
+  if(ok&&mount()){lay();draw();}},700);
  window.tvOpen=open;
 })();
 /* ==== リワード広告（AppLixir）：見るかどうかはプレイヤーが選び、最後まで見たときだけごほうびを渡す ==== */
@@ -4264,7 +4265,37 @@ requestAnimationFrame(frame);
  const SDK='https://cdn.applixir.com/applixir.app.v6.1.0.js';
  const nat=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
  const live=()=>!!AXK&&!nat()&&location.protocol==='https:'&&/(^|\.)sausagesmash\.com$/.test(location.hostname);
- window.ssAdLive=live;   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
+ /* ブラウザ版：Playgama Ad のリワード広告（2026-12-16〜）。sausagesmash.com で開いた時だけ。番号を空にすると出さない */
+ const PGC='p_15b26b6c-33b0-43ac-8b43-148540977377';
+ const pgLive=()=>!!PGC&&!nat()&&location.protocol==='https:'&&/(^|\.)sausagesmash\.com$/.test(location.hostname);
+ let pgP=null;
+ function pgLoad(){if(pgP)return pgP;pgP=new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://playgama.com/ads/v0.3.js?clid='+encodeURIComponent(PGC);s.async=true;
+   s.onload=()=>{(async()=>{try{await window.pgAds.init();ok(window.pgAds);}catch(e){ng(e);}})();};s.onerror=()=>ng(new Error('load'));document.head.appendChild(s);});
+  pgP.catch(()=>{pgP=null;});return pgP;}
+ /* 先に1本たのんでおく。出せる広告が届いている間だけ、テレビのボタンを出す。なければ1分おきにたのみ直す */
+ let pgB=null,pgAsk=0,pgWait=0;
+ async function pgPrep(){if(!pgLive()||pgAsk||busy)return;if(pgB&&pgB.state==='ready')return;if(Date.now()<pgWait)return;pgAsk=1;pgB=null;
+  try{const A=await pgLoad(),b=await A.requestOutOfPageAd('rewarded');
+   const st=await new Promise(r=>{let d=0;const f=x=>{if(!d){d=1;r(x);}};b.addEventListener('ready',()=>f('ready'));b.addEventListener('empty',()=>f('empty'));if(b.state==='ready'||b.state==='empty')f(b.state);setTimeout(()=>f('none'),20000);});
+   if(st==='ready')pgB=b;else pgWait=Date.now()+60000;}catch(e){pgWait=Date.now()+60000;}
+  pgAsk=0;}
+ const pgReady=()=>!!(pgB&&pgB.state==='ready');
+ if(pgLive())setTimeout(function tick(){pgPrep();setTimeout(tick,5000);},3000);
+ async function pgShow(reward){if(busy)return;busy=true;let got=false,fin=false,t=null;
+  const end=why=>{if(fin)return;fin=true;clearTimeout(t);busy=false;try{if(window.ssAdPause)ssAdPause(false);}catch(e){}
+   if(got){try{reward();}catch(e){}}else if(why==='none')say('今は広告がありません。少したってからお試しください');else if(why==='quit')say('最後まで見るともらえます');};
+  try{if(window.ssAdPause)ssAdPause(true);}catch(e){}
+  t=setTimeout(()=>end('none'),15000);   // 15秒たっても広告が出なければあきらめる
+  try{let b=pgReady()?pgB:null;pgB=null;if(!b){const A=await pgLoad();b=await A.requestOutOfPageAd('rewarded');}
+   if(fin)return;
+   const go=()=>{clearTimeout(t);try{b.show();}catch(e){end('none');}};
+   b.addEventListener('ready',go);
+   b.addEventListener('rewarded',()=>{got=true;});
+   b.addEventListener('closed',()=>end(got?'ok':'quit'));
+   b.addEventListener('empty',()=>end('none'));
+   if(b.state==='ready')go();else if(b.state==='empty')end('none');
+  }catch(e){end('none');}}
+ window.ssAdLive=()=>live()||(pgLive()&&pgReady());   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
  /* iPhoneアプリ：AdMob のリワード広告（2026-12-14〜）。広告の部品が入っている版のアプリだけ。追跡の許可は求めない（その人向けでない広告） */
  const ADU='ca-app-pub-7697290378023391/1093153338';   // AdMob の広告枠（gem100_reward という名前で作った枠）。空にするとアプリでは出さない
  /* テスト用の広告にするかどうかは、アプリ自身が決める：TestFlight で入れたアプリだけ true（SSEnv）。App Store から入れたアプリは必ず本物の広告。
@@ -4294,7 +4325,8 @@ requestAnimationFrame(frame);
   b.innerHTML='<div id="applixir-ad-container" style="width:min(92vw,640px);aspect-ratio:16/9;background:#000"></div>';document.body.appendChild(b);return b;}
  function done(){const b=document.getElementById('axWrap');if(b)b.remove();busy=false;try{if(window.ssAdPause)ssAdPause(false);}catch(e){}}
  window.ssRewarded=function(reward,o){
-  if(o&&o.app&&appAd()){appShow(reward);return;}   // アプリの「広告を見てコインGET」だけ。エナジーの回復は、アプリではこれまでどおり押すだけ
+  if(o&&o.app&&appAd()){appShow(reward);return;}
+  if(o&&o.app&&pgLive()){pgShow(reward);return;}   // ブラウザ版の「広告を見てコインGET」は Playgama   // アプリの「広告を見てコインGET」だけ。エナジーの回復は、アプリではこれまでどおり押すだけ
   if(!live()){reward();return;}   // キーがない・アプリ・試験のページ：これまでどおり
   if(busy)return;busy=true;let got=false,fin=false;
   const end=(why)=>{if(fin)return;fin=true;done();if(got){reward();return;}
