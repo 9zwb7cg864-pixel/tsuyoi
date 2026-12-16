@@ -95,6 +95,12 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
 .coT{position:relative;z-index:0}
 .t .goal{font-size:11px;color:var(--mute);margin-top:2px}
 .t .goal.ok{color:var(--up)}.t .goal.ng{color:var(--down)}
+.ssk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.ssk .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ssk .dt{font-size:12px;color:var(--mute)}.ssk .cg{font-size:11px;border:1px solid var(--line2);border-radius:20px;padding:0 7px;color:var(--sub)}
+.ssk .tt{font-weight:700;font-size:14px;margin:2px 0 6px}.ssk .vd{margin-left:auto;font-size:12px;font-weight:700;border-radius:20px;padding:1px 9px;background:rgba(236,230,216,.06);color:var(--sub)}
+.ssk .vd.up{color:var(--up);background:rgba(63,178,127,.12)}.ssk .vd.down{color:var(--down);background:rgba(224,132,108,.12)}
+.ssk table td:nth-child(4){font-weight:700}.ssk .nt{font-size:11.5px;color:var(--mute);margin-top:4px}
+.ssk .pos{color:var(--up)}.ssk .neg{color:var(--down)}
 </style>
 </head>
 <body>
@@ -139,6 +145,13 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
       </div>
       <div class="card" style="margin-top:10px"><h3>初めて開いた日ごとの継続率（色が濃いほど高い）</h3><div class="wrapT" style="margin:0"><table class="coT" id="coTbl"><tbody><tr><td class="na">読み込み中…</td></tr></tbody></table></div>
         <div class="note" style="margin-top:8px">目安（スマホのカジュアルゲームの一般的な数字）：D1 30〜40%・D7 10〜15%・D30 5%前後。その日に1回でも開いたら「来た」と数えます。上の3つは、その日数がすでに過ぎた日の人だけで割った平均です。「—」はまだその日が来ていない日です。</div></div>
+    </section>
+
+    <!-- 1b. 施策の効果 -->
+    <section>
+      <div class="sh"><h2>施策の効果</h2><span class="hint">前後7日をくらべる・判定は遊んだ人の±10%</span></div>
+      <div id="ssk"><div class="empty">読み込み中…</div></div>
+      <div class="card" style="margin-top:10px"><h3>種類ごとの平均（7日そろった施策だけ）</h3><div class="wrapT" style="margin:0"><table><thead><tr><th>種類</th><th>施策の数</th><th>1日に遊んだ人</th><th>1人あたり試合数</th><th>次の日に来た率</th></tr></thead><tbody id="sskC"></tbody></table></div></div>
     </section>
 
     <!-- 2. 推移 -->
@@ -233,6 +246,7 @@ async function load(){onl();
   if(r.status===401)throw 'pw';if(!r.ok)throw 'net';const j=await r.json();
   const t=j.tot||{},days=j.days||{},keys=Object.keys(days).sort().reverse(),D=k=>days[k]||{};
   const w=(o,n)=>keys.slice(o,o+n).map(D),cur=w(0,7),prv=w(7,7),sum=(a,f)=>a.reduce((x,d)=>x+(d[f]||0),0);
+  sesaku(days);
   $('upd').textContent='最終更新 '+new Date(j.now).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 
   // 1. いまの状況
@@ -291,6 +305,39 @@ async function load(){onl();
     '<p><b>機能の使われ方</b>：回数は押すたびに数え、「使った人」はその機能を初めて使った端末の数です。</p>'].join('');
 }
 
+
+// 施策の効果：sesaku.json（出した日・種類・中身・追加で見る数字）を読み、出した日の前7日と後7日をくらべる
+// 今日はまだ途中なので、どちらにも入れない。後ろが7日そろうまでは「途中」として判定しない
+async function sesaku(days){
+  const el=$('ssk');let L=[];try{L=await fetch('sesaku.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json());}catch(e){el.innerHTML='<div class="empty">施策の一覧を読めませんでした</div>';return;}
+  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  const add=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+  // iPhoneアプリの売上（持ち主の合言葉が同じなら取れる。取れなければ出さない）
+  let yen=null;try{const r=await fetch(RELAY+'ss-v1-acct/iaplist',{method:'POST',body:JSON.stringify({code:PW}),cache:'no-store'});if(r.ok){const j=await r.json();yen={};for(const x of (j.list||[])){if(x.sb)continue;const k=new Date(x.t*1000+9*3600e3).toISOString().slice(0,10);yen[k]=(yen[k]||0)+(x.yen||0);}}}catch(e){}
+  const win=(d,a,b)=>{const r=[];for(let i=a;i<b;i++){const k=add(d,i);if(k>=today)continue;if(days[k])r.push([k,days[k]]);}return r;};
+  const M=w=>{const n=w.length||1,S=f=>w.reduce((x,[k,v])=>x+(v[f]||0),0);
+    return {n:w.length,pl:S('players')/n,vi:S('visitors')/n,gp:S('players')?S('games')/S('players'):0,mp:S('players')?S('sec')/S('players')/60:0,nv:S('nv')/n,r1:S('nv')?100*S('r1')/S('nv'):null,yen:yen?w.reduce((x,[k])=>x+(yen[k]||0),0)/n:null,S};};
+  const chg=(a,b)=>b?Math.round(100*(a-b)/b):null;
+  const cell=(a,b,u,dg)=>{const f=v=>v==null?'—':(dg?r1(v):fmt(Math.round(v)))+u;const c=(a==null||b==null)?null:chg(a,b);
+    return '<td>'+f(b)+'</td><td>'+f(a)+'</td><td class="'+(c>0?'pos':c<0?'neg':'')+'">'+(c==null?'—':(c>0?'+':'')+c+'%')+'</td>';};
+  const rows=[];const cat={};
+  L.slice().sort((x,y)=>x.d<y.d?1:-1).forEach(e=>{
+    const B=M(win(e.d,-7,0)),A=M(win(e.d,0,7)),done=A.n>=7&&B.n>=7;
+    const near=L.filter(o=>o!==e&&Math.abs(Date.parse(o.d)-Date.parse(e.d))<7*864e5);
+    const pc1=chg(A.pl,B.pl);let vd='<span class="vd">途中（後ろ'+A.n+'日分）</span>';
+    if(done){const c=pc1==null?0:pc1;vd=c>=10?'<span class="vd up">よかった</span>':c<=-10?'<span class="vd down">悪かった</span>':'<span class="vd">変わらない</span>';
+      const C=cat[e.c]=cat[e.c]||{n:0,pl:[],gp:[],r1:[]};C.n++;C.pl.push(chg(A.pl,B.pl));C.gp.push(chg(A.gp,B.gp));if(A.r1!=null&&B.r1!=null)C.r1.push(A.r1-B.r1);}
+    if(!A.n){rows.push('<div class="ssk"><div class="hd"><span class="dt">'+e.d.slice(5).replace('-','/')+'</span><span class="cg">'+e.c+'</span><span class="vd">まだ後ろの日がありません</span></div><div class="tt">'+e.t+'</div><div class="nt">明日から、前7日とのくらべが出ます</div></div>');return;}
+    let t='<tr><td>1日に遊んだ人</td>'+cell(A.pl,B.pl,'人',1)+'</tr><tr><td>1日に開いた人</td>'+cell(A.vi,B.vi,'人',1)+'</tr><tr><td>1人あたり試合数</td>'+cell(A.gp,B.gp,'',1)+'</tr><tr><td>1人あたり遊んだ時間</td>'+cell(A.mp,B.mp,'分',1)+'</tr><tr><td>1日に新しく来た人</td>'+cell(A.nv,B.nv,'人',1)+'</tr><tr><td>次の日に来た率</td>'+cell(A.r1,B.r1,'%',1)+'</tr>';
+    if(yen)t+='<tr><td>iPhoneアプリの売上（1日）</td>'+cell(A.yen,B.yen,'円')+'</tr>';
+    for(const [k,lb] of (e.k||[]))t+='<tr><td>'+lb+'（1日）</td>'+cell(A.S(k)/(A.n||1),B.S(k)/(B.n||1),'',1)+'</tr>';
+    const nt=[];if(near.length)nt.push('前後7日以内にほかの施策が'+near.length+'つあります（数字が混ざっています）');if(!yen)nt.push('売上は、持ち主の合言葉で入ると出ます');
+    rows.push('<div class="ssk"><div class="hd"><span class="dt">'+e.d.slice(5).replace('-','/')+'</span><span class="cg">'+e.c+'</span>'+vd+'</div><div class="tt">'+e.t+'</div><div class="wrapT" style="margin:0"><table><thead><tr><th></th><th>前7日</th><th>後7日</th><th>変化</th></tr></thead><tbody>'+t+'</tbody></table></div>'+(nt.length?'<div class="nt">'+nt.join('・')+'</div>':'')+'</div>');
+  });
+  el.innerHTML=rows.join('')||'<div class="empty">まだ施策の記録がありません</div>';
+  const av=a=>a.length?Math.round(a.reduce((x,y)=>x+(y||0),0)/a.length):null,sg=v=>v==null?'—':(v>0?'+':'')+v;
+  $('sskC').innerHTML=Object.entries(cat).map(([k,C])=>'<tr><td>'+k+'</td><td>'+C.n+'</td><td>'+sg(av(C.pl))+'%</td><td>'+sg(av(C.gp))+'%</td><td>'+sg(av(C.r1))+'ポイント</td></tr>').join('')||'<tr><td colspan="5" style="text-align:left;color:var(--mute)">7日そろった施策はまだありません</td></tr>';
+}
 // ユーザー数の推移（折れ線3本・同じ単位なので軸は1つ）
 const USER_S=[['players','遊んだ人','#3987e5','遊んだ'],['visitors','開いた人','#d95926','開いた'],['nv','初めて来た人','#199e70','初めて']];let URNG=30;
 $('uLeg').innerHTML=USER_S.map(([,l,c])=>'<span><i style="background:'+c+'"></i>'+l+'</span>').join('');
