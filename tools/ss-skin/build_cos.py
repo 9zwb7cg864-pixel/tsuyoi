@@ -249,6 +249,7 @@ def main():
     axp = np.abs(P[:, 0]); sd = (P[:, 0] > 0).astype(int)
     isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < 0.8)
     BN[isarm] = np.where(axp[isarm] < EL[0], 1, 2) + sd[isarm] * 2
+    if a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
     N = smooth_normals(P, I, a.smooth)
 
     # 足：sausage3の y<0.335 にかかる面ぜんぶ（ももの面は上の端が胴の中 y≤0.42 にあり、その点は胴=0として付いていく）
