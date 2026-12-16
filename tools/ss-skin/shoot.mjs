@@ -84,7 +84,17 @@ const shot = async (view, only) => {
 };
 
 const tmp = fs.mkdtempSync('/tmp/shoot-');
-if (mode === 'close') {
+if (mode === 'spin') {
+  // ぐるっと：衣装を45度ずつ8方向から（構えのポーズ）
+  await wear(key);
+  const files = [];
+  for (let i = 0; i < 8; i++) { const f = path.join(tmp, `s${i}.png`); fs.writeFileSync(f, await shot({ yaw: i * 45, d: 4.2, y: 1.25, ly: 0.9, fov: 28 }, '#d8dde8')); files.push(f); }
+  const out = path.join(outDir, `${key}${tag}_spin.jpg`);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...files.flatMap(f => ['-i', f]), '-filter_complex',
+    files.map((_, i) => `[${i}:v]crop=600:760:150:40[v${i}]`).join(';') + ';' +
+    `[v0][v1][v2][v3]hstack=4[t];[v4][v5][v6][v7]hstack=4[b];[t][b]vstack=2`, '-q:v', '2', out]);
+  console.log('wrote', out);
+} else if (mode === 'close') {
   // 前に言われた所を大きく：顔（目の縁）と、お尻の後ろ（脚の残骸）。上：元のキャラ　下：衣装
   const views = [{ yaw: 0, d: 1.5, y: +(process.env.FY || 1.3), ly: +(process.env.FY || 1.3), fov: 24 }, { yaw: 35, d: 1.5, y: +(process.env.FY || 1.3), ly: +(process.env.FY || 1.3), fov: 24 },
                  { yaw: 180, d: 2.2, y: 0.55, ly: 0.75, fov: 26 }, { yaw: 150, d: 2.2, y: 0.4, ly: 0.7, fov: 26 }];
