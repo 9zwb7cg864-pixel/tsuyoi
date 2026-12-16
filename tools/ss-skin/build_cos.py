@@ -172,6 +172,7 @@ def main():
     ap.add_argument('--hw', type=float, default=None, help='胴の半幅（腕との境目）。省くと自動')
     ap.add_argument('--legr', type=float, default=0.06, help='--cape のとき、脚の芯からこの距離までを脚として捨てる')
     ap.add_argument('--cape', action='store_true', help='腰より下の長いマント・すそを残す（脚とくつだけ捨てる。残した分は胴=0について動く）')
+    ap.add_argument('--armtop', type=float, default=0.8, help='これより上は腕にしない（はちまきの結び目など頭の横の飾りが腕に引っぱられて伸びたら下げる）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
 
@@ -210,7 +211,7 @@ def main():
     P[:, 1] = np.where(y >= ya, y - ya + ARM_Y, np.where(y > HIP_Y, HIP_Y + (y - HIP_Y) * k, y))
 
     # 3) 腕：芯を骨の線に寄せて、そでを細くする（帽子 y>0.8 は腕にしない）
-    arm = (np.abs(P[:, 0]) > hw) & (np.abs(P[:, 1] - ARM_Y) < 0.16) & (P[:, 1] < 0.8 + 0.0)
+    arm = (np.abs(P[:, 0]) > hw) & (np.abs(P[:, 1] - ARM_Y) < 0.16) & (P[:, 1] < a.armtop)
     for sd in (-1, 1):
         m = arm & (np.sign(P[:, 0]) == sd)
         if not m.any(): continue
@@ -254,9 +255,15 @@ def main():
         if len(T) and len(src):
             k = np.unique(I[T]); nm = -np.ones(len(P), int); nm[k] = len(P) + np.arange(len(k))
             cs = tw[np.clip((UV[src, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[src, 0] * tw_).astype(int), 0, tw_ - 1)][:, :3].astype(int) // 24
-            q, inv, cnt = np.unique(cs, axis=0, return_inverse=True, return_counts=True)
-            best = src[np.where(inv.ravel() == cnt.argmax())[0][0]]     # すぐ上で一番多い色＝服の色（1色で塗る）
-            P = np.r_[P, P[k]]; UV = np.r_[UV, np.tile(UV[best], (len(k), 1))]; I[T] = nm[I[T]]
+            # すぐ上で一番多い色＝服の色。前と後ろで別々に選ぶ（前の開いたはっぴは胴の色、後ろはすその色）
+            zc = np.median(P[src, 2]); uvk = np.zeros((len(k), 2), UV.dtype)
+            for fr in (True, False):
+                ss = (P[src, 2] > zc) == fr
+                if not ss.any(): ss = np.ones(len(src), bool)
+                q, inv, cnt = np.unique(cs[ss], axis=0, return_inverse=True, return_counts=True)
+                best = src[ss][np.where(inv.ravel() == cnt.argmax())[0][0]]
+                uvk[(P[k, 2] > zc) == fr] = UV[best]
+            P = np.r_[P, P[k]]; UV = np.r_[UV, uvk]; I[T] = nm[I[T]]
             print(f'底の {len(T)}面を服の色に')
     if a.cape:
         # 長いマント：脚とくつ（sausage3の脚の芯のまわり）だけ捨てて、ほかの腰より下（マントのすそ）は残す
@@ -349,7 +356,7 @@ def main():
     # 骨の印
     BN = np.zeros(len(P), np.float32)
     axp = np.abs(P[:, 0]); sd = (P[:, 0] > 0).astype(int)
-    isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < 0.8)
+    isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop)
     BN[isarm] = np.where(axp[isarm] < EL[0], 1, 2) + sd[isarm] * 2
     if a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
     N = smooth_normals(P, I, a.smooth)
