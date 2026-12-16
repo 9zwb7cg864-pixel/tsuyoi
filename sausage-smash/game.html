@@ -2288,7 +2288,12 @@ $('hHelp').onclick=()=>$('help').classList.remove('hide');$('helpX').onclick=()=
 /* 試合の結果 */
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__dp=e;});   // ホーム画面に追加の案内：ブラウザで遊んでいる時だけ、試合の結果の下に出す
 function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||'',isI=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isA=/Android/i.test(ua),mm=x=>{try{return matchMedia(x).matches;}catch(e){return false;}},alone=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)'),inApp=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Twitter|BytedanceWebview/i.test(ua);
- if(!(isI||isA)||alone||window.DEMO||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())){el.style.display='none';return;}
+ if(!(isI||isA)||window.DEMO||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())){el.style.display='none';return;}
+ /* iPhone・iPad のブラウザ（ホーム画面のアイコンも）：アプリ版への案内に変える（12/16）。サインインしていない人には、先にサインインするとデータが引き継げることも出す */
+ if(isI){const sg=!!(window.ssSignedIn&&ssSignedIn());
+  el.innerHTML='<div id="rApb" class="up ug ub uc tp" style="width:230px;height:40px;font-size:15px;margin-bottom:4px"><span class="uo2">iPhoneアプリ版を入れる</span></div>'+'<div style="white-space:normal;font-size:13px;line-height:17px">'+(sg?'アプリでも同じ方法でサインインすると、今のデータで遊べます':'先にGoogleかAppleでサインインすると、アプリでも今のデータで遊べます')+'</div>';
+  el.style.display='block';const b=$('rApb');if(b)b.onclick=()=>{const u='https://apps.apple.com/jp/app/id6845876443';let w=null;try{w=window.open(u,'_blank');}catch(e){}if(!w)location.href=u;if(window.ssStat)ssStat.feat('apjc');};if(window.ssStat)ssStat.feat('apj');return;}
+ if(alone){el.style.display='none';return;}
  el.innerHTML=inApp?(isI?'Safari':'Chrome')+'で開いて「ホーム画面に追加」すると、全画面で遊べます':isI?'共有ボタン →「ホーム画面に追加」で、全画面で遊べます':window.__dp?'<div id="rA2b" class="up ug ub uc tp" style="width:200px;height:40px;font-size:15px;margin-bottom:4px"><span class="uo2">ホーム画面に追加</span></div>全画面で遊べます':'右上の「︙」→「ホーム画面に追加」で、全画面で遊べます';
  el.style.display='block';const b=$('rA2b');if(b)b.onclick=()=>{try{window.__dp.prompt();window.__dp=null;}catch(e){}if(window.ssStat)ssStat.feat('a2rc');};if(window.ssStat)ssStat.feat('a2r');}
 function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent){NET.lagSent=1;const ms=NET.ms||Math.round((NET.lat||0)*2000);ssStat.feat(ms<50?'neta':ms<100?'netb':ms<200?'netc':'netd');const c=NET.conn||(NET.conns&&NET.conns[0]);const pc=c&&c.peerConnection;if(pc&&pc.getStats)pc.getStats().then(R=>{let pr=null;R.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pr=R.get(x.selectedCandidatePairId);});if(!pr)R.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});const rc=pr&&R.get(pr.remoteCandidateId),lc=pr&&R.get(pr.localCandidateId);ssStat.feat((rc&&rc.candidateType==='relay')||(lc&&lc.candidateType==='relay')?'netrly':'netdir');}).catch(()=>{});}}catch(e){}   /* 通信の遅れとつながり方を数える（ラグの原因を調べるため） */if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
@@ -2417,7 +2422,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16b';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16c';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4359,6 +4364,7 @@ requestAnimationFrame(frame);
  const APP=window.SSAPP=!!((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]app=1/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
  if(APP){try{const st=document.createElement('style');st.textContent='*:not(input):not(textarea){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';document.head.appendChild(st);}catch(e){}}   // アプリ：長押しで文字の選択や拡大鏡が出ないように
  let W=null,busy=false,lastSave='',reloading=false;
+ window.ssSignedIn=()=>!!(W&&(W.g||W.ap));   // Google か Apple にサインインずみか（結果画面のアプリ版の案内で使う）
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>!SKIP.test(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
  /* ---- 海外：東南アジア（インドネシア・ベトナム・タイ）は半額。値段の横に、その国の通貨の目安を出す ---- */
  let FXR=null,RG='';
