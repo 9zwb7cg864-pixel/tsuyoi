@@ -6,7 +6,8 @@ S.getItem=function(k){return g.call(this,P+k);};S.setItem=function(k,v){return s
 S.clear=function(){var d=[];for(var i=0;i<this.length;i++){var k=ky.call(this,i);if(k&&k.indexOf(P)===0)d.push(k);}for(var j=0;j<d.length;j++)rm.call(this,d[j]);};
 try{var io=IDBFactory.prototype.open,idl=IDBFactory.prototype.deleteDatabase;IDBFactory.prototype.open=function(n,v){return v===undefined?io.call(this,'t1-'+n):io.call(this,'t1-'+n,v);};IDBFactory.prototype.deleteDatabase=function(n){return idl.call(this,'t1-'+n);};}catch(e){}
 var f0=window.fetch;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(/bocch\.9zwb7cg864\.workers\.dev/.test(s)&&!/\/ss-v1-acct\/(turn|bst)$/.test(s)&&!/\/ss-v1-peer\//.test(s))return Promise.reject(new TypeError('test page: blocked'));}catch(e){}return f0.apply(this,arguments);};
-window.SS_T1=1;})();</script>
+window.SS_T1=1;
+window.ssT1Net=function(){try{return typeof NET!=='undefined'&&!!NET&&!NET.stub;}catch(e){return false;}};   /* 人と対戦中：持っていない装備は使わない（本番の人に見せない・持ち込まない） */})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>【試験版】Sausage Smash（ソーセージスマッシュ）｜ブラウザで遊べる本格バドミントンゲーム</title>
 <meta name="description" content="ソーセージが本気でバドミントンをするゲーム。スマホを横にして指ではじいて打つだけで、スマッシュ・ドロップ・ヘアピン・ジャンプスマッシュを打ち分けられます。CPU5段階、友達とのオンライン対戦、ダブルス、観戦・リプレイ。無料・インストール不要。">
@@ -1776,7 +1777,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/15t4';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16t5';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -2910,7 +2911,7 @@ requestAnimationFrame(frame);
    MD.innerHTML='<div><div class="bx">'+Object.keys(MDN).map(k=>{const d=MDN[k],ok=PT.mem.length>=d[2]&&PT.mem.length<=d[3];return '<div class="c'+(k===PT.md?' on':'')+(ok?'':' ng')+'" data-m="'+k+'">'+d[0]+'<small>'+d[1]+'（'+(d[2]===d[3]?d[2]+'人':d[2]+'〜'+d[3]+'人')+'）</small></div>';}).join('')+'</div><div style="text-align:center;margin-top:12px;font-size:12px;opacity:.8">CPUの強さは「試合の形をえらぶ」で決めたダブルスのCPUの強さを使います</div></div>';MD.classList.add('on');return;}
   if(a==='play'){e.stopPropagation();e.preventDefault();if(window.enOK&&!enOK())return;ptPlay();return;}},true);
  /* 装備したラケットが変わったらリーダーに伝える */
- setInterval(()=>{if(!PT.on)return;const rk=(PRF.rk&&PRF.rk.eq)|0,me=PT.mem.find(x=>x.id===ME);if(me&&me.rk!==rk){me.rk=rk;if(PT.lead)ptCast();else if(PT.lc){try{PT.lc.send({t:'prk',rk});}catch(e){}}}ptDraw();},1500);
+ setInterval(()=>{if(!PT.on)return;const rk=window.SS_T1?0:(PRF.rk&&PRF.rk.eq)|0,me=PT.mem.find(x=>x.id===ME);if(me&&me.rk!==rk){me.rk=rk;if(PT.lead)ptCast();else if(PT.lc){try{PT.lc.send({t:'prk',rk});}catch(e){}}}ptDraw();},1500);
  /* 試合後の「もう一度」はリーダーだけ。ほかの人はリーダーが押すのを待つ（押されると一緒に次の試合が始まる） */
  document.addEventListener('click',e=>{if(!PT.on||PT.lead)return;const t=e.target.closest&&e.target.closest('[data-a="again"]');if(!t)return;e.stopPropagation();e.preventDefault();},true);
  setInterval(()=>{const b=document.querySelector('[data-a="again"]');if(!b)return;const sp=b.querySelector('span');if(!sp)return;const wait=PT.on&&!PT.lead;
@@ -3083,7 +3084,8 @@ requestAnimationFrame(frame);
   def:pl=>1-pv(pl,'def')});
 
  /* 持ち物：PRF.rk = {own:{番号:枚数}, eq:装備中の番号} */
- const inv=()=>{if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};   // 持ち主の端末は全部
+ const inv=()=>{if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};if(window.SS_T1)for(const x of RK)if(!PRF.rk.own[x.id])PRF.rk.own[x.id]=1;   // 試験版：ラケットは全部持っている（t1: の置き場だけ。本番の保存・サーバーには届かない）
+   // 持ち主の端末は全部
  if(!PRF.rk.own[0])PRF.rk.own[0]=1;if(!PRF.rk.own[PRF.rk.eq])PRF.rk.eq=0;if(PRF.rk.sp!=null&&(!PRF.rk.own[PRF.rk.sp]||PRF.rk.sp===PRF.rk.eq))PRF.rk.sp=null;return PRF.rk;};   // sp：予備のラケット（なければ同じもの）
  const vis=pl=>{const R=pl&&pl.rig;if(!R||typeof mkRacket!=='function')return;const id=pl.rkt|0;if(R.rkId===id&&R.rhead)return;
   const v=R.rhead?R.rhead.visible:true,pos=R.rhead?R.rhead.position.clone():null,q=R.rhead?R.rhead.quaternion.clone():null;if(R.rhead)scene.remove(R.rhead);
@@ -3092,7 +3094,8 @@ requestAnimationFrame(frame);
  window.rkUse=(pl,id)=>{if(!pl)return;id=id|0;pl.rkt=RK[id]?id:0;vis(pl);};
  /* CPUの強さに合わせたラケット（公民館・部活＝ノーマル、県代表・日本代表＝レア、世界王者＝スーパーレア） */
  const pick=r=>{const a=RK.filter(x=>x.r===r&&!x.std&&!x.lim);return a[Math.floor(RND()*a.length)].id;};
- window.rkApply=function(){if(typeof P==='undefined')return;rkUse(P[0],window.DEMO?0:(window.PRAC&&window.__rkTry!=null?window.__rkTry:inv().eq));P[0].rkSp=window.DEMO?null:inv().sp;
+ window.rkApply=function(){if(typeof P==='undefined')return;const t1N=window.SS_T1&&ssT1Net();rkUse(P[0],window.DEMO||t1N?0:(window.PRAC&&window.__rkTry!=null?window.__rkTry:inv().eq));P[0].rkSp=window.DEMO||t1N?null:inv().sp;   // 試験版：人との対戦は標準のラケット
+
   const L=typeof cpuLv==='function'?cpuLv():1;
   for(let i=1;i<P.length;i++){const q=P[i];if(!q||q.isNet)continue;q.rkSp=null;if(window.DEMO||window.PRAC||window.TUT||window.SCR||!q.ai||(q.cl==null&&i===2)){rkUse(q,0);continue;}const v=q.cl!=null?q.cl:L;rkUse(q,v>=4?pick('SR'):v>=2?pick('R'):pick('N'));}};   // CPUは1体ずつ、自分の強さに合ったランク
 
@@ -3281,6 +3284,7 @@ requestAnimationFrame(frame);
   if(!Array.isArray(G.st)||G.st.length!==5||G.st.some(v=>!(v>=0&&v<=MAX))||G.st.reduce((a,b)=>a+b,0)>TOTAL)G.st=[6,6,6,6,6];
   if(!G.it||typeof G.it!=='object')G.it={own:{},eq:0};for(const x of IT)G.it.own[x.id]=1;if(!IT[G.it.eq])G.it.eq=0;   // 持ち物は全部持っている
   for(const k of ['sh','gt','hd']){if(!G[k]||typeof G[k]!=='object')G[k]={own:{0:1},eq:0};if(!G[k].own)G[k].own={0:1};G[k].own[0]=1;
+   if(window.SS_T1)for(const x of LIST[k])if(!G[k].own[x.id])G[k].own[x.id]=1;   // 試験版：シューズ・ガット・被り物は全部持っている
    /* 持ち主の端末でもギアは自動で全部持たない（ふつうの人と同じに試すため。2026-12-11） */
    if(!G[k].own[G[k].eq]||!LIST[k][G[k].eq])G[k].eq=0;}
   return G;};
@@ -3288,7 +3292,9 @@ requestAnimationFrame(frame);
  /* 試合に持ち込む形（相手やリプレイにもこの形で渡す） */
  window.CHK=['sausage','chorizo','frank','wiener','bologna'];
  const chMine=()=>{const c=PRF.ch,k=c&&c.eq;const i=CHK.indexOf(k);return i>0&&c.own&&c.own[k]?i:0;};window.chMine=chMine;
- window.grMine=()=>{const G=inv();return{st:G.st.slice(),sh:G.sh.eq|0,gt:G.gt.eq|0,hd:G.hd.eq|0,it:G.it.eq|0,ch:chMine()};};
+ if(window.SS_T1)setInterval(()=>{try{if(typeof PRF==='undefined')return;PRF.ch=PRF.ch&&typeof PRF.ch==='object'?PRF.ch:{own:{},eq:'sausage'};PRF.ch.own=PRF.ch.own||{};for(const k of CHK)PRF.ch.own[k]=1;}catch(e){}},1000);   // 試験版：キャラも全部
+ window.grMine=()=>{const G=inv();if(window.SS_T1&&ssT1Net())return{st:G.st.slice(),sh:0,gt:0,hd:0,it:G.it.eq|0,ch:0};   // 試験版：人との対戦は標準の装備だけ
+  return{st:G.st.slice(),sh:G.sh.eq|0,gt:G.gt.eq|0,hd:G.hd.eq|0,it:G.it.eq|0,ch:chMine()};};
  const ok=g=>g&&Array.isArray(g.st)&&g.st.length===5&&g.st.every(v=>v>=0&&v<=MAX)&&g.st.reduce((a,b)=>a+b,0)<=TOTAL;
  window.grFix=g=>ok(g)?{st:g.st.map(v=>v|0),sh:SH[g.sh|0]?g.sh|0:0,gt:GT[g.gt|0]?g.gt|0:0,hd:HD[g.hd|0]?g.hd|0:0,it:IT[g.it|0]?g.it|0:0,ch:(g.ch|0)>=0&&(g.ch|0)<5?g.ch|0:0}:null;
 
@@ -4631,7 +4637,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function prevAdd(a,keep){a=a||A;if(!a||!a.id)return;const L=prevList().filter(x=>x.id!==a.id);L.unshift({id:a.id,sec:a.sec,nm:(typeof PRF!=='undefined'&&PRF.name)||'',lv:(typeof PRF!=='undefined'&&PRF.lv)|0,t:Date.now()});prevSave(L);}
  function prevDel(id){prevSave(prevList().filter(x=>x.id!==id));}
  const inp=(id,ph,ty)=>'<input id="'+id+'" type="'+(ty||'text')+'" placeholder="'+ph+'" autocomplete="off" style="width:240px;height:34px;margin-top:6px;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:700 15px system-ui;color:'+INK+';background:#fff;outline:none">';
- function HK(){return '<div class="uo3" style="font-size:20px">引き継ぎ・連携</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center">つないだ端末どうしで、コイン・装備・ジェム・キャラが同じになります</div>'+gSec()+
+ function HK(){if(window.SS_T1)return '<div class="uo3" style="font-size:20px">引き継ぎ・連携</div><div class="uo1" style="font-size:13px;line-height:18px;color:#e4dcff;text-align:center;white-space:normal;margin:8px 0">試験版では、ログイン・引き継ぎ・連携はできません<br>（本番のデータとつながないため）</div>'+btn('とじる','x','ugy',140,32,13);
+  return '<div class="uo3" style="font-size:20px">引き継ぎ・連携</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center">つないだ端末どうしで、コイン・装備・ジェム・キャラが同じになります</div>'+gSec()+
   '<div class="up ugy uc tp" id="hkMore" data-k="hkMore" style="flex:none;width:220px;height:32px;margin-top:8px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer">ほかの方法で引き継ぐ ▼</div>'+'<div id="hkOther" style="display:none;flex-direction:column;align-items:center;width:100%">'+
   '<div class="uo2" style="font-size:14px;margin-top:10px;align-self:flex-start">① この端末のデータを、ほかの端末へ移す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">いま遊んでいる端末（移す元）で、合言葉を決めてコードを出します</div>'+inp('hkPw','合言葉（4文字以上）')+btn('コードを出す','hkMake','ub',200,36,14)+'<div class="uo1" id="hkMsg" style="font-size:12px;color:#ffb0b0;min-height:16px"></div><div id="hkOut" style="display:flex;flex-direction:column;align-items:center;gap:2px"></div>'+
   '<div style="width:100%;height:3px;background:'+INK+';opacity:.5;margin:10px 0"></div>'+
