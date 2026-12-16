@@ -2464,7 +2464,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17f';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17g';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4218,7 +4218,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     '<div class="gslot tp" id="gS_hd" data-k="o:hd" style="left:calc(50% + 152px);top:0"></div><div class="gslot tp" id="gS_sh" data-k="o:sh" style="left:calc(50% + 152px);top:calc((100% - 88px)/3 + 1px)"></div><div class="gslot tp" id="gS_it" data-k="o:it" style="left:calc(50% + 152px);bottom:88px"></div>'+
     '<div id="gS_ty" style="position:absolute;left:calc(50% - 134px);width:268px;top:6px;display:flex;flex-direction:column;align-items:center;pointer-events:none"></div><div id="gS_lf" style="position:absolute;left:calc(50% - 134px);width:268px;top:52px;display:flex;align-items:center;justify-content:center;gap:10px"></div>'+    '<div id="gSt" style="position:absolute;left:0;right:0;bottom:0;height:78px;display:flex;gap:8px"></div></div>'+
    '<div class="up ua ug" id="gL" style="left:calc(max(14px,var(--sal)) + 4px);top:62px;bottom:12px;width:300px;padding:8px 12px;display:flex;flex-direction:column;align-items:center"></div>'+
-   '<div class="ua" style="left:calc(max(14px,var(--sal)) + 320px);right:max(14px,var(--sar));top:62px;height:40px;display:flex;align-items:center;gap:8px">'+
+   '<div class="ua" id="gHd" style="left:calc(max(14px,var(--sal)) + 320px);right:max(14px,var(--sar));top:62px;height:40px;display:flex;align-items:center;gap:8px;pointer-events:none">'+
     '<div class="uo3" id="gTt" style="font-size:20px"></div>'+
     '<span style="flex:1"></span><div class="up ud uc" id="gCoin" style="height:36px;padding:0 12px 0 7px;gap:6px;border-radius:18px;font-size:16px"><i class="ucn"></i><span class="uo2 uco">0</span></div>'+
     '</div>'+
@@ -4231,7 +4231,8 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   return true;}
  function slot(k,lb,nm,r,img){const e=$('gS_'+k),R=RAR[r];e.style.background=R.bg;e.innerHTML='<span class="lb uo1" style="font-size:11px;line-height:18px;padding:0 9px">'+lb+'</span>'+img+'<span class="uo1" style="position:relative;font-size:11px;line-height:14px;max-width:126px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+nm+'</span>';}
  function draw(){const I=inv(),st=tab==='st';
-  for(const e of document.querySelectorAll('.uco'))e.textContent=PRF.coin;$('gM').style.display=st?'':'none';$('gL').style.display=st?'none':'flex';$('gR').style.display=st?'none':'';$('gRow').style.display=st?'none':'flex';$('gGb').style.visibility=tab==='it'?'hidden':'visible';$('gTt').textContent=st?'':KN[tab];
+  for(const e of document.querySelectorAll('.uco'))e.textContent=PRF.coin;$('gM').style.display=st?'':'none';$('gL').style.display=st?'none':'flex';$('gR').style.display=st?'none':'';$('gRow').style.display=st?'none':'flex';$('gGb').style.visibility=tab==='it'?'hidden':'visible';$('gTt').textContent=st?'':KN[tab];$('gHd').style.display=st?'none':'flex';   /* 12/17：ビルドの最初の画面ではコインの行を出さない（切り欠きのあるiPhoneでスキンの枠に重なり、押しても行に吸われていた。ひろとさん「スキン欄が押しずらい」） */
+  
   const L=$('gL'),R=$('gR');
   if(st){const s=I.st,left=TOTAL-s.reduce((a,b)=>a+b,0),sh=SH[I.sh.eq],gt=GT[I.gt.eq],hd=HD[I.hd.eq],rk=window.RKD&&RKD[rkEqId()];
    if(rk)slot('rk','ラケット',rk.n,rk.r,'<img src="'+rkThumb(rk.id)+'">');slot('gt','ガット',gt.n,gt.r,icon('gt',gt));slot('sh','シューズ',sh.n,sh.r,icon('sh',sh));{const ci=cosMine(chMine()),cx=ci&&COSD[ci];if(cx)slot('hd','スキン',cx.n,cosR(cx),cosIc(cx));else slot('hd','スキン',hd.n,hd.r,icon('hd',hd));}
