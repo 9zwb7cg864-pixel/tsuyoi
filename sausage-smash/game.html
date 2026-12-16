@@ -4079,7 +4079,20 @@ requestAnimationFrame(frame);
  let tab='st',sel=0,selC=null;
  /* ---------- スキン（被り物の欄）：今のキャラの衣装と被り物をここで選ぶ ---------- */
  const cosR=x=>x.glb?'SR':x.rare?'R':'N';
- const cosIc=(x,big)=>{const z=big?120:56;if(x.glb)return '<img class="gim" src="ui/cos_'+x.k+'.webp?v=2" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">';return '<div class="gic" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+z+'px;height:'+z+'px;border-radius:50%;'+(window.cosSw?cosSw(x):'background:#e33')+'"></div>';};
+/* スキン欄の大きい衣装：ゲームの3Dモデルを48方向から撮った絵を順に出して、構えたまま回して見せる。指で横になぞると回せる。後ろで雪が舞う（12/16） */
+function cosSpinGo(el,x){if(!el)return;const F=el.querySelector('.cosSpF'),cv=el.querySelector('canvas'),g=cv.getContext('2d'),N=48,W=170;let f=0,last=0,drag=null,hold=0;
+ const fx=x.fx||{},C=(fx.c&&fx.c.length?fx.c:['#ffffff']);const P=[];for(let i=0;i<34;i++)P.push({x:Math.random()*340,y:Math.random()*340,r:1.5+Math.random()*3.5,v:18+Math.random()*30,w:Math.random()*6.28,c:C[i%C.length]});
+ const set=()=>{const i=((Math.round(f)%N)+N)%N;F.style.backgroundPosition=(-(i%8)*W)+'px '+(-Math.floor(i/8)*W)+'px';};
+ el.addEventListener('pointerdown',e=>{drag={x:e.clientX,f};hold=1;try{el.setPointerCapture(e.pointerId);}catch(_){}el.style.cursor='grabbing';});
+ el.addEventListener('pointermove',e=>{if(!drag)return;f=drag.f-(e.clientX-drag.x)/6;set();});
+ const up=()=>{drag=null;el.style.cursor='grab';hold=performance.now();};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ const tick=t=>{if(!el.isConnected)return;const dt=Math.min(0.05,last?(t-last)/1000:0);last=t;
+  if(!drag&&(!hold||t-hold>1200)){hold=0;f+=dt*11;set();}
+  g.clearRect(0,0,340,340);for(const p of P){p.y+=p.v*dt;p.w+=dt*1.6;p.x+=Math.sin(p.w)*12*dt;if(p.y>345){p.y=-6;p.x=Math.random()*340;}
+   g.globalAlpha=.85;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,6.283);g.fill();}g.globalAlpha=1;
+  requestAnimationFrame(tick);};set();requestAnimationFrame(tick);}
+ const cosIc=(x,big)=>{const z=big?120:56;if(x.glb&&big)return '<div class="cosSpin" data-ck="'+x.k+'" style="position:relative;width:170px;height:170px;margin:-12px 0 -2px;touch-action:none;cursor:grab"><canvas width="340" height="340" style="position:absolute;inset:0;width:170px;height:170px;pointer-events:none"></canvas><div class="cosSpF" style="position:absolute;inset:0;background:url(ui/cos_'+x.k+'_spin.webp?v=1) 0 0/1360px 1020px no-repeat"></div></div>';
+  if(x.glb)return '<img class="gim" src="ui/cos_'+x.k+'.webp?v=2">';return '<div class="gic" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+z+'px;height:'+z+'px;border-radius:50%;'+(window.cosSw?cosSw(x):'background:#e33')+'"></div>';};
  const cosOfCh=()=>{const k=CHK[chMine()]||'sausage';return (window.COSD||[]).filter(x=>x&&x.glb&&x.ch===k&&!x.wear&&(!x.wip||(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k])));};
  const cosHave=x=>!!(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k]);
  /* お試し：プレビュー（*.pages.dev）で ?try を付けた時だけ、全キャラ・全衣装を持っていることにする（本番 sausagesmash.com では動かない） */
@@ -4138,11 +4151,11 @@ requestAnimationFrame(frame);
   const badge=RR=>'<div class="uo1" style="font-size:12px;padding:1px 10px;border:2.5px solid '+INK+';border-radius:9px;color:#fff;background:'+RR.bg+'">'+RR.n+'</div>',dsc=t=>'<div class="uo1" style="width:100%;font-size:12px;line-height:17px;color:#ffe9a8;margin-top:8px;white-space:normal">'+t+'</div>',bt=(on,k,t)=>'<div class="up ug uc tp '+(on?'ub':'ugy')+'" data-k="'+k+'" style="width:180px;height:40px;font-size:15px;margin-top:auto"><span class="uo2">'+t+'</span></div>';
   if(selC&&!CL.find(y=>y.k===selC))selC=null;
   if(selC){const x=CL.find(y=>y.k===selC),h=cosHave(x);
-   L.innerHTML=badge(RAR[cosR(x)])+cosIc(x,true)+'<div class="uo3" style="font-size:20px;line-height:24px">'+x.n+'</div>'+dsc(cn+'の衣装'+(x.glb||x.noHat?'（着ている間は被り物は出ません）':'')+(h?'':x.p?'<br>ショップで買えます':'<br>バトルパス有料50段目で手に入ります'))+bt(h,'ceq',h?(wk===x.k?'着ている（脱ぐ）':'着る'):'まだ持っていない');}
+   L.innerHTML=badge(RAR[cosR(x)])+cosIc(x,true)+'<div class="uo3" style="font-size:20px;line-height:24px">'+x.n+'</div>'+dsc(cn+'の衣装'+(x.glb||x.noHat?'（着ている間は被り物は出ません）':'')+(h?'':x.p?'<br>ショップで買えます':'<br>バトルパス有料50段目で手に入ります'))+bt(h,'ceq',h?(wk===x.k?'着ている（脱ぐ）':'着る'):'まだ持っていない');cosSpinGo(L.querySelector('.cosSpin'),x);}
   else{const x=HD[sel]||HD[0],own=!!I.hd.own[sel];
    L.innerHTML=badge(RAR[x.r])+(own?icon('hd',x,true):'<div style="height:130px"></div>')+'<div class="uo3" style="font-size:20px;line-height:24px">'+(own?x.n:'？？？')+'</div>'+dsc(own?desc('hd',x):'ガチャで手に入れよう')+bt(own&&I.hd.eq!==sel,'eq',own?(I.hd.eq===sel?'装備中':'装備する'):'まだ持っていない');}
   $('gHave').style.visibility='visible';$('gHave').textContent='衣装 '+CL.filter(cosHave).length+' / '+CL.length+'　被り物 '+Object.keys(I.hd.own).length+' / '+HD.length;
-  const hdr=t=>'<div class="uo3" style="font-size:16px;margin:2px 4px 0;width:100%">'+t+'</div>',nm=t=>'<span class="uo1" style="position:relative;font-size:9px;line-height:11px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+t+'</span>';
+  const hdr=t=>'<div class="uo3" style="font-size:16px;line-height:22px;margin:6px 4px 0;width:100%">'+t+'</div>',nm=t=>'<span class="uo1" style="position:relative;font-size:9px;line-height:11px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+t+'</span>';
   R.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:12px 10px">'+hdr('衣装（'+cn+'）')+
    (CL.length?CL.map(y=>{const o=cosHave(y);return '<div class="gcell tp '+(o?'':'lock ')+(y.k===selC?'on':'')+'" data-k="sc:'+y.k+'" style="'+(o?'background:'+RAR[cosR(y)].bg:'')+'">'+cosIc(y)+(wk===y.k?'<span class="eq">着ている</span>':'')+nm(y.n)+'</div>';}).join(''):'<div class="uo1" style="font-size:12px;opacity:.8">このキャラの衣装はまだありません</div>')+
    hdr('被り物')+HD.map(y=>{const o=!!I.hd.own[y.id],Y=RAR[y.r];return '<div class="gcell tp '+(o?'':'lock ')+(!selC&&y.id===sel?'on':'')+'" data-k="s:'+y.id+'" style="'+(o?'background:'+Y.bg:'')+'">'+(o?icon('hd',y):'<span class="uo3" style="position:absolute;top:20px;font-size:30px;opacity:.5">？</span>')+(I.hd.eq===y.id?'<span class="eq">装備中</span>':'')+nm(o?y.n:Y.n)+'</div>';}).join('')+'</div>';}
