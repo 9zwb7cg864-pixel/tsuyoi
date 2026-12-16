@@ -4079,19 +4079,14 @@ requestAnimationFrame(frame);
  let tab='st',sel=0,selC=null;
  /* ---------- スキン（被り物の欄）：今のキャラの衣装と被り物をここで選ぶ ---------- */
  const cosR=x=>x.glb?'SR':x.rare?'R':'N';
-/* スキン欄の大きい衣装：ゲームの3Dモデルを48方向から撮った絵を順に出して、構えたまま回して見せる。指で横になぞると回せる。後ろで雪が舞う（12/16） */
-function cosSpinGo(el,x){if(!el)return;const F=el.querySelector('.cosSpF'),cv=el.querySelector('canvas'),g=cv.getContext('2d'),N=48,W=170;let f=0,last=0,drag=null,hold=0;
+/* スキン欄の大きい衣装：構えた正面の絵の後ろで、衣装の色の雪が舞う（12/16。回すのは「いらない」と言われた） */
+function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.getContext('2d');let last=0;
  const fx=x.fx||{},C=(fx.c&&fx.c.length?fx.c:['#ffffff']);const P=[];for(let i=0;i<34;i++)P.push({x:Math.random()*340,y:Math.random()*340,r:1.5+Math.random()*3.5,v:18+Math.random()*30,w:Math.random()*6.28,c:C[i%C.length]});
- const set=()=>{const i=((Math.round(f)%N)+N)%N;F.style.backgroundPosition=(-(i%8)*W)+'px '+(-Math.floor(i/8)*W)+'px';};
- el.addEventListener('pointerdown',e=>{drag={x:e.clientX,f};hold=1;try{el.setPointerCapture(e.pointerId);}catch(_){}el.style.cursor='grabbing';});
- el.addEventListener('pointermove',e=>{if(!drag)return;f=drag.f-(e.clientX-drag.x)/6;set();});
- const up=()=>{drag=null;el.style.cursor='grab';hold=performance.now();};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  const tick=t=>{if(!el.isConnected)return;const dt=Math.min(0.05,last?(t-last)/1000:0);last=t;
-  if(!drag&&(!hold||t-hold>1200)){hold=0;f+=dt*11;set();}
   g.clearRect(0,0,340,340);for(const p of P){p.y+=p.v*dt;p.w+=dt*1.6;p.x+=Math.sin(p.w)*12*dt;if(p.y>345){p.y=-6;p.x=Math.random()*340;}
    g.globalAlpha=.85;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,6.283);g.fill();}g.globalAlpha=1;
-  requestAnimationFrame(tick);};set();requestAnimationFrame(tick);}
- const cosIc=(x,big)=>{const z=big?120:56;if(x.glb&&big)return '<div class="cosSpin" data-ck="'+x.k+'" style="position:relative;width:170px;height:170px;margin:-12px 0 -2px;touch-action:none;cursor:grab"><canvas width="340" height="340" style="position:absolute;inset:0;width:170px;height:170px;pointer-events:none"></canvas><div class="cosSpF" style="position:absolute;inset:0;background:url(ui/cos_'+x.k+'_spin.webp?v=1) 0 0/1360px 1020px no-repeat"></div></div>';
+  requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+ const cosIc=(x,big)=>{const z=big?120:56;if(x.glb&&big)return '<div class="cosSpin" data-ck="'+x.k+'" style="position:relative;width:170px;height:170px;margin:-12px 0 -2px;"><canvas width="340" height="340" style="position:absolute;inset:0;width:170px;height:170px;pointer-events:none"></canvas><div class="cosSpF" style="position:absolute;inset:0;background:url(ui/cos_'+x.k+'_big.webp?v=1) 0 0/170px 170px no-repeat"></div></div>';
   if(x.glb)return '<img class="gim" src="ui/cos_'+x.k+'.webp?v=2">';return '<div class="gic" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+z+'px;height:'+z+'px;border-radius:50%;'+(window.cosSw?cosSw(x):'background:#e33')+'"></div>';};
  const cosOfCh=()=>{const k=CHK[chMine()]||'sausage';return (window.COSD||[]).filter(x=>x&&x.glb&&x.ch===k&&!x.wear&&(!x.wip||(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k])));};
  const cosHave=x=>!!(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k]);
