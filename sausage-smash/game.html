@@ -2445,7 +2445,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5259,14 +5259,14 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function iapTick(){if(!APP)return;iapLoad();const t=Date.now();if(t-iapT>30000){iapT=t;iapSweep();}}
  async function iapBuy(pk,el){if(!APP||iapBusy||!IAPID[pk])return false;iapBusy=true;try{el&&(el.style.opacity='.6');
    const c=await call('iapchk',{pack:pk});
-   if(!c||!c.ok){if(c&&c.err==='limit')toast('今月の上限に達しています（あと ¥'+(c.left|0).toLocaleString()+'）');else if(c&&c.err==='already')toast('アップグレード済みです');else if(c&&c.err==='age')toast('先にショップで年齢を選んでください');else toast('うまくいきませんでした。少したってからもう一度お試しください');return false;}
+   if(!c||!c.ok){if(c&&c.err==='limit')toast('今月の上限に達しています（あと ¥'+(c.left|0).toLocaleString()+'）');else if(c&&c.err==='already'){toast('アップグレード済みです');try{await refresh();}catch(e){}try{body();}catch(e){}return !!(W&&W.bpu);}   /* 12/17：サーバーでは付いているのに画面が古いと、上の段がロックされたまま見えていた。読み直して画面を合わせる */else if(c&&c.err==='age')toast('先にショップで年齢を選んでください');else toast('うまくいきませんでした。少したってからもう一度お試しください');return false;}
    const r=await iapN('purchase',{id:IAPID[pk]});
    if(r&&r.state==='ok'){const j=await iapGive(r);if(j.id){toast(pk==='bp960'?'アップグレードしました！':'ジェムを受け取りました！');try{push(true);}catch(e){}try{body();}catch(e){}try{grantSR().then(()=>{try{body();}catch(e){}});}catch(e){}return true;}   /* 2026-12-15：特典のSRラケットを、買った直後に渡す（アプリでは次に開いた時まで届かず、「受け取り済み」だけ先に出ていた） */
     toast('購入は完了しています。通信が戻ると自動で反映されます');return false;}
    if(r&&r.state==='pending'){toast('承認待ちです。承認されると自動で反映されます');return false;}
    if(!r||r.state!=='cancel')toast('購入できませんでした');return false;
   }catch(e){toast('購入できませんでした');return false;}finally{iapBusy=false;el&&(el.style.opacity='');}}
- window.ssIapBuy=iapBuy;if(APP){window.ssIapTick=iapTick;setTimeout(iapTick,6000);}
+ window.ssIapBuy=iapBuy;if(APP){window.ssIapTick=iapTick;setTimeout(iapTick,6000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(iapTick,1500);});}   /* 12/17：アプリに戻ってきた時も、付け終わっていない購入を確かめる（承認待ちが通った時など） */
  function tabs(){const T=[['shop','ショップ'],['ch','キャラ'],['ga','ガチャ'],['gr','すべてのギア'],['gem','ジェム・月パス']].map(t=>APP&&t[0]==='gem'?['gem','ジェム']:t);   // アプリでは月パスをまだ売らない（ジェムとパスのアップグレードは Apple のアプリ内課金）
   $('spTabs').innerHTML=T.map(([k,n])=>'<div class="up '+(tab===k?'uy':'ug')+' uc tp" data-k="t:'+k+'" style="flex:1;max-width:150px;height:38px;font-size:16px;'+(tab===k?'color:'+INK:'')+'"><span class="'+(tab===k?'':'uo2')+'">'+n+'</span></div>').join('')+
    '<span style="flex:1"></span>';}
