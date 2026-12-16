@@ -177,6 +177,9 @@ def main():
     ap.add_argument('--armbotside', type=int, default=0, help='--armbot を片側だけに：1=+x側、-1=-x側、0=両側')
     ap.add_argument('--novfix', action='store_true', help='--cape の背中のV字塗り・折れ目ならしをしない（片側だけのマントで黒い穴が出たとき）')
     ap.add_argument('--crotch', type=float, default=None, help='脚のあいだを押しつぶす高さ（既定0.07）。長いすその服で後ろに四角い切れ込みが出たら0に')
+    ap.add_argument('--crotchw', type=float, default=0.075, help='押しつぶす幅（真ん中から）。半ズボンのすそから脚が切れて見えたら広げる（アメフト0.16）')
+    ap.add_argument('--hem', type=float, nargs=3, default=None, metavar=('Y0', 'Y1', 'YT'), help='すそY0をY1まで下げる（YTより上は動かさない）。短パンのすそが高くて脚が切れて見えたら（アメフト 0.447 0.31 0.6）')
+    ap.add_argument('--hembone', action='store_true', help='--hem でのばしたすそを、ももについて動かす（短パンの筒）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
 
@@ -238,12 +241,18 @@ def main():
     if not a.cape:
         # 脚のあいだ（真ん中）はもう少し上で切る：Tripoはキャラのお尻の結び目を作るので、服のすそから「足の残骸」のように出る（12/16）
         #    捨てると穴が開くので、真ん中の点は切る高さまで押し上げてつぶし、後ろ・前へ飛び出た分も胴の中へ寄せる
-        keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
+        D = 0.0
+        if a.hem:   # すそを下へのばす：短パンのすそ(y0)が脚の付け根より上で終わり、脚が切れて見えた（アメフト 12/16）
+            y0, y1, yt = a.hem                                  # y0〜yt を y1〜yt へ伸ばす（y0より下は同じだけ下げる）
+            yy = P[:, 1]; k_ = (yt - y1) / (yt - y0)
+            P[:, 1] = np.where(yy >= yt, yy, np.where(yy >= y0, yt - (yt - yy) * k_, yy - (y0 - y1)))
+            D = max(0.0, HIP_Y - y1)
+        keepT = (P[I, 1] >= HIP_Y - 0.02 - D).all(1)
         I = I[keepT]
         CR = CROTCH if a.crotch is None else a.crotch
-        ycut = HIP_Y + CR * sm((0.075 - np.abs(P[:, 0])) / 0.03)
+        ycut = HIP_Y - D + CR * sm((a.crotchw - np.abs(P[:, 0])) / 0.03)
         up = P[:, 1] < ycut
-        ring = (P[:, 1] > HIP_Y + CR) & (P[:, 1] < HIP_Y + CR + 0.04) & (np.abs(P[:, 0]) < 0.09)
+        ring = (P[:, 1] > HIP_Y + CR) & (P[:, 1] < HIP_Y + CR + 0.04) & (np.abs(P[:, 0]) < a.crotchw + 0.015)
         if ring.sum() > 10:
             z0, z1 = np.percentile(P[ring, 2], [3, 97])
             P[up, 2] = np.clip(P[up, 2], z0, z1)
@@ -365,6 +374,9 @@ def main():
     axp = np.abs(P[:, 0]); sd = (P[:, 0] > 0).astype(int)
     isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop) & ~((P[:, 1] < a.armbot) & (axp > hw + 0.04) & ((a.armbotside == 0) | (np.sign(P[:, 0]) == a.armbotside)))
     BN[isarm] = np.where(axp[isarm] < EL[0], 1, 2) + sd[isarm] * 2
+    if a.hembone and not a.cape:   # 腰より下にのばしたすそ（短パンの筒）は、もも（骨5/7）について動く
+        hb = (P[:, 1] < HIP_Y - 0.005) & (np.abs(P[:, 0]) > 0.012)
+        BN[hb] = 5 + sd[hb] * 2
     if a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
     N = smooth_normals(P, I, a.smooth)
 
