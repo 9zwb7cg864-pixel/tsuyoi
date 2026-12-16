@@ -225,24 +225,45 @@ def main():
             src = np.where(m & (ax_ > gv + 0.05) & (ax_ < gv + 0.09))[0]
             dst = np.where(m & (ax_ < gv + 0.05))[0]
             if len(src) and len(dst):
-                for i in dst:
-                    c = src[np.sign(P[src, 0]) == np.sign(P[i, 0])] if (np.sign(P[src, 0]) == np.sign(P[i, 0])).any() else src
-                    UV[i] = UV[c[np.argmin(np.abs(P[c, 1] - P[i, 1]) + 0.3 * np.abs(P[c, 2] - P[i, 2]))]]
+                # ふちの面は点を複製し、面ごとに同じ高さ・同じ側の少し外のマントの色1色で塗る（点ごとに替えると絵がにじむ）
+                dm = np.zeros(len(P), bool); dm[dst] = True
+                T = np.where(dm[I].any(1))[0]
+                if len(T):
+                    cen_ = P[I[T]].mean(1)
+                    nU = []
+                    for c3 in cen_:
+                        cc = src[np.sign(P[src, 0]) == (np.sign(c3[0]) or 1)]
+                        cc = cc if len(cc) else src
+                        wh = cc[(col[cc] > 200).all(1)]                   # すその白い毛のあたりは白を借りる
+                        if c3[1] < 0.06 and len(wh): cc = wh
+                        nU.append(UV[cc[np.argmin(np.abs(P[cc, 1] - c3[1]) + 0.3 * np.abs(P[cc, 2] - c3[2]))]])
+                    n0 = len(P); flat_ = I[T].ravel()
+                    P = np.r_[P, P[flat_]]; UV = np.r_[UV, np.repeat(np.array(nU), 3, 0)]
+                    leg = np.r_[leg, leg[flat_]]; col = np.r_[col, col[flat_]]; redish = np.r_[redish, redish[flat_]]
+                    bk = np.r_[bk, bk[flat_]]; m = np.r_[m, m[flat_]]; fade = np.r_[fade, fade[flat_]]; nx = np.r_[nx, nx[flat_]]
+                    I[T] = (n0 + np.arange(len(T) * 3)).reshape(-1, 3)
             P[m, 0] = P[m, 0] * (1 - fade[m]) + nx[m] * fade[m]
-        # 背中の上のほうはマントがV字に開いていて胴の背中が見える→その胴の背中をマントの赤で塗る
-        rr = np.where(redish & (P[:, 1] > HIP_Y) & (P[:, 1] < TOP) & (P[:, 2] < lz - 0.08) & (col[:, 0] > 150))[0]
-        bb = (P[:, 1] > HIP_Y - 0.01) & (P[:, 1] < TOP) & (P[:, 2] < lz - 0.03) & (np.abs(P[:, 0]) < 0.1) & ~redish
-        if len(rr) and bb.any():
-            UV[bb] = UV[rr[np.argmin(np.abs(P[rr, 1] - 0.6) + np.abs(P[rr, 0]))]]
-            print(f'胴の背中 {int(bb.sum())}点をマントの色に')
-            print(f'背中のすき間 半幅{g:.3f} を閉じた', np.round(gy, 3).tolist())
-        print(f'マントのすそ：腰より下に残した頂点 {int(((P[:, 1] < HIP_Y) & ~leg).sum())}')
-    else:
-        keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
-        I = I[keepT]
-        P[:, 1] = np.maximum(P[:, 1], HIP_Y)
-    used = np.unique(I); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
-    P, UV, I = P[used], UV[used], remap[I]
+
+    if a.cape:
+        # 背中の真ん中（腰の上〜ベルトの上）にTripoが胴の色・ベルトをV字に描いていることがある→マントの赤で塗る
+        v = np.where((P[:, 1] > HIP_Y + 0.02) & (P[:, 1] < 0.6) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.05))[0]
+        tw = np.asarray(img); th_, tw_ = tw.shape[:2]
+        c2 = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)].astype(int)
+        red = np.where((P[:, 1] > 0.58) & (P[:, 1] < 0.66) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.05) & (c2[:, 1] < 0.1 * c2[:, 0]) & (c2[:, 0] > 140))[0]
+        # 折れ目をならす：まわりの一番うしろ（マントの面）へそろえる
+        fl = np.where((P[:, 1] > HIP_Y + 0.01) & (P[:, 1] < 0.62) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.07))[0]
+        if len(fl):
+            Z = P[fl, 2].copy()
+            for t, k2 in enumerate(fl):
+                nb = fl[(np.abs(P[fl, 1] - P[k2, 1]) < 0.02) & (np.abs(P[fl, 0] - P[k2, 0]) < 0.05)]
+                Z[t] = P[nb, 2].min()
+            P[fl, 2] = Z
+        if len(v) and len(red):
+            vm = np.zeros(len(P), bool); vm[v] = True
+            T = np.where(vm[I].any(1))[0]                        # その面だけ点を複製して塗る（となりの面の絵はそのまま）
+            k = np.unique(I[T]); nm = -np.ones(len(P), int); nm[k] = len(P) + np.arange(len(k))
+            P = np.r_[P, P[k]]; UV = np.r_[UV, np.tile(UV[red[0]], (len(k), 1))]; I[T] = nm[I[T]]
+            print(f'背中のV字 {len(T)}面をマントの赤に')
 
     # 骨の印
     BN = np.zeros(len(P), np.float32)
