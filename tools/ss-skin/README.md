@@ -62,3 +62,11 @@ python3 register.py frank_pirate 海賊 --hw <skin.shが出した値> [--price 3
 
 - Tripoが目のふちを盛り上がった輪にすることがある（サンタ）。平らにする直しは「悪化」と言われて取り消した。
   まずは1の指示文で顔を描き直させないことで防ぐ
+
+## 標準のやり方（12/16〜、ひろとさん「これが一番できがいい、次からこれで」）
+
+1. ひろとさんの4方向の絵（正面・斜め・横・後ろ、Tポーズ、白背景を2×2に並べた1枚）から、正面（左上）と後ろ（右下）を切り出す
+2. tsuyoi の `tripo-ref` ブランチの `sausage-smash/tripo_ref/<名前>/` に置いて push（`https://tripo-ref.sausage-smash.pages.dev/tripo_ref/<名前>/...` で配られる）
+3. そのキャラのTripoキャンバスのチャット入力欄へ、JSで fetch → DataTransfer の drop で2枚を添付
+4. 「画像生成は一切しない、添付2枚をそのまま Multi-view で1体、分割しない・リグなし・質問しない、HDのあと約1万面リトポロジー」と頼み、プランの Continue を押す（約120クレジット・約7分）
+5. GLBを取り出して `build_cos.py`（広いそでなら --hw）→ `shoot.mjs check / close / spin` で確かめる
