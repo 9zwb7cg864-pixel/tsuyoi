@@ -36,6 +36,24 @@ public class SSIAPPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise)
     ]
 
+    // 承認待ちの完了などを画面に知らせる。付与と finish は購入時と同じ順番で JS が行う。
+    private var updates: Task<Void, Never>?
+
+    public override func load() {
+        super.load()
+        updates?.cancel()
+        updates = Task { @MainActor [weak self] in
+            for await result in StoreKit.Transaction.updates {
+                guard !Task.isCancelled, let self = self else { return }
+                if case .verified = result {
+                    self.bridge?.triggerWindowJSEvent(eventName: "ssIapUpdate")
+                }
+            }
+        }
+    }
+
+    deinit { updates?.cancel() }
+
     // 商品の一覧と、その国の値段の表示
     @objc func products(_ call: CAPPluginCall) {
         let ids = call.getArray("ids", String.self) ?? []
@@ -53,10 +71,14 @@ public class SSIAPPlugin: CAPPlugin, CAPBridgedPlugin {
     // 買う。Apple が確かめた購入だけ証明を返す
     @objc func purchase(_ call: CAPPluginCall) {
         guard let id = call.getString("id") else { call.reject("id"); return }
+        guard let raw = call.getString("appAccountToken"), let token = UUID(uuidString: raw) else {
+            call.reject("appAccountToken")
+            return
+        }
         Task {
             do {
                 guard let p = try await Product.products(for: [id]).first else { call.reject("noproduct"); return }
-                let r = try await p.purchase()
+                let r = try await p.purchase(options: [.appAccountToken(token)])
                 switch r {
                 case .success(let v):
                     switch v {
