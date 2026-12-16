@@ -2428,7 +2428,7 @@ function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const me
 let liteHold=0,litePh='menu',liteChk=null,liteOff=0;
 document.addEventListener('visibilitychange',()=>{liteHold=performance.now()+4000;slow=0;});
 function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;litePh=phase;
- if(phase==='menu'||document.hidden||now<liteHold){slow=0;slowS=0;return;}
+ if(phase==='menu'||document.hidden||now<liteHold){slow=0;slowS=0;if(phase==='menu')liteChk=null;return;}   // ホームに戻ったら、下げた後の確かめはやめる（次の試合の重さで比べない）
  if(liteChk){liteChk.s+=n;if(++liteChk.k>=5){const c=liteChk;liteChk=null;if(c.s/c.k<c.f*1.15&&LITE===c.from+1){LITE=c.from;liteOff=1;resize();}}return;}
  if(liteOff)return;
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
