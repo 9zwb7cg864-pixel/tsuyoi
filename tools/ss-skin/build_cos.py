@@ -27,7 +27,6 @@ BASE = os.path.join(GAME, 'sausage3.glb')             # 脚とくつの元
 SH = np.array([0.10, 0.707, -0.07]); EL = np.array([0.21, 0.707, -0.07]); WR = np.array([0.397, 0.70, -0.04])
 HIP_Y = 0.335          # これより下は脚とくつ（sausage3のまま）
 CROTCH = 0.07          # 脚のあいだはこれだけ上まで捨てる（お尻の結び目）
-PIV_Y = 0.35           # ゲームの股関節の高さ（SAUB.hip）
 ARM_Y = 0.705          # 腕の芯の高さ
 WIDTH = 0.91           # 指先から指先まで
 
@@ -365,7 +364,6 @@ def main():
     lsd = (LP[:, 0] > 0).astype(int)
     LB = np.where(LP[:, 1] > 0.228, 5, np.where(LP[:, 1] > 0.075, 6, 9)) + np.where(LP[:, 1] > 0.075, lsd * 2, lsd)
     LB = np.where(LP[:, 1] >= HIP_Y, 0, LB)
-    LP[:, 1] = np.where(LP[:, 1] >= HIP_Y, PIV_Y, LP[:, 1])   # ももの上端は股関節の高さへ（服のすそが平らなので、上のままだと縦の棒がすそから出た）
 
     # 5) テクスチャ：左 2048×2048＝Tripo、右 1024×2048＝足の部分を切り抜いて拡大
     W = 3072; H = 2048
