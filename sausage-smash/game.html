@@ -4474,7 +4474,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ss/.test(k)||SKIP.test(k))continue;o[k]=localStorage.getItem(k);}return o;}
  async function push(force){if(!A||!W)return;try{if(!window.__pfLock&&typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
-  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000){try{if(!sessionStorage.getItem('ssBig')){sessionStorage.setItem('ssBig','1');toast('データが大きくなり、サーバーに保存できていません。設定の「不具合の報告」から知らせてください');}}catch(e){}return;}const B0=bOk(getB(),t),q=nextQ();const j=await call('save',Object.assign({p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q}:{}));if(j.ok){lastSave=t;setPT(j.pt);setB(o,q);if(j.mg)mgLoad();}else if(j.err==='stale')onStale();}
+  if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000){try{if(!sessionStorage.getItem('ssBig')){sessionStorage.setItem('ssBig','1');toast('データが大きくなり、サーバーに保存できていません。設定の「不具合の報告」から知らせてください');}}catch(e){}return;}const B0=bOk(getB(),t),q=nextQ();const j=await call('save',Object.assign({p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}));if(j.ok){lastSave=t;setPT(j.pt);setB(o,q);if(j.mg)mgLoad();}else if(j.err==='stale')onStale();}
  /* 保存の土台（12/13）：この端末のデータが、最後にサーバーとそろった時の中身。保存のたびに一緒に送ると、サーバーは「土台からこの端末で増えた分」を
     ほかの端末の分に足し合わせる（前は、ほかの端末があとから保存していると断られて、ホームで読み込み直した時に増えたコインや持ち物が消えていた） */
  function getB(){try{const x=JSON.parse(localStorage.getItem('ss-base')||'null');return x&&A&&x.id===A.id&&x.p&&typeof x.p==='object'&&x.q>0?x:null;}catch(e){return null;}}
@@ -4510,21 +4510,27 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(!m.id||!m.p)return;W=m;
   if(typeof phase!=='undefined'&&phase!=='menu')return;   // 試合中は読み込み直さない（次の保存でまた知らせが来る）
   try{sessionStorage.setItem('ss-mgT',String(Date.now()));}catch(e){}mgPend=0;
-  applySnap(W.p,1);adopted();setPT(W.pt);lastSave=canon(W.p);reloading=true;toast('ほかの端末のデータと合わせました');setTimeout(()=>location.reload(),1200);}
+  applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);lastSave=canon(W.p);reloading=true;toast('ほかの端末のデータと合わせました');setTimeout(()=>location.reload(),1200);}
  function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   /* いちばん新しい保存がこの端末のもの：読み込み直さない */
   if(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);if(W.m3&&!getB())adopted();return false;}
   if(W.m3&&Date.now()-mrgT>120000){mrgT=Date.now();push(true);return false;}   /* 上書きで読み込まずに、まず手元の分を送ってサーバーで足し合わせる（返事で合わせたデータを読み込む）。断られたら次は前のやり方で読み込む */
   if(typeof phase!=='undefined'&&phase!=='menu')return false;
   /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
   try{call('bk',{p:snap(),dv:DV,why:'pull'});}catch(e){}   // 読み込む前に、手元のデータを控えとしてサーバーに残す（あとで戻せるように）
-  applySnap(W.p,1);adopted();setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),1200);return true;}
+  applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),1200);return true;}
  function frMerge(p){   // 同じアカウントの読み込み直しでは、フレンドの一覧を上書きせず合わせる（ほかの端末やホーム画面のアプリで増やしたフレンドが消えないように）
-  const J_=v=>{try{return JSON.parse(v||'[]')||[];}catch(e){return [];}};
-  const del=[...new Set([...J_(localStorage.getItem('ss-frdel')),...J_(p['ss-frdel'])])];
-  const mine=J_(localStorage.getItem('ss-friends')),theirs=J_(p['ss-friends']),m=new Map();
+  const J_=v=>{try{return JSON.parse(v||'[]')||[];}catch(e){return [];}},I_=L=>L.map(x=>String(x&&typeof x==='object'?x.id:x));
+  /* 2026-12-16：「外した人」の印と申請は、土台（最後にサーバーとそろえた中身）と比べて合わせる（サーバーの ssMerge3 と同じ決まり）。
+     前は手元とサーバーの印をただ足していたので、外した後に足し直したフレンドが、読み込み直すたびにまた消えていた。
+     読み込み直した後の土台は、手元で合わせた中身ではなくサーバーの中身（W.p）にする（まだ送っていない手元の「外した」を、送り済みと見ないように） */
+  const B=getB(),bp=B&&B.p,bD=bp?new Set(I_(J_(bp['ss-frdel']))):null,bQ=bp?new Set(I_(J_(bp['ss-frq']))):null;
+  const lD=I_(J_(localStorage.getItem('ss-frdel'))),sD=I_(J_(p['ss-frdel'])),lDs=new Set(lD),sDs=new Set(sD);
+  const mine=J_(localStorage.getItem('ss-friends')),theirs=J_(p['ss-friends']),lF=new Set(I_(mine)),m=new Map();
+  const del=[...new Set([...lD,...sD])].filter(x=>!bD||!((bD.has(x)&&!lDs.has(x)&&lF.has(x))||(bD.has(x)&&lDs.has(x)&&!sDs.has(x))));   // この端末で足し直した人／ほかの端末で足し直された人は外さない
   for(const f of [...theirs,...mine]){if(!f||!/^\d{8}$/.test(f.id||'')||del.includes(f.id))continue;const o=m.get(f.id);if(!o){m.set(f.id,Object.assign({},f));continue;}if(o.p&&!f.p)delete o.p;if(f.n&&f.n!=='フレンド'&&f.n!=='（申請中）')o.n=f.n;o.at=Math.min(o.at||Date.now(),f.at||Date.now());}
   const out=[...m.values()].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,100);   // 12/13：40で切ると、2台の分を合わせた時に古いフレンドが消えていた
-  const rq=new Map();for(const q of [...J_(p['ss-frq']),...J_(localStorage.getItem('ss-frq'))])if(q&&q.id&&!m.has(q.id)&&!del.includes(q.id))rq.set(q.id,q);
+  const lQ=J_(localStorage.getItem('ss-frq')),sQ=J_(p['ss-frq']),lQs=new Set(I_(lQ)),sQs=new Set(I_(sQ));
+  const rq=new Map();for(const q of [...sQ,...lQ])if(q&&q.id&&!m.has(q.id)&&!del.includes(q.id)&&!(bQ&&bQ.has(String(q.id))&&!(lQs.has(String(q.id))&&sQs.has(String(q.id)))))rq.set(q.id,q);   // 土台にあった申請は、両方に残っている時だけ（どちらかで断った・承認した申請は戻さない）
   return {'ss-friends':JSON.stringify(out),'ss-frq':JSON.stringify([...rq.values()]),'ss-frdel':JSON.stringify(del.slice(-200))};}
  function applySnap(p,merge){if(!p||typeof p!=='object')return;const M=merge?frMerge(p):null;for(const k of Object.keys(p))if(/^ss/.test(k)&&!SKIP.test(k)&&typeof p[k]==='string')try{localStorage.setItem(k,M&&M[k]!=null?M[k]:p[k]);}catch(e){}
   /* 読み込んだ後は、かならず開き直す（呼ぶ側がすぐ reload する）。それまでの約1秒に、画面が持っている古いプロフィールを保存されると、読み込んだデータが古いデータに戻ってしまう（週のミッションの作り直しなどが、ちょうどその間に保存していた）。開き直すまで止める */
