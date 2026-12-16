@@ -26,6 +26,8 @@ BASE = os.path.join(GAME, 'sausage3.glb')             # 脚とくつの元
 # ゲームの骨（game.html の SAUB と同じ値）
 SH = np.array([0.10, 0.707, -0.07]); EL = np.array([0.21, 0.707, -0.07]); WR = np.array([0.397, 0.70, -0.04])
 HIP_Y = 0.335          # これより下は脚とくつ（sausage3のまま）
+CROTCH = 0.07          # 脚のあいだはこれだけ上まで捨てる（お尻の結び目）
+PIV_Y = 0.35           # ゲームの股関節の高さ（SAUB.hip）
 ARM_Y = 0.705          # 腕の芯の高さ
 WIDTH = 0.91           # 指先から指先まで
 
@@ -131,11 +133,42 @@ def smooth_normals(P, I, iters, keep=None):
     return out.astype(np.float32)
 
 
+
+def cap_bottom(P, I, UV):
+    """下に開いた穴（脚や結び目を捨てた跡）をふさぐ。穴のふちの点を複製し、1色（ふちで一番多い色の点のUV）で扇形に張る"""
+    e = np.sort(np.r_[I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]], 1)
+    u, c = np.unique(e, axis=0, return_counts=True)
+    b = u[c == 1]
+    b = b[(P[b, 1] < HIP_Y + CROTCH + 0.03).all(1)]
+    if not len(b): return I, P, UV
+    adj = {}
+    for x, y in b: adj.setdefault(x, []).append(y); adj.setdefault(y, []).append(x)
+    seen = set(); loops = []
+    for st in adj:
+        if st in seen: continue
+        lp = [st]; seen.add(st); prev = None; cur = st
+        while True:
+            nx = [n for n in adj[cur] if n != prev and n not in seen]
+            if not nx: break
+            prev, cur = cur, nx[0]; seen.add(cur); lp.append(cur)
+        if len(lp) >= 3: loops.append(lp)
+    newP = [P]; newUV = [UV]; tris = [I]; n = len(P); k = 0
+    for lp in loops:
+        lp = np.array(lp)
+        uvc = UV[lp[len(lp) // 2]]
+        q = np.r_[P[lp], [P[lp].mean(0)]]
+        newP.append(q); newUV.append(np.tile(uvc, (len(q), 1)))
+        m = len(lp); ids = n + np.arange(m); cen = n + m
+        f = np.c_[ids, np.roll(ids, -1), np.full(m, cen)]
+        tris.append(f); n += m + 1; k += 1          # 片面だけ（裏表両方だと法線が打ち消し合って黒くなった）
+    print(f'下の穴 {k}個をふさいだ')
+    return np.concatenate(tris).astype(I.dtype), np.concatenate(newP), np.concatenate(newUV).astype(UV.dtype)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('dst')
     ap.add_argument('--sleeve', type=float, default=0.55, help='肩口のそでの太さ（元の何倍）。手首に向かって1へ戻る')
-    ap.add_argument('--smooth', type=int, default=12, help='縁取り用に法線をならす回数')
+    ap.add_argument('--smooth', type=int, default=40, help='縁取り用に法線をならす回数（12だと目と口のまわりに輪の線が出た→40）')
     ap.add_argument('--flip', action='store_true', help='前後が逆に出たとき')
     ap.add_argument('--hw', type=float, default=None, help='胴の半幅（腕との境目）。省くと自動')
     ap.add_argument('--legr', type=float, default=0.06, help='--cape のとき、脚の芯からこの距離までを脚として捨てる')
@@ -195,10 +228,37 @@ def main():
         P[m, 1] = P[m, 1] * (1 - w) + ny * w; P[m, 2] = P[m, 2] * (1 - w) + nz * w
 
     # 4) 脚とくつはsausage3に差し替え：Tripoの下側を捨てる
+    if os.environ.get('SKIN_DUMP'): np.savez(os.environ['SKIN_DUMP'], P=P, I=I, UV=UV, img=np.asarray(img))
     if not a.cape:
+        # 脚のあいだ（真ん中）はもう少し上で切る：Tripoはキャラのお尻の結び目を作るので、服のすそから「足の残骸」のように出る（12/16）
+        #    捨てると穴が開くので、真ん中の点は切る高さまで押し上げてつぶし、後ろ・前へ飛び出た分も胴の中へ寄せる
         keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
         I = I[keepT]
-        P[:, 1] = np.maximum(P[:, 1], HIP_Y)
+        ycut = HIP_Y + CROTCH * sm((0.075 - np.abs(P[:, 0])) / 0.03)
+        up = P[:, 1] < ycut
+        ring = (P[:, 1] > HIP_Y + CROTCH) & (P[:, 1] < HIP_Y + CROTCH + 0.04) & (np.abs(P[:, 0]) < 0.09)
+        if ring.sum() > 10:
+            z0, z1 = np.percentile(P[ring, 2], [3, 97])
+            P[up, 2] = np.clip(P[up, 2], z0, z1)
+        low = P[:, 1] < ycut + 0.003
+        P[:, 1] = np.maximum(P[:, 1], ycut)
+        # つぶした底の面は、すぐ上の服の色で塗る（脚・結び目の色が底に残って見えた）
+        #    Tripoの脚の残り（すその中に見える茶色の筒）も同じ色に：sausage3の脚の色に近い面
+        bt = np.asarray(base_img); bh_, bw_ = bt.shape[:2]; bU = base_A['TEXCOORD_0']
+        lg = (bP[:, 1] > 0.1) & (bP[:, 1] < 0.3)
+        legcol = np.median(bt[np.clip((bU[lg, 1] * bh_).astype(int), 0, bh_ - 1), np.clip((bU[lg, 0] * bw_).astype(int), 0, bw_ - 1)][:, :3], 0)
+        tw = np.asarray(img); th_, tw_ = tw.shape[:2]
+        vc = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)][:, :3].astype(int)
+        legv = (np.linalg.norm(vc - legcol, axis=1) < 45) & (P[:, 1] < HIP_Y + 0.1) & (np.abs(P[:, 0]) < 0.12)
+        T = np.where(low[I].all(1) | legv[I].all(1))[0]
+        src = np.where(~low & (P[:, 1] < ycut + 0.05) & (P[:, 1] > ycut + 0.01))[0]
+        if len(T) and len(src):
+            k = np.unique(I[T]); nm = -np.ones(len(P), int); nm[k] = len(P) + np.arange(len(k))
+            cs = tw[np.clip((UV[src, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[src, 0] * tw_).astype(int), 0, tw_ - 1)][:, :3].astype(int) // 24
+            q, inv, cnt = np.unique(cs, axis=0, return_inverse=True, return_counts=True)
+            best = src[np.where(inv.ravel() == cnt.argmax())[0][0]]     # すぐ上で一番多い色＝服の色（1色で塗る）
+            P = np.r_[P, P[k]]; UV = np.r_[UV, np.tile(UV[best], (len(k), 1))]; I[T] = nm[I[T]]
+            print(f'底の {len(T)}面を服の色に')
     if a.cape:
         # 長いマント：脚とくつ（sausage3の脚の芯のまわり）だけ捨てて、ほかの腰より下（マントのすそ）は残す
         lg = bP[(bP[:, 1] > 0.10) & (bP[:, 1] < 0.30)]
@@ -298,11 +358,14 @@ def main():
     # 足：sausage3の y<0.335 にかかる面ぜんぶ（ももの面は上の端が胴の中 y≤0.42 にあり、その点は胴=0として付いていく）
     lo = bP[:, 1] < HIP_Y
     bI = base_I[lo[base_I].any(1)]
+    knot = (bP[:, 1] > 0.25) & (bP[:, 2] > 0.012)              # sausage3のお尻の結び目は持ってこない（脚だけ）
+    bI = bI[~knot[bI].any(1)]
     bu = np.unique(bI); br = -np.ones(len(bP), int); br[bu] = np.arange(len(bu))
     LP = bP[bu]; LN = base_A['NORMAL'][bu]; LUV = base_A['TEXCOORD_0'][bu].astype(np.float64); LI = br[bI]
     lsd = (LP[:, 0] > 0).astype(int)
     LB = np.where(LP[:, 1] > 0.228, 5, np.where(LP[:, 1] > 0.075, 6, 9)) + np.where(LP[:, 1] > 0.075, lsd * 2, lsd)
     LB = np.where(LP[:, 1] >= HIP_Y, 0, LB)
+    LP[:, 1] = np.where(LP[:, 1] >= HIP_Y, PIV_Y, LP[:, 1])   # ももの上端は股関節の高さへ（服のすそが平らなので、上のままだと縦の棒がすそから出た）
 
     # 5) テクスチャ：左 2048×2048＝Tripo、右 1024×2048＝足の部分を切り抜いて拡大
     W = 3072; H = 2048

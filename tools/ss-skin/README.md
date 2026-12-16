@@ -38,6 +38,7 @@ python3 register.py frank_pirate 海賊 --hw <skin.shが出した値> [--price 3
 | 段 | 中身 |
 |---|---|
 | `build_cos.py` | meshoptをほどく → 前+x→+z、横0.91 → 腕の芯を0.705、腰(0.335)〜腕は伸び縮み、上は平行移動 → 脚とくつはsausage3のもの（足のテクスチャもソーセージ共通）→ 袖を腕の芯に寄せて細く（肩0.55倍→手首1倍）→ `_BONE`（上着・帽子は胴）→ 法線をならす（縁取りが目のでこぼこで飛び出さないように）→ float32で書き出し |
+| `shoot.mjs close` | 顔の近く（目・口の縁取り）とお尻の後ろ（すそから脚や結び目が出ていないか）を大きく。上の段に元のキャラ。顔の高さは `FY=1.1` で変えられる → `/tmp/skin-shots/<キー>_close.jpg` |
 | `shoot.mjs check` | ゲームの `?pose=ready` で着せて、前・斜め・横・後ろ。上の段に元のキャラ → `/tmp/skin-shots/<キー>_check.jpg` |
 | `shoot.mjs thumb` | 構えのポーズ、背景を抜いた `ui/cos_<キー>.webp`（160px）と `_big.webp`（480px） |
 
@@ -45,6 +46,7 @@ python3 register.py frank_pirate 海賊 --hw <skin.shが出した値> [--price 3
 
 ## 3. 確かめる
 
+- 見せる前に必ず `_close.jpg` も見る（12/16 目の縁の輪・お尻の結び目を2回見逃した）
 - `_check.jpg` で元のキャラと見比べる：脚が上着の下から出ているか、腕の付け根がちぎれていないか、帽子が腕に付いていないか
 - うまくいかない時のつまみ：`--sleeve`（袖の太さ）、`--hw`（胴と腕の境目）、`--smooth`（縁取りのなめらかさ）、`--flip`（前後が逆）
 - 試合で動かして見る：ブランチをpush → `https://<ブランチ>.sausage-smash.pages.dev/game.html?try`（全衣装を持っている扱い）
