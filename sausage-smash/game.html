@@ -2465,7 +2465,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17e';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4484,7 +4484,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  /* iPhoneアプリの中かどうか（アプリでは、Stripeの購入と𝕏のキャンペーンを出さない：App Storeの決まり） */
  const APP=window.SSAPP=!!((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]app=1/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
  if(APP){try{const st=document.createElement('style');st.textContent='*:not(input):not(textarea){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';document.head.appendChild(st);}catch(e){}}   // アプリ：長押しで文字の選択や拡大鏡が出ないように
- let W=null,busy=false,lastSave='',reloading=false;
+ let W=null,busy=false,lastSave='',reloading=false,iapEpoch=0;
  window.ssSignedIn=()=>!!(W&&(W.g||W.ap));   // Google か Apple にサインインずみか（結果画面のアプリ版の案内で使う）
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>SAVE_KEYS.has(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
  /* ---- 海外：東南アジア（インドネシア・ベトナム・タイ）は半額。値段の横に、その国の通貨の目安を出す ---- */
@@ -4511,7 +4511,14 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const GDE=()=>Date.now()>=Date.UTC(2027,1,1)-9*3600e3;   // ギアの一覧からの直接購入は2027年1月31日まで
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
- const call=async(a,b)=>{try{const r=await fetch(API+a,{method:'POST',body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});let j={};try{j=await r.json();}catch(e){}j._s=r.status;if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
+ const call=async(a,b)=>{const epoch=iapEpoch,account=A;try{
+  // 復帰・付与中の通信が途切れたままでも次の確認を止めない。
+  const signal=APP&&(a==='iap'||a==='iapchk'||a==='me')?window.AbortSignal?.timeout?.(20000):undefined;
+  const r=await fetch(API+a,{method:'POST',signal,body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});
+  let j={};try{j=await r.json();}catch(e){return {_s:0,err:'net'};}j._s=r.status;
+  // 起動・保存の再同期を含め、購入の反映前に始めた me は残高やパスを巻き戻さない。
+  if(a==='me'&&(epoch!==iapEpoch||account!==A))return {_s:0,err:'superseded'};
+  if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
  const setA=a=>{A=a;try{localStorage.setItem(AK,JSON.stringify(a));}catch(e){}};
  /* iPhoneアプリ：アカウントの鍵をキーチェーンにも置く（2026-12-13）。前は鍵がアプリの中の保存にしか無く、アプリを消す・機種を変えると前のデータに二度と戻れなかった。
     d＝この端末の鍵（アプリを入れ直した時に戻す）、s＝iCloudキーチェーンで同じApple IDの端末に配られる鍵（機種を変えた時に戻す）。
@@ -4626,6 +4633,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(W.cos&&W.cos.length){if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};for(const k of W.cos)if(!PRF.cos.own[k]){PRF.cos.own[k]=1;ch=true;}}
   const G=W.gear||{};
   if(G.rk&&G.rk.length){if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};for(const id of G.rk)if(!PRF.rk.own[id]){PRF.rk.own[id]=1;ch=true;}}
+  // 初回特典はサーバーで確定済み。応答の再送・複数端末でも同じ本数に合わせる。
+  const gift=W.srGift;
+  if(gift&&PRF.rk&&PRF.rk.own&&(PRF.rk.own[gift.id]|0)<gift.count){PRF.rk.own[gift.id]=gift.count;ch=true;}
   if(window.__grDbg){__grDbg.inv();for(const k of ['sh','gt','hd'])for(const id of G[k]||[])if(!PRF.gr[k].own[id]){PRF.gr[k].own[id]=1;ch=true;}}
   if(ch&&typeof pfSave==='function')pfSave();}
 
@@ -4686,7 +4696,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const j=await call('lqa',{});lqBusy=false;if(!j||!Array.isArray(j.q))return;W.lq=0;const dn=new Set(lqDone()),n=Math.min(5,j.q.filter(m=>!dn.has(m)).length);if(!n||reloading||window.__pfLock)return;
    const d=Math.min(PRF.lp|0,15*n);PRF.lp=Math.max(0,(PRF.lp|0)-15*n);pfSave();try{draw();}catch(e){}toast('途中で抜けた試合が負けになりました（ランク −'+(15*n)+'）');try{push();}catch(e){}}catch(e){lqBusy=false;}}
  window.__lqCheck=lqCheck;
- async function refresh(){const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j.id){W=j;own();draw();}return W;}
+ async function refresh(){
+  const epoch=iapEpoch,account=A;
+  const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});
+  if(!j.id||epoch!==iapEpoch||account!==A||!A||j.id!==A.id)return null;
+  W=j;own();draw();return j;}
  const LBC=[0,50,60,70,80,90,100];   // ログインボーナスのコイン（1〜6日目）。7日目は10ジェム
  async function daily(){const j=await call('daily');if(!j.id)return;W=j;const s=j.streak|0;
   if(s>=1&&s<=6&&typeof PRF!=='undefined'){PRF.coin=(PRF.coin|0)+LBC[s];if(typeof pfSave==='function')pfSave();if(typeof homeDraw==='function')try{homeDraw();}catch(e){}}
@@ -4715,11 +4729,14 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      f.style.cssText='position:fixed;z-index:99;width:40px;height:34px;left:'+(a.left+a.width/2-20)+'px;top:'+(a.top+a.height/2-17)+'px;transition:all .7s cubic-bezier(.5,-0.3,.6,1) '+(i*0.06)+'s;pointer-events:none';
      document.body.appendChild(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.left=(b.left+b.width/2-14)+'px';f.style.top=(b.top+b.height/2-12)+'px';f.style.width='28px';f.style.height='24px';f.style.opacity='.4';}));setTimeout(()=>f.remove(),1100);}}
    setTimeout(()=>{D.remove();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}draw();setTimeout(mlAuto,600);},s===7?900:700);});}
- async function grantSR(){if(!W||!W.sr||typeof PRF==='undefined'||!window.RKD)return;
-  if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};const pool=RKD.filter(r=>r.r==='SR'&&!r.lim),no=pool.filter(r=>!PRF.rk.own[r.id]),got=(no.length?no:pool)[Math.floor(Math.random()*(no.length?no:pool).length)];
-  PRF.rk.own[got.id]=(PRF.rk.own[got.id]||0)+1;pfSave();W.sr=0;   /* 2026-12-16：パス限定（lim）のラケットは特典の候補に入れない（「シーズン1 チャンピオン」が初回課金の特典で出ていた） */
-  const j=await call('srack');if(j.id)W=j;   /* W.sr=0：返事を待つ間にもう一度呼ばれても、2本渡さない */
-  modal('<div class="uo3" style="font-size:22px;color:#ffe066">特典：スーパーレアのラケット</div><div style="width:120px;height:120px;margin:6px 0;border-radius:14px;border:3px solid '+INK+';background:'+RBG.SR+';display:flex;align-items:center;justify-content:center">'+thumbRk(got.id)+'</div><div class="uo3" style="font-size:20px">'+got.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff;margin-top:4px">ビルドのラケットから装備できます</div>'+btn('とじる','x','ub',200));push(true);}
+ let srShown='';
+ async function grantSR(){
+  if(!W||!W.srNotice||!W.srGift||srShown===W.id||typeof PRF==='undefined'||!window.RKD)return;
+  const got=RKD[W.srGift.id];if(!got||got.r!=='SR'||got.lim)return;
+  srShown=W.id;
+  modal('<div class="uo3" style="font-size:22px;color:#ffe066">特典：スーパーレアのラケット</div><div style="width:120px;height:120px;margin:6px 0;border-radius:14px;border:3px solid '+INK+';background:'+RBG.SR+';display:flex;align-items:center;justify-content:center">'+thumbRk(got.id)+'</div><div class="uo3" style="font-size:20px">'+got.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff;margin-top:4px">ビルドのラケットから装備できます</div>'+btn('とじる','x','ub',200));
+  // 受け取りの通知だけを閉じる。遅れた応答で W を差し替えない。
+  const j=await call('srack');if(j.id&&W&&j.id===W.id)W.srNotice=0;}
 
  /* ---- 定期：保存・ミッション・ランク・月パスの表示 ---- */
  setInterval(async()=>{if(!W||busy)return;busy=true;try{
@@ -4728,7 +4745,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const lv=PRF.lv|0;if(lv>(W.rank|0)){const g0=W.gem|0,first=!W.rank;const j=await call('rank',{lv});if(j.id){W=j;if(!first&&(W.gem|0)>g0)toast('ランクアップ！ +'+((W.gem|0)-g0)+' ジェム');}}}
   await push(false);if(mgPend&&!reloading&&typeof phase!=='undefined'&&phase==='menu')await mgLoad();}finally{busy=false;draw();}},20000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{const B0=bOk(getB(),t),q=nextQ();fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify(Object.assign({id:A.id,sec:A.sec,p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}))});lastSave=t;}catch(e){}}}
-  else if(document.visibilityState==='visible'&&A)refresh().then(()=>pull());});
+  else if(document.visibilityState==='visible'){if(APP)iapResume();else if(A)refresh().then(j=>{if(j)pull();});}});
 
  /* ---- 見た目の部品 ---- */
  const gemI=(s)=>'<img src="ui/ic_gem.webp?v=1" style="width:'+Math.round((s||18)*1.25)+'px;height:'+Math.round((s||18)*1.25)+'px;vertical-align:middle;flex:none">';
@@ -5278,25 +5295,150 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
 
  /* ===== アプリ：Apple のアプリ内課金（ジェムとパスのアップグレード）。買った証明をサーバーで確かめてから付ける。付くまで購入は「終わり」にしないので、通信が切れても次に開いた時に付く ===== */
  const IAPID={p120:'com.sausagesmash.game.gem60',p610:'com.sausagesmash.game.gem320',p1220:'com.sausagesmash.game.gem680',p3060:'com.sausagesmash.game.gem1800',p6100:'com.sausagesmash.game.gem3800',bp960:'com.sausagesmash.game.bp960'};
- let IAPP=null,iapBusy=false,iapT=0,iapL=0;
+ let IAPP=null,iapBusy=false,iapT=-Infinity,iapTimer=null,iapAgain=false,iapResumePending=false;
+ let iapLoading=false,iapLoadAfter=0,iapLoadTimer=null,iapRetries=0;
+ const iapInFlight=new Set(),iapNotified=new Map();
  const SELL=k=>APP?!!(IAPP&&IAPP[k]):!!(W&&W.links);
  const PRICE=(k,y)=>APP&&IAPP&&IAPP[k]?IAPP[k]:'¥'+yenOf(y).toLocaleString();
  const iapN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.SSIAP&&typeof C.Plugins.SSIAP[m]==='function')return C.Plugins.SSIAP[m](o||{});if(C&&C.nativePromise)return C.nativePromise('SSIAP',m,o||{});return Promise.reject(new Error('noiap'));};
- async function iapLoad(){if(!APP||IAPP||iapL)return;iapL=1;try{const r=await iapN('products',{ids:Object.values(IAPID)}),o={};for(const p of (r&&r.products)||[]){const k=Object.keys(IAPID).find(x=>IAPID[x]===p.id);if(k)o[k]=p.price;}
-   if(Object.keys(o).length){IAPP=o;window.__iapP=o;try{body();}catch(e){}}}catch(e){}iapL=0;}
- async function iapGive(x){const j=await call('iap',{jws:x.jws});if(j&&j.id){W=j;try{own();}catch(e){}try{await iapN('finish',{tid:x.tid});}catch(e){}return j;}return j||{};}
- async function iapSweep(){if(!APP||!W||iapBusy)return;try{const r=await iapN('pending'),L=(r&&r.list)||[];let n=0;for(const x of L){const j=await iapGive(x);if(j.id&&!j.dup)n++;}if(n){toast('購入したものを受け取りました');try{push(true);}catch(e){}try{body();}catch(e){}try{grantSR().then(()=>{try{body();}catch(e){}});}catch(e){}}}catch(e){}}
- function iapTick(){if(!APP)return;iapLoad();const t=Date.now();if(t-iapT>30000){iapT=t;iapSweep();}}
- async function iapBuy(pk,el){if(!APP||iapBusy||!IAPID[pk])return false;iapBusy=true;try{el&&(el.style.opacity='.6');
+ // 一部の商品だけ届いた場合は、表示中の価格を保ったまま不足分だけ再取得する。
+ async function iapLoad(){
+  if(!APP||iapLoading||Date.now()<iapLoadAfter)return;
+  const keys=Object.keys(IAPID).filter(k=>!IAPP?.[k]);if(!keys.length)return;
+  iapLoading=true;iapLoadAfter=Date.now()+10000;
+  try{
+   const r=await iapN('products',{ids:keys.map(k=>IAPID[k])});
+   for(const p of r?.products||[]){
+    const k=keys.find(k=>IAPID[k]===p.id);
+    if(k&&p.price){IAPP=IAPP||{};IAPP[k]=p.price;}
+   }
+   if(IAPP){window.__iapP=IAPP;body();}
+  }catch(e){}finally{
+   iapLoading=false;
+   clearTimeout(iapLoadTimer);
+   if(keys.some(k=>!IAPP?.[k])&&iapRetries++<3)iapLoadTimer=setTimeout(iapLoad,10000);
+  }
+ }
+ const iapCurrent=account=>!!account&&account===A&&W?.id===account.id&&!reloading;
+ function iapProblem(j){
+  if(j.held)return '購入は保留中です。再購入せず、設定の「不具合を報告」からお問い合わせください';
+  if(j.err==='account')return '購入したアカウントに戻してください。解決しない場合はお問い合わせください';
+  if(!j._s||j._s>=500||j._s===429){iapAgain=true;return '購入は完了しています。通信が戻ると自動で反映されます';}
+  return '購入を確認できません。設定の「不具合を報告」からお問い合わせください';
+ }
+ async function iapGive(x,account){
+  if(!iapCurrent(account)||!x.tid||!x.jws||iapInFlight.has(x.tid))return null;
+  iapInFlight.add(x.tid);
+  try{
+   const j=await call('iap',{jws:x.jws});
+   if(!iapCurrent(account))return null;
+   if(j._s!==200||j.err||j.held||!j.iap||j.id!==account.id)return {error:iapProblem(j),held:j.held};
+   ++iapEpoch;W=j;
+   try{own();}catch(e){}
+   // 同じアカウントへの付与済み（再送を含む）を確認してからだけ終了する。
+   try{await iapN('finish',{tid:x.tid});}catch(e){iapAgain=true;}
+   return iapCurrent(account)?{received:!j.dup}:null;
+  }finally{iapInFlight.delete(x.tid);}
+ }
+ function iapDraw(){
+  try{body();}catch(e){}
+  try{draw();}catch(e){}
+  grantSR().catch(()=>{});
+ }
+ // 復帰時の me、未完了の確認、新規購入は同時に実行しない。待っている確認は1回にまとめる。
+ function iapUnlock(){
+  iapBusy=false;
+  if(iapResumePending){iapResumePending=false;iapResume();}
+  else if(iapAgain){iapAgain=false;iapTick();}
+ }
+ async function iapResume(){
+  if(reloading)return;
+  if(iapBusy){iapResumePending=true;return;}
+  iapBusy=true;
+  try{if(A&&await refresh()){pull();if(!reloading)grantSR().catch(()=>{});}}
+  catch(e){}finally{iapAgain=true;iapUnlock();}
+ }
+ async function iapSweep(){
+  const account=A;
+  if(iapBusy||!iapCurrent(account)){iapAgain=true;return;}
+  iapBusy=true;iapT=Date.now();
+  try{
+   const r=await iapN('pending'),seen=new Set();
+   let updated=false,received=false,notice='';
+   for(const x of r?.list||[]){
+    if(!iapCurrent(account))return;
+    if(seen.has(x.tid))continue;
+    seen.add(x.tid);
+    const result=await iapGive(x,account);
+    if(!result)continue;
+    if(result.error){
+     if(iapNotified.get(x.tid)!==result.error&&(!notice||result.held)){
+      notice=result.error;iapNotified.set(x.tid,notice);
+     }
+    }else{updated=true;if(result.received)received=true;}
+   }
+   if(!iapCurrent(account))return;
+   if(updated){if(received)push(true);iapDraw();}
+   if(notice)toast(notice);else if(received)toast('購入したものを受け取りました');
+  }catch(e){iapAgain=true;}finally{iapUnlock();}
+ }
+ function iapTick(){
+  if(!APP||reloading||document.hidden)return;
+  iapLoad();
+  if(iapBusy){iapAgain=true;return;}
+  const wait=iapCurrent(A)?iapT+30000-Date.now():2000;
+  if(wait>0){
+   if(iapTimer===null)iapTimer=setTimeout(()=>{iapTimer=null;iapTick();},wait);
+   return;
+  }
+  clearTimeout(iapTimer);iapTimer=null;iapSweep();
+ }
+ async function iapBuy(pk,el){
+  if(!APP||!IAPID[pk]||!iapCurrent(A))return false;
+  if(iapBusy){toast('購入状況を確認中です。少し待ってからもう一度お試しください');return false;}
+  const account=A;iapBusy=true;
+  try{
+   if(el)el.style.opacity='.6';
    const c=await call('iapchk',{pack:pk});
-   if(!c||!c.ok){if(c&&c.err==='limit')toast('今月の上限に達しています（あと ¥'+(c.left|0).toLocaleString()+'）');else if(c&&c.err==='already')toast('アップグレード済みです');else if(c&&c.err==='age')toast('先にショップで年齢を選んでください');else toast('うまくいきませんでした。少したってからもう一度お試しください');return false;}
-   const r=await iapN('purchase',{id:IAPID[pk]});
-   if(r&&r.state==='ok'){const j=await iapGive(r);if(j.id){toast(pk==='bp960'?'アップグレードしました！':'ジェムを受け取りました！');try{push(true);}catch(e){}try{body();}catch(e){}try{grantSR().then(()=>{try{body();}catch(e){}});}catch(e){}return true;}   /* 2026-12-15：特典のSRラケットを、買った直後に渡す（アプリでは次に開いた時まで届かず、「受け取り済み」だけ先に出ていた） */
-    toast('購入は完了しています。通信が戻ると自動で反映されます');return false;}
-   if(r&&r.state==='pending'){toast('承認待ちです。承認されると自動で反映されます');return false;}
-   if(!r||r.state!=='cancel')toast('購入できませんでした');return false;
-  }catch(e){toast('購入できませんでした');return false;}finally{iapBusy=false;el&&(el.style.opacity='');}}
- window.ssIapBuy=iapBuy;if(APP){window.ssIapTick=iapTick;setTimeout(iapTick,6000);}
+   if(!iapCurrent(account))return false;
+   if(c.err==='already'){
+    ++iapEpoch;
+    const j=await refresh().catch(()=>null);
+    if(!iapCurrent(account))return false;
+    if(!j?.bpu){toast('購入済みのパスを確認できません。通信を確認してもう一度お試しください');return false;}
+    iapDraw();toast('アップグレード済みです');return true;
+   }
+   if(!c.ok||!c.appAccountToken){
+    if(c.err==='limit')toast('今月の上限に達しています（あと ¥'+(c.left|0).toLocaleString()+'）');
+    else if(c.err==='age')toast('先にショップで年齢を選んでください');
+    else toast('うまくいきませんでした。少したってからもう一度お試しください');
+    return false;
+   }
+   const r=await iapN('purchase',{id:IAPID[pk],appAccountToken:c.appAccountToken});
+   if(!iapCurrent(account))return false;
+   if(r?.state==='ok'){
+    const result=await iapGive(r,account);
+    if(!result)return false;
+    if(result.error){
+     iapNotified.set(r.tid,result.error);
+     toast(result.error);
+     if(result.held)modal('<div class="uo3" style="font-size:20px">購入は保留中です</div>'+
+      '<div class="uo1" style="font-size:14px;white-space:normal;line-height:1.5;margin:12px">再購入せず、購入した日時と商品名を添えてお問い合わせください。</div>'+
+      btn('お問い合わせ','iapHelp','uy',220)+btn('とじる','x','ugy',160));
+     return false;
+    }
+    push(true);iapDraw();
+    if(pk==='bp960'&&!W.bpu){toast('今季のパスを確認できません。お問い合わせください');return false;}
+    toast(pk==='bp960'?'アップグレードしました！':'ジェムを受け取りました！');return true;
+   }
+   if(r?.state==='pending'){iapAgain=true;toast('承認待ちです。承認されると自動で反映されます');}
+   else if(r?.state!=='cancel')toast('購入できませんでした');
+   return false;
+  }catch(e){toast('購入できませんでした');return false;}
+  finally{if(el)el.style.opacity='';iapUnlock();}
+ }
+ window.ssIapBuy=iapBuy;
+ if(APP){window.ssIapTick=iapTick;setTimeout(iapTick,6000);window.addEventListener('ssIapUpdate',iapTick);}
  function tabs(){const T=[['shop','ショップ'],['ch','キャラ'],['ga','ガチャ'],['gr','すべてのギア'],['gem','ジェム・月パス']].map(t=>APP&&t[0]==='gem'?['gem','ジェム']:t);   // アプリでは月パスをまだ売らない（ジェムとパスのアップグレードは Apple のアプリ内課金）
   $('spTabs').innerHTML=T.map(([k,n])=>'<div class="up '+(tab===k?'uy':'ug')+' uc tp" data-k="t:'+k+'" style="flex:1;max-width:150px;height:38px;font-size:16px;'+(tab===k?'color:'+INK:'')+'"><span class="'+(tab===k?'':'uo2')+'">'+n+'</span></div>').join('')+
    '<span style="flex:1"></span>';}
@@ -5371,6 +5513,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let gaBusy=0;
  async function act(k,el){if(/^(ga:|gc:|gtk$)/.test(k)){if(gaBusy)return;gaBusy=1;setTimeout(()=>{gaBusy=0;},2500);}   // ガチャは連打で何回も引かれないように
   if(k==='x'){close();return;}
+  if(k==='iapHelp'){close();window.ssBug();return;}
   if(k.indexOf('mc:')===0){mlClaim(k.slice(3));return;}
   if(k==='xs'){xcSet(1);const u='https://x.com/intent/post?text='+encodeURIComponent(xcText());window.open(u,'_blank');setTimeout(()=>xcOpen(),300);return;}
   if(k==='xp'){try{const t=await navigator.clipboard.readText();const I=$('xcU');if(I)I.value=t.trim();}catch(e){toast('長押しして「ペースト」で貼ってください');}return;}
@@ -6394,7 +6537,7 @@ if(m&&m.t==='ffend'){try{
    '<div style="display:flex;gap:10px;margin-top:2px"><div class="up uy uc tp" data-k="upgo" style="height:46px;padding:0 22px;font-size:17px;color:'+INK+'">'+IM('ic2_star',26)+'<span>'+(window.SSAPP?((window.__iapP&&window.__iapP.bp960)||'')+' で':'960円で')+'アップグレード</span></div><div class="up ugy uc tp" data-k="upx" style="height:46px;padding:0 18px;font-size:15px"><span class="uo2">とじる</span></div></div>'+
    '<div class="uo1" style="font-size:10px;color:#c9bff0">限定の衣装・限定ラケットは、ジェムの計算に入れていません</div></div></div>');}
  async function upBuy(){if(upg())return;if(!W()){toast('読み込み中です');return;}if(!W().age){if(D().ageAsk){D().ageAsk('bpup');return;}toast('先にショップで年齢を選んでください');try{D().open&&D().open('gem');}catch(e){}return;}   /* 2026-12-15：その場で年齢を選んでもらい、選んだらパスの購入に進む。前はジェムの売り場に移していて、年齢を選ぶにはジェムを押すしかなく、選ぶとそのままそのジェムの購入に進んでいた */
-  if(window.SSAPP){const ok=window.ssIapBuy&&await window.ssIapBuy('bp960');if(ok){try{D().refresh&&D().refresh();}catch(e){}}return;}   // アプリ：Apple のアプリ内課金
+  if(window.SSAPP){if(window.ssIapBuy)await window.ssIapBuy('bp960');return;}   // アプリ：Apple のアプリ内課金
   const j=await call('link',{pack:'bp960'});if(j&&j.url){location.href=j.url;return;}
   if(j&&j.err==='already'){toast('アップグレード済みです');try{D().refresh&&D().refresh();}catch(e){}return;}
   if(j&&j.err==='limit'){toast('今月の上限に達しています');return;}toast('アップグレードは準備中です。もう少しお待ちください');}
@@ -6431,7 +6574,7 @@ if(m&&m.t==='ffend'){try{
      L.map((m,k)=>{const Dm=MPOOL.find(x=>x.id===m.id);return row(Dm.t,m.p,Dm.g,[Dm.r,15],m.c,'dc:'+k,!m.c&&!rr?'<div class="up ub uc tp" data-k="dr:'+k+'" style="width:44px;height:36px;font-size:11px;flex:none;box-shadow:none"><span class="uo2">入替</span></div>':'');}).join('')+'</div>'+
     '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto"><div class="uo2" style="font-size:14px">今週のミッション　<span class="uo1" style="font-size:11px;color:#e4dcff">あと'+weekLeft()+'日で入れ替え</span></div>'+
      K.map((m,k)=>{const Dw=WPOOL.find(x=>x.id===m.id);return row(Dw.t,m.p,Dw.g,[WR,WP],m.c,'wc:'+k);}).join('')+'</div></div>';}}
- let sig='';setInterval(()=>{try{if(!OWN())return;mount();place();bp();wk();dailyTick();const w=W()||{},V=$('vBp'),g=JSON.stringify([bp(),w.bpu,w.bpc,PRF.ms,PRF.wk,tab,V&&V.classList.contains('on'),PRF.coin]);if(g!==sig){sig=g;draw();}else{const b=$('bpBd');if(b){const n=claimable();b.textContent=n;b.style.display=n?'flex':'none';}}}catch(e){}},1000);
+ let sig='';setInterval(()=>{try{if(!OWN())return;mount();place();bp();wk();dailyTick();const w=W()||{},V=$('vBp'),g=JSON.stringify([bp(),w.bpu,w.bpc,window.__iapP&&window.__iapP.bp960,PRF.ms,PRF.wk,tab,V&&V.classList.contains('on'),PRF.coin]);if(g!==sig){sig=g;draw();}else{const b=$('bpBd');if(b){const n=claimable();b.textContent=n;b.style.display=n?'flex':'none';}}}catch(e){}},1000);
  window.__bpDbg={bp,tier,rew,claim,wk,addP,seaN,seaEnd};
 })();
 </script>
