@@ -16,8 +16,8 @@ const pass = section("バトルパス・毎日", "window.__bpDbg=");
 const item = { state: "ok", jws: "test-proof", tid: "1" };
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-async function fixture() {
-  const events = [], messages = [], timers = new Map(), listeners = {};
+async function fixture(native = true) {
+  const events = [], messages = [], timers = new Map(), listeners = {}, intervals = {};
   let now = Date.parse("2026-12-17T00:00:00Z"), seq = 0;
   const account = { id: "A", age: "adult", gem: 60, rs: 1, bpu: 0 };
   const appAccountToken = crypto.randomUUID();
@@ -48,7 +48,7 @@ async function fixture() {
     },
     localStorage: { getItem: key => key === "ss-acct" ? '{"id":"A"}' : null, setItem() {} },
     sessionStorage: { getItem: () => null, setItem() {} },
-    addEventListener: listen, setInterval() {}, clearInterval() {},
+    addEventListener: listen, setInterval(fn) { intervals[fn.name] = fn; }, clearInterval() {},
     setTimeout(fn, delay) {
       // ホーム画面のマウントと描画用タイマーは対象外。
       if (delay < 1000) return;
@@ -60,7 +60,7 @@ async function fixture() {
       const result = await invoke(url.split("/").pop(), JSON.parse(opts.body));
       return { status: result.err ? 409 : 200, json: async () => result };
     },
-    Capacitor: { isNativePlatform: () => true, nativePromise: async (_, key, arg) => invoke(key, arg) }
+    Capacitor: { isNativePlatform: () => native, nativePromise: async (_, key, arg) => invoke(key, arg) }
   });
   ctx.window = ctx;
   shop.runInContext(ctx);
@@ -81,7 +81,7 @@ async function fixture() {
     now = end;
   }
   const count = key => events.filter(e => e === key).length;
-  return { ctx, mock, account, events, messages, count, fire, advance, appAccountToken };
+  return { ctx, mock, account, events, messages, count, fire, advance, appAccountToken, intervals };
 }
 
 test("購入済みならパス画面から1回だけ読み直し、購入しない", async () => {
@@ -229,4 +229,129 @@ test("通信失敗で再送した取引の保留は案内し、付与済みを�
   await f.advance(30000);
   assert.equal(f.count("finish"), 1);
   assert.equal(f.ctx.__spDbg.W.bpu, 1);
+});
+
+// 実際のビルド画面とショップのクリック処理を、必要な要素だけ用意して試す。
+async function screens(native = true) {
+  const f = await fixture(native), { ctx } = f;
+  class Node {
+    style = {};
+    dataset = {};
+    classList = { contains: () => true };
+    appendChild(child) { nodes[child.id] = child; child.parentNode = this; }
+    addEventListener(type, fn) { this[type] = fn; }
+    querySelector() { return null; }
+  }
+  const nodes = { gM: new Node(), vY: { parentNode: new Node() }, spMi: new Node(), spM: new Node(), spT: ctx.document.getElementById("spT") };
+  const del = new Node();
+  ctx.Node = Node;
+  ctx.document.createElement = () => new Node();
+  ctx.document.getElementById = id => nodes[id];
+  ctx.document.querySelector = selector => selector === '[data-k="delGo"]' ? del : null;
+  ctx.localStorage.clear = () => f.events.push("clear");
+  ctx.open = () => f.events.push("open");
+  f.account.xc = "test";
+  await ctx.__spDbg.refresh();
+  function pick() {
+    f.intervals.chSlot();
+    nodes.gCh.click({ stopPropagation() {} });
+    return nodes.spMi.innerHTML;
+  }
+  async function click(k) {
+    nodes.vSp.click({ target: { closest: () => ({ dataset: { k } }) }, stopPropagation() {} });
+    await flush();
+    return nodes.spMi.innerHTML;
+  }
+  return { ...f, pick, click, html: () => nodes.spMi.innerHTML };
+}
+
+test("アプリでは未取得なら300ジェム。古い投稿ボタンの操作も無効で、取得済みなら使える", async () => {
+  const f = await screens();
+  const cards = f.pick();
+  assert.doesNotMatch(cards, /𝕏|xco/);
+  assert.match(cards, /data-k="cd:frank"[^]*?300/);
+  assert.match(await f.click("cd:frank"), /data-k="ch:frank"[^]*?300 で買う/);
+  const before = f.html();
+  for (const k of ["xco", "xs", "xp", "xv", "portal"]) assert.equal(await f.click(k), before);
+  for (const op of ["xclaim", "xshare"]) assert.equal((await f.ctx.__spDbg.call(op)).err, "forbidden");
+  assert.equal(f.count("open") + f.count("xclaim") + f.count("xshare"), 0);
+  assert.equal(f.ctx.location.href, undefined);
+  f.account.chars = ["frank"];
+  await f.ctx.__spDbg.refresh();
+  assert.match(f.pick(), /data-k="use:frank"/);
+});
+
+test("ウェブでは投稿と半額の案内を維持。アプリの特商法・返金・解約はアプリ用", async () => {
+  for (const app of [false, true]) {
+    const f = await screens(app), cards = f.pick();
+    if (!app) {
+      assert.match(cards, /data-k="xco"[^]*?𝕏で無料/);
+      assert.match(await f.click("xco"), /data-k="xs"/);
+    }
+    const law = await f.click("law");
+    assert.match(law, /お客様都合[^]*商品(?:が届かない|未着)[^]*二重決済[^]*販売対象外[^]*Appleに返金を申請/);
+    if (app) {
+      assert.doesNotMatch(law, /Stripe|960円|半額|支払い方法の変更/);
+      assert.match(law, /App Store[^]*ブラウザ版ですべての月パスを解約/);
+    }
+    else assert.match(law, /960円[^]*未受け取り[^]*インドネシア・タイ[^]*ブラウザ版のジェムと月パスだけが半額[^]*バトルパスのアップグレードは960円[^]*保留/);
+  }
+});
+
+test("解約するまで削除の確認に進まず、アプリでは外部決済のボタンを出さない", async () => {
+  for (const app of [false, true]) {
+    const f = await screens(app);
+    f.account.pass = true;   // 旧サーバーの応答
+    await f.ctx.__spDbg.refresh();
+    f.ctx.ssDel();
+    assert.match(f.html(), /月パスの解約が先に必要です/);
+    assert.doesNotMatch(f.html(), /delGo/);
+    assert.equal(f.html().includes('data-k="portal"'), !app);
+    if (app) assert.match(f.html(), /ブラウザ版ですべての月パスを解約/);
+    f.mock.passcheck = () => ({ err: "pass" });
+    assert.doesNotMatch(await f.click("delCheck"), /data-k="delGo"/);
+    f.mock.passcheck = () => ({ ok: 1 });
+    f.account.passCancel = true;
+    f.account.passRenewing = false;
+    assert.match(await f.click("delCheck"), /data-k="delGo"/);
+    assert.equal(f.count("adel"), 0);
+    f.mock.adel = () => ({ ok: 1 });
+    await f.click("delGo");
+    await f.click("delGo");
+    assert.equal(f.count("adel"), 1);
+    assert.equal(f.count("clear"), 1);
+    assert.ok(f.messages.includes("アカウントを削除しました"));
+  }
+});
+
+test("画面表示後に購読が始まった場合と認証失敗時は端末のデータを消さない", async () => {
+  for (const err of ["pass", "auth", "verify", "gone"]) {
+    const f = await screens();
+    f.ctx.ssDel();
+    f.mock.adel = () => ({ err });
+    await f.click("delGo");
+    await f.click("delGo");
+    if (err === "pass") assert.match(f.html(), /月パスの解約が先に必要です/);
+    else assert.match(f.html(), /アカウントを確認できません。端末のデータは消していません/);
+    assert.equal(f.count("adel"), 1);
+    assert.equal(f.count("clear"), 0);
+    assert.equal(f.count("del"), 0);
+  }
+});
+
+test("不明な応答、通信失敗、別タブのアカウント変更では端末のデータを残す", async () => {
+  for (const mode of ["empty", "offline", "error", "switch"]) {
+    const f = await screens();
+    f.ctx.ssDel();
+    f.ctx.fetch = async () => {
+      if (mode === "offline") throw Error("offline");
+      if (mode === "switch") f.ctx.localStorage.getItem = () => '{"id":"B"}';
+      return { status: mode === "error" ? 500 : 200, json: async () => mode === "empty" ? {} : { ok: 1 } };
+    };
+    await f.click("delGo");
+    await f.click("delGo");
+    assert.equal(f.count("clear") + f.count("del"), 0);
+    assert.ok(!f.messages.includes("アカウントを削除しました"));
+    assert.match(f.html(), /端末のデータは消していません/);
+  }
 });
