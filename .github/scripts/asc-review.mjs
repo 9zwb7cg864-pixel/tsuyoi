@@ -3,6 +3,7 @@
 //   status  … 今の状態を見るだけ（版・ビルド・「このバージョンの新機能」・審査の状態）。何も変えない
 //   prepare … 版を作り（無ければ）、ビルドを選び、「このバージョンの新機能」を whatsnew-<版>.json の文にする。審査にはまだ出さない
 //   submit  … prepare で用意した版を審査に出す
+//   cancel  … 審査待ちの版を審査から取り下げる（版だけ付ける）
 // ログは誰でも見られる所に出るので、審査用の連絡先などは出さない（版・状態・公開される文だけ）。
 import fs from 'node:fs'; import crypto from 'node:crypto';
 const [keyPath, kid, iss, mode = 'status', ver = '', bno = ''] = process.argv.slice(2), BUNDLE = 'com.sausagesmash.game';
@@ -32,6 +33,17 @@ const show = async () => { const V = await versions(); console.log('--- 版'); f
   const I = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50&fields[inAppPurchases]=productId,state'); if (I.ok) { console.log('--- アプリ内課金'); for (const x of I.d) console.log(' ', x.attributes.productId, x.attributes.state); }
   return { V, Bs, S }; };
 if (mode === 'status') { await show(); process.exit(0); }
+if (mode === 'cancel') {   // 審査待ちの版を審査から取り下げる（App Store Connect の「審査から取り下げ」と同じ）。審査中・承認ずみの版には何もしない
+  if (!ver) die('取り下げる版を付けてください');
+  const v = (await versions()).find(x => x.v === ver); if (!v) die('版 ' + ver + ' がありません');
+  if (v.st !== 'WAITING_FOR_REVIEW') die('版 ' + ver + ' は審査待ちではありません: ' + v.st);
+  let hit = null; for (const S of (await subs()).filter(x => x.st === 'WAITING_FOR_REVIEW')) { const it = await api('reviewSubmissions/' + S.id + '/items?include=appStoreVersion&limit=20');
+    if (it.ok && (it.d || []).some(x => x.relationships && x.relationships.appStoreVersion && x.relationships.appStoreVersion.data && x.relationships.appStoreVersion.data.id === v.id)) { hit = S; break; } }
+  if (!hit) die('版 ' + ver + ' の入った審査待ちの申し込みが見つかりません');
+  const r = await api('reviewSubmissions/' + hit.id, 'PATCH', { data: { type: 'reviewSubmissions', id: hit.id, attributes: { canceled: true } } }); if (!r.ok) die('取り下げられません', r);
+  console.log('OK  版 ' + ver + ' を審査から取り下げました: ' + (r.d && r.d.attributes && r.d.attributes.state));
+  await sleep(4000); await show(); process.exit(0);
+}
 if (!ver || !bno) die('版とビルド番号を付けてください');
 const EDIT = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
 if (mode === 'prepare') {
@@ -60,4 +72,4 @@ if (mode === 'submit') {
   { const r = await api('reviewSubmissions/' + S.id, 'PATCH', { data: { type: 'reviewSubmissions', id: S.id, attributes: { submitted: true } } }); if (!r.ok) die('審査に出せません', r); console.log('OK  審査に出しました: ' + (r.d && r.d.attributes && r.d.attributes.state)); }
   await sleep(4000); await show(); process.exit(0);
 }
-die('やることは status / prepare / submit のどれかです');
+die('やることは status / prepare / submit / cancel のどれかです');
