@@ -2422,7 +2422,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16c';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4589,8 +4589,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      document.body.appendChild(f);requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.left=(b.left+b.width/2-14)+'px';f.style.top=(b.top+b.height/2-12)+'px';f.style.width='28px';f.style.height='24px';f.style.opacity='.4';}));setTimeout(()=>f.remove(),1100);}}
    setTimeout(()=>{D.remove();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}draw();setTimeout(mlAuto,600);},s===7?900:700);});}
  async function grantSR(){if(!W||!W.sr||typeof PRF==='undefined'||!window.RKD)return;
-  if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};const pool=RKD.filter(r=>r.r==='SR'),no=pool.filter(r=>!PRF.rk.own[r.id]),got=(no.length?no:pool)[Math.floor(Math.random()*(no.length?no:pool).length)];
-  PRF.rk.own[got.id]=(PRF.rk.own[got.id]||0)+1;pfSave();W.sr=0;const j=await call('srack');if(j.id)W=j;   /* W.sr=0：返事を待つ間にもう一度呼ばれても、2本渡さない */
+  if(!PRF.rk||typeof PRF.rk!=='object')PRF.rk={own:{0:1},eq:0};const pool=RKD.filter(r=>r.r==='SR'&&!r.lim),no=pool.filter(r=>!PRF.rk.own[r.id]),got=(no.length?no:pool)[Math.floor(Math.random()*(no.length?no:pool).length)];
+  PRF.rk.own[got.id]=(PRF.rk.own[got.id]||0)+1;pfSave();W.sr=0;   /* 2026-12-16：パス限定（lim）のラケットは特典の候補に入れない（「シーズン1 チャンピオン」が初回課金の特典で出ていた） */
+  const j=await call('srack');if(j.id)W=j;   /* W.sr=0：返事を待つ間にもう一度呼ばれても、2本渡さない */
   modal('<div class="uo3" style="font-size:22px;color:#ffe066">特典：スーパーレアのラケット</div><div style="width:120px;height:120px;margin:6px 0;border-radius:14px;border:3px solid '+INK+';background:'+RBG.SR+';display:flex;align-items:center;justify-content:center">'+thumbRk(got.id)+'</div><div class="uo3" style="font-size:20px">'+got.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff;margin-top:4px">ビルドのラケットから装備できます</div>'+btn('とじる','x','ub',200));push(true);}
 
  /* ---- 定期：保存・ミッション・ランク・月パスの表示 ---- */
