@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Tripoで作った「衣装を着たキャラ」のGLBを、ゲーム用の cos_<名前>.glb にする。
+
+サンタ衣装（2026-12）で通ったやり方をそのまま自動にしたもの:
+  1. meshopt圧縮をほどく（decode.mjs）
+  2. 向きをそろえる（Tripoは前が+x → ゲームは前が+z、右手がx<0）。横幅0.91に拡大
+  3. たて：腕の高さを0.705に合わせ、そこから下の胴は「ゲームの胴の下端」まで縦につぶす（上は平行移動だけ）
+  4. 脚とくつは捨てて、sausage3.glb の脚とくつ（y<0.335）に差し替え（Tripoの脚は膜・がに股が出る）。
+     足のテクスチャはソーセージのを全キャラ共通で使う
+  5. 腕は芯を骨の線（肩→手首）に寄せ、そでを細くする
+  6. 骨の印 _BONE を付ける（上着・帽子は位置に関係なく胴=0）
+  7. 縁取り用に法線をならす（目のでこぼこで黒い殻が飛び出さないように）。法線は必ずfloat32
+  8. 書き出し（属性ごとに別のbufferView、テクスチャはTripo 2048 + 足 1024 の横並びJPEG）
+
+使い方:
+  python3 build_cos.py tripo.glb ../../cos_<キャラ>_<名前>.glb [--sleeve 0.55] [--smooth 12] [--flip]
+"""
+import argparse, io, json, os, struct, subprocess, sys, tempfile
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'sausage-smash')   # ゲームのフォルダ
+BASE = os.path.join(GAME, 'sausage3.glb')             # 脚とくつの元
+
+# ゲームの骨（game.html の SAUB と同じ値）
+SH = np.array([0.10, 0.707, -0.07]); EL = np.array([0.21, 0.707, -0.07]); WR = np.array([0.397, 0.70, -0.04])
+HIP_Y = 0.335          # これより下は脚とくつ（sausage3のまま）
+ARM_Y = 0.705          # 腕の芯の高さ
+WIDTH = 0.91           # 指先から指先まで
+
+
+# ---------------------------------------------------------------- GLB 読み書き
+def load_glb(path):
+    b = open(path, 'rb').read()
+    jl = struct.unpack('<I', b[12:16])[0]
+    j = json.loads(b[20:20 + jl]); b0 = 20 + jl + 8
+
+    def acc(i):
+        a = j['accessors'][i]; bv = j['bufferViews'][a['bufferView']]
+        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a['componentType']]
+        es = np.dtype(dt).itemsize * n; st = bv.get('byteStride', es)
+        o = b0 + bv.get('byteOffset', 0) + a.get('byteOffset', 0)
+        raw = np.frombuffer(b, np.uint8, (a['count'] - 1) * st + es, o)
+        arr = np.lib.stride_tricks.as_strided(raw, (a['count'], es), (st, 1)).copy().view(dt).reshape(a['count'], n)
+        return arr if n > 1 else arr[:, 0]
+
+    pr = j['meshes'][0]['primitives'][0]
+    if len(j['meshes']) > 1 or len(j['meshes'][0]['primitives']) > 1:
+        sys.exit('メッシュが複数ある：Tripoで「分割しない」で作り直す')
+    mat = j['materials'][pr.get('material', 0)]
+    tex = mat['pbrMetallicRoughness']['baseColorTexture']['index']
+    im = j['images'][j['textures'][tex]['source']]
+    bv = j['bufferViews'][im['bufferView']]; o = b0 + bv.get('byteOffset', 0)
+    img = Image.open(io.BytesIO(b[o:o + bv['byteLength']])).convert('RGB')
+    A = {k: acc(v).astype(np.float32) if k != '_BONE' else acc(v) for k, v in pr['attributes'].items()}
+    return A, acc(pr['indices']).astype(np.uint32).reshape(-1, 3), img
+
+
+def write_glb(path, P, N, UV, BN, I, jpg):
+    chunks, views, accs = [], [], []
+
+    def add(data, target=None):
+        off = sum(len(c) for c in chunks)
+        chunks.append(data + b'\0' * (-len(data) % 4))
+        v = {'buffer': 0, 'byteOffset': off, 'byteLength': len(data)}
+        if target: v['target'] = target
+        views.append(v); return len(views) - 1
+
+    img_v = add(jpg)
+
+    def acc(arr, typ, ct, target, mm=False):
+        a = {'bufferView': add(arr.tobytes(), target), 'componentType': ct, 'count': len(arr), 'type': typ}
+        if mm: a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
+        accs.append(a); return len(accs) - 1
+
+    attrs = {'POSITION': acc(P.astype(np.float32), 'VEC3', 5126, 34962, True),
+             'NORMAL': acc(N.astype(np.float32), 'VEC3', 5126, 34962),          # float32必須（int8だと縁取りが巨大化した）
+             'TEXCOORD_0': acc(UV.astype(np.float32), 'VEC2', 5126, 34962),
+             '_BONE': acc(BN.astype(np.float32), 'SCALAR', 5126, 34962)}
+    ix = acc(I.reshape(-1).astype(np.uint32), 'SCALAR', 5125, 34963)
+    j = {'asset': {'version': '2.0', 'generator': 'sausage-smash tools/skin/build_cos.py'},
+         'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0}],
+         'meshes': [{'primitives': [{'attributes': attrs, 'indices': ix, 'material': 0, 'mode': 4}]}],
+         'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0}, 'doubleSided': True}],
+         'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{}],
+         'images': [{'bufferView': img_v, 'mimeType': 'image/jpeg'}],
+         'accessors': accs, 'bufferViews': views}
+    bin_ = b''.join(chunks); js = json.dumps(j, separators=(',', ':')).encode()
+    js += b' ' * (-len(js) % 4)
+    j['buffers'] = [{'byteLength': len(bin_)}]
+    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+    out = struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bin_))
+    out += struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(bin_), 0x004E4942) + bin_
+    open(path, 'wb').write(out)
+
+
+# ---------------------------------------------------------------- 形の処理
+def sm(t):
+    t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+
+
+def surface_points(P, I, n=20, seed=0):
+    r = np.random.default_rng(seed).random((len(I), n, 2))
+    r = np.where(r.sum(2, keepdims=True) > 1, 1 - r, r)
+    return (P[I[:, 0]][:, None] * (1 - r.sum(2, keepdims=True)) + P[I[:, 1]][:, None] * r[..., :1] + P[I[:, 2]][:, None] * r[..., 1:]).reshape(-1, 3)
+
+
+def weld_key(P):
+    return np.unique(np.round(P, 5), axis=0, return_inverse=True)[1].ravel()
+
+
+def smooth_normals(P, I, iters, keep=None):
+    """位置で溶接 → 面積重みの法線 → となりと平均をiters回（縁取りが目のでこぼこで飛び出さないように）"""
+    key = weld_key(P); nk = key.max() + 1
+    F = key[I]
+    fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    n = np.zeros((nk, 3))
+    for k in range(3): np.add.at(n, F[:, k], fn)
+    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    e = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]
+    e = np.r_[e, e[:, ::-1]]
+    deg = np.bincount(e[:, 0], minlength=nk)[:, None]
+    for _ in range(iters):
+        s = np.zeros_like(n); np.add.at(s, e[:, 0], n[e[:, 1]])
+        n = 0.5 * n + 0.5 * s / np.maximum(deg, 1)
+        n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    out = n[key]
+    if keep is not None: out[keep] = 0  # 呼ぶ側で上書きする印
+    return out.astype(np.float32)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('src'); ap.add_argument('dst')
+    ap.add_argument('--sleeve', type=float, default=0.55, help='肩口のそでの太さ（元の何倍）。手首に向かって1へ戻る')
+    ap.add_argument('--smooth', type=int, default=12, help='縁取り用に法線をならす回数')
+    ap.add_argument('--flip', action='store_true', help='前後が逆に出たとき')
+    ap.add_argument('--hw', type=float, default=None, help='胴の半幅（腕との境目）。省くと自動')
+    ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
+    a = ap.parse_args()
+
+    tmp = tempfile.mkdtemp()
+    plain = os.path.join(tmp, 'plain.glb')
+    subprocess.run(['node', os.path.join(HERE, 'decode.mjs'), os.path.abspath(a.src), plain], check=True, cwd=HERE, stdout=subprocess.DEVNULL)
+    A, I, img = load_glb(plain)
+    P = A['POSITION'].astype(np.float64); UV = A['TEXCOORD_0']
+
+    # 1) 向き：細い方の軸が奥行き。Tripoは前が+x
+    ext = np.ptp(P, axis=0)
+    if ext[0] < ext[2]:      # 奥行き=x、横=z → 前+xを+zへ（右手がx<0）
+        P = np.c_[-P[:, 2], P[:, 1], P[:, 0]]
+    if a.flip: P[:, 0] *= -1; P[:, 2] *= -1
+    s = WIDTH / np.ptp(P[:, 0])
+    P[:, 1] -= P[:, 1].min(); P *= s
+    P[:, 0] -= (P[:, 0].max() + P[:, 0].min()) / 2
+
+    ax = np.abs(P[:, 0])
+    ya = np.median(P[ax > 0.3, 1])                       # 腕の芯の高さ（Tポーズ）
+    # 胴の半幅（腕との境目）：わきの下の少し下を、面の上に点をまいて測る（ローポリは頂点がまばらなので）
+    S = surface_points(P, I)
+    band = [np.percentile(np.abs(S[np.abs(S[:, 1] - yy) < 0.01, 0]), 99.5) for yy in np.arange(ya - 0.14, ya - 0.07, 0.01)]
+    hw = a.hw if a.hw else round(max(band) + 0.02, 3)
+    print(f'scale {s:.3f}  腕の高さ {ya:.3f}→{ARM_Y}  胴の半幅 {hw:.3f}')
+    base_A, base_I, base_img = load_glb(BASE)
+    bP = base_A['POSITION'].astype(np.float64)
+    # 前後：Tripoの脚（ひざのあたり）が、差し替えるsausage3の脚と同じ奥行きに来るように
+    legz = lambda Q: np.median(Q[(Q[:, 1] > 0.10) & (Q[:, 1] < 0.30), 2])
+    P[:, 2] += legz(surface_points(bP, base_I)) - legz(S)
+
+    # 2) たて：足元からHIP_Yまではそのまま（どのサンタでも0.335→0.335だった）、
+    #    HIP_Y〜腕の芯は腕が0.705に来るよう伸び縮み、腕から上は平行移動
+    y = P[:, 1].copy()
+    k = (ARM_Y - HIP_Y) / (ya - HIP_Y)
+    P[:, 1] = np.where(y >= ya, y - ya + ARM_Y, np.where(y > HIP_Y, HIP_Y + (y - HIP_Y) * k, y))
+
+    # 3) 腕：芯を骨の線に寄せて、そでを細くする（帽子 y>0.8 は腕にしない）
+    arm = (np.abs(P[:, 0]) > hw) & (np.abs(P[:, 1] - ARM_Y) < 0.16) & (P[:, 1] < 0.8 + 0.0)
+    for sd in (-1, 1):
+        m = arm & (np.sign(P[:, 0]) == sd)
+        if not m.any(): continue
+        xs = np.abs(P[m, 0])
+        bins = np.arange(hw, 0.47, 0.01)
+        cy = np.interp(xs, bins, [np.median(P[m][np.abs(xs - b) < 0.01, 1]) if (np.abs(xs - b) < 0.01).sum() > 2 else np.nan for b in bins])
+        cz = np.interp(xs, bins, [np.median(P[m][np.abs(xs - b) < 0.01, 2]) if (np.abs(xs - b) < 0.01).sum() > 2 else np.nan for b in bins])
+        cy = np.where(np.isnan(cy), np.nanmedian(cy), cy); cz = np.where(np.isnan(cz), np.nanmedian(cz), cz)
+        t = np.clip((xs - SH[0]) / (WR[0] - SH[0]), 0, 1)
+        ty = SH[1] + (WR[1] - SH[1]) * t; tz = SH[2] + (WR[2] - SH[2]) * t
+        kk = a.sleeve + (1 - a.sleeve) * sm((xs - 0.27) / 0.13)
+        w = sm((xs - hw) / 0.03)                          # 肩の付け根は少しずつ
+        ny = ty + (P[m, 1] - cy) * kk; nz = tz + (P[m, 2] - cz) * kk
+        P[m, 1] = P[m, 1] * (1 - w) + ny * w; P[m, 2] = P[m, 2] * (1 - w) + nz * w
+
+    # 4) 脚とくつはsausage3に差し替え：Tripoの下側を捨てる
+    keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
+    I = I[keepT]
+    P[:, 1] = np.maximum(P[:, 1], HIP_Y)
+    used = np.unique(I); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
+    P, UV, I = P[used], UV[used], remap[I]
+
+    # 骨の印
+    BN = np.zeros(len(P), np.float32)
+    axp = np.abs(P[:, 0]); sd = (P[:, 0] > 0).astype(int)
+    isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < 0.8)
+    BN[isarm] = np.where(axp[isarm] < EL[0], 1, 2) + sd[isarm] * 2
+    N = smooth_normals(P, I, a.smooth)
+
+    # 足：sausage3の y<0.335 にかかる面ぜんぶ（ももの面は上の端が胴の中 y≤0.42 にあり、その点は胴=0として付いていく）
+    lo = bP[:, 1] < HIP_Y
+    bI = base_I[lo[base_I].any(1)]
+    bu = np.unique(bI); br = -np.ones(len(bP), int); br[bu] = np.arange(len(bu))
+    LP = bP[bu]; LN = base_A['NORMAL'][bu]; LUV = base_A['TEXCOORD_0'][bu].astype(np.float64); LI = br[bI]
+    lsd = (LP[:, 0] > 0).astype(int)
+    LB = np.where(LP[:, 1] > 0.228, 5, np.where(LP[:, 1] > 0.075, 6, 9)) + np.where(LP[:, 1] > 0.075, lsd * 2, lsd)
+    LB = np.where(LP[:, 1] >= HIP_Y, 0, LB)
+
+    # 5) テクスチャ：左 2048×2048＝Tripo、右 1024×2048＝足の部分を切り抜いて拡大
+    W = 3072; H = 2048
+    atlas = Image.new('RGB', (W, H), (255, 255, 255))
+    atlas.paste(img.resize((2048, 2048), Image.LANCZOS), (0, 0))
+    bw, bh = base_img.size
+    u0, v0 = LUV.min(0) - 0.004; u1, v1 = LUV.max(0) + 0.004
+    crop = base_img.crop((int(u0 * bw), int(v0 * bh), int(np.ceil(u1 * bw)), int(np.ceil(v1 * bh))))
+    sc = min(1024 / crop.width, 2048 / crop.height)
+    cw, ch = int(crop.width * sc), int(crop.height * sc)
+    atlas.paste(crop.resize((cw, ch), Image.LANCZOS), (2048, 0))
+    u0p, v0p = int(u0 * bw) / bw, int(v0 * bh) / bh
+    LUVn = np.c_[(2048 + (LUV[:, 0] - u0p) * bw * sc) / W, ((LUV[:, 1] - v0p) * bh * sc) / H]
+    UVn = np.c_[UV[:, 0] * 2048 / W, UV[:, 1]]
+    buf = io.BytesIO(); atlas.save(buf, 'JPEG', quality=88); jpg = buf.getvalue()
+
+    # 合体
+    PP = np.r_[P, LP]; NN = np.r_[N, LN]; UU = np.r_[UVn, LUVn]; BB = np.r_[BN, LB]; II = np.r_[I, LI + len(P)]
+    write_glb(a.dst, PP, NN, UU, BB, II, jpg)
+    rep = {'hw': hw, 'scale': round(s, 4), 'arm_y_raw': round(float(ya), 4), 'verts': len(PP), 'tris': len(II),
+           'top': round(float(PP[:, 1].max()), 3), 'bytes': os.path.getsize(a.dst)}
+    print(json.dumps(rep, ensure_ascii=False))
+    if a.report: json.dump(rep, open(a.report, 'w'), ensure_ascii=False)
+    if len(PP) > 15000: print('注意：頂点が多い（約1万が目安）。Tripoのリトポロジーで減らす')
+
+
+if __name__ == '__main__':
+    main()
