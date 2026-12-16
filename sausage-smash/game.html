@@ -4080,7 +4080,7 @@ requestAnimationFrame(frame);
  /* ---------- スキン（被り物の欄）：今のキャラの衣装と被り物をここで選ぶ ---------- */
  const cosR=x=>x.glb?'SR':x.rare?'R':'N';
  const cosIc=(x,big)=>{const z=big?120:56;if(x.glb)return '<img class="gim" src="ui/cos_'+x.k+'.webp?v=1" style="'+(big?'position:relative;left:auto;top:auto;width:150px;height:150px;margin:-10px 0 -14px':'')+'">';return '<div class="gic" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+z+'px;height:'+z+'px;border-radius:50%;'+(window.cosSw?cosSw(x):'background:#e33')+'"></div>';};
- const cosOfCh=()=>{const k=CHK[chMine()]||'sausage';return (window.COSD||[]).filter(x=>x&&x.ch===k&&!x.wear&&(!x.wip||(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k])));};
+ const cosOfCh=()=>{const k=CHK[chMine()]||'sausage';return (window.COSD||[]).filter(x=>x&&x.glb&&x.ch===k&&!x.wear&&(!x.wip||(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k])));};
  const cosHave=x=>!!(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k]);
  /* お試し：プレビュー（*.pages.dev）で ?try を付けた時だけ、全キャラ・全衣装を持っていることにする（本番 sausagesmash.com では動かない） */
  if(/\.pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]try\b/.test(location.search))setInterval(()=>{try{if(typeof PRF==='undefined')return;PRF.cos=PRF.cos&&typeof PRF.cos==='object'?PRF.cos:{own:{},eq:{}};PRF.cos.own=PRF.cos.own||{};PRF.cos.eq=PRF.cos.eq||{};for(const x of COSD)if(x&&!x.wear)PRF.cos.own[x.k]=1;PRF.ch=PRF.ch||{own:{},eq:'sausage'};PRF.ch.own=PRF.ch.own||{};for(const k of CHK)PRF.ch.own[k]=1;}catch(e){}},1000);
@@ -5135,7 +5135,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const cosChOK=k=>k==='sausage'||!!(PRF.ch&&PRF.ch.own&&PRF.ch.own[k])||chHave(k);
  const coinI=s=>'<img src="ui/coin.webp?v=1" style="width:'+s+'px;height:'+s+'px">';
  function cosList(){const C=(typeof PRF!=='undefined'&&PRF.cos)||{own:{},eq:{}},cur=chEq();
-  const L=(window.COSD||[]).filter(x=>x&&cosChOK(x.ch)&&(!x.wip||(C.own&&C.own[x.k]))).sort((a,b)=>(b.ch===cur)-(a.ch===cur)||CHK.indexOf(a.ch)-CHK.indexOf(b.ch)||(b.rare?1:0)-(a.rare?1:0));if(!L.length)return '';
+  const L=(window.COSD||[]).filter(x=>x&&x.glb&&cosChOK(x.ch)&&(!x.wip||(C.own&&C.own[x.k]))).sort((a,b)=>(b.ch===cur)-(a.ch===cur)||CHK.indexOf(a.ch)-CHK.indexOf(b.ch)||(b.rare?1:0)-(a.rare?1:0));if(!L.length)return '';
   return '<div style="display:flex;align-items:baseline;gap:10px;margin:18px 4px 10px"><span class="uo3" style="font-size:20px">衣装</span><span class="uo1" style="font-size:12px;color:#e4dcff">そのキャラを使っている時に着ます</span></div>'+
    L.map((x,i)=>{const have=!!(C.own&&C.own[x.k]),on=have&&C.eq&&C.eq[x.ch]===x.k;
     return (i&&L[i-1].ch===x.ch?'':(i?'</div>':'')+'<div class="uo3" style="font-size:16px;margin:12px 6px 6px"><span>'+cosCN(x.ch)+'</span></div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">')+'<div class="up ug tp" data-k="cw:'+x.k+'" style="width:146px;height:146px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 6px;gap:3px"><div style="width:34px;height:34px;border-radius:50%;border:3px solid '+INK+';'+cosSw(x)+'"></div><div class="uo3" style="font-size:17px;white-space:nowrap">'+x.n+'</div>'+(x.glb?'':'<div style="font-size:10px;line-height:14px;padding:0 6px;border-radius:7px;background:'+(x.rare?'linear-gradient(90deg,#3a8dff,#b44dff)':'#8a8f99')+';color:#fff"><span>'+(x.rare?'レア':'ノーマル')+'</span></div>')+'<div class="uo1" style="font-size:11px;color:#e4dcff;white-space:nowrap"><span>'+cosCN(x.ch)+'</span>・<span>'+cosKind(x)+'</span></div><span style="flex:1"></span>'+
