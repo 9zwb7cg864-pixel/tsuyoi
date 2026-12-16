@@ -108,7 +108,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
   <form class="lock" id="lock">
     <h1><b>Sausage Smash</b> 利用状況</h1>
     <div style="color:var(--sub);font-size:13px">パスワードを知っている人だけ見られます（bocchの利用状況と同じパスワード）</div>
-    <input type="password" id="pw" autocomplete="current-password" placeholder="パスワード" required>
+    <input type="password" id="pw" autocomplete="off" placeholder="パスワード" required>
     <div class="err" id="err"></div>
     <button class="btn" id="go">見る</button>
   </form>
@@ -227,7 +227,21 @@ const CC={JP:'日本',US:'アメリカ',KR:'韓国',TW:'台湾',DE:'ドイツ',C
 // 一覧にない国も日本語名で出す（ブラウザの国名辞書を使う。だめなら国コードのまま）
 const ccName=k=>{if(CC[k])return CC[k];try{return new Intl.DisplayNames(['ja'],{type:'region'}).of(k)||k}catch(e){return k}};
 const LG={ja:'日本語',en:'英語',ko:'韓国語',zh:'中国語',de:'ドイツ語',es:'スペイン語',fr:'フランス語',xx:'不明'};
-let PW='';try{PW=localStorage.getItem('ss-stats-pw')||sessionStorage.getItem('ss-stats-pw')||''}catch(e){}
+// 旧版で残った合言葉を端末と同期の土台から除く。ほかの項目や保存番号は変えない。
+for(const area of ['localStorage','sessionStorage'])try{
+ const store=window[area],keys=['ss-owner-pw','ss-stats-pw','ss-owner2','ss-owner','orpw'];
+ for(const k of keys)store.removeItem(k);
+ const base=JSON.parse(store.getItem('ss-base')||'null');
+ if(base?.p&&keys.some(k=>Object.prototype.hasOwnProperty.call(base.p,k))){
+  for(const k of keys)delete base.p[k];
+  store.setItem('ss-base',JSON.stringify(base));
+ }
+}catch(e){}
+
+// 合言葉はページを閉じるまでメモリーだけで扱う。戻る操作でも開き直す。
+let PW='';
+addEventListener('pagehide',()=>{PW='';$('pw').value='';});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 
 // 増減の札（矢印と文字で示す。色だけに頼らない）
 function delta(cur,prev,label){if(prev==null)return '<div class="s">'+label+'のデータがまだありません</div>';
@@ -243,7 +257,7 @@ async function onl(){try{const j=await fetch('https://bocch.9zwb7cg864.workers.d
 setInterval(()=>{if(!$('main').hidden)onl();},30000);
 async function load(){onl();
   const r=await fetch(RELAY+'ss-v1-stats/view',{headers:{'X-Pass':PW},cache:'no-store'});
-  if(r.status===401)throw 'pw';if(!r.ok)throw 'net';const j=await r.json();
+  if(r.status===429)throw 'wait';if(r.status===401)throw 'pw';if(!r.ok)throw 'net';const j=await r.json();
   const t=j.tot||{},days=j.days||{},keys=Object.keys(days).sort().reverse(),D=k=>days[k]||{};
   const w=(o,n)=>keys.slice(o,o+n).map(D),cur=w(0,7),prv=w(7,7),sum=(a,f)=>a.reduce((x,d)=>x+(d[f]||0),0);
   sesaku(days);
@@ -313,7 +327,7 @@ async function sesaku(days){
   const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
   const add=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
   // iPhoneアプリの売上（持ち主の合言葉が同じなら取れる。取れなければ出さない）
-  let yen=null;try{const r=await fetch(RELAY+'ss-v1-acct/iaplist',{method:'POST',body:JSON.stringify({code:PW}),cache:'no-store'});if(r.ok){const j=await r.json();yen={};for(const x of (j.list||[])){if(x.sb)continue;const k=new Date(x.t*1000+9*3600e3).toISOString().slice(0,10);yen[k]=(yen[k]||0)+(x.yen||0);}}}catch(e){}
+  let yen=null;if(checkSales)try{const r=await fetch(RELAY+'ss-v1-acct/iaplist',{method:'POST',body:JSON.stringify({code:PW}),cache:'no-store'});if(r.status===401||r.status===429)checkSales=false;if(r.ok){const j=await r.json();yen={};for(const x of (j.list||[])){if(x.sb)continue;const k=new Date(x.t*1000+9*3600e3).toISOString().slice(0,10);yen[k]=(yen[k]||0)+(x.yen||0);}}}catch(e){}
   const win=(d,a,b)=>{const r=[];for(let i=a;i<b;i++){const k=add(d,i);if(k>=today)continue;if(days[k])r.push([k,days[k]]);}return r;};
   const M=w=>{const n=w.length||1,S=f=>w.reduce((x,[k,v])=>x+(v[f]||0),0);
     return {n:w.length,pl:S('players')/n,vi:S('visitors')/n,gp:S('players')?S('games')/S('players'):0,mp:S('players')?S('sec')/S('players')/60:0,nv:S('nv')/n,r1:S('nv')?100*S('r1')/S('nv'):null,yen:yen?w.reduce((x,[k])=>x+(yen[k]||0),0)/n:null,S};};
@@ -388,14 +402,15 @@ function drawU(){const days=window.__days||{};const svg=$('uChart'),tip=$('uTip'
  hit.addEventListener('mousemove',show);hit.addEventListener('touchstart',show,{passive:true});hit.addEventListener('touchmove',show,{passive:true});hit.addEventListener('mouseleave',hide);hit.addEventListener('touchend',()=>setTimeout(hide,1500))}
 addEventListener('resize',()=>{if(window.__days)drawU()});
 
-async function unlock(){$('err').textContent='確かめています…';$('go').disabled=true;
-  try{await load();try{localStorage.setItem('ss-stats-pw',PW)}catch(e){}$('lock').hidden=true;$('main').hidden=false;if(window.__days)drawU();$('err').textContent=''}
-  catch(e){$('err').textContent=e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度';if(e==='pw'){PW='';try{localStorage.removeItem('ss-stats-pw')}catch(x){}}}
+// 利用状況と売上で合言葉が違うとき、更新のたびに認証失敗を重ねない。
+let checkSales=true;
+async function unlock(){checkSales=true;$('err').textContent='確かめています…';$('go').disabled=true;
+  try{await load();$('lock').hidden=true;$('main').hidden=false;if(window.__days)drawU();$('err').textContent=''}
+  catch(e){PW='';$('err').textContent=e==='wait'?'15分後にお試しください':e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度'}
   $('go').disabled=false}
-$('lock').addEventListener('submit',e=>{e.preventDefault();PW=$('pw').value;unlock()});
+$('lock').addEventListener('submit',e=>{e.preventDefault();PW=$('pw').value;$('pw').value='';unlock()});
 $('reload').addEventListener('click',()=>load().catch(()=>{}));
-$('out').addEventListener('click',()=>{PW='';try{localStorage.removeItem('ss-stats-pw')}catch(e){}$('main').hidden=true;$('lock').hidden=false;$('pw').value=''});
-if(PW)unlock();
+$('out').addEventListener('click',()=>{PW='';$('main').hidden=true;$('lock').hidden=false;$('pw').value=''});
 
 </script>
 </body>

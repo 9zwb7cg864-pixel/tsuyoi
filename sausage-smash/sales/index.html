@@ -21,7 +21,7 @@ tr.fresh td{background:rgba(201,169,110,.14)}#msg{color:var(--sub);font-size:13p
 </head>
 <body>
 <h1>課金の一覧（iPhone アプリ）</h1>
-<div class="bar" id="login"><input id="pw" type="password" placeholder="合言葉" autocomplete="current-password"><button class="pri" id="go">見る</button></div>
+<div class="bar" id="login"><input id="pw" type="password" placeholder="合言葉" autocomplete="off"><button class="pri" id="go">見る</button></div>
 <div id="main" hidden>
  <div class="sum" id="sum"></div>
  <div class="bar"><button id="rl">読み込み直す</button><label><input type="checkbox" id="tst"> テスト購入も見せる</label><span id="msg"></span></div>
@@ -31,7 +31,21 @@ tr.fresh td{background:rgba(201,169,110,.14)}#msg{color:var(--sub);font-size:13p
 <p style="font-size:12px;color:var(--sub)">手取りは、Apple の手数料 15%（Small Business Program）を引いた目安です。日本の値段で計算しているので、海外での購入や為替、消費税の納付で実際の入金額とは少しずれます。</p>
 <script>
 const API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
-const PK='ss-owner-pw';let PW='';try{PW=localStorage.getItem(PK)||localStorage.getItem('ss-stats-pw')||'';}catch(e){}
+// 旧版で残った合言葉を端末と同期の土台から除く。ほかの項目や保存番号は変えない。
+for(const area of ['localStorage','sessionStorage'])try{
+ const store=window[area],keys=['ss-owner-pw','ss-stats-pw','ss-owner2','ss-owner','orpw'];
+ for(const k of keys)store.removeItem(k);
+ const base=JSON.parse(store.getItem('ss-base')||'null');
+ if(base?.p&&keys.some(k=>Object.prototype.hasOwnProperty.call(base.p,k))){
+  for(const k of keys)delete base.p[k];
+  store.setItem('ss-base',JSON.stringify(base));
+ }
+}catch(e){}
+
+// 合言葉はページを閉じるまでメモリーだけで扱う。戻る操作でも開き直す。
+let PW='';
+addEventListener('pagehide',()=>{PW='';$('pw').value='';});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const yen=n=>'¥'+(n|0).toLocaleString('ja-JP');
 const KEEP=0.85,net=n=>Math.floor(n*KEEP);   // 手取りの目安：Apple の手数料 15%（App Store Small Business Program）を引いた額
@@ -41,9 +55,9 @@ let L=[],seen=-1,timer=0;
 async function load(quiet){
  if(!quiet)$('msg').textContent='読み込み中…';
  let j={};try{const r=await fetch(API+'iaplist',{method:'POST',body:JSON.stringify({code:PW})});j=await r.json().catch(()=>({}));j._s=r.status;}catch(e){$('msg').textContent='つながりませんでした';return;}
- if(j._s===401){try{localStorage.removeItem(PK);}catch(e){}PW='';$('login').hidden=false;$('main').hidden=true;$('err').textContent='合言葉がちがいます';clearInterval(timer);return;}
+ if(j._s===401||j._s===429){PW='';$('login').hidden=false;$('main').hidden=true;$('err').textContent=j._s===429?'15分後にお試しください':'合言葉がちがいます';clearInterval(timer);timer=0;return;}
  if(!j.list){$('msg').textContent='読み込めませんでした';return;}
- try{localStorage.setItem(PK,PW);}catch(e){}$('err').textContent='';$('login').hidden=true;$('main').hidden=false;
+ $('err').textContent='';$('login').hidden=true;$('main').hidden=false;
  const n=j.list.filter(x=>!x.sb).length,fresh=seen>=0?n-seen:0;seen=n;L=j.list;draw(fresh);
  $('msg').textContent='更新 '+new Date().toLocaleTimeString('ja-JP')+'（開いている間は30秒ごとに自動で更新）';
  if(fresh>0){document.title='（'+fresh+'件）課金がありました';try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}
@@ -58,10 +72,10 @@ function draw(fresh){
   const pr=x.pr!=null&&x.cur&&x.cur!=='JPY'?'<br><span style="font-weight:400;font-size:12px;color:var(--sub)">'+esc(x.pr/1000)+' '+esc(x.cur)+'</span>':'';
   return '<tr class="'+(x.sb?'sb':'')+(f?' fresh':'')+'"><td>'+jst(x.t)+'</td><td>'+(x.bpu?'バトルパスのアップグレード':'ジェム'+(x.gem|0)+'個')+(x.sb?'<span class="tag">テスト</span>':'')+'</td><td class="y">'+yen(x.yen)+pr+'</td><td>'+(x.sb?'—':'約'+yen(net(x.yen)))+'</td><td>'+esc(x.nm||'（名前なし）')+'</td><td>'+esc(x.sf||'')+'</td></tr>';}).join('')||'<tr><td colspan="6">まだありません</td></tr>';
 }
-$('go').addEventListener('click',()=>{PW=$('pw').value.trim();load();});$('pw').addEventListener('keydown',e=>{if(e.key==='Enter'){PW=$('pw').value.trim();load();}});
+function login(){PW=$('pw').value.trim();$('pw').value='';if(PW)load();}
+$('go').addEventListener('click',login);$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 $('rl').addEventListener('click',()=>load());$('tst').addEventListener('change',()=>draw(0));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){document.title='Sausage Smash 課金の一覧';if(PW)load(true);}});
-if(PW)load();
 </script>
 </body>
 </html>
