@@ -4080,13 +4080,25 @@ requestAnimationFrame(frame);
  /* ---------- スキン（被り物の欄）：今のキャラの衣装と被り物をここで選ぶ ---------- */
  const cosR=x=>x.glb?'SR':x.rare?'R':'N';
 /* スキン欄の大きい衣装：構えた正面の絵の後ろで、衣装の色の雪が舞う（12/16。回すのは「いらない」と言われた） */
+/* スキン欄の大きい衣装の舞台（12/16「もっと豪華に」）：後ろで光の筋がゆっくり回り、まわりが光り、足元に光る台。名前は金色の大きな字。全部ふつうの画面の飾り（衣装の絵そのものはゲームのモデルを撮ったもの） */
+function cosStage(x,RR){if(!document.getElementById('cosStCss')){const e=document.createElement('style');e.id='cosStCss';
+  e.textContent='@keyframes cosRay{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes cosGl{0%,100%{opacity:.7}50%{opacity:1}}@keyframes cosFl{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}';document.head.appendChild(e);}
+ const gold=RR&&/スーパー|ウルトラ|レジェ/.test(RR.n);const c1=gold?'255,214,90':'150,200,255';
+ return '<div style="position:relative;width:100%;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center">'+
+  '<div style="position:relative;width:100%;height:215px;flex:none">'+
+  '<div style="position:absolute;left:50%;top:50%;width:440px;height:440px;border-radius:50%;background:repeating-conic-gradient(rgba('+c1+',.32) 0 9deg,rgba('+c1+',0) 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 60%);mask:radial-gradient(circle,#000 18%,transparent 60%);animation:cosRay 26s linear infinite;transform:translate(-50%,-50%)"></div>'+
+  '<div style="position:absolute;left:50%;top:50%;width:240px;height:240px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba('+c1+',.55),rgba('+c1+',0) 68%);animation:cosGl 2.6s ease-in-out infinite"></div>'+
+  '<div style="position:absolute;left:50%;bottom:10px;width:170px;height:34px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,255,.8),rgba('+c1+',.5) 42%,rgba('+c1+',0) 72%)"></div>'+
+  (RR?'<div class="uo1" style="position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:12px;padding:1px 12px;border:2.5px solid '+INK+';border-radius:9px;color:#fff;background:'+RR.bg+';white-space:nowrap;z-index:2">'+RR.n+'</div>':'')+
+  '<div style="position:absolute;left:50%;bottom:18px;margin-left:-85px;animation:cosFl 3.2s ease-in-out infinite">'+cosIc(x,true)+'</div></div>'+
+  '<div class="uo3" style="position:relative;font-size:28px;line-height:34px;color:'+(gold?'#ffd23f':'#fff')+'">'+x.n+'</div></div>';}
 function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.getContext('2d');let last=0;
  const fx=x.fx||{},C=(fx.c&&fx.c.length?fx.c:['#ffffff']);const P=[];for(let i=0;i<34;i++)P.push({x:Math.random()*340,y:Math.random()*340,r:1.5+Math.random()*3.5,v:18+Math.random()*30,w:Math.random()*6.28,c:C[i%C.length]});
  const tick=t=>{if(!el.isConnected)return;const dt=Math.min(0.05,last?(t-last)/1000:0);last=t;
   g.clearRect(0,0,340,340);for(const p of P){p.y+=p.v*dt;p.w+=dt*1.6;p.x+=Math.sin(p.w)*12*dt;if(p.y>345){p.y=-6;p.x=Math.random()*340;}
    g.globalAlpha=.85;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,6.283);g.fill();}g.globalAlpha=1;
   requestAnimationFrame(tick);};requestAnimationFrame(tick);}
- const cosIc=(x,big)=>{const z=big?120:56;if(x.glb&&big)return '<div class="cosSpin" data-ck="'+x.k+'" style="position:relative;width:170px;height:170px;margin:-12px 0 -2px;"><canvas width="340" height="340" style="position:absolute;inset:0;width:170px;height:170px;pointer-events:none"></canvas><div class="cosSpF" style="position:absolute;inset:0;background:url(ui/cos_'+x.k+'_big.webp?v=1) 0 0/170px 170px no-repeat"></div></div>';
+ const cosIc=(x,big)=>{const z=big?120:56;if(x.glb&&big)return '<div class="cosSpin" data-ck="'+x.k+'" style="position:relative;width:170px;height:170px"><canvas width="340" height="340" style="position:absolute;inset:0;width:170px;height:170px;pointer-events:none"></canvas><div class="cosSpF" style="position:absolute;inset:0;background:url(ui/cos_'+x.k+'_big.webp?v=1) 0 0/170px 170px no-repeat"></div></div>';
   if(x.glb)return '<img class="gim" src="ui/cos_'+x.k+'.webp?v=2">';return '<div class="gic" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+z+'px;height:'+z+'px;border-radius:50%;'+(window.cosSw?cosSw(x):'background:#e33')+'"></div>';};
  const cosOfCh=()=>{const k=CHK[chMine()]||'sausage';return (window.COSD||[]).filter(x=>x&&x.glb&&x.ch===k&&!x.wear&&(!x.wip||(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k])));};
  const cosHave=x=>!!(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k]);
@@ -4146,7 +4158,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   const badge=RR=>'<div class="uo1" style="font-size:12px;padding:1px 10px;border:2.5px solid '+INK+';border-radius:9px;color:#fff;background:'+RR.bg+'">'+RR.n+'</div>',dsc=t=>'<div class="uo1" style="width:100%;font-size:12px;line-height:17px;color:#ffe9a8;margin-top:8px;white-space:normal">'+t+'</div>',bt=(on,k,t)=>'<div class="up ug uc tp '+(on?'ub':'ugy')+'" data-k="'+k+'" style="width:180px;height:40px;font-size:15px;margin-top:auto"><span class="uo2">'+t+'</span></div>';
   if(selC&&!CL.find(y=>y.k===selC))selC=null;
   if(selC){const x=CL.find(y=>y.k===selC),h=cosHave(x);
-   L.innerHTML=badge(RAR[cosR(x)])+cosIc(x,true)+'<div class="uo3" style="font-size:20px;line-height:24px">'+x.n+'</div>'+dsc(cn+'の衣装'+(x.glb||x.noHat?'（着ている間は被り物は出ません）':'')+(h?'':x.p?'<br>ショップで買えます':'<br>バトルパス有料50段目で手に入ります'))+bt(h,'ceq',h?(wk===x.k?'着ている（脱ぐ）':'着る'):'まだ持っていない');cosSpinGo(L.querySelector('.cosSpin'),x);}
+   L.innerHTML=cosStage(x,RAR[cosR(x)])+bt(h,'ceq',h?(wk===x.k?'着ている（脱ぐ）':'着る'):(x.p?'ショップで買えます':'バトルパス50段目'));cosSpinGo(L.querySelector('.cosSpin'),x);}
   else{const x=HD[sel]||HD[0],own=!!I.hd.own[sel];
    L.innerHTML=badge(RAR[x.r])+(own?icon('hd',x,true):'<div style="height:130px"></div>')+'<div class="uo3" style="font-size:20px;line-height:24px">'+(own?x.n:'？？？')+'</div>'+dsc(own?desc('hd',x):'ガチャで手に入れよう')+bt(own&&I.hd.eq!==sel,'eq',own?(I.hd.eq===sel?'装備中':'装備する'):'まだ持っていない');}
   $('gHave').style.visibility='visible';$('gHave').textContent='衣装 '+CL.filter(cosHave).length+' / '+CL.length+'　被り物 '+Object.keys(I.hd.own).length+' / '+HD.length;
