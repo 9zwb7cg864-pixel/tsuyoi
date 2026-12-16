@@ -59,7 +59,7 @@ def load_glb(path):
     return A, acc(pr['indices']).astype(np.uint32).reshape(-1, 3), img
 
 
-def write_glb(path, P, N, UV, BN, I, jpg):
+def write_glb(path, P, N, UV, BN, I, jpg, B2=None, BW=None):
     chunks, views, accs = [], [], []
 
     def add(data, target=None):
@@ -80,6 +80,9 @@ def write_glb(path, P, N, UV, BN, I, jpg):
              'NORMAL': acc(N.astype(np.float32), 'VEC3', 5126, 34962),          # float32必須（int8だと縁取りが巨大化した）
              'TEXCOORD_0': acc(UV.astype(np.float32), 'VEC2', 5126, 34962),
              '_BONE': acc(BN.astype(np.float32), 'SCALAR', 5126, 34962)}
+    if B2 is not None:   # 2つ目の骨と、1つ目の骨の重み（肩あてなど、胴と腕のあいだで少しずつ動く点）
+        attrs['_BONE2'] = acc(B2.astype(np.float32), 'SCALAR', 5126, 34962)
+        attrs['_BW'] = acc(BW.astype(np.float32), 'SCALAR', 5126, 34962)
     ix = acc(I.reshape(-1).astype(np.uint32), 'SCALAR', 5125, 34963)
     j = {'asset': {'version': '2.0', 'generator': 'sausage-smash tools/skin/build_cos.py'},
          'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0}],
@@ -172,6 +175,8 @@ def main():
     ap.add_argument('--hw', type=float, default=None, help='胴の半幅（腕との境目）。省くと自動')
     ap.add_argument('--legr', type=float, default=0.06, help='--cape のとき、脚の芯からこの距離までを脚として捨てる')
     ap.add_argument('--cape', action='store_true', help='腰より下の長いマント・すそを残す（脚とくつだけ捨てる。残した分は胴=0について動く）')
+    ap.add_argument('--shoulder', type=float, default=None, help='肩あて・大きなえり・ケープの肩：胴の半幅からここ(--hw)まで、胴と上腕のあいだで少しずつ動かす（値＝胴の半幅。甲冑0.12 12/16）。腕をまっすぐ細くするのは --hw より外だけ')
+    ap.add_argument('--capeaway', type=float, default=None, help='--shoulder と一緒に：腕の芯(y,z)からこの距離より離れた布は胴について動く（名探偵のケープ 0.08）')
     ap.add_argument('--armtop', type=float, default=0.8, help='これより上は腕にしない（はちまきの結び目など頭の横の飾りが腕に引っぱられて伸びたら下げる）')
     ap.add_argument('--armbot', type=float, default=0.0, help='肩から先でこれより下は腕にしない（腕の下になびくマフラーが腕に引っぱられたら上げる）')
     ap.add_argument('--armbotside', type=int, default=0, help='--armbot を片側だけに：1=+x側、-1=-x側、0=両側')
@@ -374,6 +379,22 @@ def main():
     axp = np.abs(P[:, 0]); sd = (P[:, 0] > 0).astype(int)
     isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop) & ~((P[:, 1] < a.armbot) & (axp > hw + 0.04) & ((a.armbotside == 0) | (np.sign(P[:, 0]) == a.armbotside)))
     BN[isarm] = np.where(axp[isarm] < EL[0], 1, 2) + sd[isarm] * 2
+    B2 = BW = None
+    if a.shoulder:   # 胴の半幅〜hw：上腕(1/3)と胴(0)を混ぜる。肩あてが腕と一緒に回りつつ、胴から裂けない
+        zone = (axp > a.shoulder) & (axp <= hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop)
+        B2 = np.zeros(len(P), np.float32); BW = np.ones(len(P), np.float32)
+        BN[zone] = 1 + sd[zone] * 2
+        BW[zone] = sm((axp[zone] - a.shoulder) / (hw - a.shoulder))
+        BW[isarm & (axp < hw + 0.03)] = 1   # 外側はそのまま腕
+        # hwのすぐ外も少しだけ胴を混ぜる（境目の段差をなくす）
+        edge = isarm & (axp < hw + 0.03) & (BN < 3) | isarm & (axp < hw + 0.03)
+        BW[edge] = 0.85 + 0.15 * sm((axp[edge] - hw) / 0.03); B2[edge] = 0
+        if a.capeaway:   # 腕の芯から離れた布（ケープのすそ・肩あての下）は胴に寄せる
+            d = np.hypot(P[:, 1] - ARM_Y, P[:, 2] - SH[2])
+            c = sm((d - a.capeaway) / 0.05)
+            m = (zone | isarm) & (BN > 0)
+            BW[m] = BW[m] * (1 - c[m]); B2[m] = 0
+        print(f'肩のまぜ {zone.sum()}点')
     if a.hembone and not a.cape:   # 腰より下にのばしたすそ（短パンの筒）は、もも（骨5/7）について動く
         hb = (P[:, 1] < HIP_Y - 0.005) & (np.abs(P[:, 0]) > 0.012)
         BN[hb] = 5 + sd[hb] * 2
@@ -408,7 +429,8 @@ def main():
 
     # 合体
     PP = np.r_[P, LP]; NN = np.r_[N, LN]; UU = np.r_[UVn, LUVn]; BB = np.r_[BN, LB]; II = np.r_[I, LI + len(P)]
-    write_glb(a.dst, PP, NN, UU, BB, II, jpg)
+    if B2 is not None: B2 = np.r_[B2, np.zeros(len(LP), np.float32)]; BW = np.r_[BW, np.ones(len(LP), np.float32)]
+    write_glb(a.dst, PP, NN, UU, BB, II, jpg, B2, BW)
     rep = {'hw': hw, 'scale': round(s, 4), 'arm_y_raw': round(float(ya), 4), 'verts': len(PP), 'tris': len(II),
            'top': round(float(PP[:, 1].max()), 3), 'bytes': os.path.getsize(a.dst)}
     print(json.dumps(rep, ensure_ascii=False))

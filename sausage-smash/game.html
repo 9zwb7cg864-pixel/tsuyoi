@@ -450,7 +450,7 @@ function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const mx=l
  return{mid:a.clone().addScaledVector(n,a1).addScaledVector(pp,h),end:a.clone().add(d)};}
 /* 見た目の候補：manq＝デッサン人形、low＝ローポリ、chibi＝ちびキャラ */
 /* ---------- ソーセージ（Tripoで作ったモデルを、棒人間の関節に合わせて動かす。手足は伸ばさず関節で回すだけ） ---------- */
-const SAUHW={bologna:0.142,frank:0.11,cos_sausage_santa:0.155,cos_frank_santa:0.131,cos_wiener_santa:0.113,cos_chorizo_santa:0.148,cos_frank_ousama:0.2,cos_frank_blackcoat:0.142,cos_frank_samurai:0.16,cos_frank_hoodie:0.15,cos_frank_wizard:0.16,cos_frank_adventurer:0.18,cos_frank_chef:0.14,cos_frank_aloha:0.18,cos_sausage_baseball:0.141,cos_sausage_pilot:0.19,cos_sausage_explorer:0.155,cos_chorizo_firefighter:0.127,cos_chorizo_football:0.144,cos_chorizo_rock:0.156,cos_chorizo_snowboard:0.16,cos_wiener_happi:0.13,cos_wiener_basket:0.117,cos_wiener_diver:0.13,cos_wiener_matador:0.13,cos_sausage_knight:0.21,cos_sausage_detective:0.17};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
+const SAUHW={bologna:0.142,frank:0.11,cos_sausage_santa:0.155,cos_frank_santa:0.131,cos_wiener_santa:0.113,cos_chorizo_santa:0.148,cos_frank_ousama:0.2,cos_frank_blackcoat:0.142,cos_frank_samurai:0.16,cos_frank_hoodie:0.15,cos_frank_wizard:0.16,cos_frank_adventurer:0.18,cos_frank_chef:0.14,cos_frank_aloha:0.18,cos_sausage_baseball:0.141,cos_sausage_pilot:0.19,cos_sausage_explorer:0.155,cos_chorizo_firefighter:0.127,cos_chorizo_football:0.144,cos_chorizo_rock:0.156,cos_chorizo_snowboard:0.16,cos_wiener_happi:0.13,cos_wiener_basket:0.117,cos_wiener_diver:0.13,cos_wiener_matador:0.13,cos_sausage_knight:0.13,cos_sausage_detective:0.22};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
 (function(){if(Q.get('edit')==='1'||Q.get('pose')||Q.get('demo'))return;const c=document.createElement('div');c.id='ldc';c.textContent='LOADING';c.style.cssText='position:fixed;inset:0;z-index:90;background:#1a0b33;display:flex;align-items:center;justify-content:center;color:#fff;font:400 30px "PKF","LIL",system-ui,sans-serif;letter-spacing:4px;text-shadow:0 3px 0 #170a2e';
  const put=()=>{if(document.body)document.body.appendChild(c);else setTimeout(put,30);};put();const t0=Date.now();
  const iv=setInterval(()=>{const im=[...document.querySelectorAll('#u2 img')],ok=SAU.ready&&im.length>0&&im.every(x=>x.complete);if(ok||Date.now()-t0>9000){clearInterval(iv);c.remove();}},120);})();
@@ -462,9 +462,9 @@ function sauLoadK(k){const ce=cosE(k);if(ce&&!ce.glb){let M=SAUM[k];if(M)return 
  fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'c579':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
    return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
-  const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null;   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
+  const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null,B2=pr.attributes._BONE2!=null?acc(pr.attributes._BONE2):null,BW=pr.attributes._BW!=null?acc(pr.attributes._BW):null;   // _BONE2/_BW：肩あて・ケープなど、胴と腕のあいだで少しずつ動く点（2つ目の骨と、1つ目の骨の重み）   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
   const im=j.images[0],bv=j.bufferViews[im.bufferView],blob=new Blob([new Uint8Array(buf,b0+(bv.byteOffset||0),bv.byteLength)],{type:im.mimeType});
-  const img=new Image();img.onload=()=>{const tx=new THREE.Texture(img);tx.flipY=false;tx.needsUpdate=true;M.tex=tx;M.P0=P0;M.N0=N0;M.UV=UV;M.IX=IX;M.BN=BN;M.k=k;{const ce=cosE(k);M.cs=ce&&ce.fx?ce:null;M.cape=!!(ce&&ce.cape2);}sauBind(M);M.ready=true;M.cbs.forEach(f=>f());M.cbs=[];};img.src=URL.createObjectURL(blob);});return M;}
+  const img=new Image();img.onload=()=>{const tx=new THREE.Texture(img);tx.flipY=false;tx.needsUpdate=true;M.tex=tx;M.P0=P0;M.N0=N0;M.UV=UV;M.IX=IX;M.BN=BN;M.B2=B2;M.BW=BW;M.k=k;{const ce=cosE(k);M.cs=ce&&ce.fx?ce:null;M.cape=!!(ce&&ce.cape2);}sauBind(M);M.ready=true;M.cbs.forEach(f=>f());M.cbs=[];};img.src=URL.createObjectURL(blob);});return M;}
 SAUM.sausage=SAU;
 /* 骨：0胴 1右上腕 2右前腕(＋手袋) 3左上腕 4左前腕(＋手袋) 5右もも 6右すね 7左もも 8左すね 9右くつ 10左くつ（モデルは+zが前、右はx<0）
    手首の点＝握りこぶしの真ん中（ラケットを握る位置） */
@@ -481,7 +481,8 @@ function sauBind(M){M=M||SAU;const P0=M.P0,n=P0.length/3,bi=new Uint8Array(n*2),
   else if(y>0.075)a=6+sd*2;
   else a=9+sd;
   if(M.BN)a=M.BN[i]|0;
-  bi[i*2]=bi[i*2+1]=a;bw[i]=1;}
+  bi[i*2]=bi[i*2+1]=a;bw[i]=1;
+  if(M.B2&&M.BW&&M.BW[i]<1){bi[i*2+1]=M.B2[i]|0;bw[i]=M.BW[i];}}
  M.bi=bi;M.bw=bw;
  {const side=k=>[1,2,5,6,9].includes(k)?0:[3,4,7,8,10].includes(k)?1:-1,IX=M.IX,keep=[];   // 左右の靴などがくっついている面は消す
   for(let t=0;t<IX.length;t+=3){const s3=[side(bi[IX[t]*2]),side(bi[IX[t+1]*2]),side(bi[IX[t+2]*2])];if(s3.includes(0)&&s3.includes(1))continue;keep.push(IX[t],IX[t+1],IX[t+2]);}
