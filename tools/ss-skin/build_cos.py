@@ -195,6 +195,10 @@ def main():
         P[m, 1] = P[m, 1] * (1 - w) + ny * w; P[m, 2] = P[m, 2] * (1 - w) + nz * w
 
     # 4) 脚とくつはsausage3に差し替え：Tripoの下側を捨てる
+    if not a.cape:
+        keepT = (P[I, 1] >= HIP_Y - 0.02).all(1)
+        I = I[keepT]
+        P[:, 1] = np.maximum(P[:, 1], HIP_Y)
     if a.cape:
         # 長いマント：脚とくつ（sausage3の脚の芯のまわり）だけ捨てて、ほかの腰より下（マントのすそ）は残す
         lg = bP[(bP[:, 1] > 0.10) & (bP[:, 1] < 0.30)]
