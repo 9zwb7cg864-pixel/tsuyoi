@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=38;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=39;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2464,7 +2464,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17h';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17i';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4482,12 +4482,12 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  const DV=(()=>{try{let d=localStorage.getItem('ss-dev');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');localStorage.setItem('ss-dev',d);}return d;}catch(e){return '';}})();   // この端末の印（保存に付ける。預けない）   // ss-acct-prev：切りかえる前のアカウント（端末の中だけ。預けない）
  let A=null;try{A=JSON.parse(localStorage.getItem(AK)||'null');}catch(e){}
  /* iPhoneアプリの中かどうか（アプリでは、Stripeの購入と𝕏のキャンペーンを出さない：App Storeの決まり） */
- const APP=window.SSAPP=!!((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]app=1/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
+ const APP=window.SSAPP=!!(window.SSAPP||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||(/[?&]app=1/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
  if(APP){try{const st=document.createElement('style');st.textContent='*:not(input):not(textarea){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';document.head.appendChild(st);}catch(e){}}   // アプリ：長押しで文字の選択や拡大鏡が出ないように
  let W=null,busy=false,lastSave='',reloading=false,iapEpoch=0;
  window.ssSignedIn=()=>!!(W&&(W.g||W.ap));   // Google か Apple にサインインずみか（結果画面のアプリ版の案内で使う）
  const canon=o=>{try{return JSON.stringify(Object.keys(o||{}).filter(k=>SAVE_KEYS.has(k)).sort().map(k=>[k,o[k]]));}catch(e){return '';}};
- /* ---- 海外：東南アジア（インドネシア・ベトナム・タイ）は半額。値段の横に、その国の通貨の目安を出す ---- */
+ /* ---- 海外：ウェブ版でインドネシア・タイはジェムと月パスが半額。値段の横に、その国の通貨の目安を出す ---- */
  let FXR=null,RG='';
  const yenOf=y=>RG==='sea'?Math.round(y/2):y;
  const fxS=y=>{if(!FXR||!FXR.r)return '';try{const v=y*FXR.r,d=v<10?2:0;return '約 '+new Intl.NumberFormat(navigator.language||'en',{style:'currency',currency:FXR.c,maximumFractionDigits:d,minimumFractionDigits:0}).format(v);}catch(e){return '';}};
@@ -4511,7 +4511,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const GDE=()=>Date.now()>=Date.UTC(2027,1,1)-9*3600e3;   // ギアの一覧からの直接購入は2027年1月31日まで
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
- const call=async(a,b)=>{const epoch=iapEpoch,account=A;try{
+ const call=async(a,b)=>{
+  if((a==='xclaim'||a==='xshare')&&!xcOn())return {err:'forbidden'};
+  const epoch=iapEpoch,account=A;try{
   // 復帰・付与中の通信が途切れたままでも次の確認を止めない。
   const signal=APP&&(a==='iap'||a==='iapchk'||a==='me')?window.AbortSignal?.timeout?.(20000):undefined;
   const r=await fetch(API+a,{method:'POST',signal,body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});
@@ -4771,7 +4773,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- ホーム：Xキャンペーンの入り口（フランクフルト） ---- */
  /* いまはオーナーの端末だけ：入り口を出し、フランクフルトも試せる */
  function isOwn(){return !!(window.__owDbg&&__owDbg.isOwn());}
- function xcOn(){return !APP;}
+ function xcOn(){return !APP&&!window.SSAPP;}
+ function xcAvailable(){return xcOn()&&CH_ON&&W&&W.xc&&!W.xg&&!(W.chars||[]).includes('frank');}
  function chHave(k){return !!W&&((W.chars||[]).includes(k)||isOwn());}
  /* アプリを初めて開いた人に：サイト（ブラウザ）で遊んでいたデータは別なので、引き継ぎの入口を案内する（1回だけ） */
  function appWel(){if(!APP||!W)return;let seen=1;try{seen=localStorage.getItem('ss-appwel')?1:0;}catch(e){}if(seen)return;
@@ -4782,7 +4785,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal;text-align:left">ブラウザ（sausagesmash.com）で遊んでいたデータは、このアプリとは別に保存されています。<br>サイトの「設定」→「引き継ぎ・連携」でコードと合言葉を作り、このアプリの同じ場所で入れると、データを引き継げます。</div>'+
    '<div style="display:flex;gap:10px;justify-content:center">'+btn('引き継ぎをする','awHk','uy',170,42,15)+btn('はじめて遊ぶ','x','ugy',150,42,15)+'</div>',420);}
  setInterval(appWel,1500);
- function xcBan(){const H=$('vH');if(!H)return;let b=$('uXc');const show=xcOn()&&CH_ON&&W&&W.xc&&!W.xg&&!(W.chars||[]).includes('frank');
+ function xcBan(){const H=$('vH');if(!H)return;let b=$('uXc');const show=xcAvailable();
   if(!show){if(b)b.remove();return;}
   /* まだ見ていない人には、ホームで大きく出す（×で閉じたら、ミッションの上に小さく残す） */
   let seen=1;try{seen=localStorage.getItem('ss-xseen')?1:0;}catch(e){}
@@ -4937,7 +4940,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  window.__ncOpen=ncOpen;
  function xcStep(){try{return +(localStorage.getItem('ss-xs')||0);}catch(e){return 0;}}
  function xcSet(n){try{localStorage.setItem('ss-xs',String(n));}catch(e){}}
- function xcOpen(msg){if(!xcOn())return;   /* 12/17：アプリでは𝕏の投稿キャンペーンを開かない（App Storeの決まり） */if(!W)return;const st=xcStep(),c=CH.find(x=>x.k==='frank');
+ function xcOpen(msg){if(!xcAvailable())return;const st=xcStep(),c=CH.find(x=>x.k==='frank');
   const box=(n,on,done,title,body)=>'<div style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:9px 10px;border-radius:10px;margin-top:7px;background:'+(on?'rgba(255,210,63,.16)':'rgba(255,255,255,.05)')+';border:2px solid '+(on?'#ffd23f':'transparent')+';opacity:'+(on||done?1:.55)+'">'+
    '<span class="up uc" style="flex:none;width:30px;height:30px;border-radius:50%;font-size:17px;font-weight:900;background:'+(done?'#3ccf6e':on?'#ffd23f':'#555')+';color:'+INK+'">'+(done?'✓':n)+'</span><div style="flex:1;min-width:0"><div class="uo2" style="font-size:16px">'+title+'</div><div style="font-size:12.5px;line-height:1.5;opacity:.9;margin-top:2px">'+body+'</div></div></div>';
   let h='<div style="width:100%;white-space:normal;position:relative"><div data-k="x" class="up ug uc uo2" style="position:absolute;right:-6px;top:-6px;width:34px;height:34px;border-radius:50%;font-size:18px;z-index:2;padding:0"><img src="ui/ic2_x.webp?v=1" style="width:22px;height:22px;pointer-events:none"></div>'+
@@ -4963,9 +4966,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML='<div class="up ug uc" style="height:30px;padding:0 10px;gap:6px;border-radius:15px;font-size:13px">'+chIco(k,22)+'<span class="uo2">'+c.n+'</span><span class="up uy uc" style="padding:0 8px;height:20px;border-radius:10px;font-size:11px;font-weight:900;color:'+INK+';box-shadow:none">タップで変える</span></div>';}}
  function chPick(){if(!W){toast('読み込み中です。少し待ってください');return;}const eq=chEq();
   let h='<div class="uo3" style="font-size:20px;margin-bottom:8px">キャラを選ぶ</div><div style="display:flex;gap:8px;justify-content:center;align-items:stretch">';
-  for(const c of CHA){const have=c.k==='sausage'||chHave(c.k),on=eq===c.k;
-   const sub=on?'<span style="color:#7dff9a">使用中</span>':have?'<span style="color:#fff">使う</span>':(CH_SOON[c.k]?'<span style="color:#bbb">近日公開</span>':(c.k==='frank'&&xcOn()&&W.xc&&!W.xg?'<span style="color:#ffd23f">𝕏で無料</span>':'<span style="color:#ffd23f">'+gemI(12)+'300</span>'));
-   h+='<div class="up ucl" data-k="'+(on?'x':have?'use:'+c.k:(c.k==='frank'&&xcOn()&&W.xc&&!W.xg?'xco':'cd:'+c.k))+'" style="width:150px;padding:8px 6px;gap:4px;border-radius:12px;cursor:pointer;justify-content:flex-start;'+(on?'border-color:#7dff9a;':'')+(have?'':'filter:saturate(.55)')+'">'+chIco(c.k,64)+'<span class="uo2" style="font-size:14px;white-space:nowrap">'+c.n+'</span><span class="up uk uc uo1" style="padding:0 8px;border-radius:8px;font-size:10.5px;box-shadow:none">'+c.a+'</span><span class="uo1" style="font-size:10.5px;line-height:14px;white-space:normal;text-align:left;flex:1">'+c.d+'</span><span class="uo1" style="font-size:10px;line-height:13px;white-space:normal;text-align:left;color:#ffb0b0">'+(c.w?'弱点：'+c.w:'')+'</span><span class="uo1" style="font-size:12px">'+sub+'</span></div>';}
+  for(const c of CHA){const have=c.k==='sausage'||chHave(c.k),on=eq===c.k,camp=c.k==='frank'&&xcAvailable();
+   const sub=on?'<span style="color:#7dff9a">使用中</span>':have?'<span style="color:#fff">使う</span>':(CH_SOON[c.k]?'<span style="color:#bbb">近日公開</span>':(camp?'<span style="color:#ffd23f">𝕏で無料</span>':'<span style="color:#ffd23f">'+gemI(12)+'300</span>'));
+   h+='<div class="up ucl" data-k="'+(on?'x':have?'use:'+c.k:(camp?'xco':'cd:'+c.k))+'" style="width:150px;padding:8px 6px;gap:4px;border-radius:12px;cursor:pointer;justify-content:flex-start;'+(on?'border-color:#7dff9a;':'')+(have?'':'filter:saturate(.55)')+'">'+chIco(c.k,64)+'<span class="uo2" style="font-size:14px;white-space:nowrap">'+c.n+'</span><span class="up uk uc uo1" style="padding:0 8px;border-radius:8px;font-size:10.5px;box-shadow:none">'+c.a+'</span><span class="uo1" style="font-size:10.5px;line-height:14px;white-space:normal;text-align:left;flex:1">'+c.d+'</span><span class="uo1" style="font-size:10px;line-height:13px;white-space:normal;text-align:left;color:#ffb0b0">'+(c.w?'弱点：'+c.w:'')+'</span><span class="uo1" style="font-size:12px">'+sub+'</span></div>';}
   h+='</div><div class="up ug uc uo2" data-k="x" style="margin:10px auto 0;width:120px;height:36px;border-radius:9px;font-size:14px">とじる</div>';
   modal(h,820);}
  setInterval(chSlot,500);
@@ -5088,9 +5091,14 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  }
  window.ssProf=ssProf;
  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pf]');if(!t)return;if(e.target.closest('[data-k],[data-a],[data-c]')&&e.target.closest('[data-k],[data-a],[data-c]')!==t&&t.contains(e.target.closest('[data-k],[data-a],[data-c]')))return;e.stopPropagation();if(t.closest('#clM'))try{clClose();}catch(x){}const v=t.dataset.pf,i=v.indexOf(':');ssProf(v.slice(0,i)==='fid'?{fid:v.slice(i+1)}:{pk:v.slice(i+1)});},true);
+ function cancelFirst(){
+  modal('<div class="uo3" style="font-size:18px;text-align:center;white-space:normal">月パスの解約が先に必要です</div>'+
+   '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal">月パスを申し込んだ場所で自動更新を停止し、解約が反映されてから削除してください。</div>'+
+   (APP?'':btn('解約・支払い方法の変更','portal','ug',280))+btn('解約状況を再確認','delCheck','ub',250)+btn('とじる','x','ugy',140),420);}
  window.ssDel=function(){   /* 設定：アカウントを削除（サーバーのデータと、この端末のデータを消す） */
+  if(W&&(W.passRenewing??(W.pass&&!W.passCancel))){cancelFirst();return;}
   modal('<div class="uo3" style="font-size:20px;text-align:center">アカウントを削除</div>'+
-   '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal;text-align:left">レベル・コイン・ジェム・ギア・キャラ・レート・フレンドなど、このアカウントのデータがすべて消えます。クランからも抜けます。<br><b style="color:#ff8a8a">消したデータは元に戻せません。</b>ジェムや月パスの返金もできません。<b>月パスを続けている場合は、先に解約してください。</b><br><b style="color:#ff8a8a">'+(APP?'引き継ぎのコードを使っても戻せません。':'Googleでログインしても、引き継ぎのコードを使っても戻せません。')+'</b></div>'+
+   '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal;text-align:left">レベル・コイン・ジェム・ギア・キャラ・レート・フレンドなど、このアカウントのデータがすべて消えます。クランからも抜けます。<br><b style="color:#ff8a8a">消したデータは元に戻せません。</b>お客様都合での削除による返金はありません。月パスの残り期間も利用できなくなります。<br><b style="color:#ff8a8a">'+(APP?'引き継ぎのコードを使っても戻せません。':'Googleでログインしても、引き継ぎのコードを使っても戻せません。')+'</b></div>'+
    '<div style="display:flex;gap:10px;justify-content:center">'+btn('削除する','delGo','ur',150,42,15)+btn('やめる','x','ugy',110,42,15)+'</div>',400);};
  window.ssBug=function(){if(!A){toast('少したってからもう一度お試しください');return;}
   modal('<div class="uo3" style="font-size:20px;text-align:center">不具合を報告</div>'+
@@ -5217,12 +5225,12 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    tm=setTimeout(nx,350);};
   gaMov(G,best,res.length===1?rev1:rev10,res.length>1);}
  /* ---- 試合の結果画面：Xへ投稿する入口（キャンペーン中はフランクフルト、もらった後は結果をポスト） ---- */
- function resX(){const ag=document.querySelector('[data-a="again"]');let b=$('rXc');if(APP){if(b)b.style.display='none';return;}
+ function resX(){const ag=document.querySelector('[data-a="again"]');let b=$('rXc');if(!xcOn()){if(b)b.style.display='none';return;}
   const on=ag&&ag.offsetParent!==null&&typeof phase!=='undefined'&&phase==='over'&&W;if(!on){if(b)b.style.display='none';return;}
-  const camp=W.xc&&!W.xg&&!(W.chars||[]).includes('frank');
+  const camp=xcAvailable();
   const V=ag.closest('.uv')||ag.parentNode.parentNode||ag.parentNode;
   if(!b||b.parentNode!==V){if(b)b.remove();b=document.createElement('div');b.id='rXc';b.className='up tp';
-   b.addEventListener('click',ev=>{ev.stopPropagation();xsGem();if(b.dataset.m[0]==='c'){xcOpen();return;}
+   b.addEventListener('click',ev=>{ev.stopPropagation();if(!xcOn())return;xsGem();if(b.dataset.m[0]==='c'){xcOpen();return;}
     const my=pts[0],op=pts[1],win=my>op,t=(win?'Sausage Smashで '+my+'-'+op+' で勝った！🌭🏸':'Sausage Smashで '+my+'-'+op+'…次は勝つ🌭🏸')+'\n#ソーセージスマッシュ\nhttps://sausagesmash.com/?s=r';
     window.open('https://x.com/intent/post?text='+encodeURIComponent(t),'_blank');});
    V.appendChild(b);}
@@ -5230,7 +5238,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    b.innerHTML=camp?'<img src="ui/ch_frank.webp?v=1" style="width:44px;height:44px;border-radius:9px;object-fit:cover;flex:none"><div style="display:flex;flex-direction:column;line-height:1.15"><span class="uo2" style="font-size:12px;color:#fff">𝕏 で感想をポストして</span><span class="uo2" style="font-size:17px;color:#ffd23f">フランクフルト解放</span></div>':
     '<span class="uo2" style="font-size:24px;color:#fff">𝕏</span><span class="uo2" style="font-size:17px;color:#fff">で結果をポスト</span>'+(W.xs?'':'<span class="up uy uc" style="padding:0 8px;height:24px;border-radius:12px;gap:2px;font-size:13px;font-weight:900;color:'+INK+';box-shadow:none">+5'+gemI(12)+'</span>');}
   b.style.cssText='position:absolute;display:flex;align-items:center;gap:8px;padding:0 16px 0 '+(camp?'6':'16')+'px;border-radius:14px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid '+(camp?'#ffd23f':'#170a2e')+';box-shadow:0 4px 0 '+(camp?'#8a6a00':'#170a2e')+';cursor:pointer;white-space:nowrap;left:max(46px,var(--sal,0px));top:'+(ag.getBoundingClientRect().top-V.getBoundingClientRect().top)+'px;height:'+ag.offsetHeight+'px';}
- async function xsGem(){if(!W||W.xs)return;const j=await call('xshare');if(j.id){const g0=W.gem|0;W=j;if((W.gem|0)>g0)toast('ポストのお礼 +'+((W.gem|0)-g0)+' ジェム（1日1回）');draw();}else if(j.err==='done'){W.xs=1;}}
+ async function xsGem(){if(!xcOn()||!W||W.xs)return;const j=await call('xshare');if(j.id){const g0=W.gem|0;W=j;if((W.gem|0)>g0)toast('ポストのお礼 +'+((W.gem|0)-g0)+' ジェム（1日1回）');draw();}else if(j.err==='done'){W.xs=1;}}
  setInterval(resX,400);
  /* ---- 試合の結果：オンラインの相手を通報する（App Storeの決まり。管理ページの報告に届く） ---- */
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');   // 相手の名前を画面に入れる前に記号を無害にする（無いと「相手を通報」が開かなかった）
@@ -5444,7 +5452,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    '<span style="flex:1"></span>';}
  function body(){if(!$('vSp'))return;if(APP&&tab==='pass')tab='gem';if(APP)iapTick();$('spG').textContent=W?(W.gem|0).toLocaleString():'-';tabs();const B=$('spB');let h='';
   if(!W){B.innerHTML='<div class="uo2" style="text-align:center;margin-top:60px">読み込み中…</div>';return;}
-  const foot='<div style="display:flex;justify-content:center;gap:18px;margin-top:14px">'+(APP?'':'<span class="uo1 tp" data-k="law" style="font-size:11px;text-decoration:underline">特定商取引法に基づく表記</span>')+'<span class="uo1 tp" data-k="odds" style="font-size:11px;text-decoration:underline">ガチャの確率</span><span class="uo1 tp" data-k="limit" style="font-size:11px;text-decoration:underline">年齢と上限</span></div>';
+  const foot='<div style="display:flex;justify-content:center;gap:18px;margin-top:14px"><span class="uo1 tp" data-k="law" style="font-size:11px;text-decoration:underline">'+(APP?'返品・返金':'特定商取引法に基づく表記')+'</span><span class="uo1 tp" data-k="odds" style="font-size:11px;text-decoration:underline">ガチャの確率</span><span class="uo1 tp" data-k="limit" style="font-size:11px;text-decoration:underline">年齢と上限</span></div>';
   if(tab==='shop'){const OF=W.of||[],O=W.chars||[],now=new Date(Date.now()+9*3600e3),left=86400-((now.getUTCHours()*3600+now.getUTCMinutes()*60+now.getUTCSeconds())),hh=Math.floor(left/3600),mm=Math.floor(left%3600/60);
    const sec=(t,r)=>'<div style="display:flex;align-items:baseline;gap:10px;margin:4px 4px 8px"><span class="uo3" style="font-size:20px">'+t+'</span><span class="uo1" style="font-size:12px;color:#ffe066">'+(r||'')+'</span></div>';
    const cur=(o,sz)=>o.cur==='gem'?gemI(sz):'<i class="ucn" style="width:'+sz+'px;height:'+sz+'px"></i>';
@@ -5488,7 +5496,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      
      '<div class="up ud ucl" style="width:170px;height:96px;gap:4px">'+gemI(34)+'<span class="uo2" style="font-size:13px;line-height:16px;text-align:center">毎日ジェム10<br>（ログインで受け取り）</span></div></div>'+
     (W.pass?'<div class="uo2" style="font-size:15px;color:#7dff9a;margin-top:6px">有効です（'+new Date(W.passEnd*1000).toLocaleDateString('ja-JP')+(W.passCancel?' まで・解約済み':' に自動更新')+'）</div>'+btn('解約・支払い方法の変更','portal','ug',260)
-     :(W.links?btn('月パスを始める','buy:pass','uy',240,44,18):btn('近日スタート','soon','ugy',240,44,16)))+
+     :W.passRenewing?btn('解約・支払い方法の変更','portal','ug',260):(W.links?btn('月パスを始める','buy:pass','uy',240,44,18):btn('近日スタート','soon','ugy',240,44,16)))+
     '<div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;margin-top:10px;text-align:center">毎月自動で更新されます。いつでも解約でき、解約しても期限までは使えます。</div></div></div>'+foot;}
   B.innerHTML=h;}
  function ownedG(k,id){if(typeof PRF==='undefined')return false;if(k==='rk')return !!(PRF.rk&&PRF.rk.own&&PRF.rk.own[id]);if(!window.__grDbg)return false;__grDbg.inv();return !!PRF.gr[k].own[id];}
@@ -5515,6 +5523,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='x'){close();return;}
   if(k==='iapHelp'){close();window.ssBug();return;}
   if(k.indexOf('mc:')===0){mlClaim(k.slice(3));return;}
+  if((k==='xco'||k==='xs'||k==='xp'||k==='xv')&&!xcAvailable())return;
   if(k==='xs'){xcSet(1);const u='https://x.com/intent/post?text='+encodeURIComponent(xcText());window.open(u,'_blank');setTimeout(()=>xcOpen(),300);return;}
   if(k==='xp'){try{const t=await navigator.clipboard.readText();const I=$('xcU');if(I)I.value=t.trim();}catch(e){toast('長押しして「ペースト」で貼ってください');}return;}
   if(k==='xv'){const I=$('xcU'),u=I?I.value.trim():'';if(!u){toast('先に投稿のリンクを貼ってください');return;}el.style.opacity=.5;el.textContent='確認しています…';
@@ -5552,7 +5561,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const rows=GA_ODDS.map(([r,p])=>{const L=gaPool(gk,r);if(!L.length)return '';return '<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;word-break:break-all;opacity:.9">'+L.map(x=>x.n).join('、')+'</div>';}).join('');
    modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガット・被り物のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
     '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連の10回目だけは、それまでにレア以上が出ていなければレアになります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
-  if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
+  if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。<br>月パスの自動更新分も使用額に含みます。更新自体は上限を超えても行われます。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
   if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='annBp'){close();if(window.bpOpen){bpOpen();setTimeout(()=>{try{const S=document.getElementById('bpSc'),im=S&&[...S.querySelectorAll('img')].find(i=>i.src.includes('cos_sausage_santa'));if(im){let x=0,e=im;while(e&&e!==S&&e.offsetParent){x+=e.offsetLeft;if(e.offsetParent===S)break;e=e.offsetParent;}S.scrollTo({left:Math.max(0,x-S.clientWidth/2+60),behavior:'smooth'});}}catch(e){}},500);}return;}if(k==='aLogin'){if(APP)aGo();else awGo();return;}if(k==='gaLogin'){gaGo();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){const j=gPend;gPend=null;if(j&&j.id&&j.sec&&(!A||j.id!==A.id)){let pr={};try{pr=JSON.parse((j.p||{})['ss-prof']||'{}')||{};}catch(e){}const L=prevList().filter(x=>x.id!==j.id);L.unshift({id:j.id,sec:j.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);}gAuth(1);return;}   // 12/13：Googleにつながっていた方も消えないように、③「前のアカウントに戻す」に残す
   if(k==='bpup'){try{window.bpUpBuy&&window.bpUpBuy();}catch(e){}return;}   // 年齢を選んだ後、パスのアップグレードの購入に戻る
@@ -5593,13 +5602,21 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    modal('<div class="uo3" style="font-size:20px">解放しますか？</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[x.r]+'">'+(g==='rk'?thumbRk(x.id):'<span style="font-size:52px">'+giI(g)+'</span>')+'</div><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[x.r]+'</div>'+gDs(g,x)+'<div style="display:flex;align-items:center;gap:6px;margin:6px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">'+GEM[x.r]+'</span></div>'+btn('解放する','gx:'+g+':'+id,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('try:')){close();try{if(window.u2Show)u2Show('H');}catch(e){}setTimeout(()=>{try{window.rkTry(+k.slice(4));}catch(e){}},50);return;}   // ショップのラケット：試し打ち
   if(k.startsWith('gx:')){const[,g,id]=k.split(':');const j=await call('buy',{kind:g,k:id});close();if(j.id){W=j;own();toast('解放しました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
+  if(k==='delCheck'){const j=await refresh();if(j)window.ssDel();else toast('削除できませんでした。少したってからもう一度お試しください');return;}
   if(k==='delGo'){const el=document.querySelector('[data-k="delGo"]');if(el&&!el.dataset.ok){el.dataset.ok='1';const sp=el.querySelector('span');if(sp)sp.textContent='もう一度押すと削除します';else el.textContent='もう一度押すと削除します';return;}
-   if(A){const j=await call('adel');if(j&&j.err==='pass'){toast('月パスの自動更新が残っています。先に「月パス」の「解約・支払い方法の変更」から解約してください（解約しても期限までは使えます）');return;}if(!(j&&j.ok)&&j.err!=='auth'){toast('削除できませんでした。少したってからもう一度お試しください');return;}}
+   if(!A){toast('削除できませんでした。少したってからもう一度お試しください');return;}
+   if(reloading||el?.dataset.busy)return;
+   if(el)el.dataset.busy='1';
+   const account=A,j=await call('adel');
+   if(el)delete el.dataset.busy;
+   if(account!==A)return;
+   if(j.err==='pass'){cancelFirst();return;}
+   if(!j.ok){toast('削除できませんでした。少したってからもう一度お試しください');return;}
    reloading=true;window.__pfLock=1;   /* 消してから開き直すまでの間に、画面が持っているプロフィールを書き戻さない（消したはずのデータが、新しいアカウントに残っていた） */
    if(APP&&A)kcDrop(A);try{const pv=prevList().filter(x=>!A||x.id!==A.id);localStorage.clear();if(pv.length)prevSave(pv);}catch(e){}close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
-  if(k==='portal'){location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
+  if(k==='portal'){if(APP)return;location.href='https://billing.stripe.com/p/login/dRm7sM2kI6to3Ca8pqbEA00';return;}
   /* 12/15：引き継ぎの画面の直し。本番の記録では、合わなかった入力417種類のうち本物のコードは10種類だけで、あとはコードの欄にコード以外（合言葉・1文字ぬけ・読み間違い・全角）が入っていた。
      出る文は全部「コードか合言葉が違います」で、何が違うのか分からなかった。①送る前に形を確かめて理由を言う（サーバーには送らない）②欄が逆なら入れかえて送る ③返事を待つ間はボタンを止める（押した数だけ数えていた）
      ④コードは読みやすい字で5文字ずつ区切り、コピーのボタンを付ける ⑤サーバーの返事（why・left）に合わせて「コードが無い／合言葉が違う・あと何回」を分ける */
@@ -5716,12 +5733,18 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const HK1=()=>'<div class="uo2" style="font-size:14px;align-self:flex-start">① この端末のデータを、ほかの端末へ移す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">いま遊んでいる端末（移す元）で、合言葉を決めてコードを出します</div>'+inp('hkPw','合言葉（4文字以上）')+'<div class="uo1" id="hkMsg" style="font-size:12px;line-height:16px;color:#ffb0b0;min-height:16px;margin-top:4px;text-align:center;white-space:normal;width:100%"></div>'+btn('コードを出す','hkMake','ub',200,36,14).replace('margin-top:8px','margin-top:2px')+'<div id="hkOut" style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:6px;width:100%"></div>';
  const HK2=()=>'<div class="uo2" style="font-size:14px;align-self:flex-start">② ほかの端末のデータを、この端末に入れる</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">新しい端末（移す先）で、①のコードと合言葉を入れます</div>'+inp('hkCode','引き継ぎコード（10文字）')+inp('hkPw2','合言葉（自分で決めた言葉）')+'<div class="uo1" id="hkMsg2" style="font-size:12px;line-height:16px;color:#ffb0b0;min-height:16px;margin-top:4px;text-align:center;white-space:normal;width:100%"></div>'+btn('中身を見る','hkTake','uy',200,36,14).replace('margin-top:8px','margin-top:2px');   // 理由の文はボタンの上（下だと、スマホでは画面の外に出て読めなかった）
  function hkPrev(){const L=prevList();if(!L.length)return '';return '<div style="width:100%;height:3px;background:'+INK+';opacity:.5;margin:8px 0"></div><div class="uo2" style="font-size:14px;align-self:flex-start">③ 前のアカウントに戻す</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;align-self:flex-start">この端末で前に使っていたアカウントです</div>'+L.map((p,i)=>'<div style="display:flex;align-items:center;gap:8px;margin-top:6px;width:100%"><div class="uo2" style="flex:1;font-size:13px">'+(p.nm||'（名前なし）')+'　Lv.'+(p.lv||1)+'</div>'+btn('戻す','hkBack:'+i,'ub',150,32,13)+'</div>').join('');}
- function LAW(){const r=(a,b)=>'<tr><td style="padding:3px 8px 3px 0;vertical-align:top;width:34%;color:#ffe066;white-space:normal;word-break:break-all">'+a+'</td><td style="padding:3px 0;white-space:normal;word-break:break-all">'+b+'</td></tr>';
+ const REFUND='お客様都合による購入後の返品・キャンセル・返金はお受けできません。<br>商品が届かない場合、二重決済、決済後に販売対象外と判明した場合は、確認のうえ該当分を返金します。<br>iPhoneアプリでの購入はAppleに返金を申請してください。返金の可否はAppleが判断します。';
+ function LAW(){
+  if(APP)return '<div class="uo3" style="font-size:18px">返品・返金</div><div class="uo1" style="font-size:14px;line-height:21px;white-space:normal;text-align:left;margin:10px 0">'+REFUND+'</div>'+btn('とじる','x','ub',160);
+  const r=(a,b)=>'<tr><td style="padding:3px 8px 3px 0;vertical-align:top;width:34%;color:#ffe066;white-space:normal;word-break:break-all">'+a+'</td><td style="padding:3px 0;white-space:normal;word-break:break-all">'+b+'</td></tr>';
   return '<div class="uo3" style="font-size:18px">特定商取引法に基づく表記</div><div style="width:100%;align-self:stretch;max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:6px"><table class="uo1" style="font-size:11px;line-height:15px;border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;white-space:normal">'+
    r('販売事業者','Frank Works')+r('運営責任者の氏名','請求があれば遅滞なく開示します')+r('住所・電話番号','請求があれば遅滞なく開示します')+r('お問い合わせ','bocchgame@outlook.jp')+
    r('販売価格','各商品に表示（税込）')+r('販売価格以外の費用','インターネットの通信料はお客様のご負担です')+r('支払い方法','クレジットカード、Apple Pay、PayPay など（Stripe）')+r('支払いの時期','購入の手続きのとき。月パスは毎月の更新日')+
-   r('引き渡しの時期','支払いが終わるとすぐ')+r('返品・キャンセル','デジタル商品のため、お客様のご都合による購入後の返品・返金はできません。ただし、商品がゲームに届かない場合、二重に支払われた場合、支払い後に販売の対象外と分かった場合は返金します（お問い合わせください）。iPhoneアプリで買ったものの返金はAppleに申請してください。月パスはいつでも解約でき、次の更新から請求されません')+
-   r('バトルパス','アップグレードはそのシーズンだけ有効です。シーズン中に受け取らなかった報酬は、シーズンが終わると受け取れません')+r('月パスの解約','「月パス」の「解約・支払い方法の変更」から。アカウントを削除する前に解約してください')+
+   r('バトルパス','アップグレードは960円です。購入したシーズンのみ有効です。終了後は未受け取りの報酬を受け取れません。')+
+   r('地域別価格','インドネシア・タイからの接続ではジェムと月パスが半額です。半額での決済にこの2か国以外で発行されたカードが使われた場合は、付与を保留し、確認後に全額返金します。')+
+   r('引き渡しの時期','原則として決済確認後すぐに反映します。カードの発行国や購入上限などの確認が必要な場合は、付与を保留します。')+
+   r('月パスの解約','次回更新前に「ジェム・月パス」の「解約・支払い方法の変更」から解約してください。期限まで利用でき、次回から請求されません。')+
+   r('返品・返金',REFUND+'<br>ウェブ版での購入は上記のメールアドレスにご連絡ください。')+
    r('動作環境','最新のスマートフォン・パソコンのブラウザ')+'</table></div>'+btn('とじる','x','ub',160);}
 
 
