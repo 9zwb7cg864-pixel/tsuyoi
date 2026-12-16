@@ -26,24 +26,37 @@ a{color:#ffe066}.ft{text-align:center;font-size:13px;margin-top:18px}
 pre{white-space:pre-wrap;font:inherit;font-size:13px;font-weight:700;background:#170a2e;border-radius:12px;padding:10px}
 </style></head><body><div class="w">
 <div class="lg">Sausage Smash</div><h1>キャラ案の<b>管理</b></h1>
-<div id="login" class="card" style="display:none"><label>持ち主の合言葉</label><input id="pw" type="password"><button class="btn" id="lg">開く</button><div class="msg" id="lm"></div></div>
+<div id="login" class="card" style="display:none"><label>持ち主の合言葉</label><input id="pw" type="password" autocomplete="off"><button class="btn" id="lg">開く</button><div class="msg" id="lm"></div></div>
 <div id="main" style="display:none"><div class="bar"><span id="cnt" style="font-size:15px">選んだ 0/10</span><button class="btn" id="save">選んだ案を保存</button></div>
 <div class="msg" id="sm"></div><div id="list"></div><div class="card"><div style="font-size:15px">選んだ案（Discordの投票用）</div><pre id="out"></pre></div></div>
 </div><script>
 const A='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
-let OWN='';try{OWN=localStorage.getItem('ss-owner2')||'';}catch(e){}
+// 旧版で残った合言葉を端末と同期の土台から除く。ほかの項目や保存番号は変えない。
+for(const area of ['localStorage','sessionStorage'])try{
+ const store=window[area],keys=['ss-owner-pw','ss-stats-pw','ss-owner2','ss-owner','orpw'];
+ for(const k of keys)store.removeItem(k);
+ const base=JSON.parse(store.getItem('ss-base')||'null');
+ if(base?.p&&keys.some(k=>Object.prototype.hasOwnProperty.call(base.p,k))){
+  for(const k of keys)delete base.p[k];
+  store.setItem('ss-base',JSON.stringify(base));
+ }
+}catch(e){}
+
+// 合言葉はページを閉じるまでメモリーだけで扱う。戻る操作でも開き直す。
+let OWN='';
+addEventListener('pagehide',()=>{OWN='';$('pw').value='';});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 let L=[],P=new Set();
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 async function call(a,b){const r=await fetch(A+a,{method:'POST',body:JSON.stringify(Object.assign({own:OWN},b||{}))});return r.json();}
 function draw(){$('cnt').textContent='選んだ '+P.size+'/10（全'+L.length+'案）';
- $('list').innerHTML=L.length?L.map(x=>'<div class="card it'+(P.has(x.id)?' sel':'')+'"><input type="checkbox" data-id="'+x.id+'"'+(P.has(x.id)?' checked':'')+'><div class="t"><div class="n">'+esc(x.nm)+'</div><div class="d">見た目：'+esc(x.look)+'\n'+esc(x.ab)+'</div><div class="dt">'+new Date(x.t*1000).toLocaleString('ja-JP')+'</div></div><button class="del" data-del="'+x.id+'">消す</button></div>').join(''):'<div class="card" style="text-align:center">まだ届いていません</div>';
+ $('list').innerHTML=L.length?L.map(x=>'<div class="card it'+(P.has(x.id)?' sel':'')+'"><input type="checkbox" data-id="'+esc(x.id)+'"'+(P.has(x.id)?' checked':'')+'><div class="t"><div class="n">'+esc(x.nm)+'</div><div class="d">見た目：'+esc(x.look)+'\n'+esc(x.ab)+'</div><div class="dt">'+new Date(x.t*1000).toLocaleString('ja-JP')+'</div></div><button class="del" data-del="'+esc(x.id)+'">消す</button></div>').join(''):'<div class="card" style="text-align:center">まだ届いていません</div>';
  const s=L.filter(x=>P.has(x.id));$('out').textContent=s.length?s.map((x,i)=>(i+1)+'. '+x.nm).join('\n'):'まだ選んでいません';}
-async function load(){const j=await call('ideas');if(j.err){if(j.err==='forbidden'){OWN='';try{localStorage.removeItem('ss-owner2');}catch(e){}} $('main').style.display='none';$('login').style.display='';$('lm').textContent=j.err==='forbidden'?'合言葉が違います':'読み込めませんでした';return;}
- try{if(OWN)localStorage.setItem('ss-owner2',OWN);}catch(e){}   // 開けたら、この端末が合言葉を覚える
+async function load(){const j=await call('ideas');if(j.err){OWN=''; $('main').style.display='none';$('login').style.display='';$('lm').textContent=j.err==='wait'?'15分後にお試しください':j.err==='forbidden'?'合言葉が違います':'読み込めませんでした';return;}
  L=j.list;P=new Set(j.picks);$('login').style.display='none';$('main').style.display='';draw();}
-$('lg').onclick=()=>{OWN=$('pw').value.trim().toLowerCase();load();};
+$('lg').onclick=()=>{OWN=$('pw').value.trim().toLowerCase();$('pw').value='';if(OWN)load();};
 $('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked){if(P.size>=10){e.target.checked=false;$('sm').textContent='選べるのは10案までです';return;}P.add(id);}else P.delete(id);$('sm').textContent='';draw();});
 $('list').addEventListener('click',async e=>{const id=e.target.dataset.del;if(!id)return;if(!confirm('この案を消しますか？'))return;const j=await call('idel',{id});if(!j.err){L=j.list;P=new Set(j.picks);P.delete(id);draw();}});
 $('save').onclick=async()=>{$('sm').textContent='保存しています…';const j=await call('ipick',{ids:[...P]});$('sm').textContent=j.err?'保存できませんでした':'保存しました（'+j.picks.length+'案）';};
-if(OWN)load();else $('login').style.display='';
+$('login').style.display='';
 </script></body></html>
