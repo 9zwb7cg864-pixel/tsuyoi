@@ -209,7 +209,13 @@ def main():
         TOP = ARM_Y - 0.03                                   # 背中のすき間は肩の下まで閉じる
         tw = np.asarray(img); th_, tw_ = tw.shape[:2]
         col = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)].astype(int)
-        redish = (col[:, 0] > 90) & (col[:, 1] < 0.45 * col[:, 0]) & (col[:, 2] < 0.45 * col[:, 0])   # マントの赤（胴の茶色・橙は除く）
+        # マントの色＝腰より下・うしろの点で一番多い色（王様なら赤、黒コートなら黒）。これに近い色を「マントの色」とみなす
+        cm = (P[:, 1] < HIP_Y - 0.03) & (P[:, 1] > 0.06) & ~leg & (P[:, 2] < lz - 0.02) & ~(col > 200).all(1)   # すその白い毛は除く
+        if cm.any():
+            q = col[cm] // 32; u, inv, cn = np.unique(q, axis=0, return_inverse=True, return_counts=True)
+            coat = np.median(col[cm][inv.ravel() == np.argmax(cn)], axis=0)
+        else: coat = np.array([150, 20, 20])
+        redish = np.linalg.norm(col - coat, axis=1) < 70
         bk = (P[:, 1] < TOP) & ~leg & (P[:, 2] < lz - 0.05) & ((P[:, 1] < HIP_Y) | (redish & (P[:, 2] < lz - 0.09)))   # 腰より上は胴の背中を避けて、うしろのマントだけ
         cb = bk & (np.abs(P[:, 0]) < 0.2)
         ys = np.arange(0.0, TOP, 0.02)
@@ -233,6 +239,7 @@ def main():
                     nU = []
                     for c3 in cen_:
                         cc = src[np.sign(P[src, 0]) == (np.sign(c3[0]) or 1)]
+                        if redish[cc].any(): cc = cc[redish[cc]]          # マントの色の点から借りる（脚の茶色を拾わない）
                         cc = cc if len(cc) else src
                         wh = cc[(col[cc] > 200).all(1)]                   # すその白い毛のあたりは白を借りる
                         if c3[1] < 0.06 and len(wh): cc = wh
@@ -249,7 +256,7 @@ def main():
         v = np.where((P[:, 1] > HIP_Y + 0.02) & (P[:, 1] < 0.6) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.05))[0]
         tw = np.asarray(img); th_, tw_ = tw.shape[:2]
         c2 = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)].astype(int)
-        red = np.where((P[:, 1] > 0.58) & (P[:, 1] < 0.66) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.05) & (c2[:, 1] < 0.1 * c2[:, 0]) & (c2[:, 0] > 140))[0]
+        red = np.where((P[:, 1] > 0.58) & (P[:, 1] < 0.66) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.05) & (np.linalg.norm(c2 - coat, axis=1) < 40))[0]
         # 折れ目をならす：まわりの一番うしろ（マントの面）へそろえる
         fl = np.where((P[:, 1] > HIP_Y + 0.01) & (P[:, 1] < 0.62) & (P[:, 2] < lz - 0.06) & (np.abs(P[:, 0]) < 0.07))[0]
         if len(fl):
@@ -258,12 +265,23 @@ def main():
                 nb = fl[(np.abs(P[fl, 1] - P[k2, 1]) < 0.02) & (np.abs(P[fl, 0] - P[k2, 0]) < 0.05)]
                 Z[t] = P[nb, 2].min()
             P[fl, 2] = Z
+        # すそのうしろ・脚のあいだに焼き込まれた脚の茶色→マントの色で塗る（面だけ点を複製）
+        legc = np.median(col[leg], axis=0) if leg.any() else None
+        if legc is not None and len(red):
+            c3_ = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)].astype(int)
+            bw = (P[:, 1] < HIP_Y + 0.02) & (P[:, 2] < lz) & (np.abs(P[:, 0]) < 0.12) & (np.linalg.norm(c3_ - legc, axis=1) < 60) & (np.linalg.norm(c3_ - coat, axis=1) > 50)
+            if bw.any():
+                T = np.where(bw[I].all(1) | (bw[I].sum(1) >= 2))[0]
+                if len(T):
+                    k = np.unique(I[T]); nm = -np.ones(len(P), int); nm[k] = len(P) + np.arange(len(k))
+                    P = np.r_[P, P[k]]; UV = np.r_[UV, np.tile(UV[red[0]], (len(k), 1))]; I[T] = nm[I[T]]
+                    print(f'すそのうしろの脚の色 {len(T)}面をマントの色に')
         if len(v) and len(red):
             vm = np.zeros(len(P), bool); vm[v] = True
             T = np.where(vm[I].any(1))[0]                        # その面だけ点を複製して塗る（となりの面の絵はそのまま）
             k = np.unique(I[T]); nm = -np.ones(len(P), int); nm[k] = len(P) + np.arange(len(k))
             P = np.r_[P, P[k]]; UV = np.r_[UV, np.tile(UV[red[0]], (len(k), 1))]; I[T] = nm[I[T]]
-            print(f'背中のV字 {len(T)}面をマントの赤に')
+            print(f'背中のV字 {len(T)}面をマントの色に')
 
     # 骨の印
     BN = np.zeros(len(P), np.float32)
