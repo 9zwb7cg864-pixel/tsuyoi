@@ -2298,7 +2298,7 @@ function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||
  el.style.display='block';const b=$('rA2b');if(b)b.onclick=()=>{try{window.__dp.prompt();window.__dp=null;}catch(e){}if(window.ssStat)ssStat.feat('a2rc');};if(window.ssStat)ssStat.feat('a2r');}
 function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent){NET.lagSent=1;const ms=NET.ms||Math.round((NET.lat||0)*2000);ssStat.feat(ms<50?'neta':ms<100?'netb':ms<200?'netc':'netd');const c=NET.conn||(NET.conns&&NET.conns[0]);const pc=c&&c.peerConnection;if(pc&&pc.getStats)pc.getStats().then(R=>{let pr=null;R.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pr=R.get(x.selectedCandidatePairId);});if(!pr)R.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});const rc=pr&&R.get(pr.remoteCandidateId),lc=pr&&R.get(pr.localCandidateId);ssStat.feat((rc&&rc.candidateType==='relay')||(lc&&lc.candidateType==='relay')?'netrly':'netdir');}).catch(()=>{});}}catch(e){}   /* 通信の遅れとつながり方を数える（ラグの原因を調べるため） */if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
  setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
- const xp=20+my*2+(win?30:0),PROT=!win&&!!window.SS_PROT,lpd=PROT?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp);window.SS_PROT=0;   /* PROT：どちらが通信を切ったか分からない試合。負けた側のランク（LP）は減らさない */
+ const xp=20+my*2+(win?30:0),PROT=!win&&!!window.SS_PROT,NRK=!!(typeof NET!=='undefined'&&NET&&NET.dq&&NET.dq.off),lpd=PROT||NRK?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp);window.SS_PROT=0;   /* PROT：どちらが通信を切ったか分からない試合。負けた側のランク（LP）は減らさない */
  PRF.lp=Math.max(0,PRF.lp+lpd);const lg1=lgOf(PRF.lp),up=addXp(xp);PRF.coin+=coin;PRF.games++;if(win)PRF.wins++;
  for(const q of PRF.ms.list){if(q.c)continue;q.p+=({perf:m.perf,smp:m.smPts,mt:1,win:win?1:0,r10:m.maxR>=10?1:0,js:m.jsN,pts:my})[q.id]||0;}pfSave();
  $('rTitle').textContent=win?'WIN':'LOSE';$('rTitle').style.color=win?'var(--acc)':'#a9a3c4';$('rScore').textContent=my+' - '+op;
@@ -2315,7 +2315,7 @@ function agUI(){const b=document.querySelector('[data-a="again"]');if(!b)return;
 setInterval(()=>{if(agOn())agUI();},300);
 function agReset(){AG.me=0;AG.op=0;AG.r={};}
 function agAll(){const H=NET.human||[1,0,0,0];if(!NET.multi)return !!(AG.r[0]&&AG.r[1]);for(const t of[[0,2],[1,3]])if(t.some(q=>H[q])&&!t.some(q=>AG.r[q]))return false;return true;}   // ダブルスはチームごとに1人押せばよい（パーティのリーダーでない人は押せないので、全員を待つと永久に始まらなかった）
-function agCheck(){if(!NET||!NET.host)return;if(agAll()){if(phase!=='over'){setTimeout(agCheck,300);return;}agReset();$('res').classList.add('hide');NET.send({t:'again'});startMatch(0);return;}NET.send({t:'againRdy',r:Object.keys(AG.r).map(Number)});agUI();}
+function agCheck(){if(!NET||!NET.host)return;if(agAll()){if(phase!=='over'){setTimeout(agCheck,300);return;}agReset();$('res').classList.add('hide');NET.send({t:'again',h:NET.multi&&NET.human?NET.human.slice():undefined});startMatch(0);return;}NET.send({t:'againRdy',r:Object.keys(AG.r).map(Number)});agUI();}
 function agIn(seat){AG.r[seat]=1;if(seat&1)AG.op=1;agCheck();}
 $('rAgain').onclick=()=>{if(NET&&NET.ok&&agOn()&&phase==='over'){if(AG.me)return;AG.me=1;if(NET.host){AG.r[0]=1;agCheck();}else NET.send({t:'againReq'});agUI();return;}$('res').classList.add('hide');if(NET&&NET.ok&&NET.multi){if(NET.host){NET.send({t:'again'});startMatch(0);}else{$('res').classList.remove('hide');NET.send({t:'againReq'});}}else if(NET&&NET.ok){NET.send({t:'again'});startMatch(NET.host?0:1);}else if(NET){goHome();}else startMatch();};
 $('rHome').onclick=goHome;
@@ -2371,7 +2371,7 @@ function onNet(m){if(!m||!m.t)return;if(m.t==='lobby'){NET.multi=true;NET.seat=m
  if(m.t==='againReq'&&NET&&NET.host&&!NET.multi&&agOn()){agIn(1);return;}
  if(m.t==='againRdy'){const r=Array.isArray(m.r)?m.r:[];AG.op=NET.multi?r.some(q=>(q&1)!==(NET.seat&1)):r.includes(0);agUI();return;}
  const MU=!!(NET&&NET.multi),fs=m.fs||0,o=MU?P[nL(fs)]:P[1];if(MU&&(!o||!DBL))return;
- if(m.t==='again'){agReset();$('res').classList.add('hide');startMatch(MU?(NET.seat&1):(NET.host?0:1));}
+ if(m.t==='again'){agReset();$('res').classList.add('hide');if(MU&&Array.isArray(m.h)&&m.h.length===4)NET.human=m.h.map(v=>v?1:0);startMatch(MU?(NET.seat&1):(NET.host?0:1));}   // m.h：部屋を作った人から見た、いま人がいる席（抜けた人の席は0。前は始めの1回しか届かず、入った側は抜けた人に気づけなかった）
  else if(m.t==='ping')NET.send({t:'pong',a:m.a});
  else if(m.t==='pong'){const x=Math.min(0.3,(performance.now()-m.a)/2000);NET.lat=NET.latN?NET.lat*0.7+x*0.3:x;NET.latN=(NET.latN||0)+1;NET.ms=Math.round(NET.lat*2000);}
  else if(m.t==='p'){if(MU&&o===P[0])return;if(m.k!=null){if(m.k<=(o.netK||0)&&(o.netK||0)-m.k<1e4)return;o.netK=m.k;}const f=MU&&!nFlip(fs)?1:-1;o.netPos={x:f*m.x,z:f*m.z,vx:f*(m.vx||0),vz:f*(m.vz||0),at:T};o.sta=m.s;}
@@ -2401,7 +2401,7 @@ function netStep(dt){if(!NET||!NET.ok)return;netT+=dt;pingT+=dt;if(pingT>1){ping
  if(NET.multi&&NET.host&&P[3]){const a=[];for(let k=1;k<4;k++)if(P[k].ai){const w=wv(P[k]);a.push([k,+P[k].x.toFixed(3),+P[k].z.toFixed(3),w[0],w[1]]);}if(a.length)NET.send({t:'pc',a});}}
 
 /* ---------- 毎コマ ---------- */
-let LITE=0,slow=0,LAND=false,camZ=3.5,camL=0;const MOBQ=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);   // スマホは描く細かさを1.5倍までにする（熱くならないように）
+let LITE=0,slow=0,slowS=0,LAND=false,camZ=3.5,camL=0;const MOBQ=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);   // スマホは描く細かさを1.5倍までにする（熱くならないように）
 let RW=0,RH=0;function resize(){const cvE=document.getElementById('cv'),w=(cvE&&cvE.clientWidth)||innerWidth,h=(cvE&&cvE.clientHeight)||innerHeight;RW=w;RH=h;   // 実際に見えている大きさで描く
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,[MOBQ?1.5:2,1.25,0.85][LITE]));renderer.setSize(w,h,false);camera.aspect=w/h;
  LAND=w>=h;const hf=CAM?30:w<h?13.7:9;camera.fov=LAND&&!CAM?(window.__CAMF||46):cl(2*Math.atan(Math.tan(hf*Math.PI/180)/camera.aspect)*180/Math.PI,28,80);camera.updateProjectionMatrix();}
@@ -2421,8 +2421,20 @@ let lastDraw=0;
 /* 熱くならないように：試合中は1秒に60回まで（120回の画面では1回おき）、ホームは30回、ほかの画面で3Dが隠れている間は描かない */
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
+/* 画質を自動で下げる（2026-12-17）：前は試合中に1秒50コマ未満が3秒続くたびに下げ、二度と戻さなかった。試合の始めの読み込みや、
+   省電力モードなどで1秒30コマに止められている端末（画質を下げても速くならない）でも下がり、「急に画質が悪くなった」になっていた。
+   ・試合の始めと、画面に戻ってすぐの4秒は数えない
+   ・下げた後の5秒で、コマ数が下げる前より15%以上増えなければ、下げても速くならない端末とみて元に戻し、その後は自動では下げない */
+let liteHold=0,litePh='menu',liteChk=null,liteOff=0;
+document.addEventListener('visibilitychange',()=>{liteHold=performance.now()+4000;slow=0;});
+function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;litePh=phase;
+ if(phase==='menu'||document.hidden||now<liteHold){slow=0;slowS=0;return;}
+ if(liteChk){liteChk.s+=n;if(++liteChk.k>=5){const c=liteChk;liteChk=null;if(c.s/c.k<c.f*1.15&&LITE===c.from+1){LITE=c.from;liteOff=1;resize();}}return;}
+ if(liteOff)return;
+ if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
+ if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/16e';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -2843,7 +2855,7 @@ requestAnimationFrame(frame);
   for(const r of $('uCm').querySelectorAll('input')){for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());
    r.addEventListener('input',()=>{const c=camSet(r.dataset.k,r.value*sg(r.dataset.k));for(const x of $('uCm').querySelectorAll('input')){const k=x.dataset.k;if(x!==r&&+x.value!==c[k]*sg(k))x.value=c[k]*sg(k);$('uCm').querySelector('[data-n="'+k+'"]').textContent=F[k](c[k]);}});}}
  function drawOp(){const row=(l,h)=>'<div class="up ug" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;height:58px;padding:0 14px;border-radius:14px"><span class="uo2" style="flex:1;font-size:18px;text-align:left">'+l+'</span>'+h+'</div>',bt=(t,a,c,w,nt)=>'<div class="up '+c+' uc tp" data-a="'+a+'" style="width:'+w+'px;height:40px;font-size:15px"><span class="uo2"'+(nt?' data-nt="1"':'')+'>'+t+'</span></div>',cv=volGet();
-  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130))+row('ブロックした人',bt('すべて解除','unblk','ug',130))+row('プライバシーポリシー',bt('ひらく','priv','ug',130))+row('アカウントを削除',bt('削除','adel','ur',130));
+  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.matchMedia&&matchMedia('(any-pointer:fine)').matches&&matchMedia('(any-hover:hover)').matches?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130))+row('ブロックした人',bt('すべて解除','unblk','ug',130))+row('プライバシーポリシー',bt('ひらく','priv','ug',130))+row('アカウントを削除',bt('削除','adel','ur',130));
   const r=$('uVol');for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());r.addEventListener('input',()=>{volSet(r.value/100);$('uVolN').textContent=r.value+'%';});r.addEventListener('change',()=>{try{initAudio();sfx('h4',0.5,1);}catch(e){}});}
  function show(v){cur=v;window.__CAMPV=v==='Cm';if(v==='Cm')drawCm();if(v==='Op')drawOp();if(v==='T')drawT();if(v==='Y')drawY();if(v==='G'&&window.frDraw)window.frDraw();if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
  window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
@@ -2894,7 +2906,7 @@ requestAnimationFrame(frame);
  const hd0=homeDraw;window.homeDraw=function(){hd0();draw();};
  const gh0=goHome;window.goHome=function(){gh0();show('H');};$('rHome').onclick=window.goHome;
  const sr0=showResult;window.showResult=function(win){if(DEMO)return sr0(win);const PROT=!win&&!!window.SS_PROT;   /* 通信が切れてどちらが切ったか分からない試合：ランクは減らない。前はここで見ていなくて、減っていないのに「−15」と出ていた */
-  const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1],xp=20+my*2+(win?30:0),lpd=PROT?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp),lv0=PRF.lv;
+  const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1],xp=20+my*2+(win?30:0),lpd=PROT||(NET&&NET.dq&&NET.dq.off)?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=10+(win?20:0),lg0=lgOf(PRF.lp),lv0=PRF.lv;
   sr0(win);const lg1=lgOf(PRF.lp),nx=LG[lg1+1];draw();
   const T=$('rT2');T.textContent=win?'WIN!':'LOSE';T.style.color=win?'#ffe066':'#c9c0ee';$('rA2').textContent=my;$('rB2').textContent=op;$('rO2').textContent=MODE==='cpu'?'CPU':((typeof NET!=='undefined'&&NET&&NET.opNm)||'RIVAL');
   $('rS2').innerHTML=[[(m.shots?Math.round(100*m.perf/m.shots):0)+'%','PERFECT'],[m.shots,'打った数'],[m.smPts,'スマッシュ得点'],[m.maxR,'最長ラリー'],[m.jsN,'ジャンプスマ']].map(a=>'<div class="up ud ucl" style="width:76px;height:64px;gap:2px"><div class="uo2" style="font-size:22px;line-height:24px;color:#ffe066;font-weight:400">'+a[0]+'</div><div class="uo1" style="font-size:9.5px;line-height:13px;color:#e4dcff">'+a[1]+'</div></div>').join('');
@@ -5779,7 +5791,10 @@ if(m&&m.t==='ffend'){try{
  /* 途中で抜けた相手に負けを付ける：試合の始めに番号を決めて両方がサーバーへ届け、相手が切れたら残った側が申し出る */
  function fmNew(){try{if(!NET||!NET.host||NET.fm||!A||!NET.opId||!rated())return;NET.fm=rid12();NET.ffd=0;NET.send({t:'fmid',m:NET.fm});call('rstart',{m:NET.fm,op:NET.opId,q:1});}catch(e){}}
  const sm1=window.startMatch;window.startMatch=function(){const r=sm1.apply(this,arguments);try{if(NET&&NET.host&&NET.rand&&!NET.multi){NET.fm=null;fmNew();}
-   if(NET&&NET.multi&&NET.dq&&!window.__RP){NET.dq.n=NET.dq.n==null?0:(NET.dq.n|0)+1;NET.dq.sent=0;}   /* ダブルスのランダムで「もう一度」：前は2試合目から結果を送らず、レートが動かなかった（2026-12-13）。その部屋で何試合目かを数える（全員が同じ数になる） */
+   if(NET&&NET.multi&&NET.dq&&!window.__RP){NET.dq.n=NET.dq.n==null?0:(NET.dq.n|0)+1;NET.dq.sent=0;
+    /* 2026-12-17：だれかが抜けた後の「もう一度」（抜けた人の席はCPU）は、レートとランクを動かさない。前は相手の2人が抜けてもレートの試合のままで、
+       CPUに負けるとレートが減り、勝っても数えられなかった（サーバーも相手の合図が無い試合は決めないようにした） */
+    NET.dq.off=(NET.dq.n|0)>0&&Array.isArray(NET.human)&&[0,1,2,3].some(q=>!NET.human[q])?1:0;if(NET.dq.off)setTimeout(()=>{try{say('抜けた人がいるので、この試合はレートとランクが動きません',1800);}catch(e){}},150);}   // サーブの数え（2秒から）より前に出す   /* ダブルスのランダムで「もう一度」：前は2試合目から結果を送らず、レートが動かなかった（2026-12-13）。その部屋で何試合目かを数える（全員が同じ数になる） */
   }catch(e){}return r;};
  /* 相手のタブが突然消えると、切れたと分かるまで40秒以上かかる。試合中は毎秒信号が来るので、12秒とだえたら抜けたとみなす */
  setInterval(()=>{try{const n=NET;if(!n||!n.started||!n.ok||!n.rand||n.multi||n.stub||n.ffd||phase==='over'||!n.rxAt||document.hidden)return;if(Date.now()-n.rxAt>15000)window.ssFf(n);}catch(e){}},2000);
@@ -5791,9 +5806,12 @@ if(m&&m.t==='ffend'){try{
  /* 対戦中の合図：5秒おきにサーバーへ送る。途切れていた側が「抜けた側」になる（回線を切った側が、戻ってきて先に申し出ても勝てないように） */
  /* 2026-12-13：合図に本人の鍵を付ける（前は付いていなくて、にせの合図で負けを勝ちにできた）。ダブルスのランダムでも送る（負けた側が結果を送らずに閉じた時、勝った側の結果だけでレートを決める証拠になる） */
  const dqKey=n=>n&&n.dq&&n.dq.code?n.dq.code+((n.dq.n|0)?'r'+(n.dq.n|0):''):'';
- const hbSend=fin=>{try{const n=NET;if(!n||!n.started||!n.rand||n.stub||!A||n.self||typeof phase==='undefined'||(!fin&&phase==='over')||phase==='menu'||window.__RP)return;const m=n.multi?dqKey(n):n.fm;if(!m)return;
+ const hbSend=fin=>{try{const n=NET;if(!n||!n.started||!n.rand||n.stub||!A||n.self||typeof phase==='undefined'||(!fin&&phase==='over')||phase==='menu'||window.__RP)return;const m=n.multi?(n.dq&&n.dq.off?'':dqKey(n)):n.fm;if(!m)return;
    fetch(API+'rhb',{method:'POST',body:JSON.stringify({m,id:A.id,sec:A.sec,s:[pts[0]|0,pts[1]|0],sv:(typeof server!=='undefined'&&server===0)?1:0,aw:n.multi?0:ssAw(n),q:1}),keepalive:true}).catch(()=>{});}catch(e){}};
  setInterval(()=>hbSend(0),5000);
+ /* 点が動いたら、5秒を待たずにすぐ合図を送る（2026-12-17）：通信が切れて点数で決める時、サーバーは相手の最後の合図の点数を使う。
+    前は合図が5秒おきだけで、切れる直前に入った点が相手の合図に間に合わず、勝っていた点数が1点少なく数えられることがあった */
+ {let hbK='';setInterval(()=>{try{const n=NET;if(!n||!n.started||typeof pts==='undefined')return;const k=(pts[0]|0)+'-'+(pts[1]|0);if(k!==hbK){const f=hbK!=='';hbK=k;if(f)hbSend(0);}}catch(e){}},300);}
  /* ダブルスのランダム：試合が終わった時の点数も送る（最後の合図から終わりまでに点が動いていても、相手チームの結果だけで決められるように） */
  window.ssHbFin=()=>{try{if(NET&&NET.multi&&NET.dq)hbSend(1);}catch(e){}};
  window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
@@ -5933,12 +5951,12 @@ if(m&&m.t==='ffend'){try{
     前は、接続が閉じると NET.ok が false になって rated() が通らず、勝った側の結果がサーバーに送られなかった（勝ったのにレートが上がらない。負けた瞬間に抜けた相手のレートも減らない）。
     点数で終わった試合（サーバーに確認中＝ffd ではない）で、試合の番号と相手の番号があれば、接続が閉じていても結果を送る。サーバーは今までどおり、相手の端末の合図の点数と合う時だけ勝ちを認める */
  const ratedEnd=()=>{try{const n=NET;return !!n&&!n.ok&&!!n.rand&&!n.multi&&!n.stub&&!!n.started&&!n.ffd&&!!n.fm&&!!n.opId&&!!A&&!window.__RP&&!window.SCR&&!window.DEMO;}catch(e){return false;}};
- const sr1=window.showResult;window.showResult=function(win){try{const n=NET;if(!win&&n&&n.rand&&!n.stub&&!window.__RP&&window.ssLqMark){const m=n.multi?dqKey(n):n.fm;if(m)ssLqMark(m);}}catch(e){}   // この試合の負けは、いまこの画面でランクを引く（あとで二重に引かないための印）
+ const sr1=window.showResult;window.showResult=function(win){try{const n=NET;if(!win&&n&&n.rand&&!n.stub&&!window.__RP&&window.ssLqMark&&!(n.dq&&n.dq.off)){const m=n.multi?dqKey(n):n.fm;if(m)ssLqMark(m);}}catch(e){}   // この試合の負けは、いまこの画面でランクを引く（あとで二重に引かないための印）
   const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
    else if((rated()||ratedEnd())&&NET.opId){
    if(NET.host){const m=NET.fm||rid12();try{NET.send({t:'rmid',m});}catch(e){}rkSend(m,win);}
    else if(rkPend){rkSend(rkPend,win);rkPend=null;}else{rkLast={t:Date.now(),win};const fm=NET.fm,op=NET.opId,me=rkLast;if(fm)setTimeout(()=>{try{if(rkLast===me){rkLast=null;rkSend(fm,win,0,0,op).catch(()=>{});}}catch(e){}},4000);}}   // 部屋を作った側から試合の番号が4秒届かない時（相手がすぐ閉じた）：試合の始めに受け取った番号で送る
-   if(A&&NET&&NET.multi&&NET.dq&&NET.ok&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO&&!NET.dq.sent){NET.dq.sent=1;try{window.ssHbFin&&ssHbFin();}catch(e){}rk2Send(NET.dq.code,win,0,NET.dq.n|0);}}catch(e){}return r;};
+   if(A&&NET&&NET.multi&&NET.dq&&!NET.dq.off&&NET.ok&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO&&!NET.dq.sent){NET.dq.sent=1;try{window.ssHbFin&&ssHbFin();}catch(e){}rk2Send(NET.dq.code,win,0,NET.dq.n|0);}}catch(e){}return r;};
  async function rk2Send(code,win,k,n){const j=await call('rate2',{code,n:n|0,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j.id)W=j;
   if(j.wait&&k<8){setTimeout(()=>rk2Send(code,win,k+1,n),4000);return;}if(j.d&&!(k===0&&j.wait))toast('ダブルスのレート '+(j.d>0?'+':'')+j.d+'（'+(j.drt||j.rt)+'）');}
  const mt=()=>{if(!mountHome()){setTimeout(mt,500);return;}mount();draw();boot();};mt();
