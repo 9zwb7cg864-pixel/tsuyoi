@@ -219,6 +219,81 @@ body.menu .stb,body.menu #fps{display:none}
 #bdPick{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,6,24,.82);z-index:11}#bdPick .card{width:min(700px,94vw);max-height:90vh;background:linear-gradient(180deg,#3b1f6e,#25124a);border:2px solid #6c4bd1;border-radius:18px;padding:10px 12px;box-shadow:0 6px 0 #160a30;display:flex;flex-direction:column;text-align:left}.bdt{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.bdt b{font:900 16px system-ui}#bdX{width:36px;height:36px;border-radius:10px;background:#4b2a8c;color:#fff;font:900 18px system-ui;padding:0}
 #bdList{overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px}.bdg{grid-column:1/-1;font:900 13px system-ui;color:var(--sub);margin-top:4px}.bdi{display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:7px 9px;border-radius:12px;background:#ffffff12;color:#fff;border:2px solid transparent;font:inherit}.bdi i{width:20px;height:20px;border-radius:50%;border:2px solid #fff;grid-row:1/3}.bdi em{font-style:normal;font-size:22px;grid-row:1/3;text-align:center}.bdi b{font:900 14px system-ui}.bdi span{font:600 11px/1.35 system-ui;color:#e8defa}.bdi small{margin-left:6px;font:900 10px system-ui;padding:1px 6px;border-radius:6px}.bdi small.gain{background:#2f9e5a}.bdi small.use{background:#c2410c}.bdi.on{border-color:var(--acc)}.bdi.lock,.bdi.used{opacity:.45}
 #help{position:fixed;inset:0;display:grid;place-items:center;background:rgba(20,6,24,.8);z-index:11}#help .card{max-width:min(720px,94vw);text-align:center}
+/* ホームの雪は vH の中だけ。画面を離れると描画もアニメーションも止まる。 */
+#xmSnow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#xmSnow i{position:absolute;top:-8px;border-radius:50%;background:white;animation:xmFall linear infinite}
+@keyframes xmFall{to{transform:translate(34px,var(--fall))}}
+@media(prefers-reduced-motion:reduce){#xmSnow{display:none}}
+#start #xmHome,#vXm button{padding:0;cursor:pointer;color:white;font:inherit;line-height:1.16;appearance:none;touch-action:manipulation}
+#start #xmHome{left:calc(max(14px,var(--sal)) + 88px);top:68px;width:144px;height:116px;overflow:hidden;padding:0;background:#1d1169 url(ui/xm_bg.webp?v=1) 50% 0/auto 150% no-repeat;border:3px solid #200e35;box-shadow:0 4px 0 #200e35,0 8px 12px rgba(0,0,0,.35)}
+#xmHome img{height:96px;position:absolute;top:-6px;left:6px}
+#xmHome b{position:absolute;bottom:0;left:0;right:0;padding:5px 1px 3px;background:#e62f47;border-top:3px solid #ffe797;font-size:14px;white-space:nowrap}
+#xmHome small{display:block;color:#ffec93;font-size:11px}
+#xmHome em{display:none}
+#xmHome i.bx{position:absolute;right:4px;bottom:30px;width:44px;height:44px;background:url(ui/xm_box.webp?v=1) center/contain no-repeat;animation:xmWob 1.6s ease-in-out infinite}
+#uTitle,.ssTitle{display:block;color:#ffdf86;line-height:13px;font-size:11px;letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#uTitle:empty{display:none}
+#vH [data-a=name]:has(#uTitle:not(:empty)) .ubar{display:none}
+#vXm.on{display:block}
+#vXm .xmPanel{position:absolute;left:50%;top:122px;transform:translateX(-50%);width:868px;max-width:calc(100% - 2*max(14px,var(--sal)));height:280px;border-radius:18px;padding:14px 16px 12px}
+#vXm .xmTabs{position:absolute;left:0;right:0;top:68px;display:flex;justify-content:center;gap:10px}
+#vXm .xmTab{width:196px;height:42px;font-size:17px}
+#vXm .xmTab.on{color:#170a2e}
+#vXm .xmTab.on span{-webkit-text-stroke:0;text-shadow:none;color:#170a2e}
+#vXm .xmRow{display:flex;gap:6px;align-items:center;justify-content:center;height:100%;padding-bottom:22px}
+#vXm .xmCell{width:72px;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7px 3px 8px;flex:none}
+#vXm .xmCell.today{transform:scale(1.1);z-index:2;margin:0 5px}
+#vXm .xmCell.today .uo1,#vXm .xmCell.today .uo2{color:#170a2e;-webkit-text-stroke:0;text-shadow:none}
+#vXm .xmCell img.ic{position:relative;z-index:1;width:58px;height:54px;object-fit:contain}
+#vXm .xmCell.done img.ic,#vXm .xmCell.miss img.ic{opacity:.5}
+#vXm .xmCell.miss{filter:grayscale(.6);opacity:.75}
+#vXm .xmCk{position:absolute;width:58px;height:48px;top:44px;left:50%;margin-left:-29px;z-index:2}
+#vXm .xmRays{position:absolute;z-index:0;left:50%;top:50%;width:170px;height:170px;margin:-85px 0 0 -85px;pointer-events:none;animation:xmSpin 9s linear infinite}
+@keyframes xmSpin{to{transform:rotate(360deg)}}
+#vXm .xmTag{position:absolute;bottom:-13px;padding:1px 9px;border-radius:9px;font-size:11px;box-shadow:none;white-space:nowrap;z-index:3}
+#vXm .xmMascot{width:80px;align-self:flex-end;height:100%;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-right:4px}
+#vXm .xmMascot img{width:80px;height:150px;object-fit:contain;object-position:bottom}
+#vXm .xmNote{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#e4dcff}
+#vXm .xmBig{font-size:30px}
+#vXm .xmMile{width:168px;height:166px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 6px 12px;flex:none}
+#vXm .xmMile img.ic{width:84px;height:72px;object-fit:contain}
+#vXm .xmMile.next{transform:scale(1.06)}
+#vXm .xmMile.next .uo1,#vXm .xmMile.next .uo2{color:#170a2e;-webkit-text-stroke:0;text-shadow:none}
+#vXm .xmMeter{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:14px}
+#vXm .xmMeter .ubar{flex:1;height:18px;border-radius:10px}
+#vXm .xmMeter .ubar i{background:linear-gradient(180deg,#bff6ff,#4ccdf0)}
+#vXm .xmGear{width:186px;height:98px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 6px 9px}
+#vXm .xmGear img.ic{width:58px;height:58px;object-fit:contain}
+#vXm .xmPrice{display:flex;align-items:center;gap:5px;padding:2px 12px;border-radius:14px;font-size:16px;box-shadow:none}
+#vXm .xmPrice s{font-size:12px;opacity:.75}
+#vXm .xmOff{position:absolute;top:-10px;right:-8px;padding:2px 7px;border-radius:10px;font-size:12px;transform:rotate(8deg);box-shadow:none}
+#vXm [aria-disabled]{opacity:.6;cursor:default}
+#vXm.xmBg{background:#1d1169 url(ui/xm_bg.webp?v=1) center top/cover no-repeat}
+#vXm .xmFlakes{position:absolute;inset:0;overflow:hidden;pointer-events:none;--fall:460px}
+#vXm .xmFlakes i{position:absolute;top:-8px;border-radius:50%;background:#fff;animation:xmFall linear infinite}
+#vXm .xmLogo{position:absolute;left:50%;top:2px;height:62px;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 4px 0 #170a2e)}
+#vXm .xmGlass{background:rgba(23,10,46,.62);border:3px solid #170a2e;border-radius:18px;box-shadow:0 4px 0 #170a2e}
+#vXm .xmStage{position:absolute;left:0;right:0;top:118px;bottom:0;display:flex;align-items:flex-end;justify-content:center;padding:0 max(14px,var(--sar)) 34px max(14px,var(--sal))}
+#vXm .xmSanta{position:absolute;left:max(0px,var(--sal));bottom:22px;height:176px;pointer-events:none;filter:drop-shadow(0 6px 4px rgba(0,0,0,.35))}
+#vXm .xmDays{display:flex;gap:6px;align-items:flex-end;margin-left:118px}
+#vXm .xmDay{width:72px;display:flex;flex-direction:column;align-items:center;position:relative}
+#vXm .xmDay .dt{padding:1px 8px;border-radius:10px;font-size:13px;margin-bottom:4px;box-shadow:none;white-space:nowrap}
+#vXm .xmDay .bx{width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 4px 0 rgba(23,10,46,.5))}
+#vXm .xmDay .rw{margin-top:4px;display:flex;align-items:center;gap:3px;padding:2px 7px;border-radius:11px;font-size:12px;white-space:nowrap;box-shadow:none}
+#vXm .xmDay .rw img{width:22px;height:20px;object-fit:contain}
+#vXm .xmDay.today{width:104px;margin:0 4px}
+#vXm .xmDay.today .bx{width:100px;height:100px;animation:xmWob 1.6s ease-in-out infinite;position:relative;z-index:2}
+#vXm .xmDay.today .xmRays{top:44%;width:210px;height:210px;margin:-105px 0 0 -105px}
+#vXm .xmDay.miss .bx{filter:grayscale(1) brightness(.75);opacity:.7}
+#vXm .xmDay.done .bx{opacity:.8}
+#vXm .xmDay .ck{position:absolute;width:52px;height:42px;left:50%;margin-left:-26px;top:36px;z-index:3}
+#vXm .xmDay .pop{position:absolute;top:-58px;left:50%;width:64px;height:56px;margin-left:-32px;object-fit:contain;z-index:3;animation:xmPop 1.6s ease-in-out infinite}
+@keyframes xmWob{0%,70%,100%{transform:rotate(0) scale(1)}76%{transform:rotate(-7deg) scale(1.04)}84%{transform:rotate(6deg) scale(1.04)}92%{transform:rotate(-3deg)}}
+@keyframes xmPop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#vXm .xmGrid{display:grid;grid-template-columns:repeat(4,190px);gap:12px 14px;justify-content:center;padding-top:2px}
+#xmIntro{position:absolute;top:100%;left:0;right:0;display:flex;justify-content:space-between;pointer-events:none;gap:6px}
+#xmIntro div{width:178px}
+#xmIntro b{border-radius:10px;padding:4px 6px;color:#ffe191;background:#17102feb;text-align:center;display:block;line-height:15px;font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #res{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(20,6,24,.72)}
 .rbox{background:linear-gradient(180deg,#3b1f6e,#25124a);border:2px solid #6c4bd1;box-shadow:0 5px 0 #160a30,0 10px 30px rgba(0,0,0,.5);border-radius:20px;padding:12px 22px;text-align:center;width:min(560px,92vw)}
 #rTitle{font:900 40px system-ui;letter-spacing:.12em;text-shadow:0 4px 0 #160a30}#rScore{font:800 20px system-ui}
@@ -1954,7 +2029,7 @@ function rkHit(hi,perf){if(window.RKBFIX===false||!B.live||!B.zb||B.hitter<0||tm
  if(pl.rkD<RM){sfx('h0',0.8,0.6);pop('CRACK!','#ff8a5a',at);return;}
  sfx('h0',1,0.45);shake=Math.max(shake,0.5);if(!pl.rkS){pl.rkS=1;pl.rkD=0;if(window.rkUse&&pl.rkSp!=null)rkUse(pl,pl.rkSp);pop('BROKEN! SPARE','#ff4a4a',at);return;}
  pop('BROKEN!','#ff2414',at);rkLose(tm(hi));}   // ゾーン中のジャンプスマッシュをPERFECT以外で受けると傷が入る。2回で壊れて予備に替わり、予備も壊れたら負け
-function rkLose(t){if(phase==='over')return;if(NET?.lunch)NET.lunch.broken=true;const w=1-t;phase='over';B.live=false;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);setTimeout(()=>showResult(w===0),1500);if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
+function rkLose(t){if(phase==='over')return;if(NET?.lunch)NET.lunch.broken=true;if(NET?.xmRoom)NET.xmRoom.broken=true;const w=1-t;phase='over';B.live=false;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);setTimeout(()=>showResult(w===0),1500);if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
 function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[type]&&Math.abs(p0.z)<2.2?(B.netK||0)+1:0;
  if(pl.jmp&&pl.jmp.read&&Math.abs(p0.z)<3&&p0.y>=1.2&&(type==='kill'||type==='push'))type=p0.y>=1.65&&Math.hypot(p0.x-pl.x,p0.z-pl.z)<=0.95?'kill':'push';   // 読みで跳んだ時は、打つ瞬間に球の真下近くまで入れていれば叩き
  if(type==='smash'&&ex&&ex.g&&power<0.3&&!inAir(pl))type='halfsmash';
@@ -2353,7 +2428,7 @@ function bdPick(k){const t=tkMine(),cur=t[k];
  for(const x of $('bdList').querySelectorAll('button:not([disabled])'))x.onclick=()=>{const nt=tkMine();nt[k]=x.dataset.id||null;const ex={curve:'slice',slice:'curve'}[nt[k]];PRF.tech=nt;pfSave();$('bdPick').classList.add('hide');bdHome();};}
 $('bdX').onclick=()=>$('bdPick').classList.add('hide');
 /* 試合に持ち込む：自分はホームで選んだビルド、CPUは付けない、オンラインの相手は相手から届いたもの */
-function bdApply(){if(window.rkApply)rkApply();for(const q of P)if(q&&!q.isNet)q.gr=null;P[0].gr=!DEMO&&window.grMine?grMine():null;P[0].bld=null;P[0].tech=DEMO?[]:tkMine().filter(Boolean);if(!P[1].isNet){P[1].bld=null;P[1].tech=[];}if(NET&&NET.ok)NET.send({t:'bld',jv:NET.multi?undefined:1,b:null,tk:P[0].tech,rk:P[0].rkt|0,rs:P[0].rkSp!=null?P[0].rkSp:null,gr:P[0].gr||null});bdReset();}   // 今はお試しの技だけ。前のソースとトッピングは止めてある
+function bdApply(){if(window.rkApply)rkApply();for(const q of P)if(q&&!q.isNet)q.gr=null;P[0].gr=!DEMO&&window.grMine?grMine():null;P[0].bld=null;P[0].tech=DEMO?[]:tkMine().filter(Boolean);if(!P[1].isNet){P[1].bld=null;P[1].tech=[];}if(NET&&NET.ok)NET.send({t:'bld',titleKey:window.ssTitleKey?.(),jv:NET.multi?undefined:1,b:null,tk:P[0].tech,rk:P[0].rkt|0,rs:P[0].rkSp!=null?P[0].rkSp:null,gr:P[0].gr||null});bdReset();}   // 今はお試しの技だけ。前のソースとトッピングは止めてある
 
 
 pfLoad();homeDraw();if(!DEMO&&!DBG){document.body.classList.add('menu');$('start').classList.add('hs');}
@@ -2571,7 +2646,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17m';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17n';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -2899,7 +2974,7 @@ requestAnimationFrame(frame);
  const btn=(a,c,t,w,id)=>'<div class="up ug '+c+' uc tp" data-a="'+a+'" style="width:'+w+'px;height:46px;font-size:18px"><span class="uo2"'+(id?' id="'+id+'"':'')+'>'+t+'</span></div>';
  const U=document.createElement('div');U.id='u2';U.innerHTML='<div class="u2s" id="u2s">'+
  '<div class="uv on" id="vH">'+
-  '<div class="up ua ug tp uL" data-a="name" style="top:10px;width:236px;height:52px;display:flex;align-items:center;gap:9px;padding:0 10px"><div class="uc ub" style="width:36px;height:36px;border-radius:50%;border:3px solid '+INK+';font-size:17px;flex:none"><span class="uo2" id="uLv"></span></div><div><div class="uo2 uel unm" style="font-size:16px;line-height:18px;max-width:170px"></div><div class="uo1" id="uLg" style="font-size:11px;line-height:13px;color:#7fe3ff"></div><div class="ubar b" style="height:8px;border-width:2px;width:150px;margin-top:3px"><i id="uLb"></i></div></div></div>'+
+  '<div class="up ua ug tp uL" data-a="name" style="top:10px;width:236px;height:52px;display:flex;align-items:center;gap:9px;padding:0 10px"><div class="uc ub" style="width:36px;height:36px;border-radius:50%;border:3px solid '+INK+';font-size:17px;flex:none"><span class="uo2" id="uLv"></span></div><div><div class="uo2 uel unm" style="font-size:16px;line-height:18px;max-width:170px"></div><div class="uo1" id="uTitle" data-nt="1"></div><div class="uo1" id="uLg" style="font-size:11px;line-height:13px;color:#7fe3ff"></div><div class="ubar b" style="height:8px;border-width:2px;width:150px;margin-top:3px"><i id="uLb"></i></div></div></div>'+
   '<div class="up ua ud uc" style="right:calc(max(14px,var(--sar)) + 54px);top:10px;height:40px;padding:0 14px 0 9px;gap:7px;border-radius:20px;font-size:19px"><i class="ucn"></i><span class="uo2 uco">0</span></div>'+
   '<div class="up ua ug uc tp uR" data-a="help" style="top:10px;width:44px;height:40px;font-size:24px"><img src="ui/ic2_gear.webp?v=1" draggable="false" style="width:28px;height:28px;pointer-events:none"></div>'+
   '<div class="up ua ug ucl tp uL" data-a="go:S" style="top:78px;width:80px;height:66px"><div id="uSa" style="font-size:24px;line-height:30px;height:38px;display:flex;align-items:center"></div><span class="uo2" style="font-size:12px;line-height:16px">ソース</span></div>'+
@@ -4617,10 +4692,11 @@ const rkM=(ti,x,sub,price,buy,end)=>modal('<div class="uo3" style="font-size:18p
 const rkOw=()=>true;   // ショップの能力表示・試し打ち（全員に公開）
 const gDs=(k,x)=>{try{return window.__grDbg&&k!=='rk'?'<div class="uo1" style="font-size:12px;line-height:17px;color:#ffe9a8;margin:4px 0 2px;text-align:center;white-space:normal;max-width:300px">'+__grDbg.desc(k,x)+'</div>':'';}catch(e){return '';}};   // シューズ・ガット・被り物の性能（ショップの確認画面に出す）
 const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'';}catch(e){return '';}};   // ラケットの性能と得意ショット（ショップの確認画面に出す）
- const GDE=()=>Date.now()>=Date.UTC(2027,1,1)-9*3600e3;   // ギアの一覧からの直接購入は2027年1月31日まで
+ const GDE=()=>!!W?.xmas&&W.xmas.now>=W.xmas.directEnd;   // ギアの一覧からの直接購入は2027年1月31日まで
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
  const call=async(a,b)=>{
+  if(APP)b={...b,xmUi:1};
   if(APP&&(a==='xclaim'||a==='xshare'))return {err:'forbidden'};
   const epoch=iapEpoch,account=A;try{
   // 復帰・付与中の通信が途切れたままでも次の確認を止めない。
@@ -4740,7 +4816,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
 
  /* ---- サーバーで買ったもの（キャラ・ギア）を手元の持ち物にも入れる ---- */
  window.ssAdFree=()=>!!(W&&(W.pass||W.bpu));   // 広告なし：月パス、またはこのシーズンのバトルパスをアップグレードした人（動画の広告を入れるときはこれで分ける）
- function own(){if(!W||typeof PRF==='undefined')return;let ch=false;
+ function own(){if(!W||typeof PRF==='undefined')return;xmSync();let ch=false;
   if(!PRF.ch||typeof PRF.ch!=='object')PRF.ch={own:{},eq:'sausage'};for(const k of W.chars||[])if(!PRF.ch.own[k]){PRF.ch.own[k]=1;ch=true;}
   if(W.cos&&W.cos.length){if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};for(const k of W.cos)if(!PRF.cos.own[k]){PRF.cos.own[k]=1;ch=true;}}
   const G=W.gear||{};
@@ -4790,9 +4866,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      if(j&&j._s===401){kcDrop(k);return boot();}   // もう使えない鍵（アカウントを消した・ほかへ引き継いだ）：捨てて、次の鍵か新しいアカウントへ
      return setTimeout(boot,30000);}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   const fresh=!A&&!((typeof PRF!=='undefined'&&PRF.games)|0);migNote();
-  if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lxReceive(A,j.lunch);lastSave='';push(true);}
+  if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lxReceive(A,j.lunch);xmSync();lastSave='';push(true);}
   else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');if(APP)kcDrop(A);localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
-  if(pull())return;
+  xmSync();if(pull())return;
   if(APP){kcSync();kcOther();}
   if(fresh){inAppAsk();a2Ask();}
   appLkAsk();annSanta();
@@ -4869,6 +4945,272 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  window.spToast=toast;
 
  /* ---- ホーム：ジェムの数（エナジーの左）とショップのボタン ---- */
+ /* 称号はサーバーで解放した鍵を、表示する側の言語で引く。 */
+ const xmText=(ja,en)=>window.ssLang==='ja'?ja:en;
+ const titleNames={holyNight:['聖夜のスマッシャー','Holy Night Smasher']};
+ const titleName=id=>Object.hasOwn(titleNames,id)?xmText(...titleNames[id]):'';
+ const titleLine=(id,light=false)=>titleName(id)?'<small data-nt="1" class="ssTitle" style="color:'+(light?'#64370e':'#ffdf86')+'">✦ '+titleName(id)+'</small>':'';
+ const xmGear=(kind,id)=>W?.xmas?.active&&W.xmas.sale?.[kind]?.includes(String(id));
+ const xmTickets=()=>xmText('衣装ガチャ10連券 ','Costume 10-draw tickets × ')+(W?.ctk10|0)+xmText('枚','');
+ let xmPage=0,xmBusy=false,xmTimer=0,xmScheduled=null;
+ function xmSync(){
+  const total=W?.xmas?.coins|0;
+  if(!total||typeof PRF==='undefined'||!PRF||reloading||window.__pfLock)return;
+  const done=PRF.xmCoin|0;
+  if(total<=done)return;
+  PRF.coin=(PRF.coin|0)+total-done;PRF.xmCoin=total;pfSave();
+  for(const n of document.querySelectorAll('.uco'))n.textContent=PRF.coin;
+ }
+ // 日付はサーバーで切り替える。端末の時計は参照せず、次の境界で読み直す。
+ function xmSchedule(x){
+  clearTimeout(xmTimer);if(!x||x.next<=x.now)return;
+  const check=async()=>{
+   if(document.hidden||reloading)return;
+   const j=await refresh();
+   if(!j){xmTimer=setTimeout(check,30000);return;}
+   if($('vXm')?.classList.contains('on'))xmRender();
+  };
+  xmTimer=setTimeout(check,Math.min(86400000,(x.next-x.now)*1000+500));
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&A&&W?.xmas&&!reloading&&(!APP||phase==='menu'))refresh().then(j=>{if(j&&$('vXm')?.classList.contains('on'))xmRender();});
+ });
+ // 称号の文字列は相手の通信から受け取らず、公開プロフィールを照会する。
+ window.ssTitleKey=()=>W?.titleKey||'';
+ let intro=null;
+ function showTitles(){
+  const bar=$('xmIntro');if(!bar||!intro)return;
+  for(const side of [0,1]){
+   const col=bar.children[side];col.replaceChildren();
+   for(const i of [side,side+2]){
+    const label=titleName(intro.keys[i]);if(!label)continue;
+    const b=document.createElement('b'),n=intro.net;
+    const nm=n?.multi?(n.roster||[])[(i+n.seat)%4]:'';
+    b.textContent=(nm?ngSafe(String(nm)).slice(0,12)+' · ':'✦ ')+label;
+    if(nm){b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';}
+    col.append(b);
+   }
+  }
+ }
+ function beginTitles(){
+  $('xmIntro')?.remove();intro=null;
+  if(!$('tvS')||window.SCR||window.__RP||DEMO||window.PRAC)return;
+  const box=document.createElement('div');box.id='xmIntro';box.dataset.nt='1';box.innerHTML='<div></div><div></div>';
+  $('tvS').append(box);intro={net:NET,keys:[W?.title],seen:new Set()};showTitles();
+  setTimeout(()=>{if($('xmIntro')===box){box.remove();intro=null;}},4200);
+ }
+ async function peerTitle(m){
+  const view=intro,n=NET;if(!view||!n||view.net!==n||typeof m.titleKey!=='string'||!/^[a-f0-9]{16}$/.test(m.titleKey))return;
+  const i=n.multi?nL(m.fs|0):1;if(!i||view.seen.has(i))return;view.seen.add(i);
+  const j=await call('prof',{pk:m.titleKey});
+  if(view!==intro||n!==NET||!j.prof)return;
+  view.keys[i]=j.prof.title;showTitles();
+ }
+ const xmHuman=n=>n&&n.ok&&n.started&&!n.stub&&(!n.rand||n.multi&&!n.dq)&&!n.self&&!window.__RP&&!window.SCR&&!DEMO&&!window.PRAC&&
+    (!n.multi||[0,1,2,3].every(i=>n.human?.[i]));
+ async function xmJoin(n,m){
+  if(!xmHuman(n)||!A||!W?.xmas?.active||n.xmRoom)return;
+  const room=n.xmRoom={seat:n.multi?n.seat:n.host?0:1,size:n.multi?4:2};
+  const j=await call('xmstart',{...room,m});
+  if(!j.m||NET!==n||n.xmRoom!==room)return;
+  room.m=j.m;if(n.host)n.send({t:'xmRoom',m:j.m});
+ }
+ function xmMatch(){
+  beginTitles();if(!NET)return;
+  NET.xmRoom=null;
+  if(NET.host)xmJoin(NET);
+ }
+ // 人どうしの部屋では全員が途中の得点も一度届ける。CPUの席では送れない。
+ async function xmPlay(n){
+  const room=n?.xmRoom;
+  if(!room?.m||room.play||room.sent||phase==='over'||phase==='menu'||pts[0]+pts[1]<2||!xmHuman(n))return;
+  room.play=call('xmplay',{m:room.m,size:room.size,seat:room.seat,score:pts.slice()});
+  const j=await room.play;
+  if(!j.ok&&n.xmRoom===room&&['net','waiting','score'].includes(j.err)&&(room.retries|0)<4){
+   room.retries=(room.retries|0)+1;setTimeout(()=>{room.play=null;},1600);
+  }
+ }
+
+ // 試合で増えた雪の結晶を、結果の画面で見せる：真ん中に増えた数だけ出て、右上のイベントの数へ飛んで数が増える
+ function xmFly(gain,total){
+  try{document.getElementById('xmFly')?.remove();}catch(e){}
+  const L=document.createElement('div');L.id='xmFly';L.dataset.nt='1';
+  L.style.cssText='position:fixed;inset:0;z-index:80;pointer-events:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
+  const ic='ui/xm_flake.webp?v=1';
+  L.innerHTML='<div id="xmFlyP" class="up ud uc" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));height:44px;padding:0 14px 0 8px;gap:6px;border-radius:22px;font-size:20px;opacity:0">'+
+   '<img src="'+ic+'" style="width:32px;height:32px"><span class="uo1" style="font-size:11px;color:#ffe699;line-height:12px;text-align:left">'+xmText('クリスマス<br>イベント','Christmas<br>Event')+'</span><span class="uo2" id="xmFlyN">'+(total-gain)+'</span><span class="uo1" style="font-size:13px;color:#c9c0ee">/100</span></div>'+
+   '<div id="xmFlyG" class="uo3" style="position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:26px;color:#bff6ff;opacity:0;white-space:nowrap">'+xmText('雪の結晶','Snowflakes')+' +'+gain+'</div>';
+  document.body.appendChild(L);
+  const P=L.querySelector('#xmFlyP'),N=L.querySelector('#xmFlyN'),G=L.querySelector('#xmFlyG');
+  P.animate([{opacity:0,transform:'translateY(-14px)'},{opacity:1,transform:'none'}],{duration:260,fill:'forwards'});
+  G.animate([{opacity:0,transform:'translate(-50%,10px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:240,delay:120,fill:'forwards'});
+  const vw=innerWidth,vh=innerHeight,size=Math.min(96,vh*.2),gap=size*1.1;
+  let shown=total-gain;
+  for(let i=0;i<gain;i++){
+   const f=document.createElement('img');f.src=ic;f.style.cssText='position:absolute;width:'+size+'px;height:'+size+'px;left:'+(vw/2-size/2+(i-(gain-1)/2)*gap)+'px;top:'+(vh*.34)+'px;opacity:0';
+   L.appendChild(f);
+   f.animate([{opacity:0,transform:'scale(.2) rotate(-90deg)'},{opacity:1,transform:'scale(1.18) rotate(10deg)',offset:.7},{opacity:1,transform:'scale(1) rotate(0)'}],{duration:340,delay:80+i*110,fill:'forwards',easing:'ease-out'});
+   const go=()=>{
+    const a=f.getBoundingClientRect(),b=P.querySelector('img').getBoundingClientRect();
+    const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
+    const fly=f.animate([{transform:'translate(0,0) scale(1) rotate(0)'},{transform:'translate('+dx*.35+'px,'+(dy*.35-40)+'px) scale(.8) rotate(120deg)',offset:.4},{transform:'translate('+dx+'px,'+dy+'px) scale(.3) rotate(300deg)'}],{duration:520,easing:'ease-in',fill:'forwards'});
+    fly.onfinish=()=>{f.remove();shown++;N.textContent=shown;
+     P.animate([{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:220});
+     try{if(window.sfx)sfx('point');}catch(e){}
+     if(shown>=total){G.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});
+      setTimeout(()=>{P.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'}).onfinish=()=>L.remove();},1100);}
+    };
+   };
+   setTimeout(go,900+i*160);
+  }
+  setTimeout(()=>{try{L.remove();}catch(e){}},6000);
+ }
+ if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__xmFly=xmFly;
+ async function xmResult(win){
+  const n=NET;if(!A||!n||n.stub||window.__RP||window.SCR||DEMO||window.PRAC||!W?.xmas?.active)return;
+  const account=A,before=W.xmas.flakes;
+  if(!n.rand||n.multi&&!n.dq){
+   const room=n.xmRoom;
+   if(!xmHuman(n)||!room?.m||room.sent||!room.play||phase!=='over')return;
+   const args={m:room.m,seat:room.seat,size:room.size,score:pts.slice(),win:!!win,broken:!!room.broken};room.sent=true;
+   if(!(await room.play).ok||A!==account)return;
+   const j=await call('xmfinish',args);
+   if(j.err==='net'&&A===account)await call('xmfinish',args);
+  }
+  // 相手が先に戻った場合も、ホーム・イベントを開いた時に最新の残高を取る。
+  setTimeout(async()=>{
+   if(account!==A||reloading||document.hidden||NET&&NET!==n)return;
+   const j=await refresh(),gain=(j?.xmas?.flakes|0)-before;
+   if(gain>0&&gain<=3)xmFly(gain,j.xmas.flakes|0);
+  },2400);
+ }
+ function xmHome(){
+  const H=$('vH'),x=W?.xmas;if(!H)return;
+  if(x&&x!==xmScheduled){xmScheduled=x;xmSchedule(x);}
+  const label=$('uTitle'),name=titleName(W?.title);
+  if(name&&W.titleKey&&!$('xmProfile')&&$('vK')){
+   const btn=document.createElement('button');btn.id='xmProfile';btn.dataset.nt='1';
+   btn.style.cssText='position:absolute;top:52px;left:50%;transform:translateX(-50%);font-size:14px;padding:5px 16px';
+   btn.textContent='✦ '+name+'  › '+xmText('プロフィール','Profile');
+   btn.onclick=e=>{e.stopPropagation();ssProf({pk:W.titleKey});};$('vK').append(btn);
+  }
+  if(!name)$('xmProfile')?.remove();
+  if(label&&label.dataset.t!==(W?.title||'')){
+   label.dataset.t=W?.title||'';label.textContent=name?'✦ '+name:'';
+  }
+  if(!x?.active){$('xmSnow')?.remove();$('xmHome')?.remove();return;}
+  if(!$('xmSnow')){
+   const snow=document.createElement('div');snow.id='xmSnow';snow.setAttribute('aria-hidden','true');
+   for(let i=0;i<24;i++){
+    const dot=document.createElement('i'),z=2+i%4;
+    dot.style.cssText='left:'+(i*37%100)+'%;width:'+z+'px;height:'+z+'px;opacity:'+(0.45+i%5/10)+';animation-duration:'+(6+i%7)+'s;animation-delay:-'+(i*2.7%9)+'s';
+    snow.append(dot);
+   }
+   H.prepend(snow);
+   const b=document.createElement('button');b.className='up ua tp';b.id='xmHome';b.dataset.nt='1';
+   b.innerHTML='<img alt="" src="ui/cos_sausage_santa_big.webp"><i class="bx"></i><em>✦</em><b class="uo2">'+xmText('クリスマスイベント','Christmas Event')+'<small>12/19 – 12/26</small></b>';
+   b.onclick=e=>{e.stopPropagation();xmOpen();};H.append(b);
+  }
+  if(H.offsetHeight&&$('xmSnow').offsetHeight){
+   const height=(H.offsetHeight+12)+'px',style=$('xmSnow').style;
+   if(style.getPropertyValue('--fall')!==height)style.setProperty('--fall',height);
+  }
+ }
+ const xmImg=k=>'<img alt="" src="ui/'+({coin:'lb_coin2',gem:'lb_gems',gtk:'ic3_ticket',ctk10:'ic3_chticket',title:'ic2_medal1'})[k]+'.webp">';
+ function xmPrize(k,n){
+  if(k==='title')return titleName(n);
+  return {coin:xmText('コイン ','Coins × '),gem:xmText('ジェム ','Gems × '),gtk:xmText('ギアガチャ券 × ','Gear ticket × '),ctk10:xmText('衣装10連券 × ','Costume 10× pass × ')}[k]+(n|0);
+ }
+ const xmIcon=(k,n)=>'ui/'+(k==='coin'?(n>=800?'lb_coin3':n>=500?'lb_coin2':'lb_coin1'):k==='gem'?'lb_gems':k==='gtk'?'ic3_ticket':k==='ctk10'?'xm_ctk10':'ic2_medal1')+'.webp?v=1';
+ const xmAmt=(k,n)=>k==='coin'?'<i class="ucn" style="width:15px;height:15px"></i>'+n:k==='gem'?gemI(13)+n:k==='gtk'?xmText('ギア券×','Gear ×')+n:k==='ctk10'?xmText('衣装10連','Costume ×10'):titleName(n);
+ const xmFlakes=Array.from({length:28},(_,i)=>{const z=2+i%4;return '<i style="left:'+(i*37%100)+'%;width:'+z+'px;height:'+z+'px;opacity:'+(0.4+i%5/10)+';animation-duration:'+(7+i%7)+'s;animation-delay:-'+(i*2.7%9)+'s"></i>';}).join('');
+ function xmRender(){
+  const V=$('vXm'),x=W?.xmas;
+  if(!V)return;
+  if(!x?.active){if(V.classList.contains('on'))u2Show('H');return;}
+  const t=xmText,dark='color:#170a2e;-webkit-text-stroke:0;text-shadow:none';
+  const tabs=[t('毎日のプレゼント','Daily gifts'),t('雪の結晶','Snowflakes'),t('クリスマスセール','Christmas sale')];
+  let body='';
+  if(xmPage===0){
+   const days=x.gifts.map(([k,n],i)=>{
+    const d=i+19,ok=x.days.includes('2026-12-'+d),today=x.day===d,miss=d<x.day&&!ok,next=d===x.day+1;
+    const cls=today?'today':ok?'done':miss?'miss':'';
+    return '<div class="xmDay '+cls+'">'+
+     '<div class="up '+(today?'uk':ok||miss?'ugy':next?'ub':'ug')+' uc uo1 dt"'+(today?' style="font-size:14px"':'')+'>'+(today?t('今日','Today'):next?t('明日','Tomorrow'):'12/'+d)+'</div>'+
+     (today?'<img class="xmRays" alt="" src="ui/lb_rays.webp?v=1">':'')+
+     '<img class="bx" alt="" src="ui/'+(ok?'xm_box_open':'xm_box')+'.webp?v=1">'+
+     (ok&&!today?'<img class="ck" alt="" src="ui/lb_check.webp?v=1">':'')+
+     '<div class="up '+(today?'uy':'ud')+' uc uo1 rw"'+(today?' style="'+dark+';font-size:14px;padding:3px 10px"':'')+'>'+'<img alt="" src="'+xmIcon(k,n)+'">'+(k==='coin'||k==='gem'?n:'×'+n)+'</div>'+
+     (today&&ok?'<div class="uo1" style="font-size:11px;color:#7dff9a;margin-top:2px">✓ '+t('受け取り済み','Collected')+'</div>':miss?'<div class="uo1" style="font-size:11px;color:#c9c0ee;margin-top:2px">'+t('終了','Missed')+'</div>':'')+
+     '</div>';
+   }).join('');
+   body='<img class="xmSanta" alt="" src="ui/cos_sausage_santa_big.webp?v=1"><div class="xmDays">'+days+'</div>'+
+    '<div class="uo1 xmNote" style="bottom:8px">'+t('毎日ゲームに来るだけで、その日のプレゼントを自動で受け取れます（過ぎた日の分はもらえません）','Log in each day to get that day’s gift automatically (missed days expire)')+'</div>';
+  }else if(xmPage===1){
+   const f=x.flakes|0,nextStep=x.steps.find(([v])=>f<v);
+   body='<div class="xmMeter"><span class="uo3 xmBig"><img alt="" src="ui/xm_flake.webp?v=1" style="width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:4px">'+f+'</span><span class="uo2" style="font-size:16px;color:#e4dcff">/ 100</span><div class="ubar b"><i style="width:'+Math.min(100,f)+'%"></i></div></div>'+
+    '<div class="xmRow" style="height:auto;gap:16px">'+x.steps.map(([v,k,n])=>{
+     const done=f>=v,isNext=nextStep&&nextStep[0]===v;
+     return '<div class="up '+(done?'ugy':isNext?'uy next':'ug')+' xmMile">'+
+      '<div class="uo2" style="font-size:16px"><img alt="" src="ui/xm_flake.webp?v=1" style="width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:4px">'+v+'</div><img class="ic" alt="" src="'+xmIcon(k,n)+'"'+(done?' style="opacity:.55"':'')+'>'+
+      '<div class="uo2 uc" style="font-size:14px;gap:3px;white-space:nowrap">'+(k==='title'?'✦ '+titleName(n):xmAmt(k,n))+'</div>'+
+      (done?'<img class="xmCk" alt="" src="ui/lb_check.webp?v=1" style="top:52px">':'')+
+      (isNext?'<div class="up uk uc uo1 xmTag">'+t('あと'+(v-f)+'個',(v-f)+' to go')+'</div>':'')+'</div>';
+    }).join('')+'</div>'+
+    '<div class="uo1 xmNote">'+t('ランダム・フレンド対戦で 勝ち3個・負け1個。CPU入りの試合は数えません','Random / friend matches: win 3, lose 1. Matches with CPU don’t count')+'</div>';
+  }else{
+   let g='';
+   for(const kind of ['sh','gt'])for(const id of x.sale[kind]){
+    const item=window.__grDbg?.LIST[kind]?.[id];if(!item)continue;
+    const have=W.gear?.[kind]?.includes(id)||PRF.gr?.[kind]?.own?.[id];
+    g+='<div role="button" class="up '+(have?'ugy':'ug')+' tp xmGear" '+(have?'aria-disabled="true"':'data-gear="'+kind+':'+id+'"')+'>'+
+     (have?'':'<div class="up ur uc uo1 xmOff">-20%</div>')+
+     '<img class="ic" alt="" src="ui/gi_'+kind+'.webp?v=1"><div class="uo2" style="font-size:14px">'+esc2(window.ssT?ssT(item.n):item.n)+'</div>'+
+     (have?'<div class="up ud uc uo1 xmPrice">'+t('持っている','Owned')+'</div>':'<div class="up uy uc xmPrice" style="'+dark+'">'+gemI(13)+'<b>'+(x.price|0)+'</b><s>480</s></div>')+'</div>';
+   }
+   body='<div class="xmGrid">'+g+'</div><div class="uo1 xmNote">'+t('スーパーレアのシューズとガットが 12/26 まで 2割引き。12/27〜1/31 は「すべてのギア」で480ジェム','SR shoes & strings 20% off until Dec 26. Dec 27–Jan 31: 480 gems in All Gear')+'</div>';
+  }
+  V.innerHTML='<div role="button" class="up ua ug ub uc tp uL" data-back style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ '+t('もどる','Back')+'</span></div>'+
+   '<div class="xmFlakes">'+xmFlakes+'</div>'+(window.ssLang==='ja'?'<img class="xmLogo" alt="クリスマスイベント" src="ui/xm_title.webp?v=1">':'<div class="ua umid uo3" style="top:10px;font-size:25px;pointer-events:none">Christmas Event</div>')+
+   '<div class="up ua ud uc uR" style="top:10px;height:40px;padding:0 14px 0 9px;gap:7px;border-radius:20px;font-size:19px">'+gemI(19)+'<span class="uo2">'+(W.gem|0).toLocaleString()+'</span></div>'+
+   '<div class="xmTabs">'+tabs.map((n,i)=>'<div role="button" class="up '+(i===xmPage?'uy on':'ug')+' uc tp xmTab" data-page="'+i+'"><span class="uo2">'+n+'</span></div>').join('')+'</div>'+
+   (xmPage===0?'<div class="xmStage">'+body+'</div>':'<div class="xmGlass xmPanel">'+body+'</div>')+
+   (W?.ctk10>0?'<div class="ua uR uo1" style="top:56px;font-size:12px;color:#ffe699">'+xmTickets()+'</div>':'');
+ }
+ function xmOpen(){
+  let V=$('vXm');
+  if(!V){
+   V=document.createElement('div');V.id='vXm';V.className='uv xmBg';V.dataset.nt='1';$('u2s').append(V);
+   V.onclick=e=>{
+    const b=e.target.closest('[data-back],[data-page],[data-gear],button');if(!b||xmBusy)return;e.stopPropagation();
+    if(b.hasAttribute('data-back')){u2Show('H');return;}
+    if(b.dataset.page!=null){xmPage=+b.dataset.page;xmRender();return;}
+    if(b.dataset.gear){
+     const [kind,id]=b.dataset.gear.split(':'),item=__grDbg.LIST[kind]?.[id];if(!item||!xmGear(kind,id))return;
+     modal('<div class="uo3" style="font-size:20px">'+esc2(item.n)+'</div><div style="font-size:52px">'+giI(kind)+'</div>'+gDs(kind,item)+
+      '<div class="uc" style="gap:6px;margin:8px">'+gemI(21)+' '+(W.xmas.price|0)+xmText(' で購入しますか？',' · Buy this gear?')+'</div>'+
+      btn(xmText('購入する','Buy'),'xmBuy:'+kind+':'+id,'uy',210)+btn(xmText('やめる','Cancel'),'x','ugy',150,36,14));
+    }
+   };
+  }
+  xmPage=0;u2Show('Xm');xmRender();
+  refresh().then(j=>{if(j&&V.classList.contains('on'))xmRender();});
+ }
+ async function xmBuy(kind,id){
+  if(xmBusy||!xmGear(kind,id))return;
+  xmBusy=true;const account=A;
+  try{
+   const j=await call('buy',{kind,k:id,xmas:1});
+   if(!sameAccount(account))return;
+   close();
+   if(j.id===A.id){W=j;own();draw();push(true);toast(xmText('購入しました！ ビルドで装備できます','Purchased! Equip it in Build.'));}
+   else{
+    toast(j.err==='gem'?xmText('ジェムが足りません','Not enough gems'):j.err==='have'?xmText('所持済みです','Already owned'):j.err==='ended'?xmText('セールは終了しました','Sale ended'):xmText('購入結果を確認できませんでした','Could not confirm purchase'));
+    await refresh();
+   }
+   xmRender();
+  }finally{xmBusy=false;}
+ }
  function mountHome(){const H=$('vH');if(!H)return false;if($('uGem'))return true;if(!$('uEn'))return false;
   const e=document.createElement('div');e.id='uGem';e.className='up ua ud uc tp';e.style.cssText='top:10px;height:40px;padding:0 12px 0 9px;gap:6px;border-radius:20px;font-size:19px';
   e.innerHTML=gemI(20)+'<span class="uo2" id="uGemN">0</span><span class="up uy uc" style="width:22px;height:22px;border-radius:50%;border-width:2.5px;font-size:16px;color:'+INK+';box-shadow:none;margin-right:-6px">+</span>';
@@ -5088,7 +5430,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const gaPool=(g,rr)=>g==='rk'?(window.RKD||[]).filter(y=>y.r===rr&&!y.std&&!y.lim):((window.__grDbg&&__grDbg.LIST[g])||[]).filter(y=>y.r===rr&&!y.std);
  (function(){const st=document.createElement('style');st.textContent='#spGa{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle,#2a1260,#0b0418 75%);color:#fff;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;cursor:pointer;overflow:hidden}#spGa.on{display:flex}#spGa .ray{position:absolute;width:150vmax;height:150vmax;border-radius:50%;opacity:0;transition:opacity .5s}#spGa.go .ray{opacity:.85;animation:spgspin 6s linear infinite}@keyframes spgspin{to{transform:rotate(360deg)}}#spGa .it{position:relative;transform:scale(.1) rotate(-200deg);opacity:0;transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .3s}#spGa.go .it{transform:scale(1) rotate(0);opacity:1}#spGa .tx{position:relative;text-align:center;opacity:0;transform:translateY(16px);transition:all .4s .45s}#spGa.go .tx{opacity:1;transform:none}#spGa .box{position:relative;width:120px;height:120px;border:4px solid #170a2e;border-radius:24px;animation:spgshake .5s ease-in-out infinite}@keyframes spgshake{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) scale(1.06)}}#spGa .fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#spGa.go .fl{animation:spgflash .5s ease-out}@keyframes spgflash{0%{opacity:.95}100%{opacity:0}}#spGa .grid{position:relative;display:grid;grid-template-columns:repeat(5,92px);gap:10px}#spGa .cell{width:92px;height:104px;border:3px solid #170a2e;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;transition:transform .25s}#spGa .cell.shut{animation:spgshake .6s ease-in-out infinite}#spGa .cell.op{animation:spgpop .35s ease-out}@keyframes spgpop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}#spGa .cell.sr.op{box-shadow:0 0 18px 6px #ffd23f}#spGa .gim{width:min(44vh,240px)!important;height:min(44vh,240px)!important;margin:-40px 0 -24px!important;display:block;position:static!important;filter:drop-shadow(0 0 2px rgba(255,255,255,.85))}#spGa .gic{display:none}#spGa .cell .gim{width:64px!important;height:64px!important;margin:0!important}#spGa .cell svg,#spGa .cell img{max-width:80px;max-height:56px}#spGa .mv{position:absolute;inset:0;background:#07030f}#spGa .mv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#spGa .mv .tn,#spGa .mv .ry{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}#spGa .mv .ry{inset:auto;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;border-radius:50%;mix-blend-mode:screen;animation:spgspin 5s linear infinite}#spGa .mv.shk{animation:spgmv .4s linear}@keyframes spgmv{0%{transform:translate(0,0) scale(1.06)}12%{transform:translate(var(--sa),calc(var(--sa)*-.7)) scale(1.06)}25%{transform:translate(calc(var(--sa)*-.9),calc(var(--sa)*.6)) scale(1.05)}40%{transform:translate(calc(var(--sa)*.6),calc(var(--sa)*.5)) scale(1.04)}55%{transform:translate(calc(var(--sa)*-.45),calc(var(--sa)*-.4)) scale(1.03)}72%{transform:translate(calc(var(--sa)*.25),calc(var(--sa)*.2)) scale(1.02)}100%{transform:none}}#spGa .mfl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}#spGa .shd{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .5s cubic-bezier(.2,.7,.4,1),opacity .5s ease-in;z-index:2;pointer-events:none}#spGa .mv .bk{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,transparent 10%,#000 27%);z-index:1}#spGa .mv .ck{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;filter:drop-shadow(0 0 3px #fff)}#spGa .mv.hb video{animation:spghb .55s ease-in-out infinite}@keyframes spghb{0%,100%{transform:scale(1)}18%{transform:scale(1.07)}36%{transform:scale(1.01)}52%{transform:scale(1.05)}}#spGa .mv video.rb{animation:spgrb .5s linear infinite}@keyframes spgrb{from{filter:hue-rotate(0deg) saturate(1.8)}to{filter:hue-rotate(360deg) saturate(1.8)}}#spGa .mv video.rw{filter:grayscale(1) contrast(1.3)}#spGa .ci{position:absolute;left:-10%;width:120%;top:50%;height:120px;margin-top:-60px;background:linear-gradient(90deg,#170a2e,#ffd23f 18%,#fff3b0 50%,#ffd23f 82%,#170a2e);border-top:5px solid #170a2e;border-bottom:5px solid #170a2e;transform:skewY(-5deg) translateX(110%);display:flex;align-items:center;justify-content:center;gap:18px;z-index:2;pointer-events:none;animation:spgci .85s cubic-bezier(.2,.9,.3,1) forwards}#spGa .ci img{height:150px;width:150px;object-fit:cover;border-radius:50%;border:5px solid #170a2e;margin:-20px 0}@keyframes spgci{0%{transform:skewY(-5deg) translateX(110%)}22%,78%{transform:skewY(-5deg) translateX(0)}100%{transform:skewY(-5deg) translateX(-110%)}}#spGa .ht{position:absolute;top:50%;left:100%;margin-top:-80px;white-space:nowrap;font-size:130px;line-height:160px;color:#ffd23f;z-index:2;pointer-events:none;animation:spght 1s linear forwards;font-style:italic}@keyframes spght{to{left:-90%}}#spGa .rwt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:90px;color:#fff;z-index:2;pointer-events:none;opacity:.9}#spGa .cell.wt{visibility:hidden}#spGaSk{position:absolute;right:max(14px,var(--sar,0px));top:14px;height:36px;padding:0 16px;font-size:14px;z-index:4;opacity:.85}';document.head.appendChild(st);})();
  function gaTab(){try{gaVid(GAV.src);gaVid(GAV.src10);}catch(e){}try{if(window.sfxLoad)for(const k of ['chg','brk','gn','gr','gsr'])sfxLoad(k==='chg'||k==='brk'?'g'+k:k,'ui/ga_'+k+'.mp3?v=1');}catch(e){}
-  return gaTab0();}
+  return (W?.ctk10>0?'<div class="uo2" data-nt="1" style="text-align:center;font-size:13px;color:#ffe699;margin-bottom:6px">'+xmTickets()+'</div>':'')+gaTab0();}
  function gaTab0(){const coin=typeof PRF!=='undefined'?(PRF.coin|0):0,nm=(GEARK.find(x=>x[0]===gk)||[])[1]||'';
   if(!document.getElementById('gaCss')){const st=document.createElement('style');st.id='gaCss';st.textContent='@keyframes gaSpin{to{transform:rotate(360deg)}}@keyframes gaPul{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}@keyframes gaFlt{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}'+
    '.gaRay{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;background:repeating-conic-gradient(rgba(255,230,140,.16) 0 9deg,transparent 9deg 18deg);animation:gaSpin 16s linear infinite;pointer-events:none}'+
@@ -5147,6 +5489,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   image(head,'ui/ch_'+C.k+'.webp?v=1','width:84px;height:84px;border-radius:14px;border:3px solid '+INK+';object-fit:cover;flex:none;position:relative;background:#fff2;box-shadow:0 3px 0 '+INK);
   const desc=div(head,'','flex:1;min-width:0;position:relative;text-align:left');
   div(desc,'uo3','font-size:24px;line-height:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap',p.nm||'NONAME').dataset.nt='1';
+  if(titleName(p.title))div(desc,'uo1 ssTitle','font-size:13px;line-height:17px','✦ '+titleName(p.title)).dataset.nt='1';
   const tags=div(desc,'','display:flex;align-items:center;gap:6px;margin-top:4px');
   const badge='height:22px;padding:0 9px;border-radius:11px;border:2px solid '+INK+';color:'+INK+';font-weight:900;font-size:12px;background:';
   make(tags,'span','uc',badge+'#ffd23f','Lv '+(p.lv|0||1));
@@ -5399,7 +5742,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
   if(j&&(j.ok||j.err==='done')){if(m)m.got=1;if(j.ok){toast('ジェムを '+j.got+' 個受け取りました');try{if(window.sfx)sfx('point');}catch(e){}}}else toast('受け取れませんでした。もう一度どうぞ');
   modal(mlHtml(),440);draw();}
- function draw(){if(!mountHome())return;vtBan();v2Ban();bnBan();glBan();glAsk();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
+ function draw(){if(!mountHome())return;xmHome();vtBan();v2Ban();bnBan();glBan();glAsk();xcBan();ncBan();svBan();rkBtn();mailBtn();mlLoad();rrShow();const N=$('uGemN');if(N)N.textContent=W?(W.gem|0).toLocaleString():'-';
   const en=$('uEn'),g=$('uGem');if(en&&g){const r=parseFloat(en.style.right)||0;g.style.right=(r+en.offsetWidth+8)+'px';}
   const ad=$('enAd');if(ad&&W){const t=W.pass?'月パスで全回復':'▶ 動画を見て1回復';if(W.pass)ad.dataset.full='1';else delete ad.dataset.full;if(ad.textContent!==t)ad.innerHTML='<span>'+t+'</span>';}
   const V=$('vSp');if(V&&V.classList.contains('on'))body();}
@@ -5640,7 +5983,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function chEq(){return typeof PRF!=='undefined'&&PRF.ch&&PRF.ch.own&&PRF.ch.own[PRF.ch.eq]?PRF.ch.eq:'sausage';}
  function gearList(k){if(typeof PRF==='undefined')return [];
   if(k==='rk'){const own=(PRF.rk&&PRF.rk.own)||{0:1};return (window.RKD||[]).filter(r=>!r.std&&!r.lim&&!own[r.id]);}
-  if(!window.__grDbg)return [];__grDbg.inv();const own=PRF.gr[k].own;return (__grDbg.LIST[k]||[]).filter(x=>!x.std&&!own[x.id]);}
+  if(!window.__grDbg)return [];__grDbg.inv();const own=PRF.gr[k].own;return (__grDbg.LIST[k]||[]).filter(x=>!x.std&&!own[x.id]&&!xmGear(k,x.id));}
 
  let gaBusy=0;
  async function act(k,el){if(/^(ga:|gc:|gtk$)/.test(k)){if(gaBusy)return;gaBusy=1;setTimeout(()=>{gaBusy=0;},2500);}   // ガチャは連打で何回も引かれないように
@@ -5721,6 +6064,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    modal('<div class="uo3" style="font-size:20px">'+c.n+'を買いますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">300</span></div>'+btn('買う','cb:'+c.k,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('ct:')){const j=await call('buy',{kind:'ch',k:k.slice(3),tk:1});close();if(j.id){W=j;own();if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='tk')toast('キャラ引換券がありません');else toast('うまくいきませんでした');body();return;}   // バトルパスのキャラ引換券
   if(k.startsWith('cb:')){const j=await call('buy',{kind:'ch',k:k.slice(3)});close();if(j.id){W=j;own();PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}body();return;}
+  if(k.startsWith('xmBuy:')){const[,g,id]=k.split(':');return xmBuy(g,id);}
   if(k.startsWith('gb:')){const[,g,id]=k.split(':'),x=gearList(g).find(y=>String(y.id)===id);if(!x)return;if(GDE()){if(g==='rk')rkM('ラケットの能力',x,RN[x.r],'','','とじる');else modal('<div class="uo3" style="font-size:20px">'+x.n+'</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[x.r]+'"><span style="font-size:52px">'+giI(g)+'</span></div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[x.r]+'</div>'+gDs(g,x)+btn('とじる','x','ugy',140,34,13));return;}
    if(g==='rk'){rkM('解放しますか？',x,RN[x.r],'<div style="display:flex;align-items:center;gap:6px;margin-top:4px">'+gemI(20)+'<span class="uo3" style="font-size:20px">'+GEM[x.r]+'</span></div>',btn('解放する','gx:'+g+':'+id,'uy',130,40,15));return;}
    modal('<div class="uo3" style="font-size:20px">解放しますか？</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[x.r]+'">'+(g==='rk'?thumbRk(x.id):'<span style="font-size:52px">'+giI(g)+'</span>')+'</div><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[x.r]+'</div>'+gDs(g,x)+'<div style="display:flex;align-items:center;gap:6px;margin:6px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">'+GEM[x.r]+'</span></div>'+btn('解放する','gx:'+g+':'+id,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
@@ -5898,11 +6242,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let rnK='';const RNT=[['','シングルス'],['d','ダブルス'],['p','ペア']];
  function rnTabs(){const T=$('rnT');if(!T)return;T.innerHTML=RNT.map(t=>'<div class="up '+(rnK===t[0]?'uy':'ug')+' uc tp" data-rk="'+t[0]+'" style="pointer-events:auto;width:96px;height:40px;font-size:14px;'+(rnK===t[0]?'color:'+INK:'')+'"><span class="'+(rnK===t[0]?'':'uo2')+'">'+t[1]+'</span></div>').join('');if(!T.__on){T.__on=1;T.addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b)return;e.stopPropagation();rkOpen(b.dataset.rk);});}}
  function rkRow(i,x,me){if(!me)x=Object.assign({},x,{nm:ngSafe(x.nm||''),nm2:x.nm2!=null?ngSafe(x.nm2||''):undefined});const top=i<3&&i>=0;
-  if(x.nm2!=null){const hl=x.me;return '<div class="up '+(hl?'uy':'ug')+'" style="display:flex;align-items:center;gap:8px;height:50px;padding:0 14px 0 8px;margin-bottom:6px;border-radius:14px;box-sizing:border-box;'+(hl?'color:'+INK+';':'')+'">'+(top?ic2('medal'+(i+1),40):'<div class="'+(hl?'':'uo2 ')+'uc" style="width:40px;height:38px;flex:none;font-weight:900;font-size:'+(i>=99?13:19)+'px">'+(i+1)+'</div>')+chIco(x.ch||'sausage',32)+chIco(x.ch2||'sausage',32)+'<span class="'+(hl?'':'uo2')+'" style="flex:1;min-width:0;font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.nm||'NONAME')+' ＆ '+esc2(x.nm2||'NONAME')+'</span><span style="font-size:12px;font-weight:700;opacity:.85;white-space:nowrap">'+x.w+'勝 '+x.l+'敗</span><span class="'+(hl?'':'uo2')+'" style="min-width:60px;text-align:right;font-size:21px;font-weight:900;'+(hl?'':'color:#ffd23f')+'">'+x.rt+'</span></div>';}
+  if(x.nm2!=null){const hl=x.me;return '<div class="up '+(hl?'uy':'ug')+'" style="display:flex;align-items:center;gap:8px;height:50px;padding:0 14px 0 8px;margin-bottom:6px;border-radius:14px;box-sizing:border-box;'+(hl?'color:'+INK+';':'')+'">'+(top?ic2('medal'+(i+1),40):'<div class="'+(hl?'':'uo2 ')+'uc" style="width:40px;height:38px;flex:none;font-weight:900;font-size:'+(i>=99?13:19)+'px">'+(i+1)+'</div>')+chIco(x.ch||'sausage',32)+chIco(x.ch2||'sausage',32)+'<span class="'+(hl?'':'uo2')+'" style="flex:1;min-width:0;font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+'<span style="display:inline-block;vertical-align:middle;max-width:45%;overflow:hidden;text-overflow:ellipsis">'+esc2(x.nm||'NONAME')+titleLine(x.title,hl)+'</span> ＆ <span style="display:inline-block;vertical-align:middle;max-width:45%;overflow:hidden;text-overflow:ellipsis">'+esc2(x.nm2||'NONAME')+titleLine(x.title2,hl)+'</span>'+'</span><span style="font-size:12px;font-weight:700;opacity:.85;white-space:nowrap">'+x.w+'勝 '+x.l+'敗</span><span class="'+(hl?'':'uo2')+'" style="min-width:60px;text-align:right;font-size:21px;font-weight:900;'+(hl?'':'color:#ffd23f')+'">'+x.rt+'</span></div>';}
   return '<div '+(x.pk&&!me&&!x.me?'data-pf="pk:'+x.pk+'" ':'')+'class="up '+(me?'uy':'ug')+(x.pk&&!me&&!x.me?' tp':'')+'" style="display:flex;align-items:center;gap:10px;height:50px;padding:0 14px 0 8px;margin-bottom:6px;border-radius:14px;box-sizing:border-box;'+(me?'color:'+INK+';':'')+'">'+
    (top?ic2('medal'+(i+1),40):'<div class="'+(me?'':'uo2 ')+'uc" style="width:40px;height:38px;flex:none;font-weight:900;font-size:'+(i>=99?13:19)+'px">'+(i<0?'-':i+1)+'</div>')+
    chIco(x.ch||'sausage',38)+
-   '<span class="'+(me?'':'uo2')+'" style="flex:1;min-width:0;font-size:17px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.nm||'NONAME')+(me?'（あなた）':'')+'</span>'+
+   '<span class="'+(me?'':'uo2')+'" style="flex:1;min-width:0;font-size:17px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(x.nm||'NONAME')+(me?'（あなた）':'')+titleLine(x.title,me||x.me)+'</span>'+
    '<span style="font-size:12px;font-weight:700;opacity:.85;white-space:nowrap">'+x.w+'勝 '+x.l+'敗</span>'+
    '<span class="'+(me?'':'uo2')+'" style="min-width:64px;text-align:right;font-size:21px;font-weight:900;'+(me?'':'color:#ffd23f')+'">'+x.rt+'</span></div>';}
  async function rkOpen(k){if(!rkMount())return;rnK=typeof k==='string'?k:'';rnTabs();const P=rnK==='p',D=rnK==='d';if(window.u2Show)u2Show('Rnk');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vRnk');}
@@ -5911,7 +6255,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   W=Object.assign(W||{},j);
   $('rnSea').innerHTML='<span class="uo2">シーズン'+j.rs+'</span><span style="opacity:.85;margin-left:8px">あと '+left(j.rend)+'</span>';
   rnN=j.n;rnOff=j.top.length;rnBusy=false;$('rnL').innerHTML=j.top.length?j.top.map((x,i)=>rkRow(i,x,0)).join(''):'<div class="uo2" style="text-align:center;padding:40px;font-size:17px;line-height:1.8">まだ誰もいません<br><span style="font-size:14px">'+(P?'パーティを組んでダブルスランダムに入ろう！':D?'ダブルスランダムで勝って一番乗りしよう！':'ランダム対戦で勝って一番乗りしよう！')+'</span></div>';
-  $('rnMe').innerHTML=P?'<div class="up ud uc" style="height:50px;border-radius:14px;font-size:13px;padding:0 12px;white-space:normal;text-align:center"><span class="uo1">'+(j.my?'あなたのペアは '+j.my+' 位':'フレンドとパーティを組んでダブルスランダムに入ると、ペアの順位が付きます')+'</span></div>':rkRow(j.my?j.my-1:-1,{nm:(typeof PRF!=='undefined'&&PRF.name)||'YOU',ch:chEq(),w:D?j.drw:j.rw,l:D?j.drl:j.rl,rt:D?j.drt:j.rt},1);
+  $('rnMe').innerHTML=P?'<div class="up ud uc" style="height:50px;border-radius:14px;font-size:13px;padding:0 12px;white-space:normal;text-align:center"><span class="uo1">'+(j.my?'あなたのペアは '+j.my+' 位':'フレンドとパーティを組んでダブルスランダムに入ると、ペアの順位が付きます')+'</span></div>':rkRow(j.my?j.my-1:-1,{title:j.title,nm:(typeof PRF!=='undefined'&&PRF.name)||'YOU',ch:chEq(),w:D?j.drw:j.rw,l:D?j.drl:j.rl,rt:D?j.drt:j.rt},1);
   const bd=j.band||[],myr=D?j.drt:j.rt,cur=(bd.find(b=>myr>=b[0])||[0])[0];
   if(P){$('rnR').innerHTML='<div class="uo2" style="font-size:17px;text-align:center">ペアの順位</div><div style="font-size:12px;opacity:.9;line-height:1.6;margin-top:6px;white-space:normal">パーティで組んだ2人組ごとの順位です。<br>同じ相手と組み続けるほど、ペアのレートが育ちます。<br>報酬はありません（表示だけ）。</div>';return;}
   $('rnR').innerHTML='<div class="uo2" style="font-size:17px;text-align:center">シーズン報酬</div><div style="font-size:11px;text-align:center;opacity:.85;line-height:1.4">シーズン終了時のレートで<br>ジェムがもらえる</div>'+
@@ -6322,6 +6666,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(m&&m.t==='dp'){try{if(NET&&!NET.host&&!NET.multi&&NET.started&&phase!=='over'&&phase!=='menu'&&Array.isArray(m.p)){pts[0]=m.p[1]|0;pts[1]=m.p[0]|0;server=m.sv?0:1;B.live=false;try{updScore();}catch(e){}say(m.l===1?'通信がとぎれたため、相手の得点になりました':'相手の通信がとぎれたため、あなたの得点になりました',2200);endPoint(m.l===1?1:0);}}catch(e){}return;}   // とぎれた側の失点（部屋を作った側が決めて知らせる）
    if(m&&m.t==='rs'){try{if(window.ssFrz&&NET&&!NET.host&&!NET.multi&&NET.started&&(phase==='rally'||phase==='serve')){B.live=false;toServe();say('通信が戻りました。サーブからやり直します',1600);}}catch(e){}return;}   // 通信がとぎれた後のやり直し（部屋を作った側からの合図）
   /* 点数のずれ直し：部屋を作った側の点数を正とする。受けた側は点数・サーバーを合わせ、立ち位置がずれていたら並び直す */
+  if(m?.t==='xmRoom'){if(NET&&!NET.host&&(!NET.multi||m.fs===0))xmJoin(NET,m.m);return;}
+  if(m?.t==='bld')peerTitle(m);
   if(m&&m.t==='sc'){
    if(NET&&(NET.judge||m.jMatch!=null)&&m.jMatch!==NET.jMatch)return;
    try{if(NET&&!NET.host&&!NET.multi&&NET.started&&Array.isArray(m.p)&&phase!=='over'){const a0=m.p[1]|0,a1=m.p[0]|0,sv=m.sv?0:1,ch=pts[0]!==a0||pts[1]!==a1||server!==sv;
@@ -6357,7 +6703,7 @@ if(m&&m.t==='ffend'){try{
  const rid12=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
  /* 途中で抜けた相手に負けを付ける：試合の始めに番号を決めて両方がサーバーへ届け、相手が切れたら残った側が申し出る */
  function fmNew(){try{if(!NET||!NET.host||NET.fm||!A||!NET.opId||!rated())return;NET.fm=rid12();NET.ffd=0;NET.send({t:'fmid',m:NET.fm});call('rstart',{m:NET.fm,op:NET.opId,q:1});if(NET.lunch?.mode==='rand')lxJoin(NET,NET.fm);}catch(e){}}
- const sm1=window.startMatch;window.startMatch=function(){const r=sm1.apply(this,arguments);try{if(NET&&NET.host&&NET.rand&&!NET.multi){NET.fm=null;fmNew();}
+ const sm1=window.startMatch;window.startMatch=function(){const r=sm1.apply(this,arguments);try{xmMatch();}catch(e){}try{if(NET&&NET.host&&NET.rand&&!NET.multi){NET.fm=null;fmNew();}
    if(NET&&NET.multi&&NET.dq&&!window.__RP){NET.dq.n=NET.dq.n==null?0:(NET.dq.n|0)+1;NET.dq.sent=0;
     /* 2026-12-17：だれかが抜けた後の「もう一度」（抜けた人の席はCPU）は、レートとランクを動かさない。前は相手の2人が抜けてもレートの試合のままで、
        CPUに負けるとレートが減り、勝っても数えられなかった（サーバーも相手の合図が無い試合は決めないようにした） */
@@ -6380,7 +6726,7 @@ if(m&&m.t==='ffend'){try{
  setInterval(()=>hbSend(0),5000);
  /* 点が動いたら、5秒を待たずにすぐ合図を送る（2026-12-17）：通信が切れて点数で決める時、サーバーは相手の最後の合図の点数を使う。
     前は合図が5秒おきだけで、切れる直前に入った点が相手の合図に間に合わず、勝っていた点数が1点少なく数えられることがあった */
- {let hbK='';setInterval(()=>{try{const n=NET;if(!n||!n.started||typeof pts==='undefined')return;if(n.lunch)lxPlay(n);const k=(pts[0]|0)+'-'+(pts[1]|0);if(k!==hbK){const f=hbK!=='';hbK=k;if(f)hbSend(0);}}catch(e){}},300);}
+ {let hbK='';setInterval(()=>{try{const n=NET;if(!n||!n.started||typeof pts==='undefined')return;if(n.lunch)lxPlay(n);if(n.xmRoom)xmPlay(n);const k=(pts[0]|0)+'-'+(pts[1]|0);if(k!==hbK){const f=hbK!=='';hbK=k;if(f)hbSend(0);}}catch(e){}},300);}
  /* ダブルスのランダム：試合が終わった時の点数も送る（最後の合図から終わりまでに点が動いていても、相手チームの結果だけで決められるように） */
  window.ssHbFin=()=>{try{if(NET&&NET.multi&&NET.dq)hbSend(1);}catch(e){}};
  window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
@@ -6522,7 +6868,7 @@ if(m&&m.t==='ffend'){try{
     前は、接続が閉じると NET.ok が false になって rated() が通らず、勝った側の結果がサーバーに送られなかった（勝ったのにレートが上がらない。負けた瞬間に抜けた相手のレートも減らない）。
     点数で終わった試合（サーバーに確認中＝ffd ではない）で、試合の番号と相手の番号があれば、接続が閉じていても結果を送る。サーバーは今までどおり、相手の端末の合図の点数と合う時だけ勝ちを認める */
  const ratedEnd=()=>{try{const n=NET;return !!n&&!n.ok&&!!n.rand&&!n.multi&&!n.stub&&!!n.started&&!n.ffd&&!!n.fm&&!!n.opId&&!!A&&!window.__RP&&!window.SCR&&!window.DEMO;}catch(e){return false;}};
- const sr1=window.showResult;window.showResult=function(win){try{const n=NET;if(!win&&n&&n.rand&&!n.stub&&!window.__RP&&window.ssLqMark&&!(n.dq&&n.dq.off)){const m=n.multi?dqKey(n):n.fm;if(m)ssLqMark(m);}}catch(e){}   // この試合の負けは、いまこの画面でランクを引く（あとで二重に引かないための印）
+ const sr1=window.showResult;window.showResult=function(win){xmResult(win);try{const n=NET;if(!win&&n&&n.rand&&!n.stub&&!window.__RP&&window.ssLqMark&&!(n.dq&&n.dq.off)){const m=n.multi?dqKey(n):n.fm;if(m)ssLqMark(m);}}catch(e){}   // この試合の負けは、いまこの画面でランクを引く（あとで二重に引かないための印）
   const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
    else if((rated()||ratedEnd())&&NET.opId){
    if(NET.host){const m=NET.fm||rid12();try{NET.send({t:'rmid',m});}catch(e){}rkSend(m,win);}
