@@ -332,7 +332,7 @@ body.menu .stb,body.menu #fps{display:none}
 #cosFx .load{position:absolute;left:0;right:0;top:45%;font-size:27px;letter-spacing:3px}
 #cosFx.ten.ready .prize,#cosFx.ten:not(.ready) .tenResult{display:none}
 #cosFx.ten .back{left:0;width:100%;bottom:12px}
-#cosFx .tenResult .ribbon{height:62px;font-size:21px;margin:1px auto -1px;padding-bottom:6px}
+#cosFx .tenResult .tenGrid{margin-top:36px}
 #cosFx .tenGrid{display:grid;grid-template-columns:repeat(5,112px);justify-content:center;gap:10px 9px}
 #cosFx .tenCell{position:relative;border:3px solid #170a2e;border-radius:15px;box-shadow:0 4px #170a2e,inset 0 2px #fff8;padding-bottom:6px;font-size:13px;line-height:1.22}
 #cosFx .tenCell img{width:86px;height:86px;display:block;margin:-3px auto -4px}#cosFx .tenCell .cgI{width:76px;height:76px;margin:8px auto 1px}#cosFx .tenCell .cgI img{width:70px!important;height:70px!important}#cosFx .tenCell .cgI canvas{width:76px!important;height:76px!important}
@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18f';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18g';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4847,7 +4847,7 @@ requestAnimationFrame(frame);
   const im=new Image();im.onload=()=>{const gr=g.createRadialGradient(128,108,10,128,128,190);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#c9c1e6');g.fillStyle=gr;g.fillRect(0,0,256,256);g.drawImage(im,0,0,256,256);fx();};
   im.onerror=()=>{const j=new Image();j.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(j,8,0,200,200);badge();};j.src='ui/ch_'+x.ch+'.webp?v=1';};im.src=cosThumb(x);return t;}
  function cosTenGrid(items){
-  return '<div class="tenResult"><div class="ribbon uc uo2">衣装ガチャ 10連！</div><div class="tenGrid">'+items.map(({x,rank})=>
+  return '<div class="tenResult"><div class="tenGrid">'+items.map(({x,rank})=>
    '<div class="tenCell uo1'+(rank==='R'?' r':'')+'" style="background:'+RAR[rank].bg+'">'+cosIcoH(x)+
    '<b class="uo2" style="color:'+RAR[rank].c+'">'+rank+'</b><div>'+skinCN(CHK.indexOf(x.ch))+'</div><div>'+x.n+'</div></div>'
   ).join('')+'</div></div>';
