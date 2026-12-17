@@ -1490,22 +1490,23 @@ function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),G=flic
 /* ===== 打ち方ボタン（スマホ）=====
    画面に置いた打ち方のボタンを押して、はじいた向きへ狙って打つ。向き＝左右のコース、はじく長さ＝深さ（長いほど奥）。
    打つ瞬間は、今のはじく操作と同じく、指が動き出した瞬間。右半分をはじく今の操作もそのまま使える（ボタンの上だけボタン操作）。
-   どのボタンを置くか・場所・大きさ・透明度は「設定 → 打ち方ボタン」で選ぶ。端末ごとに ss-sbtn に保存 */
+   どのボタンを置くか・場所・大きさ・透明度は「設定 → 打ち方ボタン」で選ぶ。端末ごとに ss-sbtn に保存
+   大きさ・透明度はボタンごと（list の sz・op）。SBC.sz・SBC.op は、前の版の保存（全部そろいの値）を読むためと、新しく置くボタンの最初の値 */
 const SBK={smash:{g:'up',ja:'スマッシュ',en:'Smash',c:'#ff5a4a'},clear:{g:'clear',ja:'クリア',en:'Clear',c:'#ffc531'},drop:{g:'down',ja:'ドロップ',en:'Drop',c:'#3fd27a'},drive:{g:'up',dv:1,ja:'ドライブ',en:'Drive',c:'#4aa8ff'},jump:{jump:1,ja:'ジャンプ',en:'Jump',c:'#22c9b8'}};
 const SBORD=['smash','clear','drop','drive','jump'];
-let SBC=(()=>{try{const j=JSON.parse(localStorage.getItem('ss-sbtn')||'null');if(j&&Array.isArray(j.list))return{op:cl(+j.op||0.6,0.15,1),sz:cl(+j.sz||1,0.6,1.6),list:j.list.filter(b=>SBK[b.k]).map(b=>({k:b.k,x:cl(+b.x,0.03,0.97),y:cl(+b.y,0.05,0.95)}))};}catch(e){}return{op:0.6,sz:1,list:[]};})();
+let SBC=(()=>{try{const j=JSON.parse(localStorage.getItem('ss-sbtn')||'null');if(j&&Array.isArray(j.list)){const op=cl(+j.op||0.6,0.15,1),sz=cl(+j.sz||1,0.6,1.6);return{op,sz,list:j.list.filter(b=>SBK[b.k]).map(b=>({k:b.k,x:cl(+b.x,0.03,0.97),y:cl(+b.y,0.05,0.95),sz:cl(+b.sz||sz,0.6,1.6),op:cl(+b.op||op,0.15,1)}))};}}catch(e){}return{op:0.6,sz:1,list:[]};})();
 function sbSave(){try{localStorage.setItem('ss-sbtn',JSON.stringify(SBC));}catch(e){}}
 const sbJa=()=>window.ssLang?window.ssLang==='ja':true;
 const SBP={id:null,k:null,sx:0,sy:0,t0:0,fired:false,el:null};
 let SBDV=false;   // ドライブのボタンで振っている間だけ、高い球でもスマッシュにせずドライブにする
-function sbDia(){return Math.round(Math.min(innerWidth,innerHeight)*0.2*SBC.sz);}
-function sbHTML(b,n,d,edit){const K=SBK[b.k],fs=Math.max(11,Math.round(d*(sbJa()?0.17:0.2)));
+function sbDia(b){return Math.round(Math.min(innerWidth,innerHeight)*0.2*((b&&b.sz)||SBC.sz));}
+function sbHTML(b,n,d,edit,sel){const K=SBK[b.k],fs=Math.max(11,Math.round(d*(sbJa()?0.17:0.2)));
  return '<div class="sbB" data-n="'+n+'" style="position:absolute;left:'+Math.round(b.x*innerWidth-d/2)+'px;top:'+Math.round(b.y*innerHeight-d/2)+'px;width:'+d+'px;height:'+d+'px;box-sizing:border-box;border-radius:50%;'+
   'background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.35),rgba(255,255,255,0) 45%),'+K.c+';border:4px solid #170a2e;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 4px 0 #170a2e;'+
-  'opacity:'+(edit?Math.max(SBC.op,0.35):SBC.op)+';pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;'+
+  'opacity:'+(edit?Math.max(b.op||SBC.op,0.35):(b.op||SBC.op))+';'+(sel?'outline:4px solid #ffd23f;outline-offset:3px;':'')+'pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;'+
   'font:900 '+fs+'px/1.1 "LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #170a2e;paint-order:stroke fill;'+(edit?'cursor:grab;':'')+'">'+(sbJa()?K.ja:K.en)+'</div>';}
 function sbMount(){let L=$('sbtns');if(!L){L=document.createElement('div');L.id='sbtns';L.setAttribute('aria-hidden','true');L.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:7;display:none';document.body.appendChild(L);}
- const d=sbDia();L.innerHTML=SBC.list.map((b,n)=>sbHTML(b,n,d,false)).join('');L.dataset.w=innerWidth+'x'+innerHeight;
+ L.innerHTML=SBC.list.map((b,n)=>sbHTML(b,n,sbDia(b),false)).join('');L.dataset.w=innerWidth+'x'+innerHeight;
  for(const el of L.querySelectorAll('.sbB')){el.addEventListener('pointerdown',sbDown);el.addEventListener('pointermove',sbMove);el.addEventListener('pointerup',sbUp);el.addEventListener('pointercancel',sbUp);}
  return L;}
 // 試合中（サーブ・ラリー・点の間）だけ出す。CPUが操作している時・観戦・リプレイ・デモ・パソコンでは出さない
@@ -1539,26 +1540,31 @@ function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id
  const ST=$('start'),stV=ST?ST.style.visibility:'',cpv=window.__CAMPV;if(ST)ST.style.visibility='hidden';window.__CAMPV=true;   // 後ろに試合中と同じカメラのコートとキャラを見せる（ホームの表示だけ隠す）
  E.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(14,8,30,.18);touch-action:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
  for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])E.addEventListener(t,ev=>ev.stopPropagation());
- document.body.appendChild(E);const ja=sbJa(),T=(a,b)=>ja?a:b;let drag=null;
- const draw=()=>{const d=sbDia();
+ document.body.appendChild(E);const ja=sbJa(),T=(a,b)=>ja?a:b;let drag=null,sel=SBC.list.length?0:-1;   // sel＝大きさ・透明度を変えるボタン（押すと選べる）
+ const nm=k=>ja?SBK[k].ja:SBK[k].en;
+ const draw=()=>{if(sel>=SBC.list.length)sel=SBC.list.length-1;if(sel<0&&SBC.list.length)sel=0;const cur=SBC.list[sel];
   E.innerHTML='<div style="position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed rgba(255,255,255,.18)"></div>'+
    '<div class="uo1" style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#fff;max-width:40%">'+T('左半分は移動に使います。ボタンを置くと、ボタンの上だけボタン操作になります','The left half is for moving. Where you place a button, it takes over that spot')+'</div>'+
    '<div class="up ud" style="position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 14px;border-radius:16px;z-index:2">'+
     '<div class="uo2" style="font-size:16px">'+T('打ち方ボタン','Shot buttons')+'</div>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">'+SBORD.map(k=>{const on=SBC.list.some(b=>b.k===k);return '<div class="up '+(on?'uy':'ug')+' uc tp" data-t="'+k+'" style="height:32px;padding:0 10px;font-size:13px;border-radius:10px'+(on?';color:#170a2e':'')+'"><span'+(on?'':' class="uo1"')+'>'+(on?'✓ ':'+ ')+(ja?SBK[k].ja:SBK[k].en)+'</span></div>';}).join('')+'</div>'+
-    '<div style="display:flex;gap:14px;align-items:center;font-size:12px"><label style="display:flex;align-items:center;gap:6px">'+T('大きさ','Size')+'<input id="sbSz" type="range" min="60" max="160" step="5" value="'+Math.round(SBC.sz*100)+'" style="width:120px;accent-color:#ffd23f"></label>'+
-     '<label style="display:flex;align-items:center;gap:6px">'+T('透明度','Opacity')+'<input id="sbOp" type="range" min="15" max="100" step="5" value="'+Math.round(SBC.op*100)+'" style="width:120px;accent-color:#ffd23f"></label></div>'+
-    '<div style="display:flex;gap:8px"><div class="up ug uc tp" data-t="clr" style="height:34px;padding:0 14px;font-size:13px"><span class="uo1">'+T('全部はずす','Remove all')+'</span></div><div class="up uy uc tp" data-t="ok" style="height:34px;padding:0 22px;font-size:14px;color:#170a2e"><span>'+T('完了','Done')+'</span></div></div>'+
-   '</div>'+SBC.list.map((b,n)=>sbHTML(b,n,d,true)).join('');
+    '<div id="sbSelT" style="font-size:12px">'+(cur?T('「'+nm(cur.k)+'」の大きさ・透明度（ボタンを押すと選べます）','Size and opacity of '+nm(cur.k)+' (tap a button to pick it)'):T('ボタンを置くと、1つずつ大きさ・透明度を決められます','Place a button to set its size and opacity'))+'</div>'+
+    '<div style="display:flex;gap:14px;align-items:center;font-size:12px'+(cur?'':';opacity:.4')+'"><label style="display:flex;align-items:center;gap:6px">'+T('大きさ','Size')+'<input id="sbSz" type="range" min="60" max="160" step="5" value="'+Math.round((cur?cur.sz:SBC.sz)*100)+'"'+(cur?'':' disabled')+' style="width:120px;accent-color:#ffd23f"></label>'+
+     '<label style="display:flex;align-items:center;gap:6px">'+T('透明度','Opacity')+'<input id="sbOp" type="range" min="15" max="100" step="5" value="'+Math.round((cur?cur.op:SBC.op)*100)+'"'+(cur?'':' disabled')+' style="width:120px;accent-color:#ffd23f"></label></div>'+
+    '<div style="display:flex;gap:8px">'+(SBC.list.length>1?'<div class="up ug uc tp" data-t="same" style="height:34px;padding:0 12px;font-size:13px"><span class="uo1">'+T('全部これに合わせる','Match all')+'</span></div>':'')+'<div class="up ug uc tp" data-t="clr" style="height:34px;padding:0 14px;font-size:13px"><span class="uo1">'+T('全部はずす','Remove all')+'</span></div><div class="up uy uc tp" data-t="ok" style="height:34px;padding:0 22px;font-size:14px;color:#170a2e"><span>'+T('完了','Done')+'</span></div></div>'+
+   '</div>'+SBC.list.map((b,n)=>sbHTML(b,n,sbDia(b),true,n===sel)).join('');
   for(const el of E.querySelectorAll('[data-t]'))el.addEventListener('click',()=>{const t=el.dataset.t;
    if(t==='ok'){sbSave();E.remove();if(ST)ST.style.visibility=stV;window.__CAMPV=cpv;const L=$('sbtns');if(L)sbMount();return;}
-   if(t==='clr'){SBC.list=[];draw();return;}
-   const i=SBC.list.findIndex(b=>b.k===t);if(i>=0)SBC.list.splice(i,1);else{const n=SBC.list.length;SBC.list.push({k:t,x:cl(0.86-(n%3)*0.13,0.1,0.9),y:cl(0.72-Math.floor(n/3)*0.25,0.15,0.9)});}draw();});
+   if(t==='clr'){SBC.list=[];sel=-1;draw();return;}
+   if(t==='same'){if(cur)for(const b of SBC.list){b.sz=cur.sz;b.op=cur.op;}draw();return;}   // 選んだボタンの大きさ・透明度を全部のボタンにそろえる
+   const i=SBC.list.findIndex(b=>b.k===t);if(i>=0){SBC.list.splice(i,1);if(i<sel)sel--;}else{const n=SBC.list.length;SBC.list.push({k:t,x:cl(0.86-(n%3)*0.13,0.1,0.9),y:cl(0.72-Math.floor(n/3)*0.25,0.15,0.9),sz:SBC.sz,op:SBC.op});sel=n;}draw();});
   const sz=E.querySelector('#sbSz'),op=E.querySelector('#sbOp');
-  sz.addEventListener('input',()=>{SBC.sz=sz.value/100;const d2=sbDia();for(const el of E.querySelectorAll('.sbB')){const b=SBC.list[+el.dataset.n];el.style.width=el.style.height=d2+'px';el.style.left=Math.round(b.x*innerWidth-d2/2)+'px';el.style.top=Math.round(b.y*innerHeight-d2/2)+'px';el.style.fontSize=Math.max(11,Math.round(d2*(ja?0.17:0.2)))+'px';}});
-  op.addEventListener('input',()=>{SBC.op=op.value/100;for(const el of E.querySelectorAll('.sbB'))el.style.opacity=Math.max(SBC.op,0.35);});
+  const selEl=()=>E.querySelector('.sbB[data-n="'+sel+'"]');   // 大きさ・透明度は選んだボタンだけ変える（次に置くボタンの最初の値にもする）
+  sz.addEventListener('input',()=>{const b=SBC.list[sel],el=selEl();if(!b||!el)return;b.sz=SBC.sz=sz.value/100;const d2=sbDia(b);el.style.width=el.style.height=d2+'px';el.style.left=Math.round(b.x*innerWidth-d2/2)+'px';el.style.top=Math.round(b.y*innerHeight-d2/2)+'px';el.style.fontSize=Math.max(11,Math.round(d2*(ja?0.17:0.2)))+'px';});
+  op.addEventListener('input',()=>{const b=SBC.list[sel],el=selEl();if(!b||!el)return;b.op=SBC.op=op.value/100;el.style.opacity=Math.max(b.op,0.35);});
+  const pick=n=>{if(n===sel)return;sel=n;const b=SBC.list[sel];for(const el of E.querySelectorAll('.sbB')){const on=+el.dataset.n===sel;el.style.outline=on?'4px solid #ffd23f':'';el.style.outlineOffset=on?'3px':'';}sz.value=Math.round(b.sz*100);op.value=Math.round(b.op*100);const t=E.querySelector('#sbSelT');if(t)t.textContent=T('「'+nm(b.k)+'」の大きさ・透明度（ボタンを押すと選べます）','Size and opacity of '+nm(b.k)+' (tap a button to pick it)');};
   for(const el of E.querySelectorAll('.sbB')){
-   el.addEventListener('pointerdown',ev=>{ev.preventDefault();try{el.setPointerCapture(ev.pointerId);}catch(_){}drag={el,n:+el.dataset.n,id:ev.pointerId,ox:ev.clientX-(el.offsetLeft+el.offsetWidth/2),oy:ev.clientY-(el.offsetTop+el.offsetHeight/2)};el.style.cursor='grabbing';});
+   el.addEventListener('pointerdown',ev=>{ev.preventDefault();try{el.setPointerCapture(ev.pointerId);}catch(_){}pick(+el.dataset.n);drag={el,n:+el.dataset.n,id:ev.pointerId,ox:ev.clientX-(el.offsetLeft+el.offsetWidth/2),oy:ev.clientY-(el.offsetTop+el.offsetHeight/2)};el.style.cursor='grabbing';});
    el.addEventListener('pointermove',ev=>{if(!drag||drag.el!==el||ev.pointerId!==drag.id)return;const b=SBC.list[drag.n],x=cl((ev.clientX-drag.ox)/innerWidth,0.03,0.97),y=cl((ev.clientY-drag.oy)/innerHeight,0.05,0.95);b.x=x;b.y=y;const d2=el.offsetWidth;el.style.left=Math.round(x*innerWidth-d2/2)+'px';el.style.top=Math.round(y*innerHeight-d2/2)+'px';});
    const end=ev=>{if(drag&&drag.el===el){drag=null;el.style.cursor='grab';}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
  };
@@ -1873,7 +1879,7 @@ let lastDraw=0;
 function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17t3';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT&&phase!=='menu'){slow=fpsN<50?slow+1:0;if(slow>=3&&LITE<2){LITE++;slow=0;resize();}}$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18t1';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5738,4 +5744,4 @@ if(m&&m.t==='ffend'){try{
     if(on){poll();if(phase==='over'){send();on=false;}else if(phase==='menu')on=false;}}catch(e){}},25);}catch(e){}
 })();
 </script>
-<div style="position:fixed;left:6px;bottom:4px;z-index:99999;pointer-events:none;font:700 11px sans-serif;color:#fff;background:rgba(200,40,40,.75);padding:2px 6px;border-radius:6px">試験版 12/17t3</div></body></html>
+<div style="position:fixed;left:6px;bottom:4px;z-index:99999;pointer-events:none;font:700 11px sans-serif;color:#fff;background:rgba(200,40,40,.75);padding:2px 6px;border-radius:6px">試験版 12/18t1</div></body></html>
