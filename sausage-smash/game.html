@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18i';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18j';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4637,9 +4637,9 @@ requestAnimationFrame(frame);
     const {x,rank}=box.item,n=cosStars[rank],card=group(cards),face=group(card);
     const glowFx=light(glow,rank==='N'?0xb79fff:rank==='R'?0x36caff:0xffaf19);
     card.add(glowFx);glowFx.position.z=-.45;glowFx.scale.setScalar(2.7);
-    const portrait=icon(face,x.glb?load('cos_'+x.k+'.webp?v=2'):cosIcoTex(x,keep),1.22,.08);
+    const portrait=icon(face,cosCardTex(x,rank,keep),1,.1);portrait.scale.set(1.18,1.475,1);
     for(let j=0;j<n;j++){
-     const star=icon(face,load('ic2_star.webp?v=1'),.24,-.48);
+     const star=icon(face,load('ic2_star.webp?v=1'),.3,-.68);
      star.position.x=(j-(n-1)*.5)*.22;star.renderOrder=1;
     }
     Object.assign(box,{card,face,glowFx,portrait});
@@ -4838,14 +4838,20 @@ requestAnimationFrame(frame);
   const tick=now=>{if(!cv.isConnected&&now-born>3000)return;const dt=Math.min(.05,last?(now-last)/1000:0);last=now;if(cv.isConnected){step(dt);draw();}requestAnimationFrame(tick);};
   for(let i=0;i<30;i++)step(1/30);requestAnimationFrame(tick);return cv;}
  function cosFxMount(root){root.querySelectorAll('.cgI.fxR').forEach(e=>{if(e.querySelector('canvas'))return;const x=(window.COSD||[]).find(c=>c&&c.k===e.dataset.fx);if(x)e.appendChild(cosFxCv(x,86,86,{top:.14,bot:.86,bw:.26,sz:.24,icon:1,k:2}));});}
- // 10連の箱のカード用：キャラの絵と色の丸を1枚の絵にする
- function cosIcoTex(x,keep){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),t=keep(new THREE.CanvasTexture(cv));
-  const [c0,c1]=cosPal(x),badge=()=>{g.save();g.translate(192,192);g.beginPath();g.arc(0,0,50,0,Math.PI*2);g.closePath();g.lineWidth=12;g.strokeStyle='#170a2e';g.stroke();g.clip();
-   g.fillStyle=c0;g.fillRect(-60,-60,120,120);g.fillStyle=c1;g.beginPath();g.moveTo(60,-60);g.lineTo(60,60);g.lineTo(-60,60);g.closePath();g.fill();g.restore();t.needsUpdate=true;};
-  const fx=()=>{if(x.fx)try{g.drawImage(cosFxCv(x,256,256,{still:1,top:.14,bot:.86,bw:.26,sz:.24,icon:1}),0,0);}catch(e){}t.needsUpdate=true;};
-  if(x.fx){const gr=g.createRadialGradient(128,118,10,128,128,180);gr.addColorStop(0,'#5a3fa8');gr.addColorStop(1,'#1c1030');g.fillStyle=gr;g.fillRect(0,0,256,256);fx();return t;}
-  const im=new Image();im.onload=()=>{const gr=g.createRadialGradient(128,108,10,128,128,190);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#c9c1e6');g.fillStyle=gr;g.fillRect(0,0,256,256);g.drawImage(im,0,0,256,256);fx();};
-  im.onerror=()=>{const j=new Image();j.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(j,8,0,200,200);badge();};j.src='ui/ch_'+x.ch+'.webp?v=1';};im.src=cosThumb(x);return t;}
+ // 10連の箱から出るカード（3D用）：結果画面と同じ、レア度の色の枠・中の絵の枠・N/R/SRの文字を1枚の絵に描く
+ function cosCardTex(x,rank,keep){const W=400,H=500,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),t=keep(new THREE.CanvasTexture(cv));t.anisotropy=4;
+  const C={N:['#a29bc0','#625a82'],R:['#62e0ff','#1f86e6'],SR:['#ffe066','#ff9f1c']}[rank]||['#a29bc0','#625a82'];
+  const rr=(x0,y0,w,h,r)=>{g.beginPath();g.moveTo(x0+r,y0);g.arcTo(x0+w,y0,x0+w,y0+h,r);g.arcTo(x0+w,y0+h,x0,y0+h,r);g.arcTo(x0,y0+h,x0,y0,r);g.arcTo(x0,y0,x0+w,y0,r);g.closePath();};
+  const frame=()=>{g.clearRect(0,0,W,H);rr(10,10,W-20,H-20,46);const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,C[0]);gr.addColorStop(1,C[1]);g.fillStyle=gr;g.fill();g.lineWidth=16;g.strokeStyle='#170a2e';g.stroke();
+   rr(22,20,W-44,10,5);g.fillStyle='rgba(255,255,255,.45)';g.fill();};
+  const inner=(draw,dark)=>{g.save();rr(52,52,W-104,W-104,30);if(dark){const gr=g.createRadialGradient(W/2,W/2-20,10,W/2,W/2,W*.5);gr.addColorStop(0,'#5a3fa8');gr.addColorStop(1,'#1c1030');g.fillStyle=gr;}
+   else{const gr=g.createRadialGradient(W/2,W/2-30,10,W/2,W/2,W*.5);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#c9c1e6');g.fillStyle=gr;}g.fill();g.clip();draw();g.restore();rr(52,52,W-104,W-104,30);g.lineWidth=10;g.strokeStyle='#170a2e';g.stroke();};
+  const label=()=>{g.font='900 64px system-ui,sans-serif';g.textAlign='left';g.textBaseline='top';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#170a2e';g.strokeText(rank,30,22);g.fillStyle=rank==='SR'?'#fff3a0':'#ffffff';g.fillText(rank,30,22);
+   const nm=x.n||'';let fs=Math.min(48,Math.floor((W-60)/Math.max(1,nm.length)));g.font='900 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=12;g.strokeText(nm,W/2,H-62);g.fillStyle='#fff';g.fillText(nm,W/2,H-62);t.needsUpdate=true;};
+  frame();
+  if(x.fx){inner(()=>{try{g.drawImage(cosFxCv(x,W-104,W-104,{still:1,top:.14,bot:.86,bw:.26,sz:.24,icon:1}),52,52);}catch(e){}},true);label();return t;}
+  const im=new Image();im.onload=()=>{frame();inner(()=>{const z=x.glb?W-104:W-140,o=(W-z)/2;g.drawImage(im,o,52+(W-104-z)/2,z,z);});label();};
+  im.onerror=()=>{frame();inner(()=>{});label();};im.src=x.glb?'ui/cos_'+x.k+'_big.webp?v=1':cosThumb(x);inner(()=>{});label();return t;}
  function cosTenGrid(items){
   return '<div class="tenResult"><div class="tenGrid">'+items.map(({x,rank})=>
    '<div class="tenCell uo1'+(rank==='R'?' r':'')+'" style="background:'+RAR[rank].bg+'">'+(x.glb?'<img src="ui/cos_'+x.k+'_big.webp?v=1">':cosIcoH(x))+
@@ -4878,7 +4884,7 @@ requestAnimationFrame(frame);
   const movie=ten?'ga_cos_10':{N:'ga_cos_n',R:'ga_cos_r',SR:'ga_cos'}[rank];
   const intro=document.createElement('video'),loading=el.querySelector('.load');
   intro.muted=true;intro.playsInline=true;intro.disablePictureInPicture=true;
-  intro.src='ui/'+movie+'.mp4?v=2';el.prepend(intro);
+  intro.src='ui/'+movie+'.mp4?v=3';el.prepend(intro);
   /* 動画は無音なので、決まった音（鈴がずっと鳴る＋効果音、12/17）を動画の時間に合わせて鳴らす */
   const bgmK='cv_'+movie;try{initAudio();}catch(e){}sfxLoad(bgmK,'ui/'+movie+'_a.mp3?v=1');let bgm=null;
   function bgmGo(){
