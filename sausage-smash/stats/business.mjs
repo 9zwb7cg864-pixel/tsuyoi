@@ -19,7 +19,9 @@ async function task(fn){
   busy=true;msg.textContent="集計中…";
   const g=generation;
   try{await fn();if(msg.textContent==="集計中…")msg.textContent="更新しました";}
-  catch(e){if(g===generation)msg.textContent="処理失敗 · "+e.message;}
+  catch(e){if(g===generation){msg.textContent="処理失敗 · "+e.message;
+    // 売上は持ち主の合言葉（利用状況のパスワードとは別）が要る。ログインし直さなくても、ここで入れられるようにする
+    if(e.message==="管理者認証が必要です"){ownerPW="";el("bizAuth").hidden=false;msg.textContent="売上の集計には管理者用の合言葉（利用状況のパスワードとは別）が必要です";el("bizPw").focus();}}}
   finally{busy=false;}
 }
 async function loadAll(selection){
@@ -84,8 +86,9 @@ async function copy(promise){
   }
 }
 el("copyAll").onclick=()=>task(()=>copy(loadAll(false)));
+el("bizAuth").onsubmit=e=>{e.preventDefault();const v=el("bizPw").value.trim();if(!v)return;ownerPW=v;el("bizPw").value="";el("bizAuth").hidden=true;task(()=>copy(loadAll(false)));};
 function clear(){
-  generation++;current=null;box.hidden=true;box.replaceChildren();msg.textContent="";
+  generation++;el("bizAuth").hidden=true;el("bizPw").value="";current=null;box.hidden=true;box.replaceChildren();msg.textContent="";
   el("bizOpen").textContent="経営分析";scenarios={};page="経営サマリー";
 }
 el("out").addEventListener("click",clear);
