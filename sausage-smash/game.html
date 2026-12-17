@@ -337,7 +337,7 @@ body.menu .stb,body.menu #fps{display:none}
 #cosFx .tenCell{position:relative;border:3px solid #170a2e;border-radius:15px;box-shadow:0 4px #170a2e,inset 0 2px #fff8;padding-bottom:6px;font-size:13px;line-height:1.22}
 #cosFx .tenCell img{width:86px;height:86px;display:block;margin:-3px auto -4px}
 .cgI{position:relative;display:block;width:86px;height:86px;margin:-3px auto -4px}.cgI img{width:80px!important;height:80px!important;margin:3px!important;object-fit:cover;border-radius:12px;border:2px solid #170a2e}.cgI canvas{border-radius:12px}.cgI i{position:absolute;right:2px;bottom:4px;width:30px;height:30px;border-radius:50%;border:3px solid #170a2e}
-.cgI.big{width:300px;height:300px;margin:45px auto 0}.cgI.big img{width:270px!important;height:270px!important}.cgI.big i{width:90px;height:90px;border-width:6px;right:10px;bottom:20px}
+.cgI.fxO::before{content:'';position:absolute;inset:3px;border-radius:12px;border:2px solid #170a2e;background:radial-gradient(circle at 50% 46%,#5a3fa8,#1c1030 72%)}.cgI.fxO canvas{position:relative}.cgI.big{width:300px;height:300px;margin:45px auto 0}.cgI.big img{width:270px!important;height:270px!important}.cgI.big i{width:90px;height:90px;border-width:6px;right:10px;bottom:20px}
 #cosFx .tenCell b{position:absolute;left:5px;top:5px;font-size:17px;transform:rotate(-9deg)}
 #cosFx.stamped .tenResult{animation:cosTenIn .22s ease-out}
 @keyframes cosTenIn{from{transform:scale(.85);opacity:.4}}
@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4779,8 +4779,9 @@ requestAnimationFrame(frame);
  const cosPal=x=>{if(x.fx)return x.fx.c[0]==='rainbow'?['#ff4a4a','#4ab8ff']:[x.fx.c[0],x.fx.c[1]||x.fx.c[0]];if(x.wear)return [x.wear.c[0],x.wear.c[1]||'#fbfbf6'];
   const a=x.cape||x.band||x.scarf||x.belt||x.medal||x.ears||x.phones||x.sash||x.tie||x.bell;if(a)return [a[0],a[1]];const c=x.bow||x.ribbon||x.halo||x.bandana||x.horns||x.hara||'#e33';return [c,c];};
  const cosIcoH=(x,big)=>x.glb?'<img src="ui/cos_'+x.k+(big?'_big':'')+'.webp?v='+(big?1:2)+'">':
-  '<span class="cgI'+(big?' big':'')+(x.fx?' fxR" data-fx="'+x.k:'')+'"><img src="'+cosThumb(x)+'" onerror="this.onerror=null;this.src=\'ui/ch_'+x.ch+'.webp?v=1\'"></span>';
- // ノーマル：その衣装を着たキャラの絵（ゲームの3Dで書き出した ui/cn/衣装.webp）。レア：何も着ていないキャラの絵（ui/cn/キャラ.webp）に、光の効果を動かして重ねる
+  x.fx?'<span class="cgI fxR fxO'+(big?' big':'')+'" data-fx="'+x.k+'"></span>':
+  '<span class="cgI'+(big?' big':'')+'"><img src="'+cosThumb(x)+'" onerror="this.onerror=null;this.src=\'ui/ch_'+x.ch+'.webp?v=1\'"></span>';
+ // ノーマル：衣装の絵（ui/cn/衣装.webp）。レア：キャラは見せず、光の効果だけを動かす（12/17「衣装以外はキャラ見えんでいい」）
  const cosThumb=x=>'ui/cn/'+(x.fx?x.ch:x.k)+'.webp?v=1';
  const cosFxSp={},cosRainbow=['#ff4a4a','#ffb000','#ffe94a','#4ade6a','#4ab8ff','#9a5cff'];
  function cosFxSprite(s,c){const k=(s||'glow')+'|'+c;if(cosFxSp[k])return cosFxSp[k];
@@ -4803,7 +4804,7 @@ requestAnimationFrame(frame);
    if(t==='aura')add({x:cx+(R()-.5)*2*bw,y:top+(bot-top)*(.2+.8*R()),vx:(R()-.5)*10,vy:-h*(.16+.12*R()),l:.9+.5*R(),r:sz*(.6+.6*R())});
    else if(t==='rise')add({x:cx+(R()-.5)*w*.85,y:bot,vx:(R()-.5)*10,vy:-h*(.12+.1*R()),l:2.6,r:sz*(.5+.5*R())});
    else if(t==='fall')add({x:R()*w,y:-sz,vx:(R()-.5)*16,vy:h*(.13+.08*R()),l:4,r:sz*(.5+.5*R()),rot:R()*6,vr:(R()-.5)*3});
-   else if(t==='steps'){const i=Math.round(T*2.6);add({x:cx+(i%2?1:-1)*bw*.6+((i%6)-2.5)*sz*.15,y:bot-sz*.35,vx:0,vy:0,l:1.2,r:sz*.85});}
+   else if(t==='steps'){const i=Math.round(T*2.6);add({x:cx+(i%2?1:-1)*bw*.6+((i%6)-2.5)*sz*.15,y:o.icon?bot-sz*.35-(i%4)*(bot-top)*.24:bot-sz*.35,vx:0,vy:0,l:1.2,r:sz*.85});}
    else if(t==='burst'){const y0=top+(bot-top)*.3;for(let i=0;i<16;i++){const a=i/16*6.283+R()*.2,v=w*(.3+.2*R());add({x:cx,y:y0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.85,r:sz*(.5+.45*R())});}}
    else{const k=t==='orbit'?n%3:0,[hx,hy]=head(k);add({x:hx,y:hy,vx:(R()-.5)*12,vy:(R()-.5)*12,l:.55,r:sz*(.45+.35*R())});}};
   const step=dt=>{T+=dt;acc+=dt*rate;while(acc>=1){acc--;spawn();}
@@ -4818,12 +4819,13 @@ requestAnimationFrame(frame);
   let last=0,born=performance.now();
   const tick=now=>{if(!cv.isConnected&&now-born>3000)return;const dt=Math.min(.05,last?(now-last)/1000:0);last=now;if(cv.isConnected){step(dt);draw();}requestAnimationFrame(tick);};
   for(let i=0;i<30;i++)step(1/30);requestAnimationFrame(tick);return cv;}
- function cosFxMount(root){root.querySelectorAll('.cgI.fxR').forEach(e=>{if(e.querySelector('canvas'))return;const x=(window.COSD||[]).find(c=>c&&c.k===e.dataset.fx);if(x)e.appendChild(cosFxCv(x,86,86,{top:.06,bot:.98,bw:.22,sz:.15}));});}
+ function cosFxMount(root){root.querySelectorAll('.cgI.fxR').forEach(e=>{if(e.querySelector('canvas'))return;const x=(window.COSD||[]).find(c=>c&&c.k===e.dataset.fx);if(x)e.appendChild(cosFxCv(x,86,86,{top:.14,bot:.86,bw:.26,sz:.24,icon:1}));});}
  // 10連の箱のカード用：キャラの絵と色の丸を1枚の絵にする
  function cosIcoTex(x,keep){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),t=keep(new THREE.CanvasTexture(cv));
   const [c0,c1]=cosPal(x),badge=()=>{g.save();g.translate(192,192);g.beginPath();g.arc(0,0,50,0,Math.PI*2);g.closePath();g.lineWidth=12;g.strokeStyle='#170a2e';g.stroke();g.clip();
    g.fillStyle=c0;g.fillRect(-60,-60,120,120);g.fillStyle=c1;g.beginPath();g.moveTo(60,-60);g.lineTo(60,60);g.lineTo(-60,60);g.closePath();g.fill();g.restore();t.needsUpdate=true;};
-  const fx=()=>{if(x.fx)try{g.drawImage(cosFxCv(x,256,256,{still:1,top:.06,bot:.98,bw:.22,sz:.15}),0,0);}catch(e){}t.needsUpdate=true;};
+  const fx=()=>{if(x.fx)try{g.drawImage(cosFxCv(x,256,256,{still:1,top:.14,bot:.86,bw:.26,sz:.24,icon:1}),0,0);}catch(e){}t.needsUpdate=true;};
+  if(x.fx){const gr=g.createRadialGradient(128,118,10,128,128,180);gr.addColorStop(0,'#5a3fa8');gr.addColorStop(1,'#1c1030');g.fillStyle=gr;g.fillRect(0,0,256,256);fx();return t;}
   const im=new Image();im.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(im,0,0,256,256);fx();};
   im.onerror=()=>{const j=new Image();j.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(j,8,0,200,200);badge();};j.src='ui/ch_'+x.ch+'.webp?v=1';};im.src=cosThumb(x);return t;}
  function cosTenGrid(items){
@@ -4859,12 +4861,20 @@ requestAnimationFrame(frame);
   const intro=document.createElement('video'),loading=el.querySelector('.load');
   intro.muted=true;intro.playsInline=true;intro.disablePictureInPicture=true;
   intro.src='ui/'+movie+'.mp4?v=2';el.prepend(intro);
+  /* 動画は無音なので、決まった音（鈴がずっと鳴る＋効果音、12/17）を動画の時間に合わせて鳴らす */
+  const bgmK='cv_'+movie;try{initAudio();}catch(e){}sfxLoad(bgmK,'ui/'+movie+'_a.mp3?v=1');let bgm=null;
+  function bgmGo(){
+   if(bgm||!ac||ac.state!=='running'||!SB[bgmK]||intro.ended||!intro.parentNode)return;
+   const off=Math.max(0,intro.currentTime);if(off>SB[bgmK].duration-.3)return;
+   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[bgmK];g.gain.value=.9;s.connect(g);g.connect(mOut());s.start(0,off);bgm=s;sources.push(s);
+  }
   const since=performance.now();
   let film,raf,start=0,first=cut,last=-1,ready=false;
   let played=0,progressAt=since,blocked=false;
   intro.play().catch(()=>{blocked=true;});
   function releaseIntro(){
    if(!intro.parentNode)return;
+   if(bgm&&!intro.ended)try{bgm.stop();}catch(e){}
    intro.pause();intro.remove();intro.removeAttribute('src');intro.load();
   }
   const endFrame=ten?264:197;
@@ -4916,7 +4926,7 @@ requestAnimationFrame(frame);
     if(!film)try{render(cut);}catch(e){finish(true);return;}
     if(intro.currentTime>played){
      played=intro.currentTime;progressAt=now;
-     loading.hidden=true;
+     loading.hidden=true;bgmGo();
     }
     if(!intro.ended&&!intro.error&&!blocked&&now-progressAt<3000){
      raf=requestAnimationFrame(tick);return;
@@ -5074,7 +5084,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  const cgTk=s=>'<span style="display:inline-flex;align-items:center;justify-content:center;width:'+s*1.5+'px;height:'+s+'px;border:2px solid '+INK+';border-radius:4px;background:repeating-linear-gradient(90deg,#ff7ad9 0 6px,#ffb3ec 6px 12px);font-size:'+(s*.55)+'px;color:'+INK+';font-weight:900;flex:none">衣</span>';
  function cgDraw(){const G=$('cgG');if(!G||G.style.display==='none')return;G.innerHTML=cgMain(false);}
  // ガチャ画面（独立したガチャの「衣装」）にもそのまま埋め込めるよう、中身だけを作る。inl：埋め込み（×ボタンと外枠なし）
- function cgMain(inl){const g=cgS(),ch=cgCh(),cn=['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'][chMine()]||'ソーセージ',W=cgW(),gem=W?W.gem|0:0,coin=PRF.coin|0,own=x=>cosHave(x);
+ function cgMain(inl){try{for(const m of ['ga_cos','ga_cos_n','ga_cos_r','ga_cos_10'])sfxLoad('cv_'+m,'ui/'+m+'_a.mp3?v=1');}catch(e){}const g=cgS(),ch=cgCh(),cn=['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'][chMine()]||'ソーセージ',W=cgW(),gem=W?W.gem|0:0,coin=PRF.coin|0,own=x=>cosHave(x);
   const box=(inner,w)=>inl?'<div style="width:'+(w||640)+'px;max-width:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:8px">'+inner+'</div>':'<div class="up ug" style="width:'+(w||640)+'px;max-width:94vw;max-height:94vh;overflow-y:auto;border-radius:22px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(180deg,#4a2a9a,#24105a);position:relative">'+inner+'<div class="up ugy uc tp" data-cg="x" style="position:absolute;right:10px;top:10px;width:36px;height:36px;font-size:18px"><span class="uo2">×</span></div></div>';
   if(!cgOK(ch)){return box('<div class="uo3" style="font-size:22px">'+cn+'の衣装ガチャ</div><div class="uo1" style="font-size:14px;margin:20px 0">'+cn+'の衣装は準備中です</div>',420);return;}
   const SR=cgPool(ch,'SR'),hv=['N','R','SR'].map(r=>cgPool(ch,r)),nAll=hv.reduce((a,L)=>a+L.length,0),nOwn=hv.reduce((a,L)=>a+L.filter(own).length,0),left=Math.max(0,CG_TEN-g.p);
