@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18j';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18k';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4410,6 +4410,19 @@ requestAnimationFrame(frame);
   ...Array.from({length:9},(_,i)=>[157+4*i,'gn',.17,.95+i*.1]),[197,'gchg',.29,1.7],
   [214,'gbrk',.56,1.4],[223,'gsr',.82,1.08],[245,'h0',.55,.85],[264,'gn',.48,1.1]];
  const cosStars={N:1,R:2,SR:3};
+ // 開封の後ろの光（黄色い光の筋＋まん中の白い光＋キラキラ星）。2048pxで描くので画面いっぱいでも粗くならない
+ function cosRaysTex(){const S=2048,c=S/2,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');
+  let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  g.globalCompositeOperation='lighter';
+  for(let i=0;i<28;i++){const a=i/28*Math.PI*2+(R()-.5)*.12,wd=(.035+R()*.07)*(i%2?.6:1),len=S*(.3+R()*.2),r0=S*.07;
+   const gr=g.createRadialGradient(c,c,r0,c,c,len);gr.addColorStop(0,'rgba(255,244,190,.95)');gr.addColorStop(.35,'rgba(255,214,90,.7)');gr.addColorStop(1,'rgba(255,200,60,0)');
+   g.fillStyle=gr;g.beginPath();g.moveTo(c+Math.cos(a-wd*.25)*r0,c+Math.sin(a-wd*.25)*r0);g.lineTo(c+Math.cos(a-wd)*len,c+Math.sin(a-wd)*len);g.lineTo(c+Math.cos(a+wd)*len,c+Math.sin(a+wd)*len);g.lineTo(c+Math.cos(a+wd*.25)*r0,c+Math.sin(a+wd*.25)*r0);g.closePath();g.fill();}
+  const core=g.createRadialGradient(c,c,0,c,c,S*.24);core.addColorStop(0,'rgba(255,255,255,1)');core.addColorStop(.45,'rgba(255,250,220,.85)');core.addColorStop(1,'rgba(255,230,140,0)');g.fillStyle=core;g.fillRect(0,0,S,S);
+  const star=(x,y,r)=>{const gl=g.createRadialGradient(x,y,0,x,y,r*1.6);gl.addColorStop(0,'rgba(255,230,120,.55)');gl.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=gl;g.fillRect(x-r*2,y-r*2,r*4,r*4);
+   g.fillStyle='#ffd447';g.beginPath();for(let k=0;k<8;k++){const q=k/8*Math.PI*2,rr=k%2?r*.22:r;g.lineTo(x+Math.sin(q)*rr,y-Math.cos(q)*rr);}g.closePath();g.fill();};
+  g.globalCompositeOperation='source-over';
+  for(const [x,y,r] of [[.18,.3,.045],[.25,.35,.025],[.68,.27,.02],[.84,.38,.03],[.2,.7,.022],[.79,.68,.04]])star(x*S,y*S,r*S);
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;}
  function cosFilm(x,santa,prize,rays,w,h,ui,rank=cosR(x),ten=null){
   const world=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,w/h,.05,60);
   const group=p=>{const g=new THREE.Group();p.add(g);return g;},stage=group(world);
@@ -4574,7 +4587,7 @@ requestAnimationFrame(frame);
   // 夜空と雪には試合の衣装の粒を使う。カメラの奥にまとめて置く
   const sky=new THREE.Color(0x090827),dawn=new THREE.Color(0x311465),flash=new THREE.Color(0xfff9cd),white=new THREE.Color(0xffffff);
   world.background=sky.clone();
-  const glow=keep(cosParticle('glow'));
+  const glow=keep(cosParticle('glow',512));   // 大きく広げる光なので細かく
   function light(map,color=0xffffff,front=false){
    const m=keep(new THREE.SpriteMaterial({map,color,transparent:true,depthWrite:false,depthTest:!front,blending:THREE.AdditiveBlending}));
    const s=new THREE.Sprite(m);cam.add(s);s.renderOrder=front?9:-2;return s;
@@ -4878,7 +4891,7 @@ requestAnimationFrame(frame);
   // レア：キャラのまわりに光の効果を動かす。10連のカードのレアにも同じ効果を重ねる
   try{const fo=el.querySelector('.fxo');if(fo)fo.appendChild(cosFxCv(x,300,390,{top:.08,bot:.97,bw:.15,sz:.1}));cosFxMount(el);}catch(e){}
   const stage=el.querySelector('.cosStage'),santa=sauLoadK('cos_sausage_santa'),prize=sauLoadK('cos_'+x.k);
-  const rays=own3(()=>new THREE.TextureLoader().load('ui/lb_rays.webp?v=1'));
+  const rays=own3(()=>cosRaysTex());   // 画面いっぱいに広げるので、細かい光をその場で描く（元の lb_rays.webp は256pxで粗かった）
   // 単発は開封、10連は全箱が光るところまで。結果の絵は動画に含めない
   const cut=cosFlashFrame(ten)+1;
   const movie=ten?'ga_cos_10':{N:'ga_cos_n',R:'ga_cos_r',SR:'ga_cos'}[rank];
