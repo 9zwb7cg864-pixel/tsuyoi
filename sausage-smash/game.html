@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17s';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17t';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5106,7 +5106,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    const rq=k==='resume'?pq.rq:Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36),q=k==='resume'?pq:tk?{n,ch,tk:1,rq}:{n,ch,rq};
    try{if(k!=='resume')localStorage.setItem(PK,JSON.stringify({q,o:Object.keys(own0)}));}catch(e){}
    let j=null;try{j=await __spDbg.call('cosga',q);if(j&&j.err==='net')j=await __spDbg.call('cosga',q);}catch(e){}delete G.dataset.busy;
-   if(j&&j.err!=='net'){try{localStorage.removeItem(PK);}catch(e){}}
+   if(j&&j.err!=='net'){try{const cur=JSON.parse(localStorage.getItem(PK)||'null');if(cur&&cur.q&&cur.q.rq===rq)localStorage.removeItem(PK);}catch(e){}}   // 別のタブが後から残した記録は消さない
    if(!j||!j.id||!Array.isArray(j.got)){cgToast(!j||j.err==='net'?'通信が切れました。次にガチャを開くと結果を受け取れます':j&&j.err==='gem'?'ジェムが足りません':j&&j.err==='tk'?'10連券がありません':j&&j.err==='soon'?'このキャラの衣装は準備中です':'うまくいきませんでした');return;}
    Object.assign(W,j);const res=[],seen={};let back=0;
    for(const [key,rr,sd] of j.got){const x=COSD.find(y=>y&&y.k===key);if(!x)continue;const dup=!!sd||!!own0[key]||!!seen[key];   // sd：サーバーから見たかぶり（別の端末で引いた分も入る）
