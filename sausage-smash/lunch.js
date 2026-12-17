@@ -301,7 +301,7 @@ function createLunchScene(){
   uni.trim.value.setHex(colors[2]);uni.metal.value.setHex(colors[3])
   const heightOff=6.8*(1-drop*drop)+.62*Math.abs(bounce)+hop
   uni.lift.value=Math.min(1,heightOff*1.4)
-  box.position.set(0,-2.1+heightOff,0)
+  box.position.set(0,-2.4+heightOff,0)
   box.rotation.set(.055+.32*motion,-.39+.025*Math.sin(clock*1.48)+.28*motion-.2*(1-drop),
    .24*(1-drop)+.055*bounce+.15*hop*Math.sin(clock*36))
   const stretch=1/Math.sqrt(squash)
