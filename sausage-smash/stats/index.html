@@ -111,6 +111,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
     <h1><b>Sausage Smash</b> 利用状況</h1>
     <div style="color:var(--sub);font-size:13px">パスワードを知っている人だけ見られます（bocchの利用状況と同じパスワード）</div>
     <input type="password" id="pw" autocomplete="off" placeholder="パスワード" required>
+    <details><summary>経営分析の管理者用合言葉が異なる場合</summary><input type="password" id="ownerPw" autocomplete="off" placeholder="管理者用合言葉"></details>
     <div class="err" id="err"></div>
     <button class="btn" id="go">見る</button>
   </form>
@@ -121,6 +122,8 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
       <div class="r"><button class="ghost" id="reload">↻ 更新</button><button class="ghost" id="out">閉じる</button></div>
     </div>
 
+    <div id="businessTop"><button id="copyAll">全経営データをコピー</button> <button id="bizOpen" class="ghost">経営分析</button> <span id="bizMsg" role="status"></span></div>
+    <div id="business" hidden></div>
     <!-- 1. いまの状況 -->
     <section style="margin-top:0">
       <div class="sh"><h2>いまの状況</h2><span class="hint">人数は端末ごと</span></div>
@@ -255,7 +258,7 @@ for(const area of ['localStorage','sessionStorage'])try{
 }catch(e){}
 
 // 合言葉はページを閉じるまでメモリーだけで扱う。戻る操作でも開き直す。
-let PW='';
+let PW='',ownerPW='';
 addEventListener('pagehide',()=>{PW='';$('pw').value='';});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 
@@ -367,7 +370,7 @@ async function sesaku(days){
   const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
   const add=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
   // iPhoneアプリの売上（持ち主の合言葉が同じなら取れる。取れなければ出さない）
-  let yen=null;if(checkSales)try{const r=await fetch(RELAY+'ss-v1-acct/iaplist',{method:'POST',body:JSON.stringify({code:PW}),cache:'no-store'});if(r.status===401||r.status===429)checkSales=false;if(r.ok){const j=await r.json();yen={};for(const x of (j.list||[])){if(x.sb)continue;const k=new Date(x.t*1000+9*3600e3).toISOString().slice(0,10);yen[k]=(yen[k]||0)+(x.yen||0);}}}catch(e){}
+  let yen=null;if(checkSales)try{const r=await fetch(RELAY+'ss-v1-acct/iaplist',{method:'POST',body:JSON.stringify({code:ownerPW||PW}),cache:'no-store'});if(r.status===401||r.status===429)checkSales=false;if(r.ok){const j=await r.json();yen={};for(const x of (j.list||[])){if(x.sb)continue;const k=new Date(x.t*1000+9*3600e3).toISOString().slice(0,10);yen[k]=(yen[k]||0)+(x.yen||0);}}}catch(e){}
   const win=(d,a,b)=>{const r=[];for(let i=a;i<b;i++){const k=add(d,i);if(k>=today)continue;if(days[k])r.push([k,days[k]]);}return r;};
   const M=w=>{const n=w.length||1,S=f=>w.reduce((x,[k,v])=>x+(v[f]||0),0);
     return {n:w.length,pl:S('players')/n,vi:S('visitors')/n,gp:S('players')?S('games')/S('players'):0,mp:S('players')?S('sec')/S('players')/60:0,nv:S('nv')/n,r1:S('nv')?100*S('r1')/S('nv'):null,yen:yen?w.reduce((x,[k])=>x+(yen[k]||0),0)/n:null,S};};
@@ -446,12 +449,15 @@ addEventListener('resize',()=>{if(window.__days)drawU()});
 let checkSales=true;
 async function unlock(){checkSales=true;$('err').textContent='確かめています…';$('go').disabled=true;
   try{await load();$('lock').hidden=true;$('main').hidden=false;if(window.__days)drawU();$('err').textContent=''}
-  catch(e){PW='';$('err').textContent=e==='wait'?'15分後にお試しください':e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度'}
+  catch(e){PW=ownerPW='';$('err').textContent=e==='wait'?'15分後にお試しください':e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度'}
   $('go').disabled=false}
-$('lock').addEventListener('submit',e=>{e.preventDefault();PW=$('pw').value;$('pw').value='';unlock()});
+$('lock').addEventListener('submit',e=>{e.preventDefault();ownerPW=$('ownerPw').value;$('ownerPw').value='';PW=$('pw').value;$('pw').value='';unlock()});
 $('reload').addEventListener('click',()=>load().catch(()=>{}));
-$('out').addEventListener('click',()=>{PW='';$('main').hidden=true;$('lock').hidden=false;$('pw').value=''});
+$('out').addEventListener('click',()=>{PW=ownerPW='';$('main').hidden=true;$('lock').hidden=false;$('pw').value=''});
 
+addEventListener('pagehide',()=>{$('out').click()});
 </script>
+<link rel="stylesheet" href="business.css">
+<script type="module" src="business.mjs"></script>
 </body>
 </html>
