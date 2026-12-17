@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17y';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17z';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5124,7 +5124,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  function cgToast(t){let T=$('cgT');if(!T){T=document.createElement('div');T.id='cgT';T.className='up ud uc uo2';T.style.cssText='position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:60;padding:8px 18px;border-radius:20px;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .3s';document.body.appendChild(T);}T.textContent=t;T.style.opacity=1;clearTimeout(T._t);T._t=setTimeout(()=>{T.style.opacity=0;},1800);}
  /* 演出はほかのガチャと同じ（スマッシュの動画）。終わったら、いちばん良い当たりを試着して見せる */
  function cgShow(res,back){const mine=CHK[chMine()],best=res.filter(q=>q.x.ch===mine).sort((a,b)=>({SR:3,R:2,N:1}[b.r]-{SR:3,R:2,N:1}[a.r])||(a.dup-b.dup))[0];
-  const fin=()=>{if(back)cgToast('かぶった衣装は コイン'+back+' になりました');if(best&&best.x){const V=$('vSp');if(V&&V.classList.contains('on')&&window.u2Show)u2Show('H');cgTryShow(best.x);}};
+  const fin=()=>{if(back)cgToast('かぶった衣装は コイン'+back+' になりました');if(best&&best.x){const V=$('vSp');if(V&&V.classList.contains('on')&&window.u2Show)u2Show('Gr');cgTryShow(best.x);/* 試着はビルドの画面でだけ効くので、ガチャ画面からはビルドへ移る */}};
   // 衣装ガチャ専用の映像（サンタのそりとプレゼント）。出せない時だけ、ほかのガチャと同じ映像
   try{if(window.playCosGachaFx&&res.length&&window.playCosGachaFx(res.length===10?res.map(q=>({key:q.x.k,rarity:q.r})):res[0].x.k,fin,res.length===10?undefined:{rarity:res[0].r}))return;}catch(e){}
   if(!window.__gaPlay){fin();return;}window.__gaPlay('cs',res);const t0=Date.now();const iv=setInterval(()=>{const S=$('spGa');if(Date.now()-t0>600&&(!S||!S.classList.contains('on'))){clearInterval(iv);fin();}},250);}
