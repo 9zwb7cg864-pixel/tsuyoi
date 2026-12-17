@@ -2720,7 +2720,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18o';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18p';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5057,7 +5057,8 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   requestAnimationFrame(tick);};requestAnimationFrame(tick);}
  const cosIc=(x,big)=>{const z=big?120:56;if(x.glb&&big)return '<div class="cosSpin" data-ck="'+x.k+'" style="position:relative;width:170px;height:170px"><canvas width="340" height="340" style="position:absolute;inset:0;width:170px;height:170px;pointer-events:none"></canvas><div class="cosSpF" style="position:absolute;inset:0;background:url(ui/cos_'+x.k+'_big.webp?v=1) 0 0/170px 170px no-repeat"></div></div>';
   if(x.glb)return '<img class="gim" src="ui/cos_'+x.k+'.webp?v=2">';return '<div class="gic" style="'+(big?'position:relative;left:auto;top:auto;margin:4px 0 6px;':'')+'width:'+z+'px;height:'+z+'px;border-radius:50%;'+(window.cosSw?cosSw(x):'background:#e33')+'"></div>';};
- const cosOfCh=()=>{const k=CHK[chMine()]||'sausage',O=(PRF.cos&&PRF.cos.own)||{};return (window.COSD||[]).filter(x=>x&&!x.off&&x.ch===k&&!x.wear&&(x.glb?(!x.wip||O[x.k]):!!O[x.k])).sort((a,b)=>({SR:0,R:1,N:2}[cosR(a)]-{SR:0,R:1,N:2}[cosR(b)]));};   /* 衣装ガチャ（12/16）：コードの衣装（ノーマル・レア）は、持っている物だけ並べる */
+ window.CG_OFF=new Set(['frank_blackcoat','frank_samurai','frank_hoodie','frank_wizard','sausage_baseball']);   // 衣装ガチャから外したスーパーレア（どのキャラも4着にそろえた 12/17）。持っている人はそのまま着られる
+ const cosOfCh=()=>{const k=CHK[chMine()]||'sausage',O=(PRF.cos&&PRF.cos.own)||{};return (window.COSD||[]).filter(x=>x&&!x.off&&x.ch===k&&!x.wear&&(x.glb?(!x.wip&&!CG_OFF.has(x.k)||O[x.k]):!!O[x.k])).sort((a,b)=>({SR:0,R:1,N:2}[cosR(a)]-{SR:0,R:1,N:2}[cosR(b)]));};   /* 衣装ガチャ（12/16）：コードの衣装（ノーマル・レア）は、持っている物だけ並べる */
  const cosHave=x=>!!(PRF.cos&&PRF.cos.own&&PRF.cos.own[x.k]);
  /* お試し：プレビュー（*.pages.dev）で ?try を付けた時だけ、全キャラ・全衣装を持っていることにする（本番 sausagesmash.com では動かない） */
  if(/\.pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]try\b/.test(location.search))setInterval(()=>{try{if(typeof PRF==='undefined')return;PRF.cos=PRF.cos&&typeof PRF.cos==='object'?PRF.cos:{own:{},eq:{}};PRF.cos.own=PRF.cos.own||{};PRF.cos.eq=PRF.cos.eq||{};for(const x of COSD)if(x&&!x.wear)PRF.cos.own[x.k]=1;PRF.ch=PRF.ch||{own:{},eq:'sausage'};PRF.ch.own=PRF.ch.own||{};for(const k of CHK)PRF.ch.own[k]=1;}catch(e){}},1000);
@@ -5130,7 +5131,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     12/17：抽選・天井の回数・ジェムの支払い・衣装の記録はサーバー（action "cosga"、bocch の COSGA と SS_COS）。端末は結果を見せて、かぶりのコインを足すだけ。天井までの回数はサーバーの W.cgp */
  const CG_DEMO=/\.pages\.dev$/.test(location.hostname)||location.hostname==='localhost';
  const CG_ODDS=[['N',80],['R',18],['SR',2]],CG_DUPE={N:35,R:105,SR:280},CG_GEM=40,CG_TEN=100;
- const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&(r!=='SR'||x.ch===ch)&&!x.off&&!x.wip&&!x.wear&&!/_santa$/.test(x.k)&&cosR(x)===r);
+ const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&(r!=='SR'||x.ch===ch)&&!x.off&&!x.wip&&!x.wear&&!CG_OFF.has(x.k)&&!/_santa$/.test(x.k)&&cosR(x)===r);
  const cgI=()=>{const v=window.__cgSel;return Number.isInteger(v)&&v>=0&&v<CHK.length?v:chMine();},cgCh=()=>CHK[cgI()]||'sausage',cgOK=ch=>cgPool(ch,'SR').length>0;
  const cgS=()=>{const W=cgW();return {p:Math.max(0,(W&&W.cgp)|0)};};
  const cgW=()=>window.__spDbg&&__spDbg.W;
