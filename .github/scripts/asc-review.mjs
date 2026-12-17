@@ -61,8 +61,8 @@ if (mode === 'prepare') {
     const r = await api('appStoreVersionLocalizations/' + l.id, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: t } } }); if (!r.ok) die('[' + l.locale + '] の文を入れられません', r); console.log('OK  [' + l.locale + '] の文を入れました'); }
   { const nf = new URL('./reviewnotes-' + ver + '.txt', import.meta.url); if (fs.existsSync(nf)) {   // 審査メモ（App Review への説明）。連絡先などはログに出さない
     const notes = fs.readFileSync(nf, 'utf8').trim(); const g = await api('appStoreVersions/' + v.id + '/appStoreReviewDetail');
-    if (g.ok && g.d && g.d.id) { const r = await api('appStoreReviewDetails/' + g.d.id, 'PATCH', { data: { type: 'appStoreReviewDetails', id: g.d.id, attributes: { notes } } }); console.log(r.ok ? 'OK  審査メモを入れました（' + notes.length + '文字）' : 'NG  審査メモを入れられません ' + r.s + ' ' + r.e); }
-    else console.log('NG  審査の連絡先の欄がまだ無いので、審査メモは App Store Connect で入れてください', g.s); } }
+    if (g.ok && g.d && g.d.id) { const r = await api('appStoreReviewDetails/' + g.d.id, 'PATCH', { data: { type: 'appStoreReviewDetails', id: g.d.id, attributes: { notes } } }); if (!r.ok) die('審査メモを入れられません', r); console.log('OK  審査メモを入れました（' + notes.length + '文字）'); }
+    else die('審査の連絡先の欄がまだ無いので、審査メモを入れられません。App Store Connect で入れてから、もう一度 prepare を動かしてください', g); } }
   await show(); process.exit(0);
 }
 if (mode === 'submit') {
@@ -70,6 +70,7 @@ if (mode === 'submit') {
   if (v.rel !== 'MANUAL') die('版 ' + ver + ' の公開のしかたが「手動」ではありません（' + v.rel + '）。先に prepare を動かしてください');
   if (v.b !== String(bno)) die('版 ' + ver + ' に選ばれているビルドが ' + (v.b || 'なし') + ' です（' + bno + ' のはず）');
   if (!EDIT.includes(v.st)) die('版 ' + ver + ' は今は出せない状態です: ' + v.st);
+  { const nf = new URL('./reviewnotes-' + ver + '.txt', import.meta.url); if (fs.existsSync(nf)) { const g = await api('appStoreVersions/' + v.id + '/appStoreReviewDetail'); const have = (g.d && g.d.attributes && g.d.attributes.notes || '').trim(); if (have !== fs.readFileSync(nf, 'utf8').trim()) die('審査メモが入っていません（または内容が違います）。先に prepare を動かしてください'); console.log('OK  審査メモが入っていることを確かめました'); } }
   for (const l of await locs(v.id)) if (!l.whatsNew.trim()) die('[' + l.locale + '] の「このバージョンの新機能」が空です');
   let S = (await subs()).find(x => x.st === 'READY_FOR_REVIEW');
   if (!S) { const r = await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }); if (!r.ok) die('審査の申し込みを作れません', r); S = { id: r.d.id }; console.log('OK  審査の申し込みを作りました'); }
