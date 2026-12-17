@@ -966,7 +966,7 @@ const cosSwing=(d,v,ph,k)=>{if(!d)return[0,0];const w=(.035+Math.min(1,d.sp/3)*.
 function cosTail(M,A,L,w,a0,sp,ph,colF){const pv=new THREE.Vector3(),nn=new THREE.Vector3();
  return cosSheet(3,7,false,.006,(u,v,o,d)=>{const s=cosSwing(d,v,ph,1.4);o.p.set((u-.5)*w+sp*v*L,-v*L,0);o.n.set(0,0,-1);cosRot(o.p,a0+s[0],s[1]);cosRot(o.n,a0+s[0],s[1]);o.p.add(A);},colF);}
   /* 光の粒の形（キャンバスで描く）：glow丸い光、star星、heart、petal花びら、flame炎、bolt稲妻のかけら */
-  function cosParticle(k){const PI=Math.PI;const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),c=32;g.translate(c,c);
+  function cosParticle(k,px){const PI=Math.PI;const cv=document.createElement('canvas');cv.width=cv.height=px||64;const g=cv.getContext('2d'),c=32;g.scale((px||64)/64,(px||64)/64);g.translate(c,c);
    const glow=(r,a)=>{const gr=g.createRadialGradient(0,0,0,0,0,r);gr.addColorStop(0,'rgba(255,255,255,'+a+')');gr.addColorStop(.35,'rgba(255,255,255,'+a*.5+')');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,PI*2);g.fill();};
    g.fillStyle='#fff';
    if(k==='star'){glow(30,.45);g.beginPath();for(let i=0;i<8;i++){const r=i%2?5:28,a=i/8*PI*2;g.lineTo(Math.sin(a)*r,-Math.cos(a)*r);}g.closePath();g.fill();}
@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18g';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18h';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4791,11 +4791,11 @@ requestAnimationFrame(frame);
   x.fx?'<span class="cgI fxR fxO'+(big?' big':'')+'" data-fx="'+x.k+'"></span>':
   '<span class="cgI'+(big?' big':'')+'"><img src="'+cosThumb(x)+'" onerror="this.onerror=null;this.src=\'ui/ch_'+x.ch+'.webp?v=1\'"></span>';
  // ノーマル：衣装の飾りだけを、ゲームの3Dから写した絵（ui/cn/衣装.webp、透明の背景。キャラは写さない）。レア：キャラは見せず、光の効果だけを動かす（12/17「衣装以外はキャラ見えんでいい」）
- const cosThumb=x=>'ui/cn/'+x.k+'.webp?v=2';
+ const cosThumb=x=>'ui/cn/'+x.k+'.webp?v=3';
  const cosFxSp={},cosRainbow=['#ff4a4a','#ffb000','#ffe94a','#4ade6a','#4ab8ff','#9a5cff'];
  function cosFxSprite(s,c){const k=(s||'glow')+'|'+c;if(cosFxSp[k])return cosFxSp[k];
-  const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');let ok=false;
-  try{const t=cosParticle(s||'glow');g.drawImage(t.image,0,0);t.dispose();ok=true;}catch(e){}
+  const cv=document.createElement('canvas');cv.width=cv.height=192;const g=cv.getContext('2d');g.scale(3,3);let ok=false;   // カードで大きく出すので3倍の細かさで描く
+  try{const t=cosParticle(s||'glow',192);g.drawImage(t.image,0,0,64,64);t.dispose();ok=true;}catch(e){}
   if(!ok){const gr=g.createRadialGradient(32,32,0,32,32,30);gr.addColorStop(0,'#fff');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);}
   g.globalCompositeOperation='source-atop';g.globalAlpha=.72;g.fillStyle=c;g.fillRect(0,0,64,64);return cosFxSp[k]=cv;}
  // レアの効果を2Dで動かすキャンバス。o：cx体の中心(割合)・top/bot体の上下・bw体の半分の幅・sz粒の大きさ・still止めた1枚
@@ -4848,7 +4848,7 @@ requestAnimationFrame(frame);
   im.onerror=()=>{const j=new Image();j.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(j,8,0,200,200);badge();};j.src='ui/ch_'+x.ch+'.webp?v=1';};im.src=cosThumb(x);return t;}
  function cosTenGrid(items){
   return '<div class="tenResult"><div class="tenGrid">'+items.map(({x,rank})=>
-   '<div class="tenCell uo1'+(rank==='R'?' r':'')+'" style="background:'+RAR[rank].bg+'">'+cosIcoH(x)+
+   '<div class="tenCell uo1'+(rank==='R'?' r':'')+'" style="background:'+RAR[rank].bg+'">'+(x.glb?'<img src="ui/cos_'+x.k+'_big.webp?v=1">':cosIcoH(x))+
    '<b class="uo2" style="color:'+RAR[rank].c+'">'+rank+'</b><div>'+skinCN(CHK.indexOf(x.ch))+'</div><div>'+x.n+'</div></div>'
   ).join('')+'</div></div>';
  }
