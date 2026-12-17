@@ -133,6 +133,11 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
       </div>
     </section>
 
+    <section>
+      <div class="sh"><h2>ランチボックス</h2><span class="hint">開封数・日本時間0時更新</span></div>
+      <div id="lunchStats" class="tiles five">読み込み中…</div>
+    </section>
+
     <!-- 継続率 -->
     <section>
       <div class="sh"><h2>継続率</h2><span class="hint">初めて開いた日ごと</span></div>
@@ -255,12 +260,22 @@ function bars(id,rows,opt={}){const el=$(id);if(!rows.length){el.innerHTML='<div
 async function onl(){try{const j=await fetch('https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/online',{method:'POST',body:'{}',cache:'no-store'}).then(r=>r.json());
   $('kOn').innerHTML=(j.all|0)+'<small>人</small>';const n=k=>j[k]|0;$('kOnS').textContent='試合中 '+n('match')+'・練習中 '+n('busy')+'・部屋 '+n('room')+'・ホーム '+n('on');}catch(e){}}
 setInterval(()=>{if(!$('main').hidden)onl();},30000);
+async function lunchStats(){
+  const el=$('lunchStats');
+  try{
+    const r=await fetch(RELAY+'ss-v1-acct/lunchStats',{headers:{'X-Pass':PW},cache:'no-store'});
+    if(!r.ok)throw Error();
+    const j=await r.json(),colors=['brown','silver','gold','rainbow'];
+    const count=(d,k)=>fmt(k?(d[k]||0):colors.reduce((v,key)=>v+(d[key]||0),0));
+    el.innerHTML=['茶','銀','金','虹','全色'].map((label,i)=>'<div class="t"><div class="l">'+label+'・今日</div><div class="v">'+count(j.today,colors[i])+'<small>箱</small></div><div class="s">累計 '+count(j.all,colors[i])+'箱</div></div>').join('');
+  }catch(e){el.textContent='開封数を読み込めませんでした';}
+}
 async function load(){onl();
   const r=await fetch(RELAY+'ss-v1-stats/view',{headers:{'X-Pass':PW},cache:'no-store'});
   if(r.status===429)throw 'wait';if(r.status===401)throw 'pw';if(!r.ok)throw 'net';const j=await r.json();
   const t=j.tot||{},days=j.days||{},keys=Object.keys(days).sort().reverse(),D=k=>days[k]||{};
   const w=(o,n)=>keys.slice(o,o+n).map(D),cur=w(0,7),prv=w(7,7),sum=(a,f)=>a.reduce((x,d)=>x+(d[f]||0),0);
-  sesaku(days);
+  lunchStats();sesaku(days);
   $('upd').textContent='最終更新 '+new Date(j.now).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 
   // 1. いまの状況
