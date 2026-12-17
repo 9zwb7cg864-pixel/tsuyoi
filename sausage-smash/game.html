@@ -5129,7 +5129,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     12/17 ひろとさん：ノーマル・レアは5キャラ全部の衣装からまぜて出る。選んだキャラが効くのはスーパーレアだけ（サーバーも同じ）。ノーマル80%・レア18%・スーパーレア2%、10連はレア以上1つ確定。スーパーレアが出ないまま100回目になると、その回はスーパーレア確定（天井。全キャラ共通で数え、スーパーレアが出たら0に戻る）。
     かぶったらコイン（ノーマル35・レア105・スーパーレア280）。引いた後は、当たった衣装をキャラに着せて見せる（試着）。
     12/17：抽選・天井の回数・ジェムの支払い・衣装の記録はサーバー（action "cosga"、bocch の COSGA と SS_COS）。端末は結果を見せて、かぶりのコインを足すだけ。天井までの回数はサーバーの W.cgp */
- const CG_DEMO=/\.pages\.dev$/.test(location.hostname)||location.hostname==='localhost';
+ const CG_DEMO=/\.pages\.dev$/.test(location.hostname)||location.hostname==='localhost'&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());   // iPhoneアプリの中も名前が localhost になるので、アプリでは出さない（12/17）
  const CG_ODDS=[['N',80],['R',18],['SR',2]],CG_DUPE={N:35,R:105,SR:280},CG_GEM=40,CG_TEN=100;
  const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&(r!=='SR'||x.ch===ch)&&!x.off&&!x.wip&&!x.wear&&!CG_OFF.has(x.k)&&!/_santa$/.test(x.k)&&cosR(x)===r);
  const cgI=()=>{const v=window.__cgSel;return Number.isInteger(v)&&v>=0&&v<CHK.length?v:chMine();},cgCh=()=>CHK[cgI()]||'sausage',cgOK=ch=>cgPool(ch,'SR').length>0;
@@ -7513,23 +7513,24 @@ if(m&&m.t==='ffend'){try{
  window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
    /* 2026-12-15：この時点では、どちらの通信が切れたかは分からない。前は「相手が抜けました」と出していて、自分の通信がとぎれて負けになった人が「相手に切られて負けた」と受け取っていた */
    n.ffAt=Date.now();n.ffMsg='通信が切れました。結果を確認しています…';say(n.ffMsg,10000);
-   {const at=n.ffAt,live=()=>NET===n&&n.ffd&&n.ffAt===at&&phase!=='over'&&phase!=='menu';setTimeout(()=>{try{if(live()){n.ffMsg='';say('通信が切れました',3000);setTimeout(()=>{try{if(live())goHome();}catch(e){}},3000);}}catch(e){}},45000);}   // 試合は止めてあるので、45秒たっても決着が届かない時（サーバーに届かない）は、知らせてホームへ戻す
+   {const at=n.ffAt,live=()=>NET===n&&n.ffd&&n.ffAt===at&&phase!=='over'&&phase!=='menu';n.ffT45=setTimeout(()=>{try{if(live()){n.ffMsg='';say('通信が切れました',3000);setTimeout(()=>{try{if(live())goHome();}catch(e){}},3000);}}catch(e){}},45000);}   // 試合は止めてあるので、45秒たっても決着が届かない時（サーバーに届かない）は、知らせてホームへ戻す
    const win=(d,rt)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}if(d)window.__rtLast={d,rt,t:Date.now()};if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れた試合は、あなたの勝ちになりました',1800);setTimeout(()=>{try{showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d)toast('通信が切れた試合は勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
    const solo=async()=>{const j=await call('rate',{m:rid12(),solo:1,win:true,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j&&j.id)W=j;if(j&&j.d>0)win(j.d,j.rt);else undecided();};
    /* 12/17：サーバーで勝ち負けが決まらなかった時。前は別の試合として自分の勝ちを送り直していて、元の試合が負けで決まっていると「勝ち +8」と出ても実際はレートが減っていた。今は勝ち・負けを出さずにホームへ戻す */
-   const undecided=()=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}n.ffMsg='';if(NET===n&&phase!=='over'&&phase!=='menu'){say('通信が切れました。この試合の結果は確認できませんでした',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}else toast('通信が切れた試合の結果は確認できませんでした');};
+   const undecided=()=>{if(n.ffEnd)return;n.ffEnd=1;clearTimeout(n.ffT45);n.ffMsg='';   // 決まっていないので、相手に「終わった」の合図（ffend）は送らない
+   if(NET===n&&phase!=='over'&&phase!=='menu'){say('通信が切れました。この試合の結果は確認できませんでした',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}else toast('通信が切れた試合の結果は確認できませんでした');};
    const sc0=[pts[0]|0,pts[1]|0],sv0=(typeof server!=='undefined'&&server===0)?1:0;
    /* 2026-12-15：負けた理由をサーバーの決め方に合わせて出す。前はどの理由でも「その時の点数で負けになりました」で、点数で勝っていたのに自分の通信がとぎれて負けた人には不具合に見えた。
       gap＝自分の合図が10秒より長く止まっていた／away＝試合の画面を離れていた／done＝相手の勝ちで試合が終わっていた／score＝どちらが切ったか分からず点数で決めた。結果の画面にも、レートの行の下に残す（rtShow） */
    const whyTx=y=>y==='gap'?'あなたの通信が10秒以上とぎれたため、負けになりました':y==='away'?'試合の画面を離れていたため、負けになりました':y==='done'?'試合は相手の勝ちで終わっていました':y==='score'?'通信が切れました。その時の点数で負けになりました':'通信が切れたため、負けになりました';
    const lose=(d,rt,y)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}const tx=whyTx(y);window.__rtLast={d:-d,rt,t:Date.now(),why:tx};if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say(tx,2200);setTimeout(()=>{try{showResult(false);}catch(e){}},1600);}else toast(tx+'　レート -'+d+'（'+rt+'）');try{draw();}catch(e){}};
-   const go=async k=>{const j=await call('rff',{m,sc:sc0,sv:sv0});if(j&&(j.wait||j.err==='net')&&k<8){setTimeout(()=>go(k+1),3000);return;}   // 待ち・通信の失敗は聞き直す
+   const go=async k=>{if(n.ffEnd)return;const j=await call('rff',{m:n.fm||m,sc:sc0,sv:sv0});if(n.ffEnd)return;if(j&&(j.wait||j.err==='net')&&k<8){setTimeout(()=>go(k+1),3000);return;}   // 待ち・通信の失敗は聞き直す
     if(j&&j.id&&j.d>0){W=j;win(j.d,j.rt);}
     else if(j&&j.id&&j.d<0){W=j;lose(-j.d,j.rt,j.why);}
     else if(j&&j.id&&j.prot){W=j;if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れました。レートとランクは減りません',2600);setTimeout(()=>{try{window.SS_PROT=1;showResult(false);}catch(e){}window.SS_PROT=0;},1800);}else toast('通信が切れた試合は、レートが減りません');}   // どちらが切ったか分からない時：残った側のレートは守る
     else if(j&&j.void){n.ffMsg='';say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}   // 試合は止めてあるので、知らせてからホームへ戻す
     else undecided();};   // 同じ試合の番号で決まらない時は、別の試合として送り直さない（二重に数えたり、表示と結果が食い違ったりするため）
-   if(m&&n.opId)go(0);else setTimeout(solo,3000);return true;}catch(e){return false;}};
+   if(m&&n.opId)go(0);else setTimeout(()=>{if(n.ffEnd)return;if(n.fm&&n.opId)go(0);else solo();},3000);   /* 試合番号が遅れて届いた時は、元の試合で決める（別の試合として送らない） */return true;}catch(e){return false;}};
  /* ダブルスのランダム：部屋を作った人が試合の途中で抜けた（2026-12-13）。前は試合が無かったことになり、負けそうな時に抜ければレートが減らなかった。
     残った人がサーバーに申し出る。部屋を作った人の合図が止まっていれば、その人だけ負け・相手チームは勝ち・残された味方は減らない。決まらない時は今までどおり、知らせてホームへ戻す */
  window.ssDqFf=function(n){try{if(!n||!n.multi||n.host||!n.rand||!n.dq||!n.dq.code||n.stub||!A||n.dqff||!n.started||window.__RP||typeof phase==='undefined'||phase==='over'||phase==='menu')return false;
