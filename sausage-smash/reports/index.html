@@ -22,7 +22,7 @@ button{cursor:pointer}button.pri{background:var(--gold);color:#1b1408;border:0;f
 </head>
 <body>
 <h1>不具合の報告・アンケート</h1>
-<div class="bar" id="tabs" hidden><button id="tbR" class="pri">不具合の報告</button><button id="tbS">アンケート</button><button id="tbD">データを戻す</button></div>
+<div class="bar" id="tabs" hidden><button id="tbR" class="pri">不具合の報告</button><button id="tbS">アンケート</button><button id="tbD">データを戻す</button><button id="tbQ">ダブルスの補填</button></div>
 <div class="bar" id="login"><input id="pw" type="password" placeholder="合言葉" autocomplete="off"><button class="pri" id="go">見る</button></div>
 <div class="bar" id="ctl" hidden>
  <select id="flt"><option value="open">まだのもの</option><option value="all">すべて</option><option value="new">新しい</option><option value="doing">対応中</option><option value="done">対応ずみ</option></select>
@@ -31,6 +31,13 @@ button{cursor:pointer}button.pri{background:var(--gold);color:#1b1408;border:0;f
 <div id="list"></div>
 <div id="svy" hidden></div>
 <div id="dat" hidden><p style="margin:0 0 6px;font-size:13px;color:var(--sub)">合言葉は自動で入ります。<a id="dnew" href="https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/orest" target="_blank" rel="noopener" style="color:var(--gold)">別のタブで開く</a></p><iframe id="dfr" title="データを戻す" style="width:100%;height:calc(100vh - 150px);min-height:480px;border:1px solid var(--line);border-radius:12px;background:#151022"></iframe></div>
+<div id="dq" hidden>
+ <div class="card"><b>ダブルスの「もう一度」でCPU相手に負けにされた試合を戻す（今のシーズン）</b>
+ <p style="margin:6px 0;font-size:13px;color:var(--sub)">相手の2人が抜けた後の「もう一度」で、味方の「負けた」だけで決まった試合です。負けにされた人にはレートを戻して負けを1つ減らし、抜けていた相手からは入った勝ちとレートを引きます。同じ試合は2回戻りません（途中で止まっても、もう一度押せば続きから）。</p>
+ <div class="ops"><button id="dqEst" class="pri">見積もり（何も変えない）</button><button id="dqRun" disabled>実行する</button></div>
+ <div id="dqOut" style="margin-top:8px;white-space:pre-wrap;font-size:14px"></div></div>
+ <div id="dqList"></div>
+</div>
 <script>
 const API='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/',$=i=>document.getElementById(i);
 // 旧版で残った合言葉を端末と同期の土台から除く。ほかの項目や保存番号は変えない。
@@ -116,7 +123,7 @@ async function loadS(){const j=await post('svyl');if(j._s===401||j._s===429)retu
   el(hd,'span','',new Date(r.t*1000).toLocaleString('ja-JP'));el(card,'div','txt',r.txt);
  }
 }
-function tab(t){$('tbR').className=t==='R'?'pri':'';$('tbS').className=t==='S'?'pri':'';$('tbD').className=t==='D'?'pri':'';$('list').hidden=t!=='R';$('ctl').hidden=t!=='R';$('svy').hidden=t!=='S';$('dat').hidden=t!=='D';}
+function tab(t){$('tbR').className=t==='R'?'pri':'';$('tbS').className=t==='S'?'pri':'';$('tbD').className=t==='D'?'pri':'';$('list').hidden=t!=='R';$('ctl').hidden=t!=='R';$('svy').hidden=t!=='S';$('dat').hidden=t!=='D';$('tbQ').className=t==='Q'?'pri':'';$('dq').hidden=t!=='Q';}
 $('tbR').addEventListener('click',()=>tab('R'));
 $('tbS').addEventListener('click',()=>{tab('S');loadS();});
 // データを戻すページ（サーバーにあるページ）をこの中に開き、合言葉を渡す。合言葉はそのページの持ち主のサーバーにだけ送る
@@ -125,6 +132,24 @@ const dSend=()=>{if(!dReady)return;$('dfr').contentWindow.postMessage({pw:PW,fid
 window.addEventListener('message',e=>{if(e.origin!==DO||e.source!==$('dfr').contentWindow||!e.data||e.data.orest!=='ready')return;dReady=true;dSend();});
 function openD(fid){tab('D');dFid=fid||'';if(!$('dfr').src){dReady=false;$('dfr').src=API+'orest';}else dSend();window.scrollTo(0,0);}
 $('tbD').addEventListener('click',()=>openD(''));
+// ダブルスの補填（2026-12-17）：サーバーの odqfix を 300件ずつ next が空になるまで呼ぶ。見積もりは dry（何も書かない）
+let dqBusy=false,dqEstN=-1;
+const dqErr=j=>j._s===401?'合言葉がちがいます。読み込み直して入れ直してください':j._s===429?'15分後にお試しください':'止まりました（'+(j.err||j._s)+'）。もう一度押せば続きからやり直せます';
+async function dqLoop(dry,onPage){let start='',pages=0;for(;;){const j=await post('odqfix',dry?{dry:1,start}:{start});if(j._s!==200)return{err:dqErr(j)};onPage(j);pages++;$('dqOut').textContent=(dry?'見積もり中… ':'実行中… ')+pages*300+'件を見ました';if(!j.next)return{pages};start=j.next;}}
+$('dqEst').addEventListener('click',async()=>{if(dqBusy)return;dqBusy=true;$('dqRun').disabled=true;$('dqList').textContent='';
+ const ppl={};let games=0;const r=await dqLoop(1,j=>{games+=j.games|0;for(const[i,v]of Object.entries(j.adj||{})){const o=ppl[i]=ppl[i]||{drt:0,drw:0,drl:0};o.drt+=v.drt;o.drw+=v.drw;o.drl+=v.drl;}});
+ dqBusy=false;if(r.err){$('dqOut').textContent=r.err;return;}
+ const v=Object.values(ppl),up=v.filter(o=>o.drt>0),dn=v.filter(o=>o.drt<0),sum=a=>a.reduce((s,o)=>s+o.drt,0);
+ dqEstN=v.length;$('dqOut').textContent=games?'戻す試合：'+games+'\n負けにされていた側（レートを戻す）：'+up.length+'人・合計 +'+sum(up)+'\n抜けていた側（入った勝ちを引く）：'+dn.length+'人・合計 '+sum(dn)+'\n内容がよければ「実行する」を押してください。':'戻す試合はありません（もう戻しずみか、対象がありません）。';
+ $('dqRun').disabled=!games;});
+$('dqRun').addEventListener('click',async()=>{if(dqBusy||dqEstN<1)return;if(!confirm(dqEstN+'人のレートと勝ち負けを動かします。実行しますか？'))return;dqBusy=true;$('dqRun').disabled=true;$('dqEst').disabled=true;
+ const done={};let games=0;const r=await dqLoop(0,j=>{games+=j.games|0;for(const[i,v]of Object.entries(j.done||{})){if(!done[i])done[i]={nm:v.nm,before:v.before};done[i].after=v.after;}});
+ dqBusy=false;$('dqEst').disabled=false;
+ const L=Object.values(done);$('dqOut').textContent=(r.err?r.err.replace('もう一度押せば','もう一度「実行する」を押せば')+'\nここまでに':'終わりました。')+games+'試合・'+L.length+'人を動かしました。';
+ const box=$('dqList');box.textContent='';if(!L.length)return;const t=el(el(box,'div','card'),'table');const h=el(t,'tr');for(const x of['名前','レート','勝ち','負け'])el(h,'th','',x);
+ for(const o of L.sort((a,b)=>(b.after[0]-b.before[0])-(a.after[0]-a.before[0]))){const tr=el(t,'tr');el(tr,'td','',o.nm||'（名前なし）');for(let k=0;k<3;k++)el(tr,'td','',o.before[k]+' → '+o.after[k]);}
+ if(r.err)$('dqRun').disabled=false;else dqEstN=-1;});
+$('tbQ').addEventListener('click',()=>tab('Q'));
 </script>
 </body>
 </html>
