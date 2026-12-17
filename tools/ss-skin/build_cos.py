@@ -185,6 +185,7 @@ def main():
     ap.add_argument('--crotchw', type=float, default=0.075, help='押しつぶす幅（真ん中から）。半ズボンのすそから脚が切れて見えたら広げる（アメフト0.16）')
     ap.add_argument('--hem', type=float, nargs=3, default=None, metavar=('Y0', 'Y1', 'YT'), help='すそY0をY1まで下げる（YTより上は動かさない）。短パンのすそが高くて脚が切れて見えたら（アメフト 0.447 0.31 0.6）')
     ap.add_argument('--hembone', action='store_true', help='--hem でのばしたすそを、ももについて動かす（短パンの筒）')
+    ap.add_argument('--zfront', type=float, default=None, help='前後を脚でなく胸の前の面で合わせる（胸の前＝この値）。長いマントでTripoが脚を作らず、マントで合わせてずれたとき（ウインナー吸血鬼 0.085）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
 
@@ -215,6 +216,10 @@ def main():
     # 前後：Tripoの脚（ひざのあたり）が、差し替えるsausage3の脚と同じ奥行きに来るように
     legz = lambda Q: np.median(Q[(Q[:, 1] > 0.10) & (Q[:, 1] < 0.30), 2])
     P[:, 2] += legz(surface_points(bP, base_I)) - legz(S)
+    if a.zfront is not None:
+        yc = (P[:, 1] > HIP_Y + (ya - HIP_Y) * 0.3) & (P[:, 1] < HIP_Y + (ya - HIP_Y) * 0.7) & (np.abs(P[:, 0]) < 0.05)
+        P[:, 2] += a.zfront - P[yc, 2].max()
+        print(f'前後を胸の前で合わせた（{a.zfront}）')
 
     # 2) たて：足元からHIP_Yまではそのまま（どのサンタでも0.335→0.335だった）、
     #    HIP_Y〜腕の芯は腕が0.705に来るよう伸び縮み、腕から上は平行移動
