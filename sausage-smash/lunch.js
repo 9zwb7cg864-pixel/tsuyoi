@@ -371,7 +371,7 @@ function showLunch({demo,state,before,claim,leave,ja}){
  d.id='lxDialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true')
  d.innerHTML='<div id="lxHud"><div id="lxHead" class="uo3"></div>'+sum('gem')+sum('coin')+'</div>'+
   '<button type="button" id="lxHit"></button><img id="lxPrize" alt="" hidden>'+
-  '<div id="lxMsg" class="uo3" aria-live="polite"></div><div id="lxHint" class="uo2"></div><div id="lxFinger" aria-hidden="true" hidden>👆</div>'
+  '<div id="lxMsg" class="uo3" aria-live="polite"></div><div id="lxHint" class="uo2"></div><div id="lxFinger" class="uo2" aria-hidden="true" hidden>'+txt('タップして開封','Tap to open')+'</div>'
  const hit=el('Hit'),msg=el('Msg'),hint=el('Hint'),prize=el('Prize'),finger=el('Finger')
  const title=n=>{el('Head').textContent=demo?name+txt('（試し開け）',' · Preview'):name+' ×'+n}
  title(state.count)
@@ -468,8 +468,8 @@ function showLunch({demo,state,before,claim,leave,ja}){
   drawn=now
   if(width!==d.clientWidth||height!==d.clientHeight)layout()
   const intro=active||done||reduced?1:clamp(elapsed/fx.drop)
-  finger.hidden=stage!=='idle'||intro<1||elapsed>fx.finger
-  if(!finger.hidden)finger.style.transform='translateY('+(reduced?0:unit*.1*Math.sin(elapsed*.014))+'px) rotate(-24deg)'
+  finger.hidden=stage!=='idle'||intro<1
+  if(!finger.hidden)finger.style.transform='translate(-50%,'+(reduced?0:unit*.05*Math.sin(elapsed*.006))+'px)'
   let hop=0,glint=0,heat=0,leak=0,steam=0,spin=0,unlock=0,motion=0,power=0,t=-1
   const landed=Math.max(0,elapsed-fx.drop)/1000
   const bounce=active||done||reduced?0:Math.sin(landed*24)*Math.exp(-landed*7)
