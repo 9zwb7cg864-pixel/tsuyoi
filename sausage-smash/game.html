@@ -5560,6 +5560,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let mgPend=0;   // 合わせたデータをまだ読み込めていない（試合中だった）：ホームに戻ったら読み込む
  async function mgLoad(){if(reloading)return;mgPend=1;try{const t0=+(sessionStorage.getItem('ss-mgT')||0);if(Date.now()-t0<60000)return;}catch(e){}
   const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(!m.id||!m.p)return;W=m;
+  /* 12/17：合わせた結果が、この端末の今のデータと中身で同じなら読み込み直さない（クリスマスのコインの日に、同じ中身でも開き直して「ほかの端末のデータと合わせました」と出ていた） */
+  {const st=v=>{try{v=typeof v==='string'?JSON.parse(v):v;}catch(e){return JSON.stringify(v);}const f=x=>Array.isArray(x)?x.map(f):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>(o[k]=f(x[k]),o),{}):x;return JSON.stringify(f(v));};
+   const L=snap(),same=[...new Set([...Object.keys(L),...Object.keys(W.p)])].filter(k=>SAVE_KEYS.has(k)).every(k=>st(L[k])===st(W.p[k]));
+   if(same){mgPend=0;setB(W.p,nextQ());setPT(W.pt);lastSave=canon(W.p);return;}}
   if(lxBusy||typeof phase!=='undefined'&&phase!=='menu')return;   // 試合中は読み込み直さない（次の保存でまた知らせが来る）
   try{sessionStorage.setItem('ss-mgT',String(Date.now()));}catch(e){}mgPend=0;
   applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);lastSave=canon(W.p);reloading=true;toast('ほかの端末のデータと合わせました');setTimeout(()=>location.reload(),1200);}
