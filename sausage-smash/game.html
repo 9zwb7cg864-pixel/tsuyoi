@@ -428,7 +428,7 @@ window.ngBad=ngBad;window.ngSafe=ngSafe;
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 // 衣装ガチャとランチボックスは、クリスマスイベントと同じ 12/19 0:00（日本時間）から出す。サーバーの「イベント中」を優先し、ない時は端末の時計で見る
-window.ssGo=()=>{try{if(typeof W!=='undefined'&&W&&W.xmas&&W.xmas.active)return true;}catch(e){}return Date.now()>=1797606000000;};
+window.ssGo=()=>{try{const w=window.__spDbg&&__spDbg.W;if(!w)return false;const x=w.xmas;if(x&&x.start)return !!x.active||(x.now|0)>=x.start;}catch(e){return false;}return Date.now()>=1797606000000;};   // サーバーの時刻で決める（端末の時計がずれていても同じ時に出る）。アカウントを読み込む前は出さない
 let STY=Q.get('style')||'sausage';
 const CAMY=Q.get('camy')!==null?+Q.get('camy'):10;
 /* カメラの好み：よこの向き・高さ・距離・広さ。真上から見下ろす形にはならない範囲にしぼる */
@@ -2720,7 +2720,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18m';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18n';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5116,7 +5116,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   const badge=RR=>'<div class="uo1" style="font-size:12px;padding:1px 10px;border:2.5px solid '+INK+';border-radius:9px;color:#fff;background:'+RR.bg+'">'+RR.n+'</div>',dsc=t=>'<div class="uo1" style="width:100%;font-size:12px;line-height:17px;color:#ffe9a8;margin-top:8px;white-space:normal">'+t+'</div>',bt=(on,k,t)=>'<div class="up ug uc tp '+(on?'ub':'ugy')+'" data-k="'+k+'" style="width:180px;height:40px;font-size:15px;margin-top:auto"><span class="uo2">'+t+'</span></div>';
   if(selC&&!CL.find(y=>y.k===selC))selC=null;
   if(selC){const x=CL.find(y=>y.k===selC),h=cosHave(x);
-   L.innerHTML=cosStage(x,RAR[cosR(x)])+bt(h,'ceq',h?(wk===x.k?'着ている（脱ぐ）':'着る'):(/_santa$/.test(x.k)?'バトルパス50段目':x.p?'ショップで買えます':'衣装ガチャで出ます'));cosSpinGo(L.querySelector('.cosSpin'),x);}
+   L.innerHTML=cosStage(x,RAR[cosR(x)])+bt(h,'ceq',h?(wk===x.k?'着ている（脱ぐ）':'着る'):(/_santa$/.test(x.k)?'バトルパス50段目':x.p?'ショップで買えます':window.ssGo()?'衣装ガチャで出ます':'12/19から衣装ガチャで出ます'));cosSpinGo(L.querySelector('.cosSpin'),x);}
   else{const x=HD[sel]||HD[0],own=!!I.hd.own[sel];
    L.innerHTML=badge(RAR[x.r])+(own?icon('hd',x,true):'<div style="height:130px"></div>')+'<div class="uo3" style="font-size:20px;line-height:24px">'+(own?x.n:'？？？')+'</div>'+dsc(own?desc('hd',x):'ガチャで手に入れよう')+bt(own&&I.hd.eq!==sel,'eq',own?(I.hd.eq===sel?'装備中':'装備する'):'まだ持っていない');}
   $('gHave').style.visibility='visible';$('gHave').textContent='衣装 '+CL.filter(cosHave).length+' / '+CL.length+'　被り物 '+Object.keys(I.hd.own).length+' / '+HD.length;
@@ -6723,7 +6723,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
       '<div class="uo3" style="font-size:18px;white-space:nowrap">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:9px;font-size:11px;box-shadow:none">'+c.a+'</div><span style="flex:1"></span>'+
       (eq?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">使用中</span></div>':have?'<div class="up ub uc" style="width:120px;height:30px;font-size:14px;box-shadow:none"><span class="uo2">使う</span></div>':soon?'<div class="up ud uc" style="width:120px;height:30px;font-size:13px;box-shadow:none"><span class="uo2">近日公開</span></div>':'<div class="up uy uc" style="width:120px;height:30px;font-size:15px;gap:3px;color:'+INK+';box-shadow:none">'+gemI(14)+'<span>300</span></div>')+'</div>';}).join('')+'</div>'+
     (chEq()!=='sausage'?'<div style="display:flex;justify-content:center;margin-top:10px"><div class="up ug uc tp" data-k="use:sausage" style="height:34px;padding:0 14px;font-size:13px"><span class="uo2">ソーセージに戻す</span></div></div>':'')+cosList()+foot;}
-  else if(tab==='gr'){const L=gearList(gk);h='<div style="display:flex;gap:8px;margin-bottom:10px">'+GEARK.map(([k,n])=>'<div class="up '+(gk===k?'ub':'ug')+' uc tp" data-k="g:'+k+'" style="height:32px;padding:0 14px;font-size:14px"><span class="uo2">'+n+'</span></div>').join('')+
+  else if(tab==='gr'){if(gk==='cos')gk='rk';const L=gearList(gk);h='<div style="display:flex;gap:8px;margin-bottom:10px">'+GEARK.map(([k,n])=>'<div class="up '+(gk===k?'ub':'ug')+' uc tp" data-k="g:'+k+'" style="height:32px;padding:0 14px;font-size:14px"><span class="uo2">'+n+'</span></div>').join('')+
     '</div><div class="uo1" style="font-size:11px;color:#e4dcff;margin:-4px 0 8px">'+(GDE()?'スタートアップキャンペーンは1月31日で終わりました。ショップの「今日のおすすめ」で買えます（10連はレア以上が1つ確定）':'下の一覧から好きなものを選んで解放できます')+'</div>'+(GDE()?'':'<div class="up uk uc uo1" style="height:auto;padding:5px 12px;margin:0 0 10px;border-radius:10px;font-size:12px;line-height:16px;box-shadow:none;justify-content:flex-start;white-space:normal">スタートアップキャンペーン中！ 1月31日まで、好きなギアを一覧から直接買えます。2月1日からは、ショップの「今日のおすすめ」とガチャで手に入れる形になります</div>')+
     (L.length?'<div style="display:flex;flex-wrap:wrap;gap:10px">'+L.map(x=>'<div class="up tp" data-k="gb:'+gk+':'+x.id+'" style="width:116px;height:132px;background:'+RBG[x.r]+';display:flex;flex-direction:column;align-items:center;padding:6px 4px">'+
      '<div style="height:62px;width:100%;display:flex;align-items:center;justify-content:center">'+(gk==='rk'?thumbRk(x.id):'<span style="font-size:34px">'+giI(gk)+'</span>')+'</div>'+
@@ -6825,7 +6825,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):CH_SOON[c.k]?btn('近日公開','x','ud',200):btn(gemI(16)+'300 で買う','ch:'+c.k,'uy',200)+(W&&W.cht>0?btn('キャラ引換券で解放（'+W.cht+'枚）','ct:'+c.k,'ug',260,38,14):''))+btn('とじる','x','ugy',140,34,13));return;}
   if(k==='xco'){close();xcOpen();return;}
   if(k.startsWith('cw:')||k.startsWith('cy:')){const c=k.slice(3),x=(window.COSD||[]).find(y=>y&&y.k===c);if(!x)return;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};const C=PRF.cos;C.own=C.own||{};C.eq=C.eq||{};
-   if(!C.own[c]){if(!x.p){toast(/_santa$/.test(c)?'バトルパスの有料50段目で手に入ります':'ビルド →「スキン」の衣装ガチャで手に入ります');return;}
+   if(!C.own[c]){if(!x.p){toast(/_santa$/.test(c)?'バトルパスの有料50段目で手に入ります':window.ssGo()?'ビルド →「スキン」の衣装ガチャで手に入ります':'12/19から、ビルド →「スキン」の衣装ガチャで手に入ります');return;}
     if(k.startsWith('cw:')){modal('<div style="width:64px;height:64px;border-radius:50%;border:4px solid '+INK+';'+cosSw(x)+'"></div><div class="uo3" style="font-size:22px;margin-top:6px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff;margin:2px 0 8px"><span>'+cosCN(x.ch)+'</span>・<span>'+cosKind(x)+'</span></div><div style="display:flex;align-items:center;gap:6px;margin:4px 0 10px">'+coinI(24)+'<span class="uo3" style="font-size:22px">'+x.p.toLocaleString()+'</span></div>'+btn('買う','cy:'+c,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
     if((PRF.coin|0)<x.p){close();toast('コインが足りません（あと '+(x.p-(PRF.coin|0))+'）');return;}
     PRF.coin-=x.p;C.own[c]=1;C.eq[x.ch]=c;pfSave();push(true);close();toast(chEq()===x.ch?'買いました！さっそく着ています':'買いました！そのキャラを使う時に着ます');body();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}return;}
@@ -7347,7 +7347,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const lxIcon=size=>'<img class="lxIcon" alt="" src="ui/lunch_icon.webp" style="width:'+size+'px;height:'+Math.round(size*.76)+'px">';
  const lxButton=(label,id,style)=>'<button type="button" id="'+id+'" class="up ug uc tp '+style+'">'+label+'</button>';
  function lxMount(H){
-  if(!window.ssGo()){clearTimeout(lxMount._t);lxMount._t=setTimeout(()=>{if(!$('uLunch')&&H.isConnected)lxMount(H);},Math.min(2147000000,Math.max(1000,1797606000000-Date.now()+1500)));return;}   // 12/19 0時までは出さない（開いたままなら時間になったら出す）
+  if(!window.ssGo()){clearTimeout(lxMount._t);lxMount._t=setTimeout(()=>{if(!$('uLunch')&&H.isConnected)lxMount(H);},Math.min(5000,Math.max(1000,1797606000000-Date.now()+1500)));return;}   // 12/19 0時までは出さない（開いたままなら時間になったら出す）
   const h=document.createElement('button');h.id='uLunch';h.className='up ua ug ucl tp';h.type='button';
   h.innerHTML=lxIcon(42)+'<span class="uo1">'+lxName+'</span><b class="up ur uc" id="lxCount">–</b>';
   h.onclick=()=>lxPanel();H.appendChild(h);
@@ -7374,7 +7374,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    PRF.coin=Math.max(0,j.prof.coin+(PRF.coin|0)-(p.coin|0));
    const total=x=>100*(x.lv-1)+20*(x.lv-1)*x.lv+x.xp;
    const extra=Math.max(0,total(PRF)-total(p));
-   PRF.lv=j.prof.lv;PRF.xp=j.prof.xp;PRF.lxNo=j.prof.lxNo;if(extra)addXp(extra);
+   PRF.lv=j.prof.lv;PRF.xp=j.prof.xp;PRF.lxNo=j.prof.lxNo;PRF.xmCoin=Math.max(PRF.xmCoin|0,j.prof.xmCoin|0);if(extra)addXp(extra);   // 別のタブで受け取ったクリスマスのコインは、サーバーの残高に入っているので受け取り済みにする（二重に足さない）
    Object.assign(p,j.prof);saved['ss-prof']=JSON.stringify(p);
    setB(saved,nextQ());pfSave();lastSave=canon(saved);
   }
