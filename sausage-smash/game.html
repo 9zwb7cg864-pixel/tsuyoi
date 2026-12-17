@@ -336,7 +336,7 @@ body.menu .stb,body.menu #fps{display:none}
 #cosFx .tenGrid{display:grid;grid-template-columns:repeat(5,112px);justify-content:center;gap:10px 9px}
 #cosFx .tenCell{position:relative;border:3px solid #170a2e;border-radius:15px;box-shadow:0 4px #170a2e,inset 0 2px #fff8;padding-bottom:6px;font-size:13px;line-height:1.22}
 #cosFx .tenCell img{width:86px;height:86px;display:block;margin:-3px auto -4px}
-.cgI{position:relative;display:block;width:86px;height:86px;margin:-3px auto -4px}.cgI img{width:80px!important;height:80px!important;margin:3px!important;object-fit:cover;border-radius:12px;border:2px solid #170a2e}.cgI canvas{border-radius:12px}.cgI i{position:absolute;right:2px;bottom:4px;width:30px;height:30px;border-radius:50%;border:3px solid #170a2e}
+.cgI{position:relative;display:block;width:86px;height:86px;margin:-3px auto -4px}.cgI img{width:80px!important;height:80px!important;margin:3px!important;object-fit:contain;background:radial-gradient(circle at 50% 42%,#ffffff,#c9c1e6 78%);border-radius:12px;border:2px solid #170a2e}.cgI canvas{border-radius:12px}.cgI i{position:absolute;right:2px;bottom:4px;width:30px;height:30px;border-radius:50%;border:3px solid #170a2e}
 .cgI.fxO::before{content:'';position:absolute;inset:3px;border-radius:12px;border:2px solid #170a2e;background:radial-gradient(circle at 50% 46%,#5a3fa8,#1c1030 72%)}.cgI.fxO canvas{position:relative}.cgI.big{width:300px;height:300px;margin:45px auto 0}.cgI.big img{width:270px!important;height:270px!important}.cgI.big i{width:90px;height:90px;border-width:6px;right:10px;bottom:20px}
 #cosFx .tenCell b{position:absolute;left:5px;top:5px;font-size:17px;transform:rotate(-9deg)}
 #cosFx.stamped .tenResult{animation:cosTenIn .22s ease-out}
@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18c';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4527,7 +4527,7 @@ requestAnimationFrame(frame);
     const arm=sau.d[b].clone().applyQuaternion(sau.q[b]);
     return sau.o3[b].clone().addScaledVector(arm,SAU.S*SAU.len[b]*sau.k[b]*u).applyMatrix4(g.matrix);
    }
-   return {g,pose,hand};
+   return {g,pose,hand,sau,R};
   }
   const driver=actor(santa,sled,false),hero=actor(prize,stage,true);
   driver.g.position.set(.24,.28,0);driver.g.rotation.y=1.56;driver.g.updateMatrix();
@@ -4759,7 +4759,16 @@ requestAnimationFrame(frame);
     sprite(shine,0,0,1.8+6*k*k*k,Math.max(shine.visible?shine.material.opacity:0,2.5*k*k));
     shine.material.color.setHex(0xffdc79).lerp(white,k);
    }else shine.material.color.setHex(0xffdc79);
-   syncBlocks();TR.render(world,cam);
+   syncBlocks();
+   if(window.__cosOnly){ // 書き出し用（ふつうは動かない）：衣装の飾りだけを透明な背景で写す
+    const bg=world.background,vis=[];world.background=null;TR.setClearColor(0,0);
+    world.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints||o.isInstancedMesh||o.isLine){vis.push([o,o.visible]);o.visible=false;}});
+    for(const a of hero.sau.att||[])for(const m of a.ms)m.traverse(o=>{o.visible=true;});
+    const bb=new THREE.Box3();for(const a of hero.sau.att||[])for(const m of a.ms)bb.expandByObject(m);
+    const c=bb.getCenter(V(0,0,0)),r=bb.getSize(V(0,0,0)).length()*.5,q=hero.g.getWorldQuaternion(new THREE.Quaternion()),p0=cam.position.clone(),q0=cam.quaternion.clone();
+    cam.position.copy(c).addScaledVector((x.cape?V(.6,.35,-1):V(.45,.42,1)).applyQuaternion(q).normalize(),r/Math.sin(cam.fov*Math.PI/360)*1.05);cam.lookAt(c);
+    TR.render(world,cam);cam.position.copy(p0);cam.quaternion.copy(q0);for(const [o,v] of vis)o.visible=v;world.background=bg;return;}
+   TR.render(world,cam);
   }
   return {draw,dispose};
  }
@@ -4781,8 +4790,8 @@ requestAnimationFrame(frame);
  const cosIcoH=(x,big)=>x.glb?'<img src="ui/cos_'+x.k+(big?'_big':'')+'.webp?v='+(big?1:2)+'">':
   x.fx?'<span class="cgI fxR fxO'+(big?' big':'')+'" data-fx="'+x.k+'"></span>':
   '<span class="cgI'+(big?' big':'')+'"><img src="'+cosThumb(x)+'" onerror="this.onerror=null;this.src=\'ui/ch_'+x.ch+'.webp?v=1\'"></span>';
- // ノーマル：衣装の絵（ui/cn/衣装.webp）。レア：キャラは見せず、光の効果だけを動かす（12/17「衣装以外はキャラ見えんでいい」）
- const cosThumb=x=>'ui/cn/'+(x.fx?x.ch:x.k)+'.webp?v=1';
+ // ノーマル：衣装の飾りだけを、ゲームの3Dから写した絵（ui/cn/衣装.webp、透明の背景。キャラは写さない）。レア：キャラは見せず、光の効果だけを動かす（12/17「衣装以外はキャラ見えんでいい」）
+ const cosThumb=x=>'ui/cn/'+x.k+'.webp?v=2';
  const cosFxSp={},cosRainbow=['#ff4a4a','#ffb000','#ffe94a','#4ade6a','#4ab8ff','#9a5cff'];
  function cosFxSprite(s,c){const k=(s||'glow')+'|'+c;if(cosFxSp[k])return cosFxSp[k];
   const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');let ok=false;
@@ -4791,14 +4800,15 @@ requestAnimationFrame(frame);
   g.globalCompositeOperation='source-atop';g.globalAlpha=.72;g.fillStyle=c;g.fillRect(0,0,64,64);return cosFxSp[k]=cv;}
  // レアの効果を2Dで動かすキャンバス。o：cx体の中心(割合)・top/bot体の上下・bw体の半分の幅・sz粒の大きさ・still止めた1枚
  function cosFxCv(x,w,h,o){o=o||{};const fx=x.fx||{},t=fx.t||'aura',C=fx.c&&fx.c[0]==='rainbow'?cosRainbow:(fx.c&&fx.c.length?fx.c:['#ffffff']),S=C.map(c=>cosFxSprite(fx.s,c));
-  const cv=document.createElement('canvas'),dpr=o.still?1:Math.min(2,window.devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;
+  const cv=document.createElement('canvas'),dpr=o.still?1:Math.min(4,(window.devicePixelRatio||1)*(o.k||1));cv.width=w*dpr;cv.height=h*dpr;
   cv.style.cssText='position:absolute;left:0;top:0;width:'+w+'px;height:'+h+'px;pointer-events:none';
   const g=cv.getContext('2d');g.scale(dpr,dpr);
-  const R=Math.random,P=[],cx=w*(o.cx==null?.5:o.cx),top=h*(o.top==null?.1:o.top),bot=h*(o.bot==null?.96:o.bot),bw=w*(o.bw||.18),sz=w*(o.sz||.1),mid=top+(bot-top)*.42;
+  const R=Math.random,P=[],cx=w*(o.cx==null?.5:o.cx),top=h*(o.top==null?.1:o.top),bot=h*(o.bot==null?.96:o.bot),bw=w*(o.bw||.18),sz=w*(o.sz||.1),mid=top+(bot-top)*(o.icon?.5:.42);
   const rate={aura:20,rise:9,fall:7,steps:2.6,burst:.9,orbit:26,trail:34,arc:34,run:34}[t]||20;
   let T=0,acc=0,n=0;
   const add=p=>{p.age=0;p.sp=S[(n++)%S.length];p.rot=p.rot||0;p.vr=p.vr||0;P.push(p);};
   const head=(k)=>{if(t==='orbit'){const a=T*2.4+k*2.094;return [cx+Math.cos(a)*bw*1.9,mid+Math.sin(a)*h*.07+Math.sin(T*1.7+k)*h*.1,Math.sin(a)];}
+   if(o.icon)return [cx+Math.cos(T*3.2)*bw*1.45,mid+Math.sin(T*3.2)*bw*1.45,1];   // カード：キャラがいないので、真ん中を回る輪にする
    return [cx+Math.sin(T*2.1)*bw*2.1,mid+Math.sin(T*1.4)*(bot-top)*.38,1];};
   const spawn=()=>{
    if(t==='aura')add({x:cx+(R()-.5)*2*bw,y:top+(bot-top)*(.2+.8*R()),vx:(R()-.5)*10,vy:-h*(.16+.12*R()),l:.9+.5*R(),r:sz*(.6+.6*R())});
@@ -4815,18 +4825,26 @@ requestAnimationFrame(frame);
    if(t==='orbit')for(let k=0;k<3;k++){const [hx,hy,d]=head(k);one(S[k%S.length],hx,hy,sz*(1+.3*d),.95,0);}
    else if(t==='trail'||t==='arc'||t==='run'){const [hx,hy]=head(0);one(S[0],hx,hy,sz*1.3,1,0);}
    g.globalAlpha=1;};
+  if(o.icon){ // カード：キャラなしで、その効果の粒（形と色）を真ん中に大きく並べて、ゆっくり回す
+   const N=8,ring=t=>{g.clearRect(0,0,w,h);g.globalCompositeOperation='lighter';
+    const one=(sp,x,y,r,a,rot)=>{g.globalAlpha=a;g.save();g.translate(x,y);g.rotate(rot);g.drawImage(sp,-r,-r,r*2,r*2);g.restore();};
+    for(let i=0;i<N;i++){const a=t*.5+i/N*6.283,rr=w*.3*(1+.06*Math.sin(t*2+i));one(S[i%S.length],w/2+Math.cos(a)*rr,h/2+Math.sin(a)*rr,w*(.13+.03*Math.sin(t*3+i*1.7)),.95,0);}
+    for(let k=0;k<2;k++)one(S[0],w/2,h/2,w*(.3+.02*Math.sin(t*2.4)),.9,0);
+    g.globalCompositeOperation='source-over';g.globalAlpha=1;};
+   if(o.still){ring(.8);return cv;}
+   const born=performance.now(),tk=now=>{if(!cv.isConnected&&now-born>3000)return;if(cv.isConnected)ring((now-born)/1000);requestAnimationFrame(tk);};requestAnimationFrame(tk);return cv;}
   if(o.still){for(let i=0;i<50;i++)step(1/30);draw();return cv;}
   let last=0,born=performance.now();
   const tick=now=>{if(!cv.isConnected&&now-born>3000)return;const dt=Math.min(.05,last?(now-last)/1000:0);last=now;if(cv.isConnected){step(dt);draw();}requestAnimationFrame(tick);};
   for(let i=0;i<30;i++)step(1/30);requestAnimationFrame(tick);return cv;}
- function cosFxMount(root){root.querySelectorAll('.cgI.fxR').forEach(e=>{if(e.querySelector('canvas'))return;const x=(window.COSD||[]).find(c=>c&&c.k===e.dataset.fx);if(x)e.appendChild(cosFxCv(x,86,86,{top:.14,bot:.86,bw:.26,sz:.24,icon:1}));});}
+ function cosFxMount(root){root.querySelectorAll('.cgI.fxR').forEach(e=>{if(e.querySelector('canvas'))return;const x=(window.COSD||[]).find(c=>c&&c.k===e.dataset.fx);if(x)e.appendChild(cosFxCv(x,86,86,{top:.14,bot:.86,bw:.26,sz:.24,icon:1,k:2}));});}
  // 10連の箱のカード用：キャラの絵と色の丸を1枚の絵にする
  function cosIcoTex(x,keep){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),t=keep(new THREE.CanvasTexture(cv));
   const [c0,c1]=cosPal(x),badge=()=>{g.save();g.translate(192,192);g.beginPath();g.arc(0,0,50,0,Math.PI*2);g.closePath();g.lineWidth=12;g.strokeStyle='#170a2e';g.stroke();g.clip();
    g.fillStyle=c0;g.fillRect(-60,-60,120,120);g.fillStyle=c1;g.beginPath();g.moveTo(60,-60);g.lineTo(60,60);g.lineTo(-60,60);g.closePath();g.fill();g.restore();t.needsUpdate=true;};
   const fx=()=>{if(x.fx)try{g.drawImage(cosFxCv(x,256,256,{still:1,top:.14,bot:.86,bw:.26,sz:.24,icon:1}),0,0);}catch(e){}t.needsUpdate=true;};
   if(x.fx){const gr=g.createRadialGradient(128,118,10,128,128,180);gr.addColorStop(0,'#5a3fa8');gr.addColorStop(1,'#1c1030');g.fillStyle=gr;g.fillRect(0,0,256,256);fx();return t;}
-  const im=new Image();im.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(im,0,0,256,256);fx();};
+  const im=new Image();im.onload=()=>{const gr=g.createRadialGradient(128,108,10,128,128,190);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#c9c1e6');g.fillStyle=gr;g.fillRect(0,0,256,256);g.drawImage(im,0,0,256,256);fx();};
   im.onerror=()=>{const j=new Image();j.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(j,8,0,200,200);badge();};j.src='ui/ch_'+x.ch+'.webp?v=1';};im.src=cosThumb(x);return t;}
  function cosTenGrid(items){
   return '<div class="tenResult"><div class="ribbon uc uo2">衣装ガチャ 10連！</div><div class="tenGrid">'+items.map(({x,rank})=>
