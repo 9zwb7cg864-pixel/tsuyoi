@@ -2222,7 +2222,7 @@ function flickG(dx,dy,held){const adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1
 function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),G=flickG(dx,dy,held),g=G[0],ax=G[1],pw=cl(len/S/0.45,0.15,1),dn=false;   /* 下向きのフリックは、横に寝ていても必ず「指の動きの逆向き」へ飛ばす（少しでも下に傾いた横フリックも逆。上に傾いた横フリックは指の向き） */
  if(phase!=='serve'&&phase!=='rally')return'none';gesture(i,g,dn?-ax:ax,pw);return'swing';}
 /* ===== 打ち方ボタン（スマホ）=====
-   画面に置いた打ち方のボタンを押して、はじいた向きへ狙って打つ。左右＝コース、上＝奥、下＝手前。
+   画面に置いた打ち方のボタンを押して、はじいた向きへ狙って打つ。向き＝左右のコース、はじく長さ＝深さ（長いほど奥）。
    打つ瞬間は、今のはじく操作と同じく、指が動き出した瞬間。右半分をはじく今の操作もそのまま使える（ボタンの上だけボタン操作）。
    どのボタンを置くか・場所・大きさ・透明度は「設定 → 打ち方ボタン」で選ぶ。端末ごとに ss-sbtn に保存 */
 const SBK={smash:{g:'up',ja:'スマッシュ',en:'Smash',c:'#ff5a4a'},clear:{g:'clear',ja:'クリア',en:'Clear',c:'#ffc531'},drop:{g:'down',ja:'ドロップ',en:'Drop',c:'#3fd27a'},drive:{g:'up',dv:1,ja:'ドライブ',en:'Drive',c:'#4aa8ff'},jump:{jump:1,ja:'ジャンプ',en:'Jump',c:'#22c9b8'}};
@@ -2255,15 +2255,16 @@ function sbDown(e){e.stopPropagation();e.preventDefault();if(P[0]&&P[0].ai)retur
  if(SBK[b.k].jump){SBP.fired=true;SBP.steer=false;if(phase==='rally')doJump(P[0]);}}   // ジャンプ：押した瞬間に跳ぶ（空中でもう一度押すと二段ジャンプ。持っているキャラだけ）
 function sbMove(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
  if(SBK[SBP.k]&&SBK[SBP.k].jump){const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy,L=Math.hypot(dx,dy),pl=P[0];if(!SBP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&(e.timeStamp||performance.now())-SBP.t0<200){SBP.steer=true;jSteer(pl,[dx/L,-dy/L]);}return;}   // 押したまま素早く動かすと、その向きへ跳ぶ（左のダブルタップからなぞるのと同じ）
- if(SBP.fired)return;const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy;
- if(Math.hypot(dx,dy)>=18)sbFire(dx,dy,(e.timeStamp||performance.now())-SBP.t0>=170,false);}
+ const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy,len=Math.hypot(dx,dy);
+ if(SBP.fired){if(SBP.sw&&P[0].sw&&!P[0].sw.done)swPow(0,cl(len/Math.min(innerWidth,innerHeight)/0.45,0.15,1));return;}   // 打った後も指を伸ばしている間は、長くはじくほど奥へ（今のはじく操作と同じ）
+ if(len>=18)sbFire(dx,dy,(e.timeStamp||performance.now())-SBP.t0>=170,false);}
 function sbUp(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
  if(!SBP.fired){const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy,L=Math.hypot(dx,dy);if(L>=8)sbFire(dx,dy,false,false);else sbFire(0,-1,false,true);}   // 動かさずに離したら、まっすぐ（真ん中）へ
  sbReset();}
 function sbFire(dx,dy,held,tap){SBP.fired=true;const K=SBK[SBP.k];if(!K||P[0].ai)return;if(phase!=='serve'&&phase!=='rally')return;
- const L=Math.hypot(dx,dy)||1,ax=tap?0:cl(dx/L*1.4,-1,1),fwd=tap?0.3:-dy/L,power=cl(0.55+fwd*0.45,0.15,1);   // 左右＝指の向き（画面の右へはじけば右へ）。上にはじくほど奥、下にはじくほど手前
+ const L=Math.hypot(dx,dy)||1,ax=tap?0:cl(dx/L*1.4,-1,1),power=tap?0.5:cl(L/Math.min(innerWidth,innerHeight)/0.45,0.15,1);   // はじく向き＝左右のコース（画面の右へはじけば右へ）。深さ＝はじく長さ（長くはじくほど奥。上下どちらへはじいても同じ）
  let g=K.g;if(SBP.k==='drop'&&held)g='hdown';   // ドロップを押さえてからはじくと、遅いドロップ（ネット前ならスピンのヘアピン）
- SBDV=!!K.dv;try{gesture(0,g,ax,power);}finally{SBDV=false;}
+ SBDV=!!K.dv;try{gesture(0,g,ax,power);}finally{SBDV=false;}SBP.sw=!tap;
  if(SBP.el){const el=SBP.el;el.style.transform='scale(1.08)';setTimeout(()=>{if(el!==SBP.el)el.style.transform='';},90);}}
 {const st0=shotType;shotType=function(g,c,h){const t=st0(g,c,h);return SBDV&&t==='smash'?'drive':t;};}
 
