@@ -428,7 +428,7 @@ window.ngBad=ngBad;window.ngSafe=ngSafe;
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 // 衣装ガチャとランチボックスは、クリスマスイベントと同じ 12/19 0:00（日本時間）から出す。サーバーの「イベント中」を優先し、ない時は端末の時計で見る
-window.ssGo=()=>{try{const w=window.__spDbg&&__spDbg.W;if(!w)return false;const x=w.xmas;if(x&&x.start)return !!x.active||(x.now|0)>=x.start;}catch(e){return false;}return Date.now()>=1797606000000;};   // サーバーの時刻で決める（端末の時計がずれていても同じ時に出る）。アカウントを読み込む前は出さない
+window.ssGo=()=>{if(window.ssApp7&&ssApp7())return true;try{const w=window.__spDbg&&__spDbg.W;if(!w)return false;const x=w.xmas;if(x&&x.start)return !!x.active||(x.now|0)>=x.start;}catch(e){return false;}return Date.now()>=1797606000000;};   // サーバーの時刻で決める（端末の時計がずれていても同じ時に出る）。アカウントを読み込む前は出さない
 let STY=Q.get('style')||'sausage';
 const CAMY=Q.get('camy')!==null?+Q.get('camy'):10;
 /* カメラの好み：よこの向き・高さ・距離・広さ。真上から見下ろす形にはならない範囲にしぼる */
@@ -3650,7 +3650,7 @@ requestAnimationFrame(frame);
   fApi('freq',{to:v,from:ME,n:PRF.name}).then(j=>{if(j&&j.ok){const x=frAdd(v,fmt(v));if(x&&!isFrDone(x)){x.p=1;frSave();}s.innerHTML='申請を送りました<br>相手が承認するとフレンドになります';draw();}else s.textContent='送れませんでした';});}
  function fApi(a,b){let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const m=location.search.match(/[?&]acct=([^&]+)/);if(m&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(m[1]);return fetch(u+a,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>null);}
  /* 版の番号。サーバー（ss_acct.js の SS_VER）の方が大きいと「新しい版があります」を出す */
- const SSV=2;
+ const SSV=2;window.SSVN=SSV;   // アプリに入れる時は copy-web.mjs がこの数を書きかえる（アプリの版の番号）
  /* アプリ：中のゲームは入れた時の版のまま。サーバーが知らせる a.v（App Store に出ている版）・a.m（これより古いと対戦できない版）を SSV と比べる */
  let upApp=false,upUrl='';
  const UPK='ss-upmin',UPU='https://apps.apple.com/jp/app/id6845876443',upGo=()=>{try{window.open(upUrl||UPU,'_blank');}catch(x){}};
@@ -5183,7 +5183,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    cgClose();try{window.playCosGachaFx&&playCosGachaFx(it,()=>{},{preview:true});}catch(e){}return;}
   if(k==='back'){if(G.dataset.inl){delete G.dataset.inl;cgClose();return;}G.dataset.v='main';cgDraw();return;}
   if(k==='odds'){const CL={N:'#e4dcff',R:'#7fe3ff',SR:'#ffe066'},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'},pc=v=>(Math.round(v*1000)/1000)+'%';
-   G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。ノーマル・レアは全キャラの衣装からまざって出ます。スーパーレアは選んでいるキャラの衣装が出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、それまでにレア以上が出ていなければ10回目がレアになります。<br>'+CG_TEN+'回続けてスーパーレアが出なかった時は、その回がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
+   G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。ノーマル・レアは全キャラの衣装からまざって出ます。スーパーレアは選んでいるキャラの衣装が出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、レア以上が1着以上確定です（9回目までがすべてノーマルの時は、10回目がレア以上になります）。<br>スーパーレアが'+(CG_TEN-1)+'回続けて出なかった時は、'+CG_TEN+'回目がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
     CG_ODDS.map(([r,p])=>{const L=cgPool(ch,r);return L.length?'<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;opacity:.9">'+(r==='SR'?L.map(x=>x.n).join('、'):CHK.filter(c=>L.some(x=>x.ch===c)).map(c=>skinCN(CHK.indexOf(c))+'：'+L.filter(x=>x.ch===c).map(x=>x.n).join('、')).join('<br>'))+'</div>':'';}).join('')+
     '<div style="display:flex;justify-content:center;margin-top:10px">'+cgBtn('back','<span class="uo2">もどる</span>','ugy','width:160px;height:40px;font-size:15px')+'</div></div>';return;}
   if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){const W=cgW(),pr=cgPend(W),pq=pr&&pr.q;
@@ -5208,7 +5208,8 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    for(const [key,rr,sd] of j.got){const x=COSD.find(y=>y&&y.k===key);if(!x)continue;const dup=!!sd||!!own0[key]||!!seen[key];   // sd：サーバーから見たかぶり（別の端末で引いた分も入る）
    seen[key]=1;C.own[key]=1;if(dup)back+=CG_DUPE[rr]||0;res.push({x,r:rr,dup});}
    if(back)PRF.coin=(PRF.coin|0)+back;save();try{__spDbg.push&&__spDbg.push(true);}catch(e){}
-   cgClose();cgShow(res,back);return;}}
+   cgClose();if(typeof phase!=='undefined'&&phase!=='menu'){window.__cgLater=[res,back];return;}cgShow(res,back);return;}}   // 試合中に結果が届いた時は、衣装とコインは入れたまま、演出はホームに戻ってから（12/17）
+ setInterval(()=>{try{if(window.__cgLater&&typeof phase!=='undefined'&&phase==='menu'&&!document.getElementById('cosFx')){const L=window.__cgLater;window.__cgLater=null;cgShow(L[0],L[1]);}}catch(e){}},1000);
  function cgToast(t){let T=$('cgT');if(!T){T=document.createElement('div');T.id='cgT';T.className='up ud uc uo2';T.style.cssText='position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:60;padding:8px 18px;border-radius:20px;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .3s';document.body.appendChild(T);}T.textContent=t;T.style.opacity=1;clearTimeout(T._t);T._t=setTimeout(()=>{T.style.opacity=0;},1800);}
  /* 演出はほかのガチャと同じ（スマッシュの動画）。終わったら、いちばん良い当たりを試着して見せる */
  function cgShow(res,back){const mine=CHK[chMine()],best=res.filter(q=>q.x.ch===mine).sort((a,b)=>({SR:3,R:2,N:1}[b.r]-{SR:3,R:2,N:1}[a.r])||(a.dup-b.dup))[0];
@@ -5470,7 +5471,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const GEARK=[['rk','ラケット'],['sh','シューズ'],['gt','ガット'],['hd','被り物']],GEM={N:60,R:180,SR:480},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'};
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
  const call=async(a,b)=>{
-  if(APP)b={...b,xmUi:1};
+  if(APP)b={...b,xmUi:1,av:window.SSVN|0};
   if(APP&&(a==='xclaim'||a==='xshare'))return {err:'forbidden'};
   const epoch=iapEpoch,account=A;try{
   // 復帰・付与中の通信が途切れたままでも次の確認を止めない。
@@ -5864,9 +5865,14 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(gain>0&&gain<=3)xmFly(gain,j.xmas.flakes|0);
   },2400);
  }
+ /* アプリ1.0.4（版の番号7）から：12/19より前は、クリスマスイベントを「予告」として見せる（審査で中身を確かめられるように）。受け取り・購入はできない */
+ window.ssApp7=()=>!!(window.SSAPP&&(window.SSVN|0)>=7);
+ const XM_PV={gifts:[['coin',300],['gtk',1],['coin',500],['gtk',1],['coin',800],['gem',40],['ctk10',1],['coin',1000]],steps:[[10,'coin',300],[30,'gtk',1],[60,'gem',40],[100,'title','holyNight']],sale:{sh:['18','19','20','21'],gt:['11','12','13','14']},price:384};
+ const x0pv=()=>{const x=xmV();return !!(x&&x.pv);};
+ const xmV=()=>{const x=W?.xmas;if(!x||x.active||!ssApp7()||!((x.now|0)<(x.start|0)))return x;return Object.assign({},x,XM_PV,{active:true,pv:1,day:0,days:[],flakes:0});};
  function xmHome(){
-  const H=$('vH'),x=W?.xmas;if(!H)return;
-  if(x&&x!==xmScheduled){xmScheduled=x;xmSchedule(x);}
+  const H=$('vH'),x0=W?.xmas,x=xmV();if(!H)return;
+  if(x0&&x0!==xmScheduled){xmScheduled=x0;xmSchedule(x0);}
   const label=$('uTitle'),name=titleName(W?.title);
   if(name&&W.titleKey&&!$('xmProfile')&&$('vK')){
    const btn=document.createElement('button');btn.id='xmProfile';btn.dataset.nt='1';
@@ -5905,7 +5911,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const xmAmt=(k,n)=>k==='coin'?'<i class="ucn" style="width:15px;height:15px"></i>'+n:k==='gem'?gemI(13)+n:k==='gtk'?xmText('ギア券×','Gear ×')+n:k==='ctk10'?xmText('衣装10連','Costume ×10'):titleName(n);
  const xmFlakes=Array.from({length:28},(_,i)=>{const z=2+i%4;return '<i style="left:'+(i*37%100)+'%;width:'+z+'px;height:'+z+'px;opacity:'+(0.4+i%5/10)+';animation-duration:'+(7+i%7)+'s;animation-delay:-'+(i*2.7%9)+'s"></i>';}).join('');
  function xmRender(){
-  const V=$('vXm'),x=W?.xmas;
+  const V=$('vXm'),x=xmV();
   if(!V)return;
   if(!x?.active){if(V.classList.contains('on'))u2Show('H');return;}
   const t=xmText,dark='color:#170a2e;-webkit-text-stroke:0;text-shadow:none';
@@ -5925,7 +5931,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      '</div>';
    }).join('');
    body='<img class="xmSanta" alt="" src="ui/cos_sausage_santa_big.webp?v=1"><div class="xmDays">'+days+'</div>'+
-    '<div class="uo1 xmNote" style="bottom:8px">'+t('毎日ゲームに来るだけで、その日のプレゼントを自動で受け取れます（過ぎた日の分はもらえません）','Log in each day to get that day’s gift automatically (missed days expire)')+'</div>';
+    '<div class="uo1 xmNote" style="bottom:8px">'+(x.pv?t('12/19 0:00 から始まります。','Starts Dec 19. '):'')+t('毎日ゲームに来るだけで、その日のプレゼントを自動で受け取れます（過ぎた日の分はもらえません）','Log in each day to get that day’s gift automatically (missed days expire)')+'</div>';
   }else if(xmPage===1){
    const f=x.flakes|0,nextStep=x.steps.find(([v])=>f<v);
    body='<div class="xmMeter"><span class="uo3 xmBig"><img alt="" src="ui/xm_flake.webp?v=1" style="width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:4px">'+f+'</span><span class="uo2" style="font-size:16px;color:#e4dcff">/ 100</span><div class="ubar b"><i style="width:'+Math.min(100,f)+'%"></i></div></div>'+
@@ -5948,7 +5954,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      '<img class="ic" alt="" src="ui/gi_'+kind+'.webp?v=1"><div class="uo2" style="font-size:14px">'+esc2(window.ssT?ssT(item.n):item.n)+'</div>'+
      (have?'<div class="up ud uc uo1 xmPrice">'+t('持っている','Owned')+'</div>':'<div class="up uy uc xmPrice" style="'+dark+'">'+gemI(13)+'<b>'+(x.price|0)+'</b><s>480</s></div>')+'</div>';
    }
-   body='<div class="xmGrid">'+g+'</div><div class="uo1 xmNote">'+t('スーパーレアのシューズとガットが 12/26 まで 2割引き。12/27〜1/31 は「すべてのギア」で480ジェム','SR shoes & strings 20% off until Dec 26. Dec 27–Jan 31: 480 gems in All Gear')+'</div>';
+   body='<div class="xmGrid">'+g+'</div><div class="uo1 xmNote">'+(x.pv?t('12/19 0:00 から買えます。','On sale from Dec 19. '):'')+t('スーパーレアのシューズとガットが 12/26 まで 2割引き。12/27〜1/31 は「すべてのギア」で480ジェム','SR shoes & strings 20% off until Dec 26. Dec 27–Jan 31: 480 gems in All Gear')+'</div>';
   }
   V.innerHTML='<div role="button" class="up ua ug ub uc tp uL" data-back style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ '+t('もどる','Back')+'</span></div>'+
    '<div class="xmFlakes">'+xmFlakes+'</div>'+(window.ssLang==='ja'?'<img class="xmLogo" alt="クリスマスイベント" src="ui/xm_title.webp?v=1">':'<div class="ua umid uo3" style="top:10px;font-size:25px;pointer-events:none">Christmas Event</div>')+
@@ -5966,7 +5972,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     if(b.hasAttribute('data-back')){u2Show('H');return;}
     if(b.dataset.page!=null){xmPage=+b.dataset.page;xmRender();return;}
     if(b.dataset.gear){
-     const [kind,id]=b.dataset.gear.split(':'),item=__grDbg.LIST[kind]?.[id];if(!item||!xmGear(kind,id))return;
+     const [kind,id]=b.dataset.gear.split(':'),item=__grDbg.LIST[kind]?.[id];if(x0pv())return toast(xmText('12/19 0:00から買えます','Available from Dec 19'));if(!item||!xmGear(kind,id))return;
      modal('<div class="uo3" style="font-size:20px">'+esc2(item.n)+'</div><div style="font-size:52px">'+giI(kind)+'</div>'+gDs(kind,item)+
       '<div class="uc" style="gap:6px;margin:8px">'+gemI(21)+' '+(W.xmas.price|0)+xmText(' で購入しますか？',' · Buy this gear?')+'</div>'+
       btn(xmText('購入する','Buy'),'xmBuy:'+kind+':'+id,'uy',210)+btn(xmText('やめる','Cancel'),'x','ugy',150,36,14));
@@ -6810,8 +6816,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='law'){modal(LAW(),500);return;}
   if(k==='odds'){const nm=(GEARK.find(x=>x[0]===gk)||[])[1]||'',CL={N:'#e4dcff',R:'#7fe3ff',SR:'#ffe066'},pc=v=>(Math.round(v*1000)/1000)+'%';   // アイテムごとの確率は、引く処理と同じ一覧から計算する（中身が増えても自動で合う）
    const rows=GA_ODDS.map(([r,p])=>{const L=gaPool(gk,r);if(!L.length)return '';return '<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;word-break:break-all;opacity:.9">'+L.map(x=>x.n).join('、')+'</div>';}).join('');
-   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガット・被り物のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
-    '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連の10回目だけは、それまでにレア以上が出ていなければレアになります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
+   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">衣装ガチャ（1回40ジェム、10連400ジェムか衣装ガチャ10連券）<br>ノーマル 80%／レア 18%／スーパーレア 2%。10連はレア以上が1着以上確定。スーパーレアが99回続けて出なかった時は100回目が確定。くわしくは衣装ガチャの画面の「くわしく」で見られます。<br><br>ラケット・シューズ・ガットのガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
+    '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連は、9回目までがすべてノーマルの時は、10回目がレア以上になります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
   if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='annBp'){close();if(window.bpOpen){bpOpen();setTimeout(()=>{try{const S=document.getElementById('bpSc'),im=S&&[...S.querySelectorAll('img')].find(i=>i.src.includes('cos_sausage_santa'));if(im){let x=0,e=im;while(e&&e!==S&&e.offsetParent){x+=e.offsetLeft;if(e.offsetParent===S)break;e=e.offsetParent;}S.scrollTo({left:Math.max(0,x-S.clientWidth/2+60),behavior:'smooth'});}}catch(e){}},500);}return;}if(k==='aLogin'){if(APP)aGo();else awGo();return;}if(k==='gaLogin'){gaGo();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){const j=gPend;gPend=null;if(j&&j.id&&j.sec&&(!A||j.id!==A.id)){let pr={};try{pr=JSON.parse((j.p||{})['ss-prof']||'{}')||{};}catch(e){}const L=prevList().filter(x=>x.id!==j.id);L.unshift({id:j.id,sec:j.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);}gAuth(1);return;}   // 12/13：Googleにつながっていた方も消えないように、③「前のアカウントに戻す」に残す

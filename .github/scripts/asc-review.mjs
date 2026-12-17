@@ -52,16 +52,22 @@ if (mode === 'prepare') {
   if (!v) { const prev = V[0]; const r = await api('appStoreVersions', 'POST', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: ver, ...(prev && prev.rel ? { releaseType: prev.rel === 'SCHEDULED' ? 'MANUAL' : prev.rel } : {}) }, relationships: { app: { data: { type: 'apps', id: app.id } } } } });
     if (!r.ok) die('版 ' + ver + ' を作れません', r); console.log('OK  版 ' + ver + ' を作りました'); V = await versions(); v = V.find(x => x.v === ver); }
   if (!EDIT.includes(v.st)) die('版 ' + ver + ' は今は直せない状態です: ' + v.st);
+  if (v.rel !== 'MANUAL') { const r = await api('appStoreVersions/' + v.id, 'PATCH', { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: 'MANUAL' } } }); if (!r.ok) die('公開のしかたを「手動」にできません', r); console.log('OK  公開のしかたを「手動」にしました（承認されても、公開ボタンを押すまで出ない）'); }
   let b = null; for (let i = 0; i < 40; i++) { b = (await builds()).find(x => x.n === String(bno) && x.v === ver); if (b && b.st === 'VALID') break; console.log('  ビルド' + bno + ' の処理待ち…', b ? b.st : '（まだ見えない）'); if (b && (b.st === 'INVALID' || b.st === 'FAILED')) die('ビルドが使えません: ' + b.st); await sleep(30000); }
   if (!b || b.st !== 'VALID') die('ビルド' + bno + ' の処理が終わりません');
   if (b.enc == null) { const r = await api('builds/' + b.id, 'PATCH', { data: { type: 'builds', id: b.id, attributes: { usesNonExemptEncryption: false } } }); console.log(r.ok ? 'OK  暗号の申告（使っていない）を入れました' : 'NG  暗号の申告 ' + r.s + ' ' + r.e); }
   { const r = await api('appStoreVersions/' + v.id + '/relationships/build', 'PATCH', { data: { type: 'builds', id: b.id } }); if (!r.ok) die('ビルドを選べません', r); console.log('OK  ビルド' + bno + ' を選びました'); }
   for (const l of await locs(v.id)) { const t = WN[l.locale] || WN['*']; if (!t) { console.log('  [' + l.locale + '] の文が whatsnew に無いので、そのまま'); continue; }
     const r = await api('appStoreVersionLocalizations/' + l.id, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: t } } }); if (!r.ok) die('[' + l.locale + '] の文を入れられません', r); console.log('OK  [' + l.locale + '] の文を入れました'); }
+  { const nf = new URL('./reviewnotes-' + ver + '.txt', import.meta.url); if (fs.existsSync(nf)) {   // 審査メモ（App Review への説明）。連絡先などはログに出さない
+    const notes = fs.readFileSync(nf, 'utf8').trim(); const g = await api('appStoreVersions/' + v.id + '/appStoreReviewDetail');
+    if (g.ok && g.d && g.d.id) { const r = await api('appStoreReviewDetails/' + g.d.id, 'PATCH', { data: { type: 'appStoreReviewDetails', id: g.d.id, attributes: { notes } } }); console.log(r.ok ? 'OK  審査メモを入れました（' + notes.length + '文字）' : 'NG  審査メモを入れられません ' + r.s + ' ' + r.e); }
+    else console.log('NG  審査の連絡先の欄がまだ無いので、審査メモは App Store Connect で入れてください', g.s); } }
   await show(); process.exit(0);
 }
 if (mode === 'submit') {
   const V = await versions(), v = V.find(x => x.v === ver); if (!v) die('版 ' + ver + ' がありません。先に prepare を動かしてください');
+  if (v.rel !== 'MANUAL') die('版 ' + ver + ' の公開のしかたが「手動」ではありません（' + v.rel + '）。先に prepare を動かしてください');
   if (v.b !== String(bno)) die('版 ' + ver + ' に選ばれているビルドが ' + (v.b || 'なし') + ' です（' + bno + ' のはず）');
   if (!EDIT.includes(v.st)) die('版 ' + ver + ' は今は出せない状態です: ' + v.st);
   for (const l of await locs(v.id)) if (!l.whatsNew.trim()) die('[' + l.locale + '] の「このバージョンの新機能」が空です');
