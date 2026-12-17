@@ -4997,6 +4997,42 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    room.retries=(room.retries|0)+1;setTimeout(()=>{room.play=null;},1600);
   }
  }
+
+ // 試合で増えた雪の結晶を、結果の画面で見せる：真ん中に増えた数だけ出て、右上のイベントの数へ飛んで数が増える
+ function xmFly(gain,total){
+  try{document.getElementById('xmFly')?.remove();}catch(e){}
+  const L=document.createElement('div');L.id='xmFly';L.dataset.nt='1';
+  L.style.cssText='position:fixed;inset:0;z-index:80;pointer-events:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
+  const ic='ui/xm_flake.webp?v=1';
+  L.innerHTML='<div id="xmFlyP" class="up ud uc" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));height:44px;padding:0 14px 0 8px;gap:6px;border-radius:22px;font-size:20px;opacity:0">'+
+   '<img src="'+ic+'" style="width:32px;height:32px"><span class="uo1" style="font-size:11px;color:#ffe699;line-height:12px;text-align:left">'+xmText('クリスマス<br>イベント','Christmas<br>Event')+'</span><span class="uo2" id="xmFlyN">'+(total-gain)+'</span><span class="uo1" style="font-size:13px;color:#c9c0ee">/100</span></div>'+
+   '<div id="xmFlyG" class="uo3" style="position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:26px;color:#bff6ff;opacity:0;white-space:nowrap">'+xmText('雪の結晶','Snowflakes')+' +'+gain+'</div>';
+  document.body.appendChild(L);
+  const P=L.querySelector('#xmFlyP'),N=L.querySelector('#xmFlyN'),G=L.querySelector('#xmFlyG');
+  P.animate([{opacity:0,transform:'translateY(-14px)'},{opacity:1,transform:'none'}],{duration:260,fill:'forwards'});
+  G.animate([{opacity:0,transform:'translate(-50%,10px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:240,delay:120,fill:'forwards'});
+  const vw=innerWidth,vh=innerHeight,size=Math.min(96,vh*.2),gap=size*1.1;
+  let shown=total-gain;
+  for(let i=0;i<gain;i++){
+   const f=document.createElement('img');f.src=ic;f.style.cssText='position:absolute;width:'+size+'px;height:'+size+'px;left:'+(vw/2-size/2+(i-(gain-1)/2)*gap)+'px;top:'+(vh*.34)+'px;opacity:0';
+   L.appendChild(f);
+   f.animate([{opacity:0,transform:'scale(.2) rotate(-90deg)'},{opacity:1,transform:'scale(1.18) rotate(10deg)',offset:.7},{opacity:1,transform:'scale(1) rotate(0)'}],{duration:340,delay:80+i*110,fill:'forwards',easing:'ease-out'});
+   const go=()=>{
+    const a=f.getBoundingClientRect(),b=P.querySelector('img').getBoundingClientRect();
+    const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2);
+    const fly=f.animate([{transform:'translate(0,0) scale(1) rotate(0)'},{transform:'translate('+dx*.35+'px,'+(dy*.35-40)+'px) scale(.8) rotate(120deg)',offset:.4},{transform:'translate('+dx+'px,'+dy+'px) scale(.3) rotate(300deg)'}],{duration:520,easing:'ease-in',fill:'forwards'});
+    fly.onfinish=()=>{f.remove();shown++;N.textContent=shown;
+     P.animate([{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:220});
+     try{if(window.sfx)sfx('point');}catch(e){}
+     if(shown>=total){G.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'});
+      setTimeout(()=>{P.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'}).onfinish=()=>L.remove();},1100);}
+    };
+   };
+   setTimeout(go,900+i*160);
+  }
+  setTimeout(()=>{try{L.remove();}catch(e){}},6000);
+ }
+ if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__xmFly=xmFly;
  async function xmResult(win){
   const n=NET;if(!A||!n||n.stub||window.__RP||window.SCR||DEMO||window.PRAC||!W?.xmas?.active)return;
   const account=A,before=W.xmas.flakes;
@@ -5012,7 +5048,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   setTimeout(async()=>{
    if(account!==A||reloading||document.hidden||NET&&NET!==n)return;
    const j=await refresh(),gain=(j?.xmas?.flakes|0)-before;
-   if(gain>0&&gain<=3)toast(xmText('雪の結晶 ','Snowflakes ')+'+'+gain);
+   if(gain>0&&gain<=3)xmFly(gain,j.xmas.flakes|0);
   },2400);
  }
  function xmHome(){
@@ -5079,11 +5115,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     '<div class="uo1 xmNote" style="bottom:8px">'+t('毎日ゲームに来るだけで、その日のプレゼントを自動で受け取れます（過ぎた日の分はもらえません）','Log in each day to get that day’s gift automatically (missed days expire)')+'</div>';
   }else if(xmPage===1){
    const f=x.flakes|0,nextStep=x.steps.find(([v])=>f<v);
-   body='<div class="xmMeter"><span class="uo3 xmBig">❄ '+f+'</span><span class="uo2" style="font-size:16px;color:#e4dcff">/ 100</span><div class="ubar b"><i style="width:'+Math.min(100,f)+'%"></i></div></div>'+
+   body='<div class="xmMeter"><span class="uo3 xmBig"><img alt="" src="ui/xm_flake.webp?v=1" style="width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:4px">'+f+'</span><span class="uo2" style="font-size:16px;color:#e4dcff">/ 100</span><div class="ubar b"><i style="width:'+Math.min(100,f)+'%"></i></div></div>'+
     '<div class="xmRow" style="height:auto;gap:16px">'+x.steps.map(([v,k,n])=>{
      const done=f>=v,isNext=nextStep&&nextStep[0]===v;
      return '<div class="up '+(done?'ugy':isNext?'uy next':'ug')+' xmMile">'+
-      '<div class="uo2" style="font-size:16px">❄ '+v+'</div><img class="ic" alt="" src="'+xmIcon(k,n)+'"'+(done?' style="opacity:.55"':'')+'>'+
+      '<div class="uo2" style="font-size:16px"><img alt="" src="ui/xm_flake.webp?v=1" style="width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:4px">'+v+'</div><img class="ic" alt="" src="'+xmIcon(k,n)+'"'+(done?' style="opacity:.55"':'')+'>'+
       '<div class="uo2 uc" style="font-size:14px;gap:3px;white-space:nowrap">'+(k==='title'?'✦ '+titleName(n):xmAmt(k,n))+'</div>'+
       (done?'<img class="xmCk" alt="" src="ui/lb_check.webp?v=1" style="top:52px">':'')+
       (isNext?'<div class="up uk uc uo1 xmTag">'+t('あと'+(v-f)+'個',(v-f)+' to go')+'</div>':'')+'</div>';
