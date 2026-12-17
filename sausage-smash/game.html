@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18h';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18i';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4917,9 +4917,9 @@ requestAnimationFrame(frame);
   function render(f){
    if(!film){
     if(!sok()||!prize.ready||!santa.ready)return false;
-    // 装備用の描画先を借り、動画の間だけ最大1000×560、毎秒30コマで描く
+    // 装備用の描画先を借り、動画の間だけ画面の細かさ（最大2000×1000）、毎秒30コマで描く
     if(!TR)sthumb(0);
-    const w=el.clientWidth,h=el.clientHeight,k=Math.min(1.5,1000/w,560/h);
+    const w=el.clientWidth,h=el.clientHeight,k=Math.min(Math.max(1.5,window.devicePixelRatio||1),2.5,2000/w,1000/h);   // 画面の細かさに合わせる（最大2000×1000）
     TR.setSize(Math.round(w*k),Math.round(h*k),false);
     el.prepend(TR.domElement);
     film=own3(()=>cosFilm(x,santa,prize,rays,w,h,true,rank,ten));
