@@ -227,7 +227,7 @@ body.menu .stb,body.menu #fps{display:none}
 .rbox .nrow{display:flex;gap:10px;justify-content:center;margin-top:8px}
 #res button{font:900 17px system-ui;color:#2a1300;background:linear-gradient(180deg,#ffe066,#ffc21a);border:0;border-radius:14px;padding:10px 26px;box-shadow:0 4px 0 #b97f00}#res .sub{background:linear-gradient(180deg,#4ad8ff,#1aa8e0);color:#fff;box-shadow:0 4px 0 #0d6b93}#res button:active{transform:translateY(3px)}
 #start #uLunch{left:calc(max(14px,var(--sal)) + 308px);top:10px;width:96px;height:52px;font:inherit;font-size:11px;color:white;padding:0;line-height:12px;border:3px solid #170a2e;border-radius:14px;background:linear-gradient(#7041cb,#452087);box-shadow:0 4px #170a2e}
-.lxIcon{display:block;position:relative;flex:none;pointer-events:none}
+.lxIcon{display:block;object-fit:contain;flex:none;pointer-events:none}
 #rLunch:not([hidden]) #lxNote{white-space:nowrap}
 #rLunch:has(#lxOpen:not([hidden])) #lxNote{font-size:11px}
 #lxCount{position:absolute;right:-8px;top:-7px;min-width:23px;height:23px;border-radius:16px;box-shadow:none;font-size:13px;padding:0 4px}
@@ -238,22 +238,23 @@ body.menu .stb,body.menu #fps{display:none}
 #lxBar{transition:width .45s}
 #rLunch .ubar{margin-top:5px}
 #lxToday{font-size:12px;color:#e7dbff}
-#lxDialog{position:fixed;inset:0;z-index:9999;background:#120625db}
-#lxDialog #lxCard{left:50%;top:50%;width:478px;height:342px;gap:12px;transform-origin:center;border:4px solid #190932;border-radius:24px;box-shadow:0 6px #15082c,inset 0 3px #ffffff40;background:linear-gradient(#6745c5,#34166c)}
-#lxCard button,#res #lxOpen{height:44px;min-width:114px;padding:0 18px;font:inherit;font-size:18px;color:#170a2e;border:3px solid #170a2e;box-shadow:0 4px #170a2e}
-#lxCard #lxClose.ugy{color:white}
-#res #lxOpen{height:38px;min-width:80px;font-size:15px;padding:0 6px}
+#res #lxOpen{height:38px;min-width:80px;font:inherit;font-size:15px;padding:0 6px;color:#170a2e;border:3px solid #170a2e;box-shadow:0 4px #170a2e}
 #res #lxOpen[hidden]{display:none}
-#lxScene{position:absolute;inset:0;overflow:hidden;text-align:center;pointer-events:none}
-#lxTitle{position:absolute;z-index:1;top:16px;width:100%;font-size:24px}
-#lxStage{position:absolute;width:170px;height:170px;top:50%;left:50%;transform:translate(-50%,-50%)}
-#lxStage img,.lxIcon img{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#lxStage #lxPrize{width:42%;height:42%;inset:auto;left:29%;bottom:48%}
-#lxStage #lxLight{width:145%;height:145%;top:-30%;left:-22.5%}
-#lxStage[data-color=rainbow] #lxLight{filter:drop-shadow(0 0 12px #ff72f6) drop-shadow(0 0 8px #44deff)}
-#lxReward{position:absolute;bottom:71px;width:100%;font-size:23px;color:#ffe066}
-#lxHint{position:absolute;bottom:30px;width:100%;font-size:15px;color:#ede3ff}
-#lxScene+div{position:absolute;bottom:19px}
+body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:none}
+#lxDialog{position:fixed;inset:0;z-index:10001;overflow:hidden;font:900 calc(var(--u)*.4)/1.2 "LIL","Hiragino Sans",system-ui,sans-serif;color:#fff;touch-action:manipulation;cursor:pointer;text-align:center;isolation:isolate}
+#lxDialog *{pointer-events:none;user-select:none}
+#lxDialog #lxHit{position:absolute;pointer-events:auto;left:50%;top:50%;width:calc(5.3*var(--u));height:calc(4.7*var(--u));transform:translate(-50%,-50%);background:transparent;cursor:pointer;border:0;padding:0;outline:none;border-radius:20%}
+#lxHud{position:absolute;top:max(var(--sat),calc(.31*var(--u)));left:max(var(--sal),calc(.4*var(--u)));right:max(var(--sar),calc(.4*var(--u)));display:flex;align-items:center;gap:calc(.21*var(--u));font-size:calc(.425*var(--u));z-index:2}
+#lxHead{margin-right:auto;letter-spacing:.02em}
+#lxHud .lxSum{position:relative;display:flex;align-items:center;gap:calc(.13*var(--u));padding:0 calc(.28*var(--u)) 0 calc(.09*var(--u));min-width:calc(2.3*var(--u));height:calc(.81*var(--u));justify-content:space-between;border:calc(.053*var(--u)) solid #161345;border-radius:2em;background:linear-gradient(#392882,#221559);box-shadow:0 .12em #100930,inset 0 .09em #ffffff26;font-size:calc(.38*var(--u))}
+#lxHud img{width:calc(.68*var(--u));height:calc(.68*var(--u));object-fit:contain}
+#lxDialog #lxPrize,#lxDialog .lxFly{position:absolute;object-fit:contain;left:50%;top:50%;width:calc(1.94*var(--u));height:calc(1.94*var(--u));margin:calc(-.97*var(--u));will-change:transform;filter:drop-shadow(0 .1em .1em #32105a40)}
+#lxDialog .lxFly{z-index:3;filter:none}
+#lxMsg,#lxHint{position:absolute;bottom:max(calc(var(--sab) + .48*var(--u)),calc(1.1*var(--u)));left:0;width:100%;line-height:1.28}
+#lxHint{bottom:max(var(--sab),calc(.24*var(--u)));font-size:calc(.31*var(--u));color:#eaf5ff}
+#lxDialog[data-state=done] #lxMsg{font-size:calc(.59*var(--u));bottom:max(calc(var(--sab) + .38*var(--u)),calc(.95*var(--u)));color:#fff285}
+#lxDialog[data-state=empty] #lxMsg{font-size:calc(.32*var(--u));line-height:1.5}
+#lxFlash{position:absolute;inset:0;background:#fff5cc;opacity:0}
 </style></head><body>
 <script>window.__errs=[];addEventListener('error',e=>{try{__errs.push(String(e.message||'').slice(0,160)+' @'+String(e.filename||'').split('/').pop().slice(0,30)+':'+e.lineno);if(__errs.length>20)__errs.shift();}catch(x){}});addEventListener('unhandledrejection',e=>{try{__errs.push('rej '+String((e.reason&&(e.reason.message||e.reason))||'').slice(0,160));if(__errs.length>20)__errs.shift();}catch(x){}});</script>
 <script>window.__rotUpd&&__rotUpd();</script>
@@ -287,6 +288,7 @@ body.menu .stb,body.menu #fps{display:none}
 <div id="bdHud"><div class="me"></div><div class="op"></div></div>
 <div id="res" class="hide"><div class="rbox"><div id="rTitle"></div><div id="rScore"></div><div class="rgrid" id="rStats"></div><div id="rGain"></div><div class="nrow"><button id="rAgain">もう一度</button><button id="rHome" class="sub">ホームへ</button></div></div></div>
 <script src="three.min.js"></script>
+<script src="lunch.js?v=1"></script>
 <script src="peerjs.min.js?v=2"></script>
 <script>/* ダブルタップ・ピンチで拡大しない（iPhoneは viewport の指定を無視するため） */
 (()=>{const no=e=>e.preventDefault();['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,no,{passive:false}));
@@ -2550,9 +2552,11 @@ function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
  if(phase==='point'){endT+=dt;if(endT>0.85){if(window.PRAC)window.pracNext();else toServe();}}}
 let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
-let lastDraw=0;
+let lastDraw=0,lunchFrame=null;
 /* 熱くならないように：試合中は1秒に60回まで（120回の画面では1回おき）、ホームは30回、ほかの画面で3Dが隠れている間は描かない */
-function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
+function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;
+ if(lunchFrame){last=now;lunchFrame(now);return;}
+ const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&document.body.classList.contains('u2sub')&&!window.__CAMPV){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 /* 画質を自動で下げる（2026-12-17）：前は試合中に1秒50コマ未満が3秒続くたびに下げ、二度と戻さなかった。試合の始めの読み込みや、
    省電力モードなどで1秒30コマに止められている端末（画質を下げても速くならない）でも下がり、「急に画質が悪くなった」になっていた。
@@ -2567,7 +2571,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17l';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17m';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4810,7 +4814,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(!j.id||epoch!==iapEpoch||account!==A||!A||j.id!==A.id)return null;
   W=j;own();draw();return j;}
  const LBC=[0,50,60,70,80,90,100];   // ログインボーナスのコイン（1〜6日目）。7日目は10ジェム
- async function daily(){const j=await call('daily');if(!j.id)return;W=j;const s=j.streak|0;
+ async function daily(){if(lxBusy)return setTimeout(daily,1500);const j=await call('daily');if(!j.id)return;W=j;const s=j.streak|0;
   if(s>=1&&s<=6&&typeof PRF!=='undefined'){PRF.coin=(PRF.coin|0)+LBC[s];if(typeof pfSave==='function')pfSave();if(typeof homeDraw==='function')try{homeDraw();}catch(e){}}
   draw();lbShow(s,j.got|0);}
  /* ログインボーナスの画面（その日初めて開いた時） */
@@ -5389,7 +5393,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   return '<div class="uo3" style="font-size:20px">メール</div><div style="max-height:236px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:2px;padding-right:2px;width:100%;align-self:stretch">'+(L.length?L.map(it).join(''):'<div class="uo1" style="font-size:13px;color:#c9c0ee;padding:26px 0">まだメールはありません</div>')+'</div>'+btn('とじる','x','ub',160);}
  /* 読んでいないメールがあれば、ログインボーナスのあと（無ければ起動のあと）に1回だけ自動で開く */
  async function mlAuto(){try{if(sessionStorage.getItem('ss-mlauto'))return;}catch(e){}await mlLoad(true);if(!mlNew())return;
-  const H=$('vH');if(!H||!H.classList.contains('on')||$('lbD')||($('spM')&&$('spM').style.display==='flex')||(typeof phase!=='undefined'&&phase!=='menu')){setTimeout(mlAuto,3000);return;}
+  const H=$('vH');if(lxBusy||!H||!H.classList.contains('on')||$('lbD')||($('spM')&&$('spM').style.display==='flex')||(typeof phase!=='undefined'&&phase!=='menu')){setTimeout(mlAuto,3000);return;}
   try{sessionStorage.setItem('ss-mlauto','1');}catch(e){}mlOpen();}
  async function mlOpen(){await mlLoad(true);modal(mlHtml(),440);const sn=mlSeen();(ML||[]).forEach(m=>sn[m.id]=1);try{localStorage.setItem('ss-mail-seen',JSON.stringify(sn));}catch(e){}mailBtn();}
  async function mlClaim(id){const j=await call('mclaim',{mid:id,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});if(j&&j.id){W=j;own();}const m=(ML||[]).find(x=>x.id===id);
@@ -6222,17 +6226,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   }
   if(g===NET?.lunch){lxNote=lxText('確認できません','Unconfirmed');lxDraw();}
  }
- const lxArt=part=>'ui/lunch_'+part+'.webp';
- const lxIcon=size=>'<span class="lxIcon" style="width:'+size+'px;height:'+Math.round(size*.76)+'px"><img alt="" src="'+lxArt('body_brown')+'"><img alt="" src="'+lxArt('lid_brown')+'"></span>';
+ const lxIcon=size=>'<img class="lxIcon" alt="" src="ui/lunch_icon.webp" style="width:'+size+'px;height:'+Math.round(size*.76)+'px">';
  const lxButton=(label,id,style)=>'<button type="button" id="'+id+'" class="up ug uc tp '+style+'">'+label+'</button>';
  function lxMount(H){
   const h=document.createElement('button');h.id='uLunch';h.className='up ua ug ucl tp';h.type='button';
   h.innerHTML=lxIcon(42)+'<span class="uo1">'+lxName+'</span><b class="up ur uc" id="lxCount">–</b>';
-  h.onclick=lxPanel;H.appendChild(h);
+  h.onclick=()=>lxPanel();H.appendChild(h);
   const r=document.createElement('div');r.id='rLunch';r.hidden=true;r.className='up ua ug';
   r.innerHTML=lxIcon(47)+'<div style="flex:1"><div class="uc uo2" style="gap:8px">'+lxName+'<span id="lxNote"></span><span id="lxPoints"></span></div>'+
    '<div class="ubar"><i id="lxBar"></i></div></div><div id="lxToday" class="uo1"></div>'+lxButton('','lxOpen','uy');
-  $('u2rs').appendChild(r);$('lxOpen').onclick=()=>lxOpen(lx.opened+1);
+  $('u2rs').appendChild(r);$('lxOpen').onclick=()=>lxPanel();
  }
  function lxDraw(){
   if(!$('uLunch'))return;
@@ -6242,35 +6245,6 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   $('lxBar').style.width=(l?l.points*10:0)+'%';
   $('lxToday').textContent=lxText('今日 ','Today ')+(l?l.today:'–')+'/5';
   $('lxOpen').hidden=!count;$('lxOpen').textContent=lxText('開ける','Open')+' ×'+count;
- }
- function lxDialog(){
-  let d=$('lxDialog');
-  if(!d){
-   d=document.createElement('div');d.id='lxDialog';d.setAttribute('role','dialog');d.setAttribute('aria-label',lxName);
-   d.innerHTML='<div class="u2s up ucl" id="lxCard"></div>';document.body.appendChild(d);
-   const resize=()=>{$('lxCard').style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/540,innerHeight/380,1.5)+')';};
-   resize();d.closePanel=()=>{removeEventListener('resize',resize);d.remove();};addEventListener('resize',resize);
-   d.addEventListener('click',e=>e.stopPropagation());
-  }
-  return $('lxCard');
- }
- const lxClose=()=>{$('lxDialog')?.closePanel();};
- function lxActions(text,action){
-  $('lxCard').insertAdjacentHTML('beforeend','<div class="uc" style="gap:14px">'+lxButton(text?lxText('閉じる','Close'):'OK','lxClose',text?'ugy':'ub')+(text?lxButton(text,'lxGo','uy'):'')+'</div>');
-  $('lxClose').onclick=lxClose;if(text)$('lxGo').onclick=action;
- }
- async function lxPanel(){
-  if(lxBusy||$('lxDialog'))return;
-  const card=lxDialog(),account=A;card.textContent=lxText('確認中…','Checking…');
-  const j=account?await call('lunch'):{};
-  if(!card.isConnected||account!==A)return lxClose();
-  if(!j.lunch){card.textContent=lxText('通信できませんでした','Could not connect');lxActions();return;}
-  lxReceive(account,j.lunch);
-  const l=lx;
-  card.innerHTML='<div class="uo3" style="font-size:25px">'+lxName+' ×'+l.count+'</div>'+lxIcon(124)+
-   '<div class="uc uo2" style="gap:10px;font-size:16px"><div class="ubar" style="width:160px"><i style="width:'+l.points*10+'%"></i></div>'+l.points+'/10　'+lxText('今日 ','Today ')+l.today+'/5</div>'+
-   '<div class="uo1" style="line-height:1.6;font-size:14px;text-align:center">'+lxText('ランダム・フレンド対戦で勝ち＋2、負け＋1<br>10ポイントで1箱。1日5箱まで（日本時間0時更新）','Random or friend matches · Win +2 / Loss +1<br>10 points per box · Up to 5 a day (resets at 00:00 JST)')+'</div>';
-  lxActions(l.count?lxText('開ける','Open'):'',()=>lxOpen(l.opened+1));
  }
  // サーバー保存済みの残高と端末の土台を一緒にそろえる。再送でも報酬の量は足さない。
  function lxBalances(j,saved){
@@ -6287,117 +6261,50 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   }
   homeDraw();draw();
  }
- async function lxOpen(no){
-  if(lxBusy||!A||!W||reloading||window.__pfLock||lxAccount!==A)return;
-  window.sfxInit?.();lxPreload();lxBusy=true;
-  const account=A,card=lxDialog();card.textContent=lxText('確認中…','Checking…');
-  try{
+ async function lxPanel(sample){
+  if(lxBusy||$('lxDialog')||reloading||window.__pfLock)return;
+  const demo=!!sample?.kind,account=A;
+  if(typeof showLunch!=='function'){toast(lxText('読み込み直してください','Please reload'));if(demo)boot();return;}
+  if(!demo){
+   // 別のタブで開けているかもしれないので番号を取り直す。再確認にはこの番号を使い続ける。
+   const at=phase;lxBusy=true;
+   const j=account&&W?await call('lunch'):{};
+   lxBusy=false;
+   if(account!==A||at!==phase||reloading||window.__pfLock)return;
+   if(!j.lunch){toast(lxText('通信を確認してください','Check your connection'));return;}
+   lxReceive(account,j.lunch);
+  }
+  const balances=()=>({coin:PRF.coin|0,gem:W?.gem|0,gtk:W?.gtk|0,xp:100*(PRF.lv-1)+20*(PRF.lv-1)*PRF.lv+PRF.xp});
+  const before=demo?{coin:1250,gem:60,gtk:2,xp:340}:balances();
+  const state=demo?{count:1,points:0,today:0}:lx;
+  const no=demo?0:state.opened+1;
+  async function claim(){
+   if(demo)return {gift:sample,after:{...before,[sample.kind]:before[sample.kind]+sample.amount}};
+   if(account!==A||reloading||window.__pfLock)throw Error();
    const saved=await push(true);
-   if(!saved||account!==A||!getB()||reloading)throw Error();
-   const j=await call('lunchOpen',{no});
-   if(account!==A||reloading||window.__pfLock)return lxClose();
+   if(!saved||account!==A||!getB()||reloading||window.__pfLock)throw Error();
+   const j=await call('lunchOpen',{no,colors:5});
+   if(account!==A||reloading||window.__pfLock)throw Error();
    lxReceive(account,j.lunch);
    if(!j.gift)throw Error();
-   lxBalances(j,saved);await lxReveal(card,j.gift);
-   const more=lx.count>0;
-   lxActions(more?lxText('次を開ける','Open next'):'',()=>lxOpen(lx.opened+1));
-  }catch(e){
-   if(account!==A)return lxClose();
-   card.textContent=lxText('開封を確認できませんでした','Could not confirm opening');
-   lxActions(lxText('再確認','Retry'),()=>lxOpen(no));
-  }finally{lxBusy=false;}
- }
- // 演出の調整はここだけ。色順のうちサーバーの色までを使う。時間はms、高さはpx。
- const lxFX={
-  appear:300,hop:400,land:.76,open:500,caption:200,encore:180,
-  levels:[ // その色に上がる時のふたの高さ・音程・音量
-   ['brown','茶','Brown',0,480,.09],['silver','銀','Silver',24,650,.12],
-   ['gold','金','Gold',32,790,.15],['rainbow','虹','Rainbow',41,940,.18]
-  ],
-  pop:1.1,peak:.7,fly:190,turn:35,boxRise:12,fade:.5,prizeRise:60,prizePop:.2,labelPop:.1,
-  light:1.12,rainbowLight:1.42,spin:45,rainbowSpin:160,note:.13,finalPitch:1170,finalVol:.18
- };
- // 画像は同じ原点で重ねる。配信が遅くても昇格時に別の色が残らないように先読み。
- function lxPreload(){
-  for(const [color] of lxFX.levels)for(const part of ['body','lid'])new Image().src=lxArt(part+'_'+color);
-  new Image().src=lxArt('light');
- }
- function lxReveal(card,gift,demo=false){
-  const fx=lxFX,levels=fx.levels,last=levels.findIndex(c=>c[0]===gift.color),rainbow=gift.color==='rainbow';
-  const rewards={coin:['coin',lxText('コイン','Coins')],xp:['ic3_xp',lxText('経験値','XP')],gtk:['ic3_ticket',lxText('ガチャチケット','Gacha Ticket')],gem:['ic_gem',lxText('ジェム','Gems')]};
-  const [icon,label]=rewards[gift.kind],title=lxName+(demo?lxText('（試し開け）',' · Preview'):'');
-  card.innerHTML='<div id="lxScene"><div id="lxTitle" class="uo3">'+title+'</div><div id="lxStage">'+
-   '<img id="lxLight" alt="" src="'+lxArt('light')+'"><img id="lxPrize" alt="" src="ui/'+icon+'.webp?v=1">'+
-   '<img id="lxBody" alt=""><img id="lxLid" alt=""></div><div id="lxReward" class="uo3" aria-live="polite"></div>'+
-   '<div id="lxHint" class="uo2">'+lxText('タップでスキップ','Tap to skip')+'</div></div>';
-  const dialog=$('lxDialog'),stage=$('lxStage'),body=$('lxBody'),lid=$('lxLid'),light=$('lxLight'),prize=$('lxPrize'),reward=$('lxReward');
-  const openAt=fx.appear+last*fx.hop,finishAt=openAt+fx.open+fx.caption+(rainbow?fx.encore:0);
-  let shown=-1,sounded=-1,frame;
-  const clamp=x=>Math.max(0,Math.min(1,x)),arc=x=>4*x*(1-x);
-  function paint(ms,skip){
-   const hop=Math.max(0,ms-fx.appear)/fx.hop,index=Math.floor(hop),part=hop-index;
-   const rank=Math.min(last,index+(part>=fx.land?1:0)),[color,ja,en]=levels[rank];
-   if(rank!==shown){
-    shown=rank;stage.dataset.color=color;
-    body.src=lxArt('body_'+color);lid.src=lxArt('lid_'+color);reward.textContent=lxText(ja,en);
-   }
-   // ふたが閉じた瞬間に昇格。1段ごとに音は1回だけ。
-   const beat=ms>=openAt?last+1:ms>=fx.appear?index+1:0;
-   if(!skip&&sounded!==beat){
-    sounded=beat;
-    if(beat<=last){const c=levels[beat];sound(c[4],fx.note,c[5]);}
-    else{sound(fx.finalPitch,fx.note*2,fx.finalVol);if(rainbow)sound(fx.finalPitch*1.5,fx.note*3,fx.finalVol*.6);}
-   }
-   const intro=clamp(ms/fx.appear),jump=index<last?arc(clamp(part/fx.land))*levels[index+1][3]:0;
-   const scale=intro<fx.peak?fx.pop*arc(intro/(2*fx.peak)):1+(fx.pop-1)*(1-intro)/(1-fx.peak);
-   const t=clamp((ms-openAt)/fx.open),rise=1-(1-t)**3,caption=clamp((ms-openAt-fx.open)/fx.caption);
-   stage.style.transform='translate(-50%,-50%) translateY('+(-fx.boxRise*rise)+'px) scale('+scale+')';
-   lid.style.transform='translateY('+(-jump-fx.fly*rise)+'px) rotate('+(fx.turn*rise)+'deg)';
-   lid.style.opacity=clamp(1-t/fx.fade);
-   light.style.opacity=rise;
-   light.style.transform='scale('+(rise*(rainbow?fx.rainbowLight:fx.light))+') rotate('+((rainbow?fx.rainbowSpin:fx.spin)*clamp((ms-openAt)/(finishAt-openAt)))+'deg)';
-   prize.style.opacity=rise;prize.style.transform='translateY('+(fx.prizeRise*(1-rise))+'px) scale('+(rise+fx.prizePop*arc(t))+')';
-   reward.style.opacity=intro;
-   if(t===1){
-    if(!reward.dataset.ready){reward.dataset.ready='1';reward.textContent=lxText(ja,en)+'　'+label+' +'+gift.amount;}
-    reward.style.transform='scale('+(1+fx.labelPop*arc(caption))+')';
-   }
+   lxBalances(j,saved);
+   return {gift:j.gift,after:balances()};
   }
-  // 同じ時計で全パーツを動かす。スキップ後に遅れて色や音が変わるタイマーは残さない。
-  return new Promise(resolve=>{
-   let start=performance.now();const events=['pointerdown','click'];
-   function finish(){
-    cancelAnimationFrame(frame);
-    for(const type of events)dialog.removeEventListener(type,finish,true);
-    paint(finishAt,true);$('lxHint').remove();resolve();
-   }
-   function tick(){
-    const now=performance.now();
-    // 起動直後の重いフレームでも途中の色を飛ばさない。
-    if(shown>=0&&shown<last)start=Math.max(start,now-fx.appear-(shown+1)*fx.hop);
-    const ms=now-start;
-    if(ms>=finishAt)return finish();
-    paint(ms,false);frame=requestAnimationFrame(tick);
-   }
-   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return finish();
-   for(const type of events)dialog.addEventListener(type,finish,true);
-   tick();
-  });
+  lxBusy=true;
+  const leave=()=>{
+   lunchFrame=null;lxBusy=false;resize();
+   if(demo)boot();
+  };
+  try{lunchFrame=showLunch({demo,state,before,claim,leave,ja:window.ssLang==='ja'});}
+  catch(e){leave();console.error(e);}
  }
-
- // 手元で演出だけを確認する。台帳・プロフィール・開封処理は使わない。
+ // 試し開けは開封・保存APIを呼ばず、実際と同じ画面のみを使う。
  function lxPreview(){
-  if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return false;
   const color=new URLSearchParams(location.search).get('lunchDemo');
-  const samples=new Map([['brown',['coin',100]],['silver',['xp',200]],['gold',['gtk',1]],['rainbow',['gem',50]]]);
+  const samples=new Map([['brown',['coin',100]],['silver',['xp',200]],['gold',['gtk',1]],['purple',['gem',20]],['rainbow',['gem',50]]]);
   if(!samples.has(color))return false;
   const [kind,amount]=samples.get(color);
-  const again=async()=>{
-   lxPreload();const card=lxDialog();await lxReveal(card,{color,kind,amount},true);
-   lxActions(lxText('もう一度','Replay'),()=>{window.sfxInit?.();again();});
-   $('lxClose').onclick=()=>{lxClose();boot();};
-  };
-  again();return true;
+  lxPanel({color,kind,amount});return true;
  }
 
  /* 対戦：相手のアカウントを交換し、結果を両方から送る */

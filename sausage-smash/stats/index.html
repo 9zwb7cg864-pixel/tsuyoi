@@ -35,6 +35,8 @@ section{margin-top:26px}
 /* 数字のタイル */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:680px){.tiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.five{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:800px){.tiles.six{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:540px) and (max-width:799px){.tiles.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:679px){.tiles.five .t:first-child{grid-column:1/-1}}
 .t{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
 .t .l{font-size:12px;color:var(--sub)}
@@ -135,7 +137,7 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
 
     <section>
       <div class="sh"><h2>ランチボックス</h2><span class="hint">開封数・日本時間0時更新</span></div>
-      <div id="lunchStats" class="tiles five">読み込み中…</div>
+      <div id="lunchStats" class="tiles six">読み込み中…</div>
     </section>
 
     <!-- 継続率 -->
@@ -265,9 +267,9 @@ async function lunchStats(){
   try{
     const r=await fetch(RELAY+'ss-v1-acct/lunchStats',{headers:{'X-Pass':PW},cache:'no-store'});
     if(!r.ok)throw Error();
-    const j=await r.json(),colors=['brown','silver','gold','rainbow'];
+    const j=await r.json(),colors=['brown','silver','gold','purple','rainbow'];
     const count=(d,k)=>fmt(k?(d[k]||0):colors.reduce((v,key)=>v+(d[key]||0),0));
-    el.innerHTML=['茶','銀','金','虹','全色'].map((label,i)=>'<div class="t"><div class="l">'+label+'・今日</div><div class="v">'+count(j.today,colors[i])+'<small>箱</small></div><div class="s">累計 '+count(j.all,colors[i])+'箱</div></div>').join('');
+    el.innerHTML=['茶','銀','金','紫','虹','全色'].map((label,i)=>'<div class="t"><div class="l">'+label+'・今日</div><div class="v">'+count(j.today,colors[i])+'<small>箱</small></div><div class="s">累計 '+count(j.all,colors[i])+'箱</div></div>').join('');
   }catch(e){el.textContent='開封数を読み込めませんでした';}
 }
 async function load(){onl();
