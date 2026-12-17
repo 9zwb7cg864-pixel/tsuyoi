@@ -147,6 +147,15 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
         <div class="note" style="margin-top:8px">目安（スマホのカジュアルゲームの一般的な数字）：D1 30〜40%・D7 10〜15%・D30 5%前後。その日に1回でも開いたら「来た」と数えます。上の3つは、その日数がすでに過ぎた日の人だけで割った平均です。「—」はまだその日が来ていない日です。</div></div>
     </section>
 
+    <section id="xmStats">
+      <div class="sh"><h2>クリスマスイベント</h2><span class="hint">2026/12/19〜26・日本時間</span></div>
+      <div class="card"><h3>プレゼントを受け取った人数</h3><div id="xmDays" class="tiles four"></div>
+        <h3>雪の結晶の到達人数</h3><div id="xmSteps" class="tiles four"></div>
+        <h3>セールの販売数</h3><div id="xmSales" class="tiles four"></div>
+        <div class="note" id="xmNote">読み込み中…</div>
+      </div>
+    </section>
+
     <!-- 1b. 施策の効果 -->
     <section>
       <div class="sh"><h2>施策の効果</h2><span class="hint">前後7日をくらべる・判定は遊んだ人の±10%</span></div>
@@ -252,6 +261,19 @@ function bars(id,rows,opt={}){const el=$(id);if(!rows.length){el.innerHTML='<div
   const tt=rows.reduce((a,[,v])=>a+v,0),mx=Math.max(...rows.map(([,v])=>v));
   el.innerHTML=rows.map(([n,v])=>'<div class="br"><span class="n">'+n+'</span><span class="c">'+fmt(v)+(opt.pct===false?'':'<em>'+pc(v,tt)+'</em>')+'</span><span class="tr"><i style="width:'+Math.max(2,Math.round(100*v/mx))+'%"></i></span></div>').join('')}
 
+async function xmLoad(){
+ const put=(id,rows,unit)=>{$(id).innerHTML=rows.map(([label,n])=>'<div class="t"><div class="l">'+label+'</div><div class="v">'+fmt(n|0)+'<small>'+unit+'</small></div></div>').join('');};
+ try{
+  const r=await fetch(RELAY+'ss-v1-acct/xstats',{method:'POST',headers:{'X-Pass':PW},body:'{}',cache:'no-store'});
+  if(!r.ok)throw Error();
+  const {days,steps,sales}=await r.json();
+  put('xmDays',Array.from({length:8},(_,i)=>['12/'+(19+i),days['2026-12-'+(19+i)]]),'人');
+  put('xmSteps',[10,30,60,100].map(n=>[n+'個以上',steps[n]]),'人');
+  const items=['ライトニング','エアウォーカー','アンカー','フライングソーセージ','サンダー','ストーム','シルク','ミラージュ'];
+  put('xmSales',items.map((s,i)=>[s,sales[i<4?'sh'+(18+i):'gt'+(7+i)]]),'点');
+  $('xmNote').textContent='販売合計 '+fmt(Object.values(sales).reduce((n,v)=>n+(v|0),0))+'点。人数は各日・各段階で1アカウントにつき1人です。';
+ }catch{$('xmNote').textContent='イベント集計を取得できませんでした。';}
+}
 async function onl(){try{const j=await fetch('https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/online',{method:'POST',body:'{}',cache:'no-store'}).then(r=>r.json());
   $('kOn').innerHTML=(j.all|0)+'<small>人</small>';const n=k=>j[k]|0;$('kOnS').textContent='試合中 '+n('match')+'・練習中 '+n('busy')+'・部屋 '+n('room')+'・ホーム '+n('on');}catch(e){}}
 setInterval(()=>{if(!$('main').hidden)onl();},30000);
@@ -276,6 +298,7 @@ async function load(){onl();
   $('kRet').innerHTML=nvo?Math.round(100*r1s/nvo)+'<small>%</small>':'—';$('kRetS').textContent=nvo?fmt(nvo)+'人のうち '+fmt(r1s)+'人（今日来た人は除く）':'まだ記録がありません';
 
   // 2. 推移
+  xmLoad();
   window.__co=j.co||{};window.__coNow=j.now;drawCo();
   window.__days=days;drawU();
 
