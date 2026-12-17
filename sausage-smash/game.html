@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17z';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5067,7 +5067,8 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   G.addEventListener('click',e=>{e.stopPropagation();const k=e.target.closest('[data-cg]');if(!k){if(e.target===G)cgClose();return;}cgAct(k.dataset.cg);});document.body.appendChild(G);}return G;}
  function cgOpen(){cgTryEnd();const G=cgEl();delete G.dataset.inl;G.dataset.v='main';G.style.display='flex';cgDraw();if(cgPend(cgW()))cgAct('resume');}
  // 答えが来なかった回は、アカウントごとに残す（別のアカウントに切り替えても、そのアカウントで送り直さない）
- const cgPK=W=>'ss-cgpend:'+((W&&W.id)||''),cgPend=W=>{if(!W||!W.id)return null;try{const r=JSON.parse(localStorage.getItem(cgPK(W))||'null');return r&&r.q&&r.q.rq?r:null;}catch(e){return null;}};
+ // 1回ごとに別のキー（ss-cgpend:アカウント:番号）にして、別タブで同時に引いても記録が上書きされないようにする
+ const cgPK=(W,rq)=>'ss-cgpend:'+((W&&W.id)||'')+':'+(rq||''),cgPend=W=>{if(!W||!W.id)return null;try{const pre='ss-cgpend:'+W.id+':';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(pre)){const r=JSON.parse(localStorage.getItem(k)||'null');if(r&&r.q&&r.q.rq)return r;}}}catch(e){}return null;};
  function cgClose(){const G=$('cgG');if(G)G.style.display='none';}
  const cgBtn=(k,html,cls,st)=>'<div class="up '+cls+' uc tp" data-cg="'+k+'" style="height:50px;gap:6px;font-size:17px;position:relative;'+(st||'')+'">'+html+'</div>';
  const cgTk=s=>'<span style="display:inline-flex;align-items:center;justify-content:center;width:'+s*1.5+'px;height:'+s+'px;border:2px solid '+INK+';border-radius:4px;background:repeating-linear-gradient(90deg,#ff7ad9 0 6px,#ffb3ec 6px 12px);font-size:'+(s*.55)+'px;color:'+INK+';font-weight:900;flex:none">衣</span>';
@@ -5100,7 +5101,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。ノーマル・レアは全キャラの衣装からまざって出ます。スーパーレアは選んでいるキャラの衣装が出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、それまでにレア以上が出ていなければ10回目がレアになります。<br>'+CG_TEN+'回続けてスーパーレアが出なかった時は、その回がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
     CG_ODDS.map(([r,p])=>{const L=cgPool(ch,r);return L.length?'<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;opacity:.9">'+(r==='SR'?L.map(x=>x.n).join('、'):CHK.filter(c=>L.some(x=>x.ch===c)).map(c=>skinCN(CHK.indexOf(c))+'：'+L.filter(x=>x.ch===c).map(x=>x.n).join('、')).join('<br>'))+'</div>':'';}).join('')+
     '<div style="display:flex;justify-content:center;margin-top:10px">'+cgBtn('back','<span class="uo2">もどる</span>','ugy','width:160px;height:40px;font-size:15px')+'</div></div>';return;}
-  if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){const W=cgW(),PK=cgPK(W),pr=cgPend(W),pq=pr&&pr.q;
+  if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){const W=cgW(),pr=cgPend(W),pq=pr&&pr.q;
    if(k==='resume'&&!pq)return;
    const n=k==='resume'?pq.n:k==='g1'?1:10,tk=k==='resume'?(pq.tk?1:0):k==='t10'?1:0;
    if(k!=='resume'){if(pq&&pq.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
@@ -5110,11 +5111,11 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    // rq：この1回の番号。通信が切れたら同じ番号で1回だけ送り直す（サーバーは同じ番号なら前の結果を返し、二重に引かない）
    // 答えが来なかった回は番号を端末に残し、次にガチャを開いた時に同じ番号で受け取り直す（かぶりのコインも失わない）
    const rq=k==='resume'?pq.rq:Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36),q=k==='resume'?pq:tk?{n,ch,tk:1,rq}:{n,ch,rq};
-   try{if(k!=='resume')localStorage.setItem(PK,JSON.stringify({q,o:Object.keys(own0)}));}catch(e){}
+   const PK=cgPK(W,rq);try{if(k!=='resume')localStorage.setItem(PK,JSON.stringify({q,o:Object.keys(own0)}));}catch(e){}
    let j=null;try{j=await __spDbg.call('cosga',q);if(j&&j.err==='net')j=await __spDbg.call('cosga',q);}catch(e){}delete G.dataset.busy;
    // 待っている間にほかの端末のデータで読み込み直しが始まったら（保存が止まる）、結果は使わず記録を残し、読み込み後に同じ番号で受け取る
    if(window.__pfLock&&j&&j.id){cgToast('データを読み込み直しています。結果はあとで受け取れます');return;}
-   if(j&&j.err!=='net'){try{const cur=JSON.parse(localStorage.getItem(PK)||'null');if(cur&&cur.q&&cur.q.rq===rq)localStorage.removeItem(PK);}catch(e){}}   // 別のタブが後から残した記録は消さない
+   if(j&&j.err!=='net'){try{localStorage.removeItem(PK);}catch(e){}}   // この回の記録だけを消す（別のタブの記録はキーが違うので残る）
    if(!j||!j.id||!Array.isArray(j.got)){cgToast(!j||j.err==='net'?'通信が切れました。次にガチャを開くと結果を受け取れます':j&&j.err==='gem'?'ジェムが足りません':j&&j.err==='tk'?'10連券がありません':j&&j.err==='soon'?'このキャラの衣装は準備中です':'うまくいきませんでした');return;}
    Object.assign(W,j);const res=[],seen={};let back=0;
    for(const [key,rr,sd] of j.got){const x=COSD.find(y=>y&&y.k===key);if(!x)continue;const dup=!!sd||!!own0[key]||!!seen[key];   // sd：サーバーから見たかぶり（別の端末で引いた分も入る）
