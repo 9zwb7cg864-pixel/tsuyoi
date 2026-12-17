@@ -1487,6 +1487,81 @@ function endPoint(w){if(window.PRAC){window.pracPoint(w);return;}hitFx.visible=t
 function flickG(dx,dy,held){const adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1.7?'side':dy<0?'up':'down',g=g0==='up'&&held?'clear':g0==='down'&&held?'hdown':g0,ax=g==='side'?Math.sign(dx):cl(Math.atan2(dx,Math.max(1,ady))/(38*Math.PI/180),-1,1),dn=g==='down'||g==='hdown'||(g==='side'&&dy>0);return[g,dn?-ax:ax];}
 function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),G=flickG(dx,dy,held),g=G[0],ax=G[1],pw=cl(len/S/0.45,0.15,1),dn=false;   /* 下向きのフリックは、横に寝ていても必ず「指の動きの逆向き」へ飛ばす（少しでも下に傾いた横フリックも逆。上に傾いた横フリックは指の向き） */
  if(phase!=='serve'&&phase!=='rally')return'none';gesture(i,g,dn?-ax:ax,pw);return'swing';}
+/* ===== 打ち方ボタン（スマホ）=====
+   画面に置いた打ち方のボタンを押して、はじいた向きへ狙って打つ。左右＝コース、上＝奥、下＝手前。
+   打つ瞬間は、今のはじく操作と同じく、指が動き出した瞬間。右半分をはじく今の操作もそのまま使える（ボタンの上だけボタン操作）。
+   どのボタンを置くか・場所・大きさ・透明度は「設定 → 打ち方ボタン」で選ぶ。端末ごとに ss-sbtn に保存 */
+const SBK={smash:{g:'up',ja:'スマッシュ',en:'Smash',c:'#ff5a4a'},clear:{g:'clear',ja:'クリア',en:'Clear',c:'#ffc531'},drop:{g:'down',ja:'ドロップ',en:'Drop',c:'#3fd27a'},drive:{g:'up',dv:1,ja:'ドライブ',en:'Drive',c:'#4aa8ff'},cut:{g:'side',ja:'カット',en:'Cut',c:'#b07bff'},jump:{jump:1,ja:'ジャンプ',en:'Jump',c:'#22c9b8'}};
+const SBORD=['smash','clear','drop','drive','cut','jump'];
+let SBC=(()=>{try{const j=JSON.parse(localStorage.getItem('ss-sbtn')||'null');if(j&&Array.isArray(j.list))return{op:cl(+j.op||0.6,0.15,1),sz:cl(+j.sz||1,0.6,1.6),list:j.list.filter(b=>SBK[b.k]).map(b=>({k:b.k,x:cl(+b.x,0.03,0.97),y:cl(+b.y,0.05,0.95)}))};}catch(e){}return{op:0.6,sz:1,list:[]};})();
+function sbSave(){try{localStorage.setItem('ss-sbtn',JSON.stringify(SBC));}catch(e){}}
+const sbJa=()=>window.ssLang?window.ssLang==='ja':true;
+const SBP={id:null,k:null,sx:0,sy:0,t0:0,fired:false,el:null};
+let SBDV=false;   // ドライブのボタンで振っている間だけ、高い球でもスマッシュにせずドライブにする
+function sbDia(){return Math.round(Math.min(innerWidth,innerHeight)*0.2*SBC.sz);}
+function sbHTML(b,n,d,edit){const K=SBK[b.k],fs=Math.max(11,Math.round(d*(sbJa()?0.17:0.2)));
+ return '<div class="sbB" data-n="'+n+'" style="position:absolute;left:'+Math.round(b.x*innerWidth-d/2)+'px;top:'+Math.round(b.y*innerHeight-d/2)+'px;width:'+d+'px;height:'+d+'px;box-sizing:border-box;border-radius:50%;'+
+  'background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.35),rgba(255,255,255,0) 45%),'+K.c+';border:4px solid #170a2e;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 4px 0 #170a2e;'+
+  'opacity:'+(edit?Math.max(SBC.op,0.35):SBC.op)+';pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;'+
+  'font:900 '+fs+'px/1.1 "LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff;-webkit-text-stroke:3px #170a2e;paint-order:stroke fill;'+(edit?'cursor:grab;':'')+'">'+(sbJa()?K.ja:K.en)+'</div>';}
+function sbMount(){let L=$('sbtns');if(!L){L=document.createElement('div');L.id='sbtns';L.setAttribute('aria-hidden','true');L.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:7;display:none';document.body.appendChild(L);}
+ const d=sbDia();L.innerHTML=SBC.list.map((b,n)=>sbHTML(b,n,d,false)).join('');L.dataset.w=innerWidth+'x'+innerHeight;
+ for(const el of L.querySelectorAll('.sbB')){el.addEventListener('pointerdown',sbDown);el.addEventListener('pointermove',sbMove);el.addEventListener('pointerup',sbUp);el.addEventListener('pointercancel',sbUp);}
+ return L;}
+// 試合中（サーブ・ラリー・点の間）だけ出す。CPUが操作している時・観戦・リプレイ・デモ・パソコンでは出さない
+function sbVis(){const L=$('sbtns')||(SBC.list.length?sbMount():null);if(!L)return;
+ let on=SBC.list.length>0&&(phase==='serve'||phase==='rally'||phase==='point')&&!window.__RP&&!window.SCR&&!window.DEMO&&!window.__PZ&&!EDIT&&P[0]&&!P[0].ai&&!$('sbEd');
+ try{if(on&&matchMedia('(any-pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches)on=false;}catch(e){}
+ if(on&&L.dataset.w!==innerWidth+'x'+innerHeight)sbMount();
+ const v=on?'block':'none';if(L.style.display!==v){L.style.display=v;if(!on)sbReset();}}
+setInterval(sbVis,200);addEventListener('resize',()=>{const L=$('sbtns');if(L&&L.style.display==='block')sbMount();});
+function sbReset(){if(SBP.el)SBP.el.style.transform='';SBP.id=null;SBP.el=null;}
+function sbDown(e){e.stopPropagation();e.preventDefault();if(P[0]&&P[0].ai)return;try{initAudio();}catch(_){}const el=e.currentTarget;try{el.setPointerCapture(e.pointerId);}catch(_){}
+ const b=SBC.list[+el.dataset.n];if(!b)return;SBP.id=e.pointerId;SBP.k=b.k;SBP.sx=e.clientX;SBP.sy=e.clientY;SBP.t0=e.timeStamp||performance.now();SBP.fired=false;SBP.el=el;el.style.transform='scale(.9)';
+ if(SBK[b.k].jump){SBP.fired=true;SBP.steer=false;if(phase==='rally')doJump(P[0]);}}   // ジャンプ：押した瞬間に跳ぶ（空中でもう一度押すと二段ジャンプ。持っているキャラだけ）
+function sbMove(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
+ if(SBK[SBP.k]&&SBK[SBP.k].jump){const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy,L=Math.hypot(dx,dy),pl=P[0];if(!SBP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&(e.timeStamp||performance.now())-SBP.t0<200){SBP.steer=true;jSteer(pl,[dx/L,-dy/L]);}return;}   // 押したまま素早く動かすと、その向きへ跳ぶ（左のダブルタップからなぞるのと同じ）
+ if(SBP.fired)return;const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy;
+ if(Math.hypot(dx,dy)>=18)sbFire(dx,dy,(e.timeStamp||performance.now())-SBP.t0>=170,false);}
+function sbUp(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
+ if(!SBP.fired){const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy,L=Math.hypot(dx,dy);if(L>=8)sbFire(dx,dy,false,false);else sbFire(0,-1,false,true);}   // 動かさずに離したら、まっすぐ（真ん中）へ
+ sbReset();}
+function sbFire(dx,dy,held,tap){SBP.fired=true;const K=SBK[SBP.k];if(!K||P[0].ai)return;if(phase!=='serve'&&phase!=='rally')return;
+ const L=Math.hypot(dx,dy)||1,ax=tap?0:cl(dx/L*1.4,-1,1),fwd=tap?0.3:-dy/L,power=cl(0.55+fwd*0.45,0.15,1);   // 左右＝指の向き（画面の右へはじけば右へ）。上にはじくほど奥、下にはじくほど手前
+ let g=K.g;if(SBP.k==='drop'&&held)g='hdown';   // ドロップを押さえてからはじくと、遅いドロップ（ネット前ならスピンのヘアピン）
+ SBDV=!!K.dv;try{gesture(0,g,ax,power);}finally{SBDV=false;}
+ if(SBP.el){const el=SBP.el;el.style.transform='scale(1.08)';setTimeout(()=>{if(el!==SBP.el)el.style.transform='';},90);}}
+{const st0=shotType;shotType=function(g,c,h){const t=st0(g,c,h);return SBDV&&t==='smash'?'drive':t;};}
+
+/* 設定：打ち方ボタンの配置。足す・外す・指で動かす・大きさ・透明度 */
+function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id='sbEd';E.dataset.nt='1';
+ E.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(14,8,30,.88);touch-action:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
+ for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])E.addEventListener(t,ev=>ev.stopPropagation());
+ document.body.appendChild(E);const ja=sbJa(),T=(a,b)=>ja?a:b;let drag=null;
+ const draw=()=>{const d=sbDia();
+  E.innerHTML='<div style="position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed rgba(255,255,255,.18)"></div>'+
+   '<div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#c9c0ee;max-width:40%">'+T('左半分は移動に使います。ボタンを置くと、ボタンの上だけボタン操作になります','The left half is for moving. Where you place a button, it takes over that spot')+'</div>'+
+   '<div class="up ud" style="position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 14px;border-radius:16px;z-index:2">'+
+    '<div class="uo2" style="font-size:16px">'+T('打ち方ボタン','Shot buttons')+'</div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">'+SBORD.map(k=>{const on=SBC.list.some(b=>b.k===k);return '<div class="up '+(on?'uy':'ug')+' uc tp" data-t="'+k+'" style="height:32px;padding:0 10px;font-size:13px;border-radius:10px'+(on?';color:#170a2e':'')+'"><span'+(on?'':' class="uo1"')+'>'+(on?'✓ ':'+ ')+(ja?SBK[k].ja:SBK[k].en)+'</span></div>';}).join('')+'</div>'+
+    '<div style="display:flex;gap:14px;align-items:center;font-size:12px"><label style="display:flex;align-items:center;gap:6px">'+T('大きさ','Size')+'<input id="sbSz" type="range" min="60" max="160" step="5" value="'+Math.round(SBC.sz*100)+'" style="width:120px;accent-color:#ffd23f"></label>'+
+     '<label style="display:flex;align-items:center;gap:6px">'+T('透明度','Opacity')+'<input id="sbOp" type="range" min="15" max="100" step="5" value="'+Math.round(SBC.op*100)+'" style="width:120px;accent-color:#ffd23f"></label></div>'+
+    '<div style="display:flex;gap:8px"><div class="up ug uc tp" data-t="clr" style="height:34px;padding:0 14px;font-size:13px"><span class="uo1">'+T('全部はずす','Remove all')+'</span></div><div class="up uy uc tp" data-t="ok" style="height:34px;padding:0 22px;font-size:14px;color:#170a2e"><span>'+T('完了','Done')+'</span></div></div>'+
+   '</div>'+SBC.list.map((b,n)=>sbHTML(b,n,d,true)).join('');
+  for(const el of E.querySelectorAll('[data-t]'))el.addEventListener('click',()=>{const t=el.dataset.t;
+   if(t==='ok'){sbSave();E.remove();const L=$('sbtns');if(L)sbMount();return;}
+   if(t==='clr'){SBC.list=[];draw();return;}
+   const i=SBC.list.findIndex(b=>b.k===t);if(i>=0)SBC.list.splice(i,1);else{const n=SBC.list.length;SBC.list.push({k:t,x:cl(0.86-(n%3)*0.13,0.1,0.9),y:cl(0.72-Math.floor(n/3)*0.25,0.15,0.9)});}draw();});
+  const sz=E.querySelector('#sbSz'),op=E.querySelector('#sbOp');
+  sz.addEventListener('input',()=>{SBC.sz=sz.value/100;const d2=sbDia();for(const el of E.querySelectorAll('.sbB')){const b=SBC.list[+el.dataset.n];el.style.width=el.style.height=d2+'px';el.style.left=Math.round(b.x*innerWidth-d2/2)+'px';el.style.top=Math.round(b.y*innerHeight-d2/2)+'px';el.style.fontSize=Math.max(11,Math.round(d2*(ja?0.17:0.2)))+'px';}});
+  op.addEventListener('input',()=>{SBC.op=op.value/100;for(const el of E.querySelectorAll('.sbB'))el.style.opacity=Math.max(SBC.op,0.35);});
+  for(const el of E.querySelectorAll('.sbB')){
+   el.addEventListener('pointerdown',ev=>{ev.preventDefault();try{el.setPointerCapture(ev.pointerId);}catch(_){}drag={el,n:+el.dataset.n,id:ev.pointerId,ox:ev.clientX-(el.offsetLeft+el.offsetWidth/2),oy:ev.clientY-(el.offsetTop+el.offsetHeight/2)};el.style.cursor='grabbing';});
+   el.addEventListener('pointermove',ev=>{if(!drag||drag.el!==el||ev.pointerId!==drag.id)return;const b=SBC.list[drag.n],x=cl((ev.clientX-drag.ox)/innerWidth,0.03,0.97),y=cl((ev.clientY-drag.oy)/innerHeight,0.05,0.95);b.x=x;b.y=y;const d2=el.offsetWidth;el.style.left=Math.round(x*innerWidth-d2/2)+'px';el.style.top=Math.round(y*innerHeight-d2/2)+'px';});
+   const end=ev=>{if(drag&&drag.el===el){drag=null;el.style.cursor='grab';}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
+ };
+ draw();}
+window.sbEdit=sbEdit;
 const RC=new THREE.Raycaster(),NDC=new THREE.Vector2();
 function tapMove(i,cxp,cyp){if(phase!=='rally')return;const pl=P[i];NDC.set(cxp/innerWidth*2-1,-(cyp/innerHeight)*2+1);RC.setFromCamera(NDC,camera);const o=RC.ray.origin,d=RC.ray.direction;if(Math.abs(d.y)<1e-4)return;const k=-o.y/d.y;if(k<=0)return;
  const x=cl(o.x+d.x*k,-HW,HW),z=pl.side*cl((o.z+d.z*k)*pl.side,0.3,HL);if(pl.free){freeGo(pl,x,z);return;}const id=bestMove(pl,x,z);
@@ -2217,7 +2292,7 @@ requestAnimationFrame(frame);
   for(const r of $('uCm').querySelectorAll('input')){for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());
    r.addEventListener('input',()=>{const c=camSet(r.dataset.k,r.value*sg(r.dataset.k));for(const x of $('uCm').querySelectorAll('input')){const k=x.dataset.k;if(x!==r&&+x.value!==c[k]*sg(k))x.value=c[k]*sg(k);$('uCm').querySelector('[data-n="'+k+'"]').textContent=F[k](c[k]);}});}}
  function drawOp(){const row=(l,h)=>'<div class="up ug" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;height:58px;padding:0 14px;border-radius:14px"><span class="uo2" style="flex:1;font-size:18px;text-align:left">'+l+'</span>'+h+'</div>',bt=(t,a,c,w,nt)=>'<div class="up '+c+' uc tp" data-a="'+a+'" style="width:'+w+'px;height:40px;font-size:15px"><span class="uo2"'+(nt?' data-nt="1"':'')+'>'+t+'</span></div>',cv=volGet();
-  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130))+row('ブロックした人',bt('すべて解除','unblk','ug',130))+row('プライバシーポリシー',bt('ひらく','priv','ug',130))+row('アカウントを削除',bt('削除','adel','ur',130));
+  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.sbEdit&&!(window.matchMedia&&matchMedia('(any-pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches)?row('打ち方ボタン',bt('配置','sbtn','ug',130)):'')+(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130))+row('ブロックした人',bt('すべて解除','unblk','ug',130))+row('プライバシーポリシー',bt('ひらく','priv','ug',130))+row('アカウントを削除',bt('削除','adel','ur',130));
   const r=$('uVol');for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());r.addEventListener('input',()=>{volSet(r.value/100);$('uVolN').textContent=r.value+'%';});r.addEventListener('change',()=>{try{initAudio();sfx('h4',0.5,1);}catch(e){}});}
  function show(v){cur=v;window.__CAMPV=v==='Cm';if(v==='Cm')drawCm();if(v==='Op')drawOp();if(v==='T')drawT();if(v==='Y')drawY();if(v==='G'&&window.frDraw)window.frDraw();if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
  window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
@@ -2251,7 +2326,7 @@ requestAnimationFrame(frame);
   else if(c==='k'){if(v==='del')jc=jc.slice(0,-1);else if(v==='ok'){join();return;}else if(jc.length<4)jc+=v;tiles('uJd',jc);if(v!=='del'&&jc.length===4)join();else $('uJs').textContent='4けた入れると自動で入ります';}
   else if(c==='sx'){PRF.tech=v?[v]:[];pfSave();bdHome();draw();}
   else if(c==='claim'){const b=$('msList').querySelector('button[data-k="'+v+'"]');if(b)b.click();draw();}
-  else if(c==='name'){$('uKi').value=PRF.name;$('uKs').textContent='';show('K');}else if(c==='help'){show('Op');}else if(c==='cam'){show('Cm');}else if(c==='camr'){camReset();drawCm();}else if(c==='pcd'){try{localStorage.setItem('ss-pcdash',window.PCD&&PCD()?'click':'key');}catch(e){}drawOp();}else if(c==='howto'){hp=0;show('Q');}else if(c==='bug'){window.ssBug&&ssBug();}else if(c==='adel'){window.ssDel&&ssDel();}else if(c==='priv'){try{window.open('https://sausagesmash.com/privacy/','_blank');}catch(e){location.href='/privacy/';}}else if(c==='unblk'){const n=window.ssBlkN?ssBlkN():0;if(window.ssBlkClear)ssBlkClear();if(window.ssToast)ssToast(n?'ブロックをすべて解除しました':'ブロックしている人はいません');}else if(c==='lang'){window.ssLangPick&&ssLangPick(0);}else if(c==='hk'){window.__hkOpen&&__hkOpen();}else if(c==='prac')show('P');
+  else if(c==='name'){$('uKi').value=PRF.name;$('uKs').textContent='';show('K');}else if(c==='help'){show('Op');}else if(c==='cam'){show('Cm');}else if(c==='sbtn'){window.sbEdit&&sbEdit();}else if(c==='camr'){camReset();drawCm();}else if(c==='pcd'){try{localStorage.setItem('ss-pcdash',window.PCD&&PCD()?'click':'key');}catch(e){}drawOp();}else if(c==='howto'){hp=0;show('Q');}else if(c==='bug'){window.ssBug&&ssBug();}else if(c==='adel'){window.ssDel&&ssDel();}else if(c==='priv'){try{window.open('https://sausagesmash.com/privacy/','_blank');}catch(e){location.href='/privacy/';}}else if(c==='unblk'){const n=window.ssBlkN?ssBlkN():0;if(window.ssBlkClear)ssBlkClear();if(window.ssToast)ssToast(n?'ブロックをすべて解除しました':'ブロックしている人はいません');}else if(c==='lang'){window.ssLangPick&&ssLangPick(0);}else if(c==='hk'){window.__hkOpen&&__hkOpen();}else if(c==='prac')show('P');
   else if(c==='hp'){hp=+v;drawQ();}
   else if(c==='vol'){volSet(+v);drawOp();try{initAudio();sfx('h4',0.5,1);}catch(e){}}
   else if(c==='pk'){const b=document.querySelector('#prac button[data-k="'+v+'"]');show('H');if(b)b.click();}
