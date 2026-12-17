@@ -2502,7 +2502,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17k';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17l';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4216,8 +4216,9 @@ requestAnimationFrame(frame);
  const skinCN=i=>['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'][i]||'ソーセージ';
  const cosR=x=>x.glb?'SR':x.rare?'R':'N';
  /* 衣装ガチャの映像。1秒30コマでカメラと音の位置をそろえる。抽選や着せ替えは行わない */
- // 共通動画の後は、従来の3Dの荷崩れ（62コマ目）から再生する
- const spillFrame=62;
+ // 映像の114コマ目が3Dの荷崩れに対応。白く光るコマまでを動画に収録する
+ const spillFrame=62,filmOffset=114-spillFrame;
+ const cosFlashFrame=ten=>ten?145:134;
  const cosCues=[[81,'gchg',.38,1.7],[104,'h0',.65,.7],[109,'h4',.38,1],[113,'h4',.44,1.3],[116,'gr',.45,1.4],
   [129,'gbrk',.56,1.4],[138,'gsr',.82,1.08],[160,'h0',.55,.85]];
  const tenCues=[[81,'gchg',.4,1.2],[117,'h0',.57,.73],[136,'h4',.35,1],[141,'h4',.4,1.3],[145,'gr',.46,1.25],
@@ -4299,7 +4300,17 @@ requestAnimationFrame(frame);
    }
    wrap(lid,1.04,.22,0);
    for(const s of [-1,1])tape.push(block(lid,r,.38,.13,.2,s*.16,.23,0,s*.42));
-   const color=up=>{for(const m of paper)m.color.setHex(up?0xffb418:c);for(const m of tape)m.color.setHex(up?0xee2646:r);};
+   // 10連の荷台では飛行カットと同じ青い箱も見せ、着地までに赤と金へそろえる
+   const paperOnSled=new THREE.Color(i%3===2?0x208aff:0xe52144);
+   const tapeOnSled=new THREE.Color(i===0||i===3||i===7?0xffcc28:0xffefcd);
+   const color=(up,sealed=false,fall=0)=>{
+    for(const m of paper)m.color.setHex(sealed?0xe52144:up?0xffb418:c);
+    for(const m of tape)m.color.setHex(sealed?0xffcc28:up?0xee2646:r);
+    if(sealed&&fall){
+     for(const m of paper)m.color.lerp(paperOnSled,fall);
+     for(const m of tape)m.color.lerp(tapeOnSled,fall);
+    }
+   };
    return {g,lid,color,item,slot:item&&item.slot};
   }
   // 動画と同じ10箱を積み、単発ではレア度に応じて手前の1〜3箱だけ落とす
@@ -4374,7 +4385,7 @@ requestAnimationFrame(frame);
   }
   const right=rein(2,1),leftRein=rein(4,-1);
   // 夜空と雪には試合の衣装の粒を使う。カメラの奥にまとめて置く
-  const sky=new THREE.Color(0x090827),dawn=new THREE.Color(0x311465),flash=new THREE.Color(0xfff9cd);
+  const sky=new THREE.Color(0x090827),dawn=new THREE.Color(0x311465),flash=new THREE.Color(0xfff9cd),white=new THREE.Color(0xffffff);
   world.background=sky.clone();
   const glow=keep(cosParticle('glow'));
   function light(map,color=0xffffff,front=false){
@@ -4450,7 +4461,7 @@ requestAnimationFrame(frame);
   function burst(f,summary){
    const t=(a,b)=>cl((f-a)/(b-a),0,1),ease=(a,b)=>sm(t(a,b));
    const fall=1-ease(80,118),push=ease(195,208),flash=gold?t(142,145)*(1-t(145,152)):0;
-   const cols=5,rows=10/cols;
+   const cols=5,rows=10/cols,sealed=f<cosFlashFrame(true);
    world.background.copy(sky).lerp(dawn,ease(112,151));
    sprite(sun,0,0,1.8,summary?.26:.14*ease(141,149)+.46*push,f*.009);
    sprite(shine,0,0,1.76,(summary?1-t(264,270):flash)*.65);
@@ -4464,7 +4475,7 @@ requestAnimationFrame(frame);
     const {g,lid,color,card,face,glowFx,portrait,slot,item}=boxes[i],n=cosStars[item.rank];
     const x=(slot%cols-(cols-1)*.5)*1.38,y=((rows-1)*.5-Math.floor(slot/cols))*1.65;
     const open=157+(i-1)*4,reveal=summary?eo(t(264+slot*.6,270+slot*.6)):i?eo(t(open,open+6)):0;
-    const flare=sin(pi*reveal),rare=n>1,up=n===3&&f>=145;
+    const flare=sin(pi*reveal),rare=!sealed&&n>1,up=!sealed&&n===3;
     const power=rare?ease(111,124):0;
     card.position.set(x,y,0);card.visible=summary||push<1;
     glowFx.material.opacity=summary?.94*reveal:(power*.64+.36*reveal+.74*flash*up+flare)*(1-push);
@@ -4472,12 +4483,12 @@ requestAnimationFrame(frame);
     face.scale.setScalar((reveal+.26*flare)*(summary?1:1-push));
     portrait.material.rotation=.12*sin((f+slot*4)*.18)*(1-reveal);
     if(summary){g.visible=false;continue;}
-    // ばらけた箱が上下2段に着地。SRだけが二度揺れて金色へ
-    const shake=n===3?sin(t(134,145)*4*pi)*t(134,145):0;
+    // 光る前は共通の赤い包装。光が引くと各枠の色と大きさが分かる
+    const shake=sealed?sin(t(134,145)*4*pi)*t(134,145):0;
     const j=sin(pi*t(117+slot%3,124+slot%3)),bounce=up?sin(pi*t(145,155)):0;
     const angle=slot*2.4+fall*2.5;
-    const size=(.72+.054*n+.17*bounce+.1*shake)*(1-reveal);
-    color(up);g.visible=reveal<1;
+    const size=(.72+.054*(sealed?2:n)+.17*bounce+.1*shake)*(1-reveal);
+    color(up,sealed,sm(fall));g.visible=reveal<1;
     const px=x*(1+.36*fall)+.42*fall*sin(angle),py=y*(1+.55*fall)+fall*(.53+.49*Math.cos(angle));
     g.position.set(lp(px,0,push),lp(py-.13*j+.21*bounce,.07,push),fall*(sin(slot*4)*2.5-1));
     if(fall)g.position.applyAxisAngle(V(1,0,0),.92*fall);
@@ -4513,7 +4524,7 @@ requestAnimationFrame(frame);
    for(let i=0;i<boxes.length;i++){
     const {g,lid,color}=boxes[i];g.visible=i<count&&f<(i?86:133);
     lid.position.set(0,.41,0);lid.rotation.set(0,0,0);
-    color(!i&&up);g.scale.setScalar(i?.46:.67);g.rotation.set(0,i*.42,0);
+    color(!i&&up,ten&&frame<80,1);g.scale.setScalar(i?.46:.67);g.rotation.set(0,i*.42,0);
    }
    if(middle||summary){
     burst(frame,summary);
@@ -4554,6 +4565,13 @@ requestAnimationFrame(frame);
      hr:[.46,right+(1.58-right)*jump-.14*dip,.34],hl:[-.42-.1*jump,leftHand+(.83-leftHand)*jump,.32],
      rd:[angle,.98-.5*jump,.13-.8*jump]});
    }
+   // 既存の光をフレームいっぱいに広げ、箱の絵柄が切り替わる瞬間を隠す
+   const delta=frame-cosFlashFrame(ten);
+   if(delta>-4&&delta<5){
+    const k=1-Math.abs(delta)/(delta<0?4:5);
+    sprite(shine,0,0,1.8+6*k*k*k,Math.max(shine.visible?shine.material.opacity:0,2.5*k*k));
+    shine.material.color.setHex(0xffdc79).lerp(white,k);
+   }else shine.material.color.setHex(0xffdc79);
    syncBlocks();TR.render(world,cam);
   }
   return {draw,dispose};
@@ -4595,12 +4613,14 @@ requestAnimationFrame(frame);
   document.body.appendChild(el);
   const stage=el.querySelector('.cosStage'),santa=sauLoadK('cos_sausage_santa'),prize=sauLoadK('cos_'+x.k);
   const rays=own3(()=>new THREE.TextureLoader().load('ui/lb_rays.webp?v=1'));
-  // 飛行は共通の無音動画。再生できない場合も荷崩れから続けられる
+  // 単発は開封、10連は全箱が光るところまで。結果の絵は動画に含めない
+  const cut=cosFlashFrame(ten)+1;
+  const movie=ten?'ga_cos_10':{N:'ga_cos_n',R:'ga_cos_r',SR:'ga_cos'}[rank];
   const intro=document.createElement('video'),loading=el.querySelector('.load');
   intro.muted=true;intro.playsInline=true;intro.disablePictureInPicture=true;
-  intro.src='ui/ga_cos.mp4?v=1';el.prepend(intro);
+  intro.src='ui/'+movie+'.mp4?v=2';el.prepend(intro);
   const since=performance.now();
-  let film,raf,start=0,last=-1,ready=false;
+  let film,raf,start=0,first=cut,last=-1,ready=false;
   let played=0,progressAt=since,blocked=false;
   intro.play().catch(()=>{blocked=true;});
   function releaseIntro(){
@@ -4653,7 +4673,7 @@ requestAnimationFrame(frame);
   function tick(now){
    if(!start){
     // 動画の裏で最初の3Dのコマを用意し、再生が終わるまで進めない
-    if(!film)try{render(spillFrame);}catch(e){finish(true);return;}
+    if(!film)try{render(cut);}catch(e){finish(true);return;}
     if(intro.currentTime>played){
      played=intro.currentTime;progressAt=now;
      loading.hidden=true;
@@ -4665,9 +4685,12 @@ requestAnimationFrame(frame);
      if(now-since<3000)raf=requestAnimationFrame(tick);else finish(true);
      return;
     }
+    // 再生不可なら荷崩れから。途中で止まったときは見た部分を繰り返さない
+    if(!intro.ended)first=cl(Math.floor(played*30)-filmOffset,spillFrame,cut);
+    last=first-1;
     releaseIntro();loading.hidden=true;start=now;
    }
-   const f=spillFrame+Math.floor((now-start)*.03);
+   const f=first+Math.floor((now-start)*.03);
    if(f>=endFrame){if(ten)sound(endFrame);finish(false);return;}
    if(f!==last||!film){
     try{if(!render(f)){finish(true);return;}}catch(e){finish(true);return;}
