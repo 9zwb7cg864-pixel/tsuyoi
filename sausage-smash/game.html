@@ -5559,11 +5559,13 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* サーバーが、この端末の古いデータとほかの端末の進みを合わせた（根絶の第1段階）：合わせたデータを読み込み直す。試合中は待って、ホームに戻ってから */
  let mgPend=0;   // 合わせたデータをまだ読み込めていない（試合中だった）：ホームに戻ったら読み込む
  async function mgLoad(){if(reloading)return;mgPend=1;try{const t0=+(sessionStorage.getItem('ss-mgT')||0);if(Date.now()-t0<60000)return;}catch(e){}
+  const s0=canon(snap()),p0=typeof PRF!=='undefined'?JSON.stringify(PRF):'';
   const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(!m.id||!m.p)return;W=m;
+  if(canon(snap())!==s0||(typeof PRF!=='undefined'&&JSON.stringify(PRF)!==p0))return;   // 返事を待つ間に手元が進んだ（コインが増えた等）：読み込むと消えるので、次の保存で合わせ直す（mgPend のまま）
   /* 12/17：合わせた結果が、この端末の今のデータと中身で同じなら読み込み直さない（クリスマスのコインの日に、同じ中身でも開き直して「ほかの端末のデータと合わせました」と出ていた） */
   {const st=v=>{try{v=typeof v==='string'?JSON.parse(v):v;}catch(e){return JSON.stringify(v);}const f=x=>Array.isArray(x)?x.map(f):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>(o[k]=f(x[k]),o),{}):x;return JSON.stringify(f(v));};
-   const L=snap(),same=[...new Set([...Object.keys(L),...Object.keys(W.p)])].filter(k=>SAVE_KEYS.has(k)).every(k=>st(L[k])===st(W.p[k]));
-   if(same){mgPend=0;setB(W.p,nextQ());setPT(W.pt);lastSave=canon(W.p);return;}}
+   const L=snap(),same=[...new Set([...Object.keys(L),...Object.keys(W.p)])].filter(k=>SAVE_KEYS.has(k)).every(k=>st(L[k])===st(W.p[k]))&&(typeof PRF==='undefined'||st(JSON.stringify(PRF))===st(W.p['ss-prof']||'{}'));   // 画面が持っているデータ（PRF）も同じ時だけ。別のタブが共有の保存だけ進めた時は読み込み直す
+   if(same){mgPend=0;setB(W.p,nextQ());setPT(W.pt);lastSave=canon(L);return;}}   // lastSave は手元の書き方で（キーの順番だけ違って保存をくり返さないように）
   if(lxBusy||typeof phase!=='undefined'&&phase!=='menu')return;   // 試合中は読み込み直さない（次の保存でまた知らせが来る）
   try{sessionStorage.setItem('ss-mgT',String(Date.now()));}catch(e){}mgPend=0;
   applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);lastSave=canon(W.p);reloading=true;toast('ほかの端末のデータと合わせました');setTimeout(()=>location.reload(),1200);}
@@ -7380,7 +7382,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(j.prof){
    // その間に別タブが共有の土台を更新していても、このタブが直前に送った分と比べる。
    const p=JSON.parse(saved['ss-prof']);
-   PRF.coin=Math.max(0,j.prof.coin+(PRF.coin|0)-(p.coin|0));
+   PRF.coin=Math.max(0,j.prof.coin+(PRF.coin|0)-(p.coin|0)-Math.max(0,Math.min((PRF.xmCoin|0)-(p.xmCoin|0),(j.prof.xmCoin|0)-(p.xmCoin|0))));   // 開けている間にこのタブで受け取ったクリスマスのコインは、サーバーの残高にもう入っているので足さない（12/17）
    const total=x=>100*(x.lv-1)+20*(x.lv-1)*x.lv+x.xp;
    const extra=Math.max(0,total(PRF)-total(p));
    PRF.lv=j.prof.lv;PRF.xp=j.prof.xp;PRF.lxNo=j.prof.lxNo;PRF.xmCoin=Math.max(PRF.xmCoin|0,j.prof.xmCoin|0);if(extra)addXp(extra);   // 別のタブで受け取ったクリスマスのコインは、サーバーの残高に入っているので受け取り済みにする（二重に足さない）
