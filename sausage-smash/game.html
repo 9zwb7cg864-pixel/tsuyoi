@@ -2797,7 +2797,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18y';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18z';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5637,6 +5637,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ほかの端末で新しく保存されていたら、それを読み込む（ホームにいる時だけ。読み込んだら開き直す） */
  /* サーバーが、この端末の古いデータとほかの端末の進みを合わせた（根絶の第1段階）：合わせたデータを読み込み直す。試合中は待って、ホームに戻ってから */
  let mgPend=0;   // 合わせたデータをまだ読み込めていない（試合中だった）：ホームに戻ったら読み込む
+ /* 12/18：ホーム（phase が menu）でも、相手を探している・部屋やパーティにいる・ダブルスの待ちの間に開き直すと、マッチングやチームから外れていた（「マッチング中でもホームに戻る」「チームを抜けさせられた」）。その間は読み込み直しを待ち、終わってから合わせる */
+ const netBusy=()=>{try{return (typeof NET!=='undefined'&&!!NET)||!!(window.srOn&&window.srOn())||!!document.getElementById('dqPill')||!!(window.PT&&PT.on);}catch(e){return false;}};
  async function mgLoad(){if(reloading)return;mgPend=1;try{const t0=+(sessionStorage.getItem('ss-mgT')||0);if(Date.now()-t0<60000)return;}catch(e){}
   const s0=canon(snap()),p0=typeof PRF!=='undefined'?JSON.stringify(PRF):'';
   const m=await call('me',{fid:(typeof PRF!=='undefined'&&PRF.fid)||'',nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(!m.id||!m.p)return;W=m;
@@ -5645,13 +5647,13 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   {const st=v=>{try{v=typeof v==='string'?JSON.parse(v):v;}catch(e){return JSON.stringify(v);}const f=x=>Array.isArray(x)?x.map(f):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>(o[k]=f(x[k]),o),{}):x;return JSON.stringify(f(v));};
    const L=snap(),same=[...new Set([...Object.keys(L),...Object.keys(W.p)])].filter(k=>SAVE_KEYS.has(k)).every(k=>st(L[k])===st(W.p[k]))&&(typeof PRF==='undefined'||st(JSON.stringify(PRF))===st(W.p['ss-prof']||'{}'));   // 画面が持っているデータ（PRF）も同じ時だけ。別のタブが共有の保存だけ進めた時は読み込み直す
    if(same){mgPend=0;setB(W.p,nextQ());setPT(W.pt);lastSave=canon(L);return;}}   // lastSave は手元の書き方で（キーの順番だけ違って保存をくり返さないように）
-  if(lxBusy||typeof phase!=='undefined'&&phase!=='menu')return;   // 試合中は読み込み直さない（次の保存でまた知らせが来る）
+  if(lxBusy||typeof phase!=='undefined'&&phase!=='menu'||netBusy())return;   // 試合中・マッチング中は読み込み直さない（次の保存でまた知らせが来る）
   try{sessionStorage.setItem('ss-mgT',String(Date.now()));}catch(e){}mgPend=0;
   applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);lastSave=canon(W.p);reloading=true;toast('ほかの端末のデータと合わせました');setTimeout(()=>location.reload(),1200);}
  function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   /* いちばん新しい保存がこの端末のもの：読み込み直さない */
   if(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);if(W.m3&&!getB())adopted();return false;}
   if(W.m3&&Date.now()-mrgT>120000){mrgT=Date.now();push(true);return false;}   /* 上書きで読み込まずに、まず手元の分を送ってサーバーで足し合わせる（返事で合わせたデータを読み込む）。断られたら次は前のやり方で読み込む */
-  if(typeof phase!=='undefined'&&phase!=='menu')return false;
+  if(typeof phase!=='undefined'&&phase!=='menu'||netBusy())return false;   // 試合中・マッチング中は待つ（30秒後の見直し・次に画面へ戻った時に読み込む）
   /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
   try{call('bk',{p:snap(),dv:DV,why:'pull'});}catch(e){}   // 読み込む前に、手元のデータを控えとしてサーバーに残す（あとで戻せるように）
   applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),1200);return true;}
