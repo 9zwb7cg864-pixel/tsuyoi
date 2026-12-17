@@ -26,8 +26,8 @@
  /* 開いた（すぐ帰った人も含む）と、来た場所・言語・端末 */
  once('n0',{n0:1});
  {var q=new URLSearchParams(Q),rf=(q.get('ref')||q.get('utm_source')||'').toLowerCase(),h='',ref=document.referrer;try{var r0=sessionStorage.getItem('ss-ref');if(r0!==null)ref=r0;}catch(x){}try{h=new URL(ref).hostname.toLowerCase();}catch(x){}
-  var src=rf?(/yt|youtube/.test(rf)?'yt':/^x$|twitter/.test(rf)?'x':/note/.test(rf)?'nt':/^igs$/.test(rf)?'igs':/^ig$|instagram/.test(rf)?'ig':/^dc$|discord/.test(rf)?'dc':/^rd$|reddit/.test(rf)?'rd':/^ln$|line/.test(rf)?'ln':'o')
-   :(!h||/github\.io$/.test(h))?'dr':/(youtube\.com|youtu\.be)$/.test(h)?'yt':/(^|\.)(t\.co|x\.com|twitter\.com)$/.test(h)?'x':/note\.com$/.test(h)?'nt':/(^|\.)google\./.test(h)?'gs':/(bing|yahoo|duckduckgo|naver)\./.test(h)?'sr':/reddit\.com$/.test(h)?'rd':/(^|\.)instagram\.com$/.test(h)?'ig':/(^|\.)discord(app)?\.com$/.test(h)?'dc':/(^|\.)line\.me$/.test(h)?'ln':/(tiktok|facebook|threads)\./.test(h)?'sn':'o';
+  var src=rf?(/^(tt|tiktok)$/.test(rf)?'tt':/yt|youtube/.test(rf)?'yt':/^x$|twitter/.test(rf)?'x':/note/.test(rf)?'nt':/^igs$/.test(rf)?'igs':/^ig$|instagram/.test(rf)?'ig':/^dc$|discord/.test(rf)?'dc':/^rd$|reddit/.test(rf)?'rd':/^ln$|line/.test(rf)?'ln':'o')
+   :(!h||/github\.io$/.test(h))?'dr':/(youtube\.com|youtu\.be)$/.test(h)?'yt':/(^|\.)(t\.co|x\.com|twitter\.com)$/.test(h)?'x':/note\.com$/.test(h)?'nt':/(^|\.)google\./.test(h)?'gs':/(bing|yahoo|duckduckgo|naver)\./.test(h)?'sr':/reddit\.com$/.test(h)?'rd':/(^|\.)instagram\.com$/.test(h)?'ig':/(^|\.)discord(app)?\.com$/.test(h)?'dc':/(^|\.)line\.me$/.test(h)?'ln':/(^|\.)tiktok\.com$/.test(h)?'tt':/(facebook|threads)\./.test(h)?'sn':'o';
   var lg=(((navigator.language||'').slice(0,2).toLowerCase()).match(/^[a-z]{2}$/)||['xx'])[0];
   var dv=(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)))?'m':'d';
   once('x',{src:src,lg:lg,dv:dv});}
