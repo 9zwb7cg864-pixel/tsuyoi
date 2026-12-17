@@ -315,6 +315,11 @@ body.menu .stb,body.menu #fps{display:none}
 #cosFx .stars img:last-child{transform:rotate(14deg)}
 #cosFx .ribbon{width:286px;height:82px;background:url(ui/lb_ribbon.webp?v=1) center/100% 100% no-repeat;font-size:25px;padding-bottom:8px;margin:-6px auto 0}
 #cosFx .prize{position:absolute;left:314px;top:36px;width:362px;transform:rotate(-5deg)}
+#cosFx .fxo{position:absolute;left:0;top:0;width:300px;height:390px;pointer-events:none;z-index:1}
+#cosFx:not(.show) .fxo,#cosFx.ten.ready .fxo{display:none}
+#cosFx.rkN .prize .ribbon{filter:grayscale(1) brightness(1.2)}#cosFx.rkN .prize .stars img{filter:grayscale(1) brightness(1.35)}#cosFx.rkN .title{color:#fff}
+#cosFx.rkR .prize .ribbon{filter:hue-rotate(-135deg) saturate(1.3)}#cosFx.rkR .prize .stars img{filter:hue-rotate(150deg) saturate(1.4) brightness(1.1)}#cosFx.rkR .title{color:#7fe3ff}
+.tenCell.r{box-shadow:0 4px #170a2e,0 0 14px 4px #4ad8ff,inset 0 2px #fff8}
 #cosFx .title{font-size:76px;color:#ffe066;letter-spacing:.04em}
 #cosFx .who{font-size:30px;margin:3px auto 1px}
 #cosFx .skip,#cosFx .preview{position:absolute;top:max(12px,var(--sat));font-size:14px}
@@ -331,7 +336,7 @@ body.menu .stb,body.menu #fps{display:none}
 #cosFx .tenGrid{display:grid;grid-template-columns:repeat(5,112px);justify-content:center;gap:10px 9px}
 #cosFx .tenCell{position:relative;border:3px solid #170a2e;border-radius:15px;box-shadow:0 4px #170a2e,inset 0 2px #fff8;padding-bottom:6px;font-size:13px;line-height:1.22}
 #cosFx .tenCell img{width:86px;height:86px;display:block;margin:-3px auto -4px}
-.cgI{position:relative;display:block;width:86px;height:86px;margin:-3px auto -4px}.cgI img{width:78px!important;height:78px!important;margin:0!important}.cgI i{position:absolute;right:2px;bottom:4px;width:30px;height:30px;border-radius:50%;border:3px solid #170a2e}
+.cgI{position:relative;display:block;width:86px;height:86px;margin:-3px auto -4px}.cgI img{width:80px!important;height:80px!important;margin:3px!important;object-fit:cover;border-radius:12px;border:2px solid #170a2e}.cgI canvas{border-radius:12px}.cgI i{position:absolute;right:2px;bottom:4px;width:30px;height:30px;border-radius:50%;border:3px solid #170a2e}
 .cgI.big{width:300px;height:300px;margin:45px auto 0}.cgI.big img{width:270px!important;height:270px!important}.cgI.big i{width:90px;height:90px;border-width:6px;right:10px;bottom:20px}
 #cosFx .tenCell b{position:absolute;left:5px;top:5px;font-size:17px;transform:rotate(-9deg)}
 #cosFx.stamped .tenResult{animation:cosTenIn .22s ease-out}
@@ -2682,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17q';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17r';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4774,15 +4779,56 @@ requestAnimationFrame(frame);
  const cosPal=x=>{if(x.fx)return x.fx.c[0]==='rainbow'?['#ff4a4a','#4ab8ff']:[x.fx.c[0],x.fx.c[1]||x.fx.c[0]];if(x.wear)return [x.wear.c[0],x.wear.c[1]||'#fbfbf6'];
   const a=x.cape||x.band||x.scarf||x.belt||x.medal||x.ears||x.phones||x.sash||x.tie||x.bell;if(a)return [a[0],a[1]];const c=x.bow||x.ribbon||x.halo||x.bandana||x.horns||x.hara||'#e33';return [c,c];};
  const cosIcoH=(x,big)=>x.glb?'<img src="ui/cos_'+x.k+(big?'_big':'')+'.webp?v='+(big?1:2)+'">':
-  '<span class="cgI'+(big?' big':'')+'"><img src="ui/ch_'+x.ch+'.webp?v=1"><i style="'+(window.cosSw?cosSw(x):'background:'+cosPal(x)[0])+'"></i></span>';
+  '<span class="cgI'+(big?' big':'')+(x.fx?' fxR" data-fx="'+x.k:'')+'"><img src="'+cosThumb(x)+'" onerror="this.onerror=null;this.src=\'ui/ch_'+x.ch+'.webp?v=1\'"></span>';
+ // ノーマル：その衣装を着たキャラの絵（ゲームの3Dで書き出した ui/cn/衣装.webp）。レア：何も着ていないキャラの絵（ui/cn/キャラ.webp）に、光の効果を動かして重ねる
+ const cosThumb=x=>'ui/cn/'+(x.fx?x.ch:x.k)+'.webp?v=1';
+ const cosFxSp={},cosRainbow=['#ff4a4a','#ffb000','#ffe94a','#4ade6a','#4ab8ff','#9a5cff'];
+ function cosFxSprite(s,c){const k=(s||'glow')+'|'+c;if(cosFxSp[k])return cosFxSp[k];
+  const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');let ok=false;
+  try{const t=cosParticle(s||'glow');g.drawImage(t.image,0,0);t.dispose();ok=true;}catch(e){}
+  if(!ok){const gr=g.createRadialGradient(32,32,0,32,32,30);gr.addColorStop(0,'#fff');gr.addColorStop(.4,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);}
+  g.globalCompositeOperation='source-atop';g.globalAlpha=.72;g.fillStyle=c;g.fillRect(0,0,64,64);return cosFxSp[k]=cv;}
+ // レアの効果を2Dで動かすキャンバス。o：cx体の中心(割合)・top/bot体の上下・bw体の半分の幅・sz粒の大きさ・still止めた1枚
+ function cosFxCv(x,w,h,o){o=o||{};const fx=x.fx||{},t=fx.t||'aura',C=fx.c&&fx.c[0]==='rainbow'?cosRainbow:(fx.c&&fx.c.length?fx.c:['#ffffff']),S=C.map(c=>cosFxSprite(fx.s,c));
+  const cv=document.createElement('canvas'),dpr=o.still?1:Math.min(2,window.devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;
+  cv.style.cssText='position:absolute;left:0;top:0;width:'+w+'px;height:'+h+'px;pointer-events:none';
+  const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const R=Math.random,P=[],cx=w*(o.cx==null?.5:o.cx),top=h*(o.top==null?.1:o.top),bot=h*(o.bot==null?.96:o.bot),bw=w*(o.bw||.18),sz=w*(o.sz||.1),mid=top+(bot-top)*.42;
+  const rate={aura:20,rise:9,fall:7,steps:2.6,burst:.9,orbit:26,trail:34,arc:34,run:34}[t]||20;
+  let T=0,acc=0,n=0;
+  const add=p=>{p.age=0;p.sp=S[(n++)%S.length];p.rot=p.rot||0;p.vr=p.vr||0;P.push(p);};
+  const head=(k)=>{if(t==='orbit'){const a=T*2.4+k*2.094;return [cx+Math.cos(a)*bw*1.9,mid+Math.sin(a)*h*.07+Math.sin(T*1.7+k)*h*.1,Math.sin(a)];}
+   return [cx+Math.sin(T*2.1)*bw*2.1,mid+Math.sin(T*1.4)*(bot-top)*.38,1];};
+  const spawn=()=>{
+   if(t==='aura')add({x:cx+(R()-.5)*2*bw,y:top+(bot-top)*(.2+.8*R()),vx:(R()-.5)*10,vy:-h*(.16+.12*R()),l:.9+.5*R(),r:sz*(.6+.6*R())});
+   else if(t==='rise')add({x:cx+(R()-.5)*w*.85,y:bot,vx:(R()-.5)*10,vy:-h*(.12+.1*R()),l:2.6,r:sz*(.5+.5*R())});
+   else if(t==='fall')add({x:R()*w,y:-sz,vx:(R()-.5)*16,vy:h*(.13+.08*R()),l:4,r:sz*(.5+.5*R()),rot:R()*6,vr:(R()-.5)*3});
+   else if(t==='steps'){const i=Math.round(T*2.6);add({x:cx+(i%2?1:-1)*bw*.6+((i%6)-2.5)*sz*.15,y:bot-sz*.35,vx:0,vy:0,l:1.2,r:sz*.85});}
+   else if(t==='burst'){const y0=top+(bot-top)*.3;for(let i=0;i<16;i++){const a=i/16*6.283+R()*.2,v=w*(.3+.2*R());add({x:cx,y:y0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.85,r:sz*(.5+.45*R())});}}
+   else{const k=t==='orbit'?n%3:0,[hx,hy]=head(k);add({x:hx,y:hy,vx:(R()-.5)*12,vy:(R()-.5)*12,l:.55,r:sz*(.45+.35*R())});}};
+  const step=dt=>{T+=dt;acc+=dt*rate;while(acc>=1){acc--;spawn();}
+   for(let i=P.length-1;i>=0;i--){const p=P[i];p.age+=dt;if(p.age>p.l){P.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;if(t==='burst'){p.vx*=.96;p.vy*=.96;}}};
+  const draw=()=>{g.clearRect(0,0,w,h);
+   const one=(sp,x,y,r,a,rot)=>{g.globalAlpha=Math.max(0,Math.min(1,a));g.save();g.translate(x,y);if(rot)g.rotate(rot);g.drawImage(sp,-r,-r,r*2,r*2);g.restore();};
+   for(const p of P){const f=p.age/p.l;one(p.sp,p.x,p.y,p.r*(t==='steps'?1:.75+.35*Math.sin(Math.min(1,f*2)*1.57)),Math.min(1,p.age*8)*(1-f*f),p.rot);}
+   if(t==='orbit')for(let k=0;k<3;k++){const [hx,hy,d]=head(k);one(S[k%S.length],hx,hy,sz*(1+.3*d),.95,0);}
+   else if(t==='trail'||t==='arc'||t==='run'){const [hx,hy]=head(0);one(S[0],hx,hy,sz*1.3,1,0);}
+   g.globalAlpha=1;};
+  if(o.still){for(let i=0;i<50;i++)step(1/30);draw();return cv;}
+  let last=0,born=performance.now();
+  const tick=now=>{if(!cv.isConnected&&now-born>3000)return;const dt=Math.min(.05,last?(now-last)/1000:0);last=now;if(cv.isConnected){step(dt);draw();}requestAnimationFrame(tick);};
+  for(let i=0;i<30;i++)step(1/30);requestAnimationFrame(tick);return cv;}
+ function cosFxMount(root){root.querySelectorAll('.cgI.fxR').forEach(e=>{if(e.querySelector('canvas'))return;const x=(window.COSD||[]).find(c=>c&&c.k===e.dataset.fx);if(x)e.appendChild(cosFxCv(x,86,86,{top:.06,bot:.98,bw:.22,sz:.15}));});}
  // 10連の箱のカード用：キャラの絵と色の丸を1枚の絵にする
  function cosIcoTex(x,keep){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),t=keep(new THREE.CanvasTexture(cv));
   const [c0,c1]=cosPal(x),badge=()=>{g.save();g.translate(192,192);g.beginPath();g.arc(0,0,50,0,Math.PI*2);g.closePath();g.lineWidth=12;g.strokeStyle='#170a2e';g.stroke();g.clip();
    g.fillStyle=c0;g.fillRect(-60,-60,120,120);g.fillStyle=c1;g.beginPath();g.moveTo(60,-60);g.lineTo(60,60);g.lineTo(-60,60);g.closePath();g.fill();g.restore();t.needsUpdate=true;};
-  const im=new Image();im.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(im,8,0,200,200);badge();};im.onerror=badge;im.src='ui/ch_'+x.ch+'.webp?v=1';badge();return t;}
+  const fx=()=>{if(x.fx)try{g.drawImage(cosFxCv(x,256,256,{still:1,top:.06,bot:.98,bw:.22,sz:.15}),0,0);}catch(e){}t.needsUpdate=true;};
+  const im=new Image();im.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(im,0,0,256,256);fx();};
+  im.onerror=()=>{const j=new Image();j.onload=()=>{g.clearRect(0,0,256,256);g.drawImage(j,8,0,200,200);badge();};j.src='ui/ch_'+x.ch+'.webp?v=1';};im.src=cosThumb(x);return t;}
  function cosTenGrid(items){
   return '<div class="tenResult"><div class="ribbon uc uo2">衣装ガチャ 10連！</div><div class="tenGrid">'+items.map(({x,rank})=>
-   '<div class="tenCell uo1" style="background:'+RAR[rank].bg+'">'+cosIcoH(x)+
+   '<div class="tenCell uo1'+(rank==='R'?' r':'')+'" style="background:'+RAR[rank].bg+'">'+cosIcoH(x)+
    '<b class="uo2" style="color:'+RAR[rank].c+'">'+rank+'</b><div>'+skinCN(CHK.indexOf(x.ch))+'</div><div>'+x.n+'</div></div>'
   ).join('')+'</div></div>';
  }
@@ -4799,10 +4845,12 @@ requestAnimationFrame(frame);
   if(ten)el.className='ten';
   el.id='cosFx';el.innerHTML='<div class="load uo3">衣装ガチャ</div><div class="cosStage">'+
    '<div class="prize"><div class="stars">'+('<img src="ui/ic2_star.webp?v=1">').repeat(cosStars[rank])+'</div>'+
-   '<div class="ribbon uc uo3">'+RAR[rank].n+'</div><div class="who uo3">'+skinCN(CHK.indexOf(x.ch))+'</div><div class="title uo5">'+x.n+'</div></div>'+
+   '<div class="ribbon uc uo3">'+RAR[rank].n+'</div><div class="who uo3">'+skinCN(CHK.indexOf(x.ch))+'</div><div class="title uo5" style="font-size:'+Math.min(76,Math.floor(300/Math.max(1,x.n.length)))+'px">'+x.n+'</div></div>'+(x.fx&&rank==='R'?'<div class="fxo"></div>':'')+
    (ten?cosTenGrid(items):'')+'<div class="back uc uo2">'+(preview?'<button class="up ug ub tp"><span class="uo2">もう一度</span></button>':'')+'<span>タップでもどる</span></div></div>'+
    (preview?'<span class="preview uo1">PREVIEW</span>':'')+'<button class="skip up ug tp"><span class="uo2">スキップ</span></button>';
-  document.body.appendChild(el);
+  el.classList.add('rk'+rank);document.body.appendChild(el);
+  // レア：キャラのまわりに光の効果を動かす。10連のカードのレアにも同じ効果を重ねる
+  try{const fo=el.querySelector('.fxo');if(fo)fo.appendChild(cosFxCv(x,300,390,{top:.08,bot:.97,bw:.15,sz:.1}));cosFxMount(el);}catch(e){}
   const stage=el.querySelector('.cosStage'),santa=sauLoadK('cos_sausage_santa'),prize=sauLoadK('cos_'+x.k);
   const rays=own3(()=>new THREE.TextureLoader().load('ui/lb_rays.webp?v=1'));
   // 単発は開封、10連は全箱が光るところまで。結果の絵は動画に含めない
@@ -4997,11 +5045,11 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    (CL.length?CL.map(y=>{const o=cosHave(y);return '<div class="gcell tp '+(o?'':'lock ')+(y.k===selC?'on':'')+'" data-k="sc:'+y.k+'" style="'+(o?'background:'+RAR[cosR(y)].bg:'')+'">'+cosIc(y)+(wk===y.k?'<span class="eq">着ている</span>':'')+nm(y.n)+'</div>';}).join(''):'<div class="uo1" style="font-size:12px;opacity:.8">このキャラの衣装はまだありません</div>')+
    hdr('被り物')+HD.map(y=>{const o=!!I.hd.own[y.id],Y=RAR[y.r];return '<div class="gcell tp '+(o?'':'lock ')+(!selC&&y.id===sel?'on':'')+'" data-k="s:'+y.id+'" style="'+(o?'background:'+Y.bg:'')+'">'+(o?icon('hd',y):'<span class="uo3" style="position:absolute;top:20px;font-size:30px;opacity:.5">？</span>')+(I.hd.eq===y.id?'<span class="eq">装備中</span>':'')+nm(o?y.n:Y.n)+'</div>';}).join('')+'</div>';}
  /* ---------- 衣装ガチャ（12/16）：スキン欄から引く。ジェムだけで引く：1回40・10連400（ひろとさん 12/16。コインで引く案・チケット案はやめた）。
-    今のキャラの衣装だけが出る。ノーマル80%・レア18%・スーパーレア2%、10連はレア以上1つ確定。スーパーレアが出ないまま100回目になると、その回はスーパーレア確定（天井。全キャラ共通で数え、スーパーレアが出たら0に戻る）。
+    12/17 ひろとさん：ノーマル・レアは5キャラ全部の衣装からまぜて出る。選んだキャラが効くのはスーパーレアだけ（サーバーも同じ）。ノーマル80%・レア18%・スーパーレア2%、10連はレア以上1つ確定。スーパーレアが出ないまま100回目になると、その回はスーパーレア確定（天井。全キャラ共通で数え、スーパーレアが出たら0に戻る）。
     かぶったらコイン（ノーマル35・レア105・スーパーレア280）。引いた後は、当たった衣装をキャラに着せて見せる（試着）。
     12/17：抽選・天井の回数・ジェムの支払い・衣装の記録はサーバー（action "cosga"、bocch の COSGA と SS_COS）。端末は結果を見せて、かぶりのコインを足すだけ。天井までの回数はサーバーの W.cgp */
  const CG_ODDS=[['N',80],['R',18],['SR',2]],CG_DUPE={N:35,R:105,SR:280},CG_GEM=40,CG_TEN=100;
- const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&x.ch===ch&&!x.off&&!x.wip&&!x.wear&&!/_santa$/.test(x.k)&&cosR(x)===r);
+ const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&(r!=='SR'||x.ch===ch)&&!x.off&&!x.wip&&!x.wear&&!/_santa$/.test(x.k)&&cosR(x)===r);
  const cgCh=()=>CHK[chMine()]||'sausage',cgOK=ch=>cgPool(ch,'SR').length>0;
  const cgS=()=>{const W=cgW();return {p:Math.max(0,(W&&W.cgp)|0)};};
  const cgW=()=>window.__spDbg&&__spDbg.W;
@@ -5042,8 +5090,8 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   if(k==='x'){cgClose();return;}
   if(k==='back'){G.dataset.v='main';cgDraw();return;}
   if(k==='odds'){const CL={N:'#e4dcff',R:'#7fe3ff',SR:'#ffe066'},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'},pc=v=>(Math.round(v*1000)/1000)+'%';
-   G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。選んでいるキャラの衣装だけが出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、それまでにレア以上が出ていなければ10回目がレアになります。<br>'+CG_TEN+'回続けてスーパーレアが出なかった時は、その回がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
-    CG_ODDS.map(([r,p])=>{const L=cgPool(ch,r);return L.length?'<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;opacity:.9">'+L.map(x=>x.n).join('、')+'</div>':'';}).join('')+
+   G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。ノーマル・レアは全キャラの衣装からまざって出ます。スーパーレアは選んでいるキャラの衣装が出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、それまでにレア以上が出ていなければ10回目がレアになります。<br>'+CG_TEN+'回続けてスーパーレアが出なかった時は、その回がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
+    CG_ODDS.map(([r,p])=>{const L=cgPool(ch,r);return L.length?'<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;opacity:.9">'+(r==='SR'?L.map(x=>x.n).join('、'):CHK.filter(c=>L.some(x=>x.ch===c)).map(c=>skinCN(CHK.indexOf(c))+'：'+L.filter(x=>x.ch===c).map(x=>x.n).join('、')).join('<br>'))+'</div>':'';}).join('')+
     '<div style="display:flex;justify-content:center;margin-top:10px">'+cgBtn('back','<span class="uo2">もどる</span>','ugy','width:160px;height:40px;font-size:15px')+'</div></div>';return;}
   if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){let pq=null;try{pq=JSON.parse(localStorage.getItem(CG_PK)||'null');}catch(e){}
    if(k==='resume'&&!(pq&&pq.rq))return;
@@ -5066,7 +5114,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    cgClose();cgShow(res,back);return;}}
  function cgToast(t){let T=$('cgT');if(!T){T=document.createElement('div');T.id='cgT';T.className='up ud uc uo2';T.style.cssText='position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:60;padding:8px 18px;border-radius:20px;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .3s';document.body.appendChild(T);}T.textContent=t;T.style.opacity=1;clearTimeout(T._t);T._t=setTimeout(()=>{T.style.opacity=0;},1800);}
  /* 演出はほかのガチャと同じ（スマッシュの動画）。終わったら、いちばん良い当たりを試着して見せる */
- function cgShow(res,back){const best=res.slice().sort((a,b)=>({SR:3,R:2,N:1}[b.r]-{SR:3,R:2,N:1}[a.r])||(a.dup-b.dup))[0];
+ function cgShow(res,back){const mine=CHK[chMine()],best=res.filter(q=>q.x.ch===mine).sort((a,b)=>({SR:3,R:2,N:1}[b.r]-{SR:3,R:2,N:1}[a.r])||(a.dup-b.dup))[0];
   const fin=()=>{if(back)cgToast('かぶった衣装は コイン'+back+' になりました');if(best&&best.x)cgTryShow(best.x);};
   // 衣装ガチャ専用の映像（サンタのそりとプレゼント）。出せない時だけ、ほかのガチャと同じ映像
   try{if(window.playCosGachaFx&&res.length&&window.playCosGachaFx(res.length===10?res.map(q=>({key:q.x.k,rarity:q.r})):res[0].x.k,fin,res.length===10?undefined:{rarity:res[0].r}))return;}catch(e){}
