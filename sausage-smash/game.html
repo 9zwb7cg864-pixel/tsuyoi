@@ -2687,7 +2687,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17x';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17y';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5048,6 +5048,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     12/17 ひろとさん：ノーマル・レアは5キャラ全部の衣装からまぜて出る。選んだキャラが効くのはスーパーレアだけ（サーバーも同じ）。ノーマル80%・レア18%・スーパーレア2%、10連はレア以上1つ確定。スーパーレアが出ないまま100回目になると、その回はスーパーレア確定（天井。全キャラ共通で数え、スーパーレアが出たら0に戻る）。
     かぶったらコイン（ノーマル35・レア105・スーパーレア280）。引いた後は、当たった衣装をキャラに着せて見せる（試着）。
     12/17：抽選・天井の回数・ジェムの支払い・衣装の記録はサーバー（action "cosga"、bocch の COSGA と SS_COS）。端末は結果を見せて、かぶりのコインを足すだけ。天井までの回数はサーバーの W.cgp */
+ const CG_DEMO=/\.pages\.dev$/.test(location.hostname)||location.hostname==='localhost';
  const CG_ODDS=[['N',80],['R',18],['SR',2]],CG_DUPE={N:35,R:105,SR:280},CG_GEM=40,CG_TEN=100;
  const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&(r!=='SR'||x.ch===ch)&&!x.off&&!x.wip&&!x.wear&&!/_santa$/.test(x.k)&&cosR(x)===r);
  const cgCh=()=>CHK[chMine()]||'sausage',cgOK=ch=>cgPool(ch,'SR').length>0;
@@ -5088,9 +5089,12 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     '</div></div>'+
    ((W&&W.ctk10|0)>0?cgBtn('t10','<img src="ui/xm_ctk10.webp?v=1" style="height:30px">'+'<span class="uo2">10連券で10連（あと '+(W.ctk10|0)+' 枚）</span>','ub','width:100%;height:46px;font-size:15px'):'')+
    '<div style="display:flex;gap:10px;width:100%">'+    cgBtn('g1','<img src="ui/ic_gem.webp?v=1" style="width:22px;height:22px">'+'<span class="uo2">1回 '+CG_GEM+'</span>','uk','flex:1;'+(gem<CG_GEM?'opacity:.6':''))+cgBtn('g10','<img src="ui/ic_gem.webp?v=1" style="width:22px;height:22px">'+'<span class="uo2">10連 '+CG_GEM*10+'</span>'+'<b style="position:absolute;top:-11px;right:-6px;padding:1px 8px;border-radius:9px;border:2px solid '+INK+';background:#ffe066;color:'+INK+';font-size:11px;white-space:nowrap">レア以上1つ確定</b>','uk','flex:1;box-shadow:0 0 14px #ff7ad9aa,0 4px 0 '+INK+';'+(gem<CG_GEM*10?'opacity:.6':''))+
-   '</div><div class="uo1" style="font-size:11px;color:#e4dcff">持っているジェム '+gem.toLocaleString()+'　かぶった衣装はコインになります</div>');}
+   '</div>'+(CG_DEMO?cgBtn('demo10','<span class="uo2">お試し10連（試し見だけ・ジェムを使わない）</span>','ugy','width:100%;height:40px;font-size:14px'):'')+'<div class="uo1" style="font-size:11px;color:#e4dcff">持っているジェム '+gem.toLocaleString()+'　かぶった衣装はコインになります</div>');}
  async function cgAct(k){const g=cgS(),G=$('cgG'),ch=cgCh();
   if(k==='x'){cgClose();return;}
+  // 試し見（pages.dev）だけ：サーバーを通さず、ランダムな10着で10連の演出を見せる。何も手に入らない
+  if(k==='demo10'){if(!CG_DEMO)return;const pick=r=>{const L=cgPool(ch,r);return L[Math.floor(Math.random()*L.length)];},it=[];for(let i=0;i<10;i++){const r=i===9?'SR':Math.random()<.25?'R':'N',x=pick(r)||pick('N');it.push({key:x.k,rarity:cosR(x)});}
+   cgClose();try{window.playCosGachaFx&&playCosGachaFx(it,()=>{},{preview:true});}catch(e){}return;}
   if(k==='back'){if(G.dataset.inl){delete G.dataset.inl;cgClose();return;}G.dataset.v='main';cgDraw();return;}
   if(k==='odds'){const CL={N:'#e4dcff',R:'#7fe3ff',SR:'#ffe066'},RN={N:'ノーマル',R:'レア',SR:'スーパーレア'},pc=v=>(Math.round(v*1000)/1000)+'%';
    G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。ノーマル・レアは全キャラの衣装からまざって出ます。スーパーレアは選んでいるキャラの衣装が出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、それまでにレア以上が出ていなければ10回目がレアになります。<br>'+CG_TEN+'回続けてスーパーレアが出なかった時は、その回がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
