@@ -2720,7 +2720,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18n';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18o';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5131,7 +5131,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  const CG_DEMO=/\.pages\.dev$/.test(location.hostname)||location.hostname==='localhost';
  const CG_ODDS=[['N',80],['R',18],['SR',2]],CG_DUPE={N:35,R:105,SR:280},CG_GEM=40,CG_TEN=100;
  const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&(r!=='SR'||x.ch===ch)&&!x.off&&!x.wip&&!x.wear&&!/_santa$/.test(x.k)&&cosR(x)===r);
- const cgCh=()=>CHK[chMine()]||'sausage',cgOK=ch=>cgPool(ch,'SR').length>0;
+ const cgI=()=>{const v=window.__cgSel;return Number.isInteger(v)&&v>=0&&v<CHK.length?v:chMine();},cgCh=()=>CHK[cgI()]||'sausage',cgOK=ch=>cgPool(ch,'SR').length>0;
  const cgS=()=>{const W=cgW();return {p:Math.max(0,(W&&W.cgp)|0)};};
  const cgW=()=>window.__spDbg&&__spDbg.W;
  window.cosGaIc=(x,big)=>{const z=big?200:60;if(x&&x.glb)return '<img src="ui/cos_'+x.k+'.webp?v=2" style="width:'+z+'px;height:'+z+'px;object-fit:contain'+(big?';margin:-30px 0 -20px':'')+'">';return '<div style="width:'+(big?140:48)+'px;height:'+(big?140:48)+'px;border-radius:50%;border:'+(big?5:3)+'px solid '+INK+';'+(window.cosSw&&x?cosSw(x):'background:#e33')+(big?';margin:10px 0 14px':'')+'"></div>';};
@@ -5145,7 +5145,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  /* ガチャの画面 */
  function cgEl(){let G=$('cgG');if(!G){G=document.createElement('div');G.id='cgG';G.style.cssText='position:fixed;inset:0;z-index:28;display:none;align-items:center;justify-content:center;background:rgba(10,4,24,.86);font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff';
   G.addEventListener('click',e=>{e.stopPropagation();const k=e.target.closest('[data-cg]');if(!k){if(e.target===G)cgClose();return;}cgAct(k.dataset.cg);});document.body.appendChild(G);}return G;}
- function cgOpen(){if(!window.ssGo())return;cgTryEnd();const G=cgEl();delete G.dataset.inl;G.dataset.v='main';G.style.display='flex';cgDraw();if(cgPend(cgW()))cgAct('resume');}
+ function cgOpen(){if(!window.ssGo())return;window.__cgSel=undefined;cgTryEnd();const G=cgEl();delete G.dataset.inl;G.dataset.v='main';G.style.display='flex';cgDraw();if(cgPend(cgW()))cgAct('resume');}
  // 答えが来なかった回は、アカウントごとに残す（別のアカウントに切り替えても、そのアカウントで送り直さない）
  // 1回ごとに別のキー（ss-cgpend:アカウント:番号）にして、別タブで同時に引いても記録が上書きされないようにする
  const cgPK=(W,rq)=>'ss-cgpend:'+((W&&W.id)||'')+':'+(rq||''),cgPend=W=>{if(!W||!W.id)return null;try{const pre='ss-cgpend:'+W.id+':';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(pre)){const r=JSON.parse(localStorage.getItem(k)||'null');if(r&&r.q&&r.q.rq)return r;}}}catch(e){}return null;};
@@ -5154,11 +5154,13 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  const cgTk=s=>'<span style="display:inline-flex;align-items:center;justify-content:center;width:'+s*1.5+'px;height:'+s+'px;border:2px solid '+INK+';border-radius:4px;background:repeating-linear-gradient(90deg,#ff7ad9 0 6px,#ffb3ec 6px 12px);font-size:'+(s*.55)+'px;color:'+INK+';font-weight:900;flex:none">衣</span>';
  function cgDraw(){const G=$('cgG');if(!G||G.style.display==='none')return;G.innerHTML=cgMain(false);}
  // ガチャ画面（独立したガチャの「衣装」）にもそのまま埋め込めるよう、中身だけを作る。inl：埋め込み（×ボタンと外枠なし）
- function cgMain(inl){try{for(const m of ['ga_cos','ga_cos_n','ga_cos_r','ga_cos_10'])sfxLoad('cv_'+m,'ui/'+m+'_a.mp3?v=1');}catch(e){}const g=cgS(),ch=cgCh(),cn=['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'][chMine()]||'ソーセージ',W=cgW(),gem=W?W.gem|0:0,coin=PRF.coin|0,own=x=>cosHave(x);
+ function cgMain(inl){try{for(const m of ['ga_cos','ga_cos_n','ga_cos_r','ga_cos_10'])sfxLoad('cv_'+m,'ui/'+m+'_a.mp3?v=1');}catch(e){}const g=cgS(),ch=cgCh(),CN=['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'],cn=CN[cgI()]||'ソーセージ',W=cgW(),gem=W?W.gem|0:0,coin=PRF.coin|0,own=x=>cosHave(x);
   const box=(inner,w)=>inl?'<div style="width:'+(w||640)+'px;max-width:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:8px">'+inner+'</div>':'<div class="up ug" style="width:'+(w||640)+'px;max-width:94vw;max-height:94vh;overflow-y:auto;border-radius:22px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(180deg,#4a2a9a,#24105a);position:relative">'+inner+'<div class="up ugy uc tp" data-cg="x" style="position:absolute;right:10px;top:10px;width:36px;height:36px;font-size:18px"><span class="uo2">×</span></div></div>';
-  if(!cgOK(ch)){return box('<div class="uo3" style="font-size:22px">'+cn+'の衣装ガチャ</div><div class="uo1" style="font-size:14px;margin:20px 0">'+cn+'の衣装は準備中です</div>',420);return;}
+  // どのキャラの衣装ガチャを引くか（当たりのスーパーレアがそのキャラになる）。使っているキャラとは別に選べる
+  const sel='<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">'+CHK.map((k,i)=>'<div class="up '+(i===cgI()?'uk':'ug')+' uc tp" data-cg="sel:'+i+'" style="height:32px;padding:0 10px 0 4px;gap:4px;font-size:12px"><img src="ui/ch_'+k+'.webp?v=1" style="width:24px;height:24px;border-radius:7px;object-fit:cover"><span class="uo2">'+CN[i]+'</span></div>').join('')+'</div>';
+  if(!cgOK(ch)){return box(sel+'<div class="uo3" style="font-size:22px">'+cn+'の衣装ガチャ</div><div class="uo1" style="font-size:14px;margin:20px 0">'+cn+'の衣装は準備中です</div>',640);return;}
   const SR=cgPool(ch,'SR'),hv=['N','R','SR'].map(r=>cgPool(ch,r)),nAll=hv.reduce((a,L)=>a+L.length,0),nOwn=hv.reduce((a,L)=>a+L.filter(own).length,0),left=Math.max(0,CG_TEN-g.p);
-  return box('<div class="uo3" style="font-size:24px">'+cn+'の衣装ガチャ</div>'+
+  return box(sel+'<div class="uo3" style="font-size:24px">'+cn+'の衣装ガチャ</div>'+
    '<div style="display:flex;gap:14px;width:100%;align-items:stretch">'+
     '<div style="width:170px;flex:none;border:3px solid '+INK+';border-radius:16px;background:radial-gradient(circle at 50% 40%,#9a63ff,#2a1260 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px"><img src="ui/ch_'+ch+'.webp?v=1" style="width:120px;height:120px;object-fit:cover;border-radius:16px;border:3px solid '+INK+'"><div class="uo1" style="font-size:11px;margin-top:6px">集めた衣装 '+nOwn+' / '+nAll+'</div></div>'+
     '<div style="flex:1;display:flex;flex-direction:column;gap:7px;min-width:0">'+
@@ -5171,7 +5173,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    ((W&&W.ctk10|0)>0?cgBtn('t10','<img src="ui/xm_ctk10.webp?v=1" style="height:30px">'+'<span class="uo2">10連券で10連（あと '+(W.ctk10|0)+' 枚）</span>','ub','width:100%;height:46px;font-size:15px'):'')+
    '<div style="display:flex;gap:10px;width:100%">'+    cgBtn('g1','<img src="ui/ic_gem.webp?v=1" style="width:22px;height:22px">'+'<span class="uo2">1回 '+CG_GEM+'</span>','uk','flex:1;'+(gem<CG_GEM?'opacity:.6':''))+cgBtn('g10','<img src="ui/ic_gem.webp?v=1" style="width:22px;height:22px">'+'<span class="uo2">10連 '+CG_GEM*10+'</span>'+'<b style="position:absolute;top:-11px;right:-6px;padding:1px 8px;border-radius:9px;border:2px solid '+INK+';background:#ffe066;color:'+INK+';font-size:11px;white-space:nowrap">レア以上1つ確定</b>','uk','flex:1;box-shadow:0 0 14px #ff7ad9aa,0 4px 0 '+INK+';'+(gem<CG_GEM*10?'opacity:.6':''))+
    '</div>'+(CG_DEMO?cgBtn('demo10','<span class="uo2">お試し10連（試し見だけ・ジェムを使わない）</span>','ugy','width:100%;height:40px;font-size:14px'):'')+'<div class="uo1" style="font-size:11px;color:#e4dcff">持っているジェム '+gem.toLocaleString()+'　かぶった衣装はコインになります</div>');}
- async function cgAct(k){const g=cgS(),G=$('cgG'),ch=cgCh();
+ async function cgAct(k){if(String(k).startsWith('sel:')){window.__cgSel=+String(k).slice(4);cgDraw();if(window.__spBody)__spBody();return;}const g=cgS(),G=$('cgG'),ch=cgCh();
   if(k==='x'){cgClose();return;}
   // 試し見（pages.dev）だけ：サーバーを通さず、ランダムな10着で10連の演出を見せる。何も手に入らない
   if(k==='demo10'){if(!CG_DEMO)return;const pick=r=>{const L=cgPool(ch,r);return L[Math.floor(Math.random()*L.length)];},it=[];for(let i=0;i<10;i++){const r=i===9?'SR':Math.random()<.25?'R':'N',x=pick(r)||pick('N');it.push({key:x.k,rarity:cosR(x)});}
@@ -6521,7 +6523,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  setInterval(draw,1000);
 
  /* ---- ショップの画面 ---- */
- let tab='shop',gk='rk',gm=false;
+ let tab='shop',gk='rk',gm=false;window.__spBody=()=>{try{body();}catch(e){}};
  function mount(){if($('vSp'))return true;const Y=$('vY');if(!Y)return false;
   const V=document.createElement('div');V.className='uv ubg';V.id='vSp';
   V.innerHTML='<div class="up ua ug ub uc tp uL" data-a="go:H" style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ もどる</span></div>'+
@@ -6535,7 +6537,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   $('spM').addEventListener('click',e=>{if(e.target.id==='spM')close();});
   return true;}
  // 12/17 ひろとさん：ホームの「ガチャ」はショップの中ではなく、独立したガチャの画面（衣装ガチャが先頭）を開く。open('gacha')
- function open(t){if(!mount())return;gm=t==='gacha';if(gm){t='ga';gk=window.ssGo()?'cos':'rk';}tab=t||tab;if(window.u2Show)u2Show('Sp');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vSp');}body();if(!W)refresh();}
+ function open(t){if(!mount())return;gm=t==='gacha';if(gm){t='ga';gk=window.ssGo()?'cos':'rk';window.__cgSel=undefined;}tab=t||tab;if(window.u2Show)u2Show('Sp');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vSp');}body();if(!W)refresh();}
  window.spOpen=open;
  window.__hkOpen=()=>modal(HK());
  function modal(h,w){if(!mount())return;$('spMi').style.width=(w||380)+'px';if(h instanceof Node)$('spMi').replaceChildren(h);else $('spMi').innerHTML=h;$('spM').style.display='flex';if(!$('vSp').classList.contains('on')){/* ホームなどから出すとき */const V=$('vSp');V.classList.add('on');V.dataset.tmp='1';V.style.zIndex='60';V.dataset.bg=V.style.background||'';V.style.background='transparent';for(const c of V.children)if(c.id!=='spM'){c.dataset.vis=c.style.visibility||'';c.style.visibility='hidden';}const S=$('start');if(S&&$('res')&&!$('res').classList.contains('hide')){S.dataset.z=S.style.zIndex;S.style.zIndex='11';}}}
