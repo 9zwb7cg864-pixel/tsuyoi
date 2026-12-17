@@ -228,7 +228,8 @@ body.menu .stb,body.menu #fps{display:none}
 #res button{font:900 17px system-ui;color:#2a1300;background:linear-gradient(180deg,#ffe066,#ffc21a);border:0;border-radius:14px;padding:10px 26px;box-shadow:0 4px 0 #b97f00}#res .sub{background:linear-gradient(180deg,#4ad8ff,#1aa8e0);color:#fff;box-shadow:0 4px 0 #0d6b93}#res button:active{transform:translateY(3px)}
 /* 衣装ガチャ。タップできる範囲を切り欠きの内側に置く */
 #cosFx{position:fixed;inset:0;z-index:10000;overflow:hidden;cursor:pointer;color:#fff;background:#100d39;text-align:center;white-space:nowrap;font:900 16px/1.2 "LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
-#cosFx canvas{position:absolute;inset:0;width:100%;height:100%}
+#cosFx canvas,#cosFx video{position:absolute;inset:0;width:100%;height:100%}
+#cosFx video{object-fit:contain;background:#060825;pointer-events:none}
 #cosFx img{pointer-events:none;-webkit-user-drag:none}
 #cosFx .cosStage{position:absolute;left:50%;top:50%;width:680px;height:390px;margin:-195px -340px}
 #cosFx .still{position:absolute;top:0;left:-7px;width:390px;height:390px;background:url(ui/lb_rays.webp?v=1) center/100% no-repeat}
@@ -2501,7 +2502,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17j';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17k';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=0.25+0.75*Math.pow(1-slowT/SLOWD,2);slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4215,14 +4216,11 @@ requestAnimationFrame(frame);
  const skinCN=i=>['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'][i]||'ソーセージ';
  const cosR=x=>x.glb?'SR':x.rare?'R':'N';
  /* 衣装ガチャの映像。1秒30コマでカメラと音の位置をそろえる。抽選や着せ替えは行わない */
- const flightCues=[
-  [0,'gn',.12,1.25],[9,'h4',.15,1.8],[19,'js',.24,1.32],[26,'h0',.57,1.37],
-  [33,'gn',.13,1.25],[39,'gn',.19,1.5],[45,'gn',.32,1.25],[50,'gn',.39,1.5],[54,'js',.42,.8],
-  [59,'gn',.35,1],[64,'gn',.28,1.25],[71,'gn',.19,1.5]
- ];
- const cosCues=[...flightCues,[81,'gchg',.38,1.7],[104,'h0',.65,.7],[109,'h4',.38,1],[113,'h4',.44,1.3],[116,'gr',.45,1.4],
+ // 共通動画の後は、従来の3Dの荷崩れ（62コマ目）から再生する
+ const spillFrame=62;
+ const cosCues=[[81,'gchg',.38,1.7],[104,'h0',.65,.7],[109,'h4',.38,1],[113,'h4',.44,1.3],[116,'gr',.45,1.4],
   [129,'gbrk',.56,1.4],[138,'gsr',.82,1.08],[160,'h0',.55,.85]];
- const tenCues=[...flightCues,[81,'gchg',.4,1.2],[117,'h0',.57,.73],[136,'h4',.35,1],[141,'h4',.4,1.3],[145,'gr',.46,1.25],
+ const tenCues=[[81,'gchg',.4,1.2],[117,'h0',.57,.73],[136,'h4',.35,1],[141,'h4',.4,1.3],[145,'gr',.46,1.25],
   ...Array.from({length:9},(_,i)=>[157+4*i,'gn',.17,.95+i*.1]),[197,'gchg',.29,1.7],
   [214,'gbrk',.56,1.4],[223,'gsr',.82,1.08],[245,'h0',.55,.85],[264,'gn',.48,1.1]];
  const cosStars={N:1,R:2,SR:3};
@@ -4234,7 +4232,7 @@ requestAnimationFrame(frame);
   const stars=cosStars[rank],gold=stars===3,blue=stars===2,count=ten?10:stars;
   world.add(cam,new THREE.HemisphereLight(0xfffaff,0x9a86be,.84));
   const key=new THREE.DirectionalLight(0xfff2de,.64);key.position.set(-3,6,4);world.add(key);
-  // 下書き用の箱。荷物、そり、トナカイの全パーツを面と輪郭の2回にまとめる
+  // 下書き用の箱。荷物とそりのパーツを面と輪郭の2回にまとめる
   const parts=[];
   function block(p,c,w,h,d,x,y,z,a=0,ink=true){
    const base=new THREE.Matrix4().makeRotationZ(a).setPosition(x,y,z);
@@ -4281,7 +4279,9 @@ requestAnimationFrame(frame);
   }
   function gift(i){
    const g=group(stage),lid=group(g),paper=[],tape=[],item=ten&&ten[i];
-   const c=item?(item.rank==='R'?0x208aff:0xe52144):[blue?0x296fff:0xe52144,blue?0x12c38e:0x29a9ff,0x12c38e][i];
+   const cargoColor=i%3===0?0x208aff:0xe52144;
+   const c=item?(item.rank==='R'?0x208aff:0xe52144):
+    i>=count?cargoColor:[blue?0x296fff:0xe52144,blue?0x12c38e:0x29a9ff,0x12c38e][i];
    const r=(item?item.rank==='SR':!i&&gold)?0xffcc28:0xffefcd;
    const wrap=(p,size,height,y)=>{
     paper.push(block(p,c,size,height,size,0,y,0));
@@ -4302,7 +4302,8 @@ requestAnimationFrame(frame);
    const color=up=>{for(const m of paper)m.color.setHex(up?0xffb418:c);for(const m of tape)m.color.setHex(up?0xee2646:r);};
    return {g,lid,color,item,slot:item&&item.slot};
   }
-  const sled=sleigh(),boxes=Array.from({length:count},(_,i)=>gift(i)),main=boxes[0];
+  // 動画と同じ10箱を積み、単発ではレア度に応じて手前の1〜3箱だけ落とす
+  const sled=sleigh(),boxes=Array.from({length:10},(_,i)=>gift(i)),main=boxes[0];
   // 選手の姿勢計算だけを借りる。ラケットは形を共有し、位置はこの映像の中だけで動かす
   function actor(M,parent,racket){
    // 4着に共通する、裾の下で脚につられて浮く小片（左ももに割り当てられた37面）だけ映さない
@@ -4331,9 +4332,9 @@ requestAnimationFrame(frame);
    return {g,pose,hand};
   }
   const driver=actor(santa,sled,false),hero=actor(prize,stage,true);
-  driver.g.position.set(.24,.28,0);driver.g.rotation.y=1.06;driver.g.updateMatrix();
+  driver.g.position.set(.24,.28,0);driver.g.rotation.y=1.56;driver.g.updateMatrix();
   // 仮の腕時計。金の枠、文字盤、針、ベルトをすべて立体で仮置き
-  const watch=group(sled),dial=group(watch),second=group(dial);
+  const watch=group(sled),dial=group(watch);
   function bezel(radius,depth,z,c){
    const geo=keep(new THREE.CylinderGeometry(radius,radius,depth,24));
    geo.rotateX(pi/2);
@@ -4343,72 +4344,28 @@ requestAnimationFrame(frame);
   block(watch,0x492534,.065,.096,.096,0,0,0,0,false);
   block(dial,0x221137,.018,.072,.008,0,.035,.047,0,false);
   block(dial,0x221137,.056,.02,.01,-.025,.011,.048,-.41,false);
-  block(second,0xf22438,.009,.083,.008,.021,-.033,.055,.58,false);
+  block(dial,0xf22438,.009,.083,.008,.021,-.033,.055,.58,false);
   bezel(.014,.015,.054,0xc61b38);
   dial.scale.setScalar(.46);
-  function wrist(check,f){
-   second.rotation.z=f<9?.105:0;
+  function wrist(){
    const fist=driver.hand(2),axis=fist.clone().sub(driver.hand(2,0)).normalize();
    watch.position.copy(fist).addScaledVector(axis,-.14);
-   const up=V(.04,.34+.17*check,1),side=V(0,0,0).crossVectors(up,axis).normalize();
+   const up=V(0,.19,1),side=V(0,0,0).crossVectors(up,axis).normalize();
    watch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axis,side,V(0,0,0).crossVectors(axis,side)));
    dial.position.z=.049;
   }
-  // 仮のトナカイ。胸の帯に左右の手綱をつなぎ、前後の脚は半周期ずらす
-  function reindeer(){
-   const g=group(stage),head=group(g),legs=[],fur=0xa9572f,cream=0xffdf9e,brown=0x562734;
-   block(g,fur,1.12,.54,.47,0,0,0,.055);
-   block(g,cream,.78,.17,.43,.07,-.2,0,.04,false);
-   block(g,cream,.32,.16,.18,-.62,.23,0,-.67);
-   block(g,fur,.35,.7,.39,.48,.28,0,-.4);
-   block(g,0xe1183e,.46,.17,.49,.48,.30,0,.38);
-   block(g,0xffc32e,.15,.16,.16,.7,.27,0);
-   head.position.set(.61,.65,0);
-   block(head,fur,.56,.48,.5,.07,.09,0);
-   block(head,cream,.36,.24,.36,.37,.005,0);
-   block(head,0xff1836,.21,.21,.23,.56,.09,0,.16);
-   for(const s of [-1,1]){
-    block(head,0x201125,.08,.14,.035,.21,.16,.25*s,-.12,false);
-    block(head,fur,.36,.13,.14,-.24,.27,s*.21,-.43);
-    const horn=group(head);horn.rotation.x=s*.47;horn.position.set(-.01,.31,s*.15);
-    block(horn,brown,.1,.62,.11,-.11,.24,0,.49);
-    block(horn,brown,.1,.26,.1,-.01,.35,0,-.28);
-    block(horn,brown,.3,.1,.11,-.31,.37,0,-.24);
-    for(const end of [-1,1]){
-     const hip=group(g),knee=group(hip);
-     hip.position.set(.39*end,-.13,.16*s);knee.position.y=-.4;
-     block(hip,fur,.15,.43,.15,0,-.19,0);
-     block(knee,fur,.11,.34,.11,0,-.16,0);
-     block(knee,brown,.17,.14,.15,.025,-.36,0);
-     legs.push({hip,knee,s,end});
-    }
-   }
-   return {g,run(f){
-    const stride=f*.41+1.16;
-    g.position.y+=.56+.105*sin(stride+.6);
-    g.rotation.z+=.068*sin(stride+.3);
-    head.rotation.z=.1*sin(stride-.9);
-    for(const {hip,knee,s,end} of legs){
-     const k=stride+s*.53;
-     hip.rotation.z=end*(.34+.89*sin(k));
-     knee.rotation.z=-end*(.24+.76*(1-sin(k+.73)));
-    }
-   }};
-  }
-  const deer=reindeer(),syncBlocks=batch();
-  const straps=group(stage);
-  const cord=keep(new THREE.CylinderGeometry(.024,.024,1,6)),leather=keep(flat(0xe18938));
+  const syncBlocks=batch(),straps=group(sled);
+  const cord=keep(new THREE.CylinderGeometry(.018,.018,1,6)),leather=keep(flat(0xe18938));
   function rein(b,side){
-   const parts=Array.from({length:11},()=>{
+   const parts=Array.from({length:5},()=>{
     const m=outlined(cord,leather,1,straps);m.children[0].scale.set(1.55,1,1.55);return m;
    });
-   return (pull,wave)=>{
-    const fist=driver.hand(b).applyMatrix4(sled.matrix),tip=V(.47,.3,side*.26).applyMatrix4(deer.g.matrix);
+   return pull=>{
+    const fist=driver.hand(b),tip=V(4.2,1.05,side*.26);
     let prev=fist;
     parts.forEach((m,i)=>{
      const t=(i+1)/parts.length,p=fist.clone().lerp(tip,t);
-     const snap=(wave-t)*4.2;
-     p.y+=(.72*Math.exp(-snap*snap)-.21+.14*pull)*sin(pi*t);
+     p.y+=(-.17+.14*pull)*sin(pi*t);
      p.z+=side*.25*sin(pi*t);
      m.position.lerpVectors(prev,p,.5);m.scale.y=p.distanceTo(prev)+.01;
      m.quaternion.setFromUnitVectors(UP,p.clone().sub(prev).normalize());prev=p;
@@ -4441,73 +4398,30 @@ requestAnimationFrame(frame);
    cam.rotation.set(pitch,0,roll,'YXZ');
    cam.position.set(0,0,span*1.452/scale).applyQuaternion(cam.quaternion).add(V(x,y,0));
   }
-  // 全員が同じ飛行経路をたどる。弧長で位置を決め、そりの約3.5m前をトナカイが走る
-  function track(s){
-   const r=6.8,a=cl(s/r,-1.46,0),extra=s-r*a;
-   const x=r*sin(a)+extra*Math.cos(a),z=-4.03+r*(Math.cos(a)-1)-extra*sin(a);
-   const y=-.14+.009*Math.min(0,s+2)**2+.025*Math.max(0,s-1)**2;
-   return V(x,y,z);
-  }
-  function follow(target,s,lean){
-   const v=track(s+.1).sub(track(s-.1));
-   target.position.copy(track(s));
-   target.rotation.set(lean,-Math.atan2(v.z,v.x),Math.atan2(v.y,Math.hypot(v.x,v.z)),'YZX');
-  }
-  function flight(f){
-   const t=(a,b)=>cl((f-a)/(b-a),0,1),ease=(a,b)=>sm(t(a,b));
-   // 視線を落としてから腕を上げ、時計から目を離して一拍遅れて両腕を振る
-   const look=ease(0,5)*(1-ease(12,17)),check=ease(2,9)*(1-ease(15,22));
-   const wind=ease(15,21)*(1-ease(21,26)),raise=ease(17,23)*(1-ease(23,27));
-   const snap=ease(23,27)*(1-ease(27,34)),settle=ease(26,30)*(1-ease(30,37));
-   const pull=.13+.06*sin(f*.41)+.68*sin(t(52,66)*pi)+.6*wind;
-   driver.pose({root:[0,0],hy:.62,py:0,tw:.27-.49*look+.17*wind,sl:0,bf:.04*look+.07*settle,
-     lean:.045-.28*pull+.11*look+.18*snap-.055*settle,
-     fR:[.22,.075,.56],fL:[-.2,.075,.57],
-     hr:[.24-.39*check-.29*raise,.67+.12*pull+.175*check+.48*raise-.06*snap,.57+.16*check+.21*snap+.12*raise],
-     hl:[-.25,.92+.11*pull-.24*check+.54*wind-.17*snap-.04*ease(32,42),.51-.12*pull+.24*snap],rd:[0,1,0]});
-   wrist(check,f);
-   if(f<32){
-    const hit=sin(pi*t(24,30));
-    sled.position.set(0,0,0);sled.rotation.set(0,.045,0,'YXZ');
-    deer.g.position.set(3.35,0,0).applyQuaternion(sled.quaternion);
-    deer.g.quaternion.copy(sled.quaternion);
-    if(f<18)lens(.61,1.27,.875-.095*ease(1,12),-.105,.065);
-    else lens(1.015,1.23,1.75-.09*hit,.078,-.17+.072*hit);
-   }else if(f<62){
-    // 見上げるカメラへ切り返す。トナカイが先に旋回し、そりが後から追い付く
-    const s=(f-58)*(.64+.018*Math.max(0,58-f));
-    follow(sled,s,-.16*sin(pi*t(44,59)));
-    follow(deer.g,s+3.48,-.15*sin(pi*t(41,54)));
-    const pan=ease(34,51),pass=ease(47,66);
-    cam.position.set(0,0,4*(1/scale-1));
-    cam.rotation.set(.15-.098*ease(33,49)+.12*ease(49,58)+.049*sin(pi*t(45,57)),.14+.5*pan-1.21*pass,-.07*sin(pi*t(40,59)),'YXZ');
-   }else{
-    // 荷台側に回り、右上へ抜けるそりからこぼれた箱を追う
-    const a=t(62,80);
-    lens(-.87,1.02,3.22-.47*a,-.19+.41*a,.13-.32*a);
-    sled.position.set(a*a*5.2,.08+a*a*2.6,-a*3);sled.rotation.set(0,.4+.53*a,.18,'YXZ');
-    deer.g.position.set(3.35,.41,0).applyQuaternion(sled.quaternion).add(sled.position);
-    deer.g.quaternion.copy(sled.quaternion);
-   }
-   deer.run(f);sled.updateMatrix();deer.g.updateMatrix();
-   const wave=(f-23)/7;
-   right(pull,wave);leftRein(pull,wave-.1);
+  // 荷台の側へ切り返し、そりが右上に抜ける間に箱をレンズへ飛ばす
+  function spill(f){
+   const t=(f-spillFrame)/(80-spillFrame),bounce=sin(pi*t),pull=.21+.53*bounce;
+   driver.pose({root:[0,0],hy:.62,py:0,tw:.03-.23*bounce,sl:0,bf:-.17+.08*bounce,
+    lean:.12-.28*pull,fR:[.22,.075,.56],fL:[-.2,.075,.57],
+    hr:[.22,.74+.16*pull,.51-.13*pull],hl:[-.26,.86+.12*pull,.55-.085*pull],rd:[0,1,0]});
+   wrist();
+   lens(-.76+.528*bounce-.175*t,1.148+.838*bounce*(1-.52*sm((t-.35)/.65))-.14*t,2.84-.46*t,-.17+.36*t,.13-.32*t);
+   sled.position.set(t*t*5.2,.08+t*t*2.6,-t*3);
+   sled.rotation.set(0,.365+.53*t,.14+.105*bounce,'YXZ');
+   right(pull);leftRein(pull);
+   sled.updateMatrix();
    boxes.forEach(({g},i)=>{
-    const s=i%2?1:-1;
-    if(f<18){g.visible=false;return;}
-    if(ten){
-     const n=9-i;
-     g.scale.setScalar(.46);
-     g.position.set(n>7?-.81:-1.1+.54*(n%2),.54+.56*Math.floor(n/4),n%4<2?-.27:.27);
-    }else g.position.set(i?-1.05:-.51,i===2?.99:i?.57:.65,i===1?-.24:i===2?.27:.16);
-    g.position.applyMatrix4(sled.matrix);g.quaternion.copy(sled.quaternion);
-    g.rotateY(ten?.04*s:.2+i*.22);
-    const a=t(58+(ten?i*.82:i*3),80);
-    if(a>0){
-     const end=V(-.87+(i?s*(.54+.26*i):0),i?.15+.51*(i%4):.61,i?.81-.32*i:2.26);
-     g.position.lerp(end,sm(a));g.position.y+=.38*sin(pi*a);
-     g.rotateZ(a*1.17*s);g.rotateX(-1.05*a);
-    }
+    const n=9-i,s=i%2?1:-1;
+    g.visible=true;g.scale.setScalar(.46);
+    g.position.set(-1.114+.54*(n%2),.529+.541*Math.floor(n/4),n>=8?.335:n%4<2?-.27:.27).applyMatrix4(sled.matrix);
+    g.quaternion.copy(sled.quaternion);g.rotateY(.04*s);
+    if(i>=count)return;
+    const release=spillFrame-1+(ten?i*.65:i*1.9);
+    const a=cl((f-release)/(80-release),0,1);
+    const end=V(-.935+(i?s*(.54+.26*i):0),i?.15+.51*(i%4):.61,i?.81-.32*i:1.87);
+    g.position.lerp(end,sm(a));g.position.y+=(.412+.08*(i%3))*sin(pi*a);
+    g.rotateZ(a*1.17*s);g.rotateX(-1.05*a);
+    if(!i)g.scale.setScalar(.46+.175*sm(a));
    });
   }
   // 10連の9箱は既存の衣装アイコンを使い、全身を動かすのは最後の1着だけ
@@ -4595,15 +4509,16 @@ requestAnimationFrame(frame);
     }
     pos.needsUpdate=true;
    }
-   straps.visible=deer.g.visible=sled.visible=frame<80;hero.g.visible=f>=117&&!summary;
-   for(let i=0;i<count;i++){
-    const {g,lid,color}=boxes[i];g.visible=f<(i?86:133);lid.position.set(0,.41,0);lid.rotation.set(0,0,0);
+   sled.visible=frame<80;hero.g.visible=f>=117&&!summary;
+   for(let i=0;i<boxes.length;i++){
+    const {g,lid,color}=boxes[i];g.visible=i<count&&f<(i?86:133);
+    lid.position.set(0,.41,0);lid.rotation.set(0,0,0);
     color(!i&&up);g.scale.setScalar(i?.46:.67);g.rotation.set(0,i*.42,0);
    }
    if(middle||summary){
     burst(frame,summary);
    }else if(frame<80){
-    flight(frame);
+    spill(frame);
    }else if(f<86){ // 落ちてくる箱を下から追う
     const a=t(62,86),k=a*a;
     lens(0,0,2.05+5.3*(1-a),.78-.56*a,-.24+.3*a);
@@ -4680,9 +4595,20 @@ requestAnimationFrame(frame);
   document.body.appendChild(el);
   const stage=el.querySelector('.cosStage'),santa=sauLoadK('cos_sausage_santa'),prize=sauLoadK('cos_'+x.k);
   const rays=own3(()=>new THREE.TextureLoader().load('ui/lb_rays.webp?v=1'));
+  // 飛行は共通の無音動画。再生できない場合も荷崩れから続けられる
+  const intro=document.createElement('video'),loading=el.querySelector('.load');
+  intro.muted=true;intro.playsInline=true;intro.disablePictureInPicture=true;
+  intro.src='ui/ga_cos.mp4?v=1';el.prepend(intro);
+  const since=performance.now();
   let film,raf,start=0,last=-1,ready=false;
+  let played=0,progressAt=since,blocked=false;
+  intro.play().catch(()=>{blocked=true;});
+  function releaseIntro(){
+   if(!intro.parentNode)return;
+   intro.pause();intro.remove();intro.removeAttribute('src');intro.load();
+  }
   const endFrame=ten?264:197;
-  const since=performance.now(),sources=[];
+  const sources=[];
   const fit=()=>{
    const w=el.clientWidth,h=el.clientHeight,scale=Math.min(w/680,h/390);
    stage.style.transform='scale('+scale+')';
@@ -4709,14 +4635,13 @@ requestAnimationFrame(frame);
     TR.setSize(Math.round(w*k),Math.round(h*k),false);
     el.prepend(TR.domElement);
     film=own3(()=>cosFilm(x,santa,prize,rays,w,h,true,rank,ten));
-    el.querySelector('.load').hidden=true;
    }
    if(TR.getContext().isContextLost())return false;
    film.draw(f);return true;
   }
   function finish(skip){
    if(ready)return;
-   ready=true;cancelAnimationFrame(raf);if(skip)stop();
+   ready=true;cancelAnimationFrame(raf);releaseIntro();if(skip)stop();
    let ok=false;
    try{ok=render(endFrame);}catch(e){}
    if(!ok&&TR)TR.domElement.remove();
@@ -4727,13 +4652,22 @@ requestAnimationFrame(frame);
   }
   function tick(now){
    if(!start){
-    if(!sok()||!prize.ready||!santa.ready){
+    // 動画の裏で最初の3Dのコマを用意し、再生が終わるまで進めない
+    if(!film)try{render(spillFrame);}catch(e){finish(true);return;}
+    if(intro.currentTime>played){
+     played=intro.currentTime;progressAt=now;
+     loading.hidden=true;
+    }
+    if(!intro.ended&&!intro.error&&!blocked&&now-progressAt<3000){
+     raf=requestAnimationFrame(tick);return;
+    }
+    if(!film){
      if(now-since<3000)raf=requestAnimationFrame(tick);else finish(true);
      return;
     }
-    start=now;
+    releaseIntro();loading.hidden=true;start=now;
    }
-   const f=Math.floor((now-start)*.03);
+   const f=spillFrame+Math.floor((now-start)*.03);
    if(f>=endFrame){if(ten)sound(endFrame);finish(false);return;}
    if(f!==last||!film){
     try{if(!render(f)){finish(true);return;}}catch(e){finish(true);return;}
@@ -4743,7 +4677,7 @@ requestAnimationFrame(frame);
    raf=requestAnimationFrame(tick);
   }
   function close(again){
-   removeEventListener('resize',fit);cancelAnimationFrame(raf);stop();
+   removeEventListener('resize',fit);cancelAnimationFrame(raf);releaseIntro();stop();
    if(film)film.dispose();rays.dispose();el.remove();
    if(TR&&film){TR.domElement.remove();TR.setSize(150,150,false);}
    if(again)playCosGachaFx(key,onClose,{preview,rarity});else if(onClose)onClose();
