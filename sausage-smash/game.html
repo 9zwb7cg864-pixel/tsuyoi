@@ -2682,7 +2682,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17p';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/17q';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5016,7 +5016,8 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  /* ガチャの画面 */
  function cgEl(){let G=$('cgG');if(!G){G=document.createElement('div');G.id='cgG';G.style.cssText='position:fixed;inset:0;z-index:28;display:none;align-items:center;justify-content:center;background:rgba(10,4,24,.86);font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff';
   G.addEventListener('click',e=>{e.stopPropagation();const k=e.target.closest('[data-cg]');if(!k){if(e.target===G)cgClose();return;}cgAct(k.dataset.cg);});document.body.appendChild(G);}return G;}
- function cgOpen(){cgTryEnd();const G=cgEl();G.dataset.v='main';G.style.display='flex';cgDraw();}
+ function cgOpen(){cgTryEnd();const G=cgEl();G.dataset.v='main';G.style.display='flex';cgDraw();let pq=null;try{pq=JSON.parse(localStorage.getItem(CG_PK)||'null');}catch(e){}if(pq&&pq.rq)cgAct('resume');}
+ const CG_PK='ss-cgpend';
  function cgClose(){const G=$('cgG');if(G)G.style.display='none';}
  const cgBtn=(k,html,cls,st)=>'<div class="up '+cls+' uc tp" data-cg="'+k+'" style="height:50px;gap:6px;font-size:17px;position:relative;'+(st||'')+'">'+html+'</div>';
  const cgTk=s=>'<span style="display:inline-flex;align-items:center;justify-content:center;width:'+s*1.5+'px;height:'+s+'px;border:2px solid '+INK+';border-radius:4px;background:repeating-linear-gradient(90deg,#ff7ad9 0 6px,#ffb3ec 6px 12px);font-size:'+(s*.55)+'px;color:'+INK+';font-weight:900;flex:none">衣</span>';
@@ -5044,13 +5045,20 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。選んでいるキャラの衣装だけが出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、それまでにレア以上が出ていなければ10回目がレアになります。<br>'+CG_TEN+'回続けてスーパーレアが出なかった時は、その回がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
     CG_ODDS.map(([r,p])=>{const L=cgPool(ch,r);return L.length?'<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;opacity:.9">'+L.map(x=>x.n).join('、')+'</div>':'';}).join('')+
     '<div style="display:flex;justify-content:center;margin-top:10px">'+cgBtn('back','<span class="uo2">もどる</span>','ugy','width:160px;height:40px;font-size:15px')+'</div></div>';return;}
-  if(k==='g1'||k==='g10'||k==='t10'){const n=k==='g1'?1:10,tk=k==='t10'?1:0,W=cgW();
-   if(tk){if(!W||!(W.ctk10>0)){cgToast('10連券がありません');return;}}else if(!W||(W.gem|0)<CG_GEM*n){cgToast('ジェムが足りません');return;}if(G.dataset.busy)return;G.dataset.busy=1;
+  if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){let pq=null;try{pq=JSON.parse(localStorage.getItem(CG_PK)||'null');}catch(e){}
+   if(k==='resume'&&!(pq&&pq.rq))return;
+   const n=k==='resume'?pq.n:k==='g1'?1:10,tk=k==='resume'?(pq.tk?1:0):k==='t10'?1:0,W=cgW();
+   if(k!=='resume'){if(pq&&pq.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
+    if(tk){if(!W||!(W.ctk10>0)){cgToast('10連券がありません');return;}}else if(!W||(W.gem|0)<CG_GEM*n){cgToast('ジェムが足りません');return;}}
+   if(!W||G.dataset.busy)return;G.dataset.busy=1;
    const C=PRF.cos&&typeof PRF.cos==='object'?PRF.cos:(PRF.cos={own:{},eq:{}});C.own=C.own||{};const own0=Object.assign({},C.own);
    // rq：この1回の番号。通信が切れたら同じ番号で1回だけ送り直す（サーバーは同じ番号なら前の結果を返し、二重に引かない）
-   const rq=Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36),q=tk?{n,ch,tk:1,rq}:{n,ch,rq};
+   // 答えが来なかった回は番号を端末に残し、次にガチャを開いた時に同じ番号で受け取り直す（かぶりのコインも失わない）
+   const rq=k==='resume'?pq.rq:Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36),q=k==='resume'?pq:tk?{n,ch,tk:1,rq}:{n,ch,rq};
+   try{localStorage.setItem(CG_PK,JSON.stringify(q));}catch(e){}
    let j=null;try{j=await __spDbg.call('cosga',q);if(j&&j.err==='net')j=await __spDbg.call('cosga',q);}catch(e){}delete G.dataset.busy;
-   if(!j||!j.id||!Array.isArray(j.got)){cgToast(j&&j.err==='gem'?'ジェムが足りません':j&&j.err==='tk'?'10連券がありません':j&&j.err==='soon'?'このキャラの衣装は準備中です':'うまくいきませんでした');return;}
+   if(j&&j.err!=='net'){try{localStorage.removeItem(CG_PK);}catch(e){}}
+   if(!j||!j.id||!Array.isArray(j.got)){cgToast(!j||j.err==='net'?'通信が切れました。次にガチャを開くと結果を受け取れます':j&&j.err==='gem'?'ジェムが足りません':j&&j.err==='tk'?'10連券がありません':j&&j.err==='soon'?'このキャラの衣装は準備中です':'うまくいきませんでした');return;}
    Object.assign(W,j);const res=[],seen={};let back=0;
    for(const [key,rr,sd] of j.got){const x=COSD.find(y=>y&&y.k===key);if(!x)continue;const dup=!!sd||!!own0[key]||!!seen[key];   // sd：サーバーから見たかぶり（別の端末で引いた分も入る）
    seen[key]=1;C.own[key]=1;if(dup)back+=CG_DUPE[rr]||0;res.push({x,r:rr,dup});}
