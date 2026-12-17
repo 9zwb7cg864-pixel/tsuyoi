@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=39;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=40;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -67,6 +67,17 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    if(l===L){try{localStorage.setItem('ss-lang',l);}catch(_){}m.remove();}else window.ssLangSet(l);});
   document.body.appendChild(m);}
  window.ssLangPick=pick;
+ // 個別に英訳を持つ表示は、部分一致で訳さず、辞書にない場合だけ英訳を使う。
+ window.ssText=(ja,en)=>{
+  if(L==='ja')return ja;
+  if(D?.[ja]!=null)return D[ja];
+  if(D&&/\d/.test(ja))for(const [re,rep] of R){
+   if(!re.source.startsWith('^')||!re.source.endsWith('$'))continue;
+   re.lastIndex=0;
+   if(re.test(ja))return ja.replace(re,rep);
+  }
+  return en;
+ };
  if(L==='ja')return;
  document.documentElement.lang=L;
  const JP=/[぀-ヿ一-鿿]/,JPG=/[぀-ヿ一-鿿]/g,esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -121,7 +132,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')tx(m.target);else if(m.type==='attributes')el(m.target);else for(const n of m.addedNodes)scan(n);}})
     .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});};
   if(document.body)go();else document.addEventListener('DOMContentLoaded',go);}
- fetch('lang/'+L+'.json?v='+VER).then(r=>r.json()).then(start).catch(()=>{});
+ window.ssLangReady=fetch('lang/'+L+'.json?v='+VER).then(r=>r.json()).then(start).catch(()=>{});
 })();
 </script>
 <script>/* スマホとタブレットは、ホーム画面に追加したアイコンから開いた時だけ遊べる。ブラウザで直接ここを開いた時は、案内のある入口へ戻す（判定は入口のページと同じ） */
@@ -404,7 +415,7 @@ body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:no
 <div id="bdHud"><div class="me"></div><div class="op"></div></div>
 <div id="res" class="hide"><div class="rbox"><div id="rTitle"></div><div id="rScore"></div><div class="rgrid" id="rStats"></div><div id="rGain"></div><div class="nrow"><button id="rAgain">もう一度</button><button id="rHome" class="sub">ホームへ</button></div></div></div>
 <script src="three.min.js"></script>
-<script src="lunch.js?v=2"></script>
+<script src="lunch.js?v=3"></script>
 <script src="peerjs.min.js?v=2"></script>
 <script>/* ダブルタップ・ピンチで拡大しない（iPhoneは viewport の指定を無視するため） */
 (()=>{const no=e=>e.preventDefault();['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,no,{passive:false}));
@@ -2720,7 +2731,7 @@ function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;li
  if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18n';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/18o';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)SIMT(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4919,7 +4930,7 @@ requestAnimationFrame(frame);
    '<div class="prize"><div class="stars">'+('<img src="ui/ic2_star.webp?v=1">').repeat(cosStars[rank])+'</div>'+
    '<div class="ribbon uc uo3">'+RAR[rank].n+'</div><div class="who uo3">'+skinCN(CHK.indexOf(x.ch))+'</div><div class="title uo5" style="font-size:'+Math.min(76,Math.floor(300/Math.max(1,x.n.length)))+'px">'+x.n+'</div></div>'+(x.fx&&rank==='R'?'<div class="fxo"></div>':'')+
    (ten?cosTenGrid(items):'')+'<div class="back uc uo2">'+(preview?'<button class="up ug ub tp"><span class="uo2">もう一度</span></button>':'')+'<span>タップでもどる</span></div></div>'+
-   (preview?'<span class="preview uo1">PREVIEW</span>':'')+'<button class="skip up ug tp"><span class="uo2">スキップ</span></button>';
+   (preview?'<span class="preview uo1">'+(window.ssLang==='ja'?'PREVIEW':ssText('プレビュー','PREVIEW'))+'</span>':'')+'<button class="skip up ug tp"><span class="uo2">スキップ</span></button>';
   el.classList.add('rk'+rank);document.body.appendChild(el);
   // レア：キャラのまわりに光の効果を動かす。10連のカードのレアにも同じ効果を重ねる
   try{const fo=el.querySelector('.fxo');if(fo)fo.appendChild(cosFxCv(x,300,390,{top:.08,bot:.97,bw:.15,sz:.1}));cosFxMount(el);}catch(e){}
@@ -4979,6 +4990,14 @@ requestAnimationFrame(frame);
    if(TR.getContext().isContextLost())return false;
    film.draw(f);return true;
   }
+  // 演出中は非表示で幅を測れないため、結果を見せる時に訳した名前を枠に収める。
+  function fitNames(selector){
+   if(window.ssLang==='ja')return;
+   for(const node of stage.querySelectorAll(selector)){
+    const w=node.clientWidth,sw=node.scrollWidth;
+    if(w&&sw>w)node.style.fontSize=(parseFloat(getComputedStyle(node).fontSize)*w/sw*.96)+'px';
+   }
+  }
   function finish(skip){
    if(ready)return;
    ready=true;cancelAnimationFrame(raf);releaseIntro();if(skip)stop();
@@ -4989,6 +5008,7 @@ requestAnimationFrame(frame);
     stage.insertAdjacentHTML('afterbegin','<div class="still">'+cosIcoH(x,1)+'</div>');
    }
    el.classList.add('show','ready');
+   fitNames(ten?'.tenCell>div':'.title');
   }
   function tick(now){
    if(!start){
@@ -5014,7 +5034,9 @@ requestAnimationFrame(frame);
    if(f>=endFrame){if(ten)sound(endFrame);finish(false);return;}
    if(f!==last||!film){
     try{if(!render(f)){finish(true);return;}}catch(e){finish(true);return;}
-    if(f>=(ten?247:162))el.classList.add('show','stamped');
+    if(f>=(ten?247:162)&&!el.classList.contains('stamped')){
+     el.classList.add('show','stamped');fitNames('.title');
+    }
     sound(f);last=f;
    }
    raf=requestAnimationFrame(tick);
@@ -5165,7 +5187,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
      '<div class="uo2" style="font-size:13px;color:#ffe066">当たりのスーパーレア</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+SR.map(x=>'<div title="'+x.n+'" style="width:56px;height:56px;border-radius:12px;border:3px solid #ffd23f;background:radial-gradient(circle,#ffe9a0,#c98a14 75%);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative">'+cosGaIc(x).replace('60px;height:60px','52px;height:52px')+(own(x)?'<i style="position:absolute;right:1px;top:1px;font-style:normal;font-size:9px;background:'+INK+';color:#7dff9a;border-radius:5px;padding:0 3px">済</i>':'')+'</div>').join('')+'</div>'+
      '<div><div style="display:flex;height:14px;border:2.5px solid '+INK+';border-radius:8px;overflow:hidden"><i style="flex:80;background:#cfc8e6"></i><i style="flex:18;background:#4ad8ff"></i><i style="flex:2;min-width:6px;background:linear-gradient(90deg,#ffd23f,#ff7ad9)"></i></div>'+
       '<div class="uo1" style="display:flex;justify-content:space-between;font-size:11px;margin-top:2px"><span>ノーマル 80%</span><span style="color:#7fe3ff">レア 18%</span><span style="color:#ffe066">スーパーレア 2%</span><span class="tp" data-cg="odds" style="text-decoration:underline;color:#e4dcff">くわしく</span></div></div>'+
-     '<div><div class="uo1" style="display:flex;justify-content:space-between;font-size:12px"><span>'+(left?'あと <b style="color:#ffe066;font-size:15px">'+left+'</b> 回でスーパーレア確定':'次はスーパーレア確定！')+'</span><span>'+Math.min(g.p,CG_TEN)+' / '+CG_TEN+'</span></div>'+
+     '<div><div class="uo1" style="display:flex;justify-content:space-between;font-size:12px"><span>'+(left?window.ssLang!=='ja'?'あと '+left+' 回でスーパーレア確定':'あと <b style="color:#ffe066;font-size:15px">'+left+'</b> 回でスーパーレア確定':'次はスーパーレア確定！')+'</span><span>'+Math.min(g.p,CG_TEN)+' / '+CG_TEN+'</span></div>'+
       '<div style="height:12px;border:2.5px solid '+INK+';border-radius:7px;background:#1a0d33;overflow:hidden;margin-top:2px"><i style="display:block;height:100%;width:'+Math.min(100,g.p*100/CG_TEN)+'%;background:linear-gradient(90deg,#ffd23f,#ff7ad9)"></i></div></div>'+
     '</div></div>'+
    ((W&&W.ctk10|0)>0?cgBtn('t10','<img src="ui/xm_ctk10.webp?v=1" style="height:30px">'+'<span class="uo2">10連券で10連（あと '+(W.ctk10|0)+' 枚）</span>','ub','width:100%;height:46px;font-size:15px'):'')+
@@ -5715,12 +5737,12 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
 
  /* ---- ホーム：ジェムの数（エナジーの左）とショップのボタン ---- */
  /* 称号はサーバーで解放した鍵を、表示する側の言語で引く。 */
- const xmText=(ja,en)=>window.ssLang==='ja'?ja:en;
+ const xmText=window.ssText;
  const titleNames={holyNight:['聖夜のスマッシャー','Holy Night Smasher']};
  const titleName=id=>Object.hasOwn(titleNames,id)?xmText(...titleNames[id]):'';
  const titleLine=(id,light=false)=>titleName(id)?'<small data-nt="1" class="ssTitle" style="color:'+(light?'#64370e':'#ffdf86')+'">✦ '+titleName(id)+'</small>':'';
  const xmGear=(kind,id)=>W?.xmas?.active&&W.xmas.sale?.[kind]?.includes(String(id));
- const xmTickets=()=>xmText('衣装ガチャ10連券 ','Costume 10-draw tickets × ')+(W?.ctk10|0)+xmText('枚','');
+ const xmTickets=()=>xmText('衣装ガチャ10連券 '+(W?.ctk10|0)+'枚','Costume 10-draw tickets × '+(W?.ctk10|0));
  let xmPage=0,xmBusy=false,xmTimer=0,xmScheduled=null;
  function xmSync(){
   const total=W?.xmas?.coins|0;
@@ -5888,7 +5910,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const xmImg=k=>'<img alt="" src="ui/'+({coin:'lb_coin2',gem:'lb_gems',gtk:'ic3_ticket',ctk10:'ic3_chticket',title:'ic2_medal1'})[k]+'.webp">';
  function xmPrize(k,n){
   if(k==='title')return titleName(n);
-  return {coin:xmText('コイン ','Coins × '),gem:xmText('ジェム ','Gems × '),gtk:xmText('ギアガチャ券 × ','Gear ticket × '),ctk10:xmText('衣装10連券 × ','Costume 10× pass × ')}[k]+(n|0);
+  const sep=window.ssLang==='ja'?' ':' × ';
+  return {coin:xmText('コイン','Coins')+sep,gem:xmText('ジェム','Gems')+sep,gtk:xmText('ギアガチャ券 × ','Gear ticket × '),ctk10:xmText('衣装10連券 × ','Costume 10× pass × ')}[k]+(n|0);
  }
  const xmIcon=(k,n)=>'ui/'+(k==='coin'?(n>=800?'lb_coin3':n>=500?'lb_coin2':'lb_coin1'):k==='gem'?'lb_gems':k==='gtk'?'ic3_ticket':k==='ctk10'?'xm_ctk10':'ic2_medal1')+'.webp?v=1';
  const xmAmt=(k,n)=>k==='coin'?'<i class="ucn" style="width:15px;height:15px"></i>'+n:k==='gem'?gemI(13)+n:k==='gtk'?xmText('ギア券×','Gear ×')+n:k==='ctk10'?xmText('衣装10連','Costume ×10'):titleName(n);
@@ -5940,7 +5963,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    body='<div class="xmGrid">'+g+'</div><div class="uo1 xmNote">'+t('スーパーレアのシューズとガットが 12/26 まで 2割引き。12/27〜1/31 は「すべてのギア」で480ジェム','SR shoes & strings 20% off until Dec 26. Dec 27–Jan 31: 480 gems in All Gear')+'</div>';
   }
   V.innerHTML='<div role="button" class="up ua ug ub uc tp uL" data-back style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ '+t('もどる','Back')+'</span></div>'+
-   '<div class="xmFlakes">'+xmFlakes+'</div>'+(window.ssLang==='ja'?'<img class="xmLogo" alt="クリスマスイベント" src="ui/xm_title.webp?v=1">':'<div class="ua umid uo3" style="top:10px;font-size:25px;pointer-events:none">Christmas Event</div>')+
+   '<div class="xmFlakes">'+xmFlakes+'</div>'+(window.ssLang==='ja'?'<img class="xmLogo" alt="クリスマスイベント" src="ui/xm_title.webp?v=1">':'<div class="ua umid uo3" style="top:10px;font-size:25px;pointer-events:none">'+t('クリスマスイベント','Christmas Event')+'</div>')+
    '<div class="up ua ud uc uR" style="top:10px;height:40px;padding:0 14px 0 9px;gap:7px;border-radius:20px;font-size:19px">'+gemI(19)+'<span class="uo2">'+(W.gem|0).toLocaleString()+'</span></div>'+
    '<div class="xmTabs">'+tabs.map((n,i)=>'<div role="button" class="up '+(i===xmPage?'uy on':'ug')+' uc tp xmTab" data-page="'+i+'"><span class="uo2">'+n+'</span></div>').join('')+'</div>'+
    (xmPage===0?'<div class="xmStage">'+body+'</div>':'<div class="xmGlass xmPanel">'+body+'</div>')+
@@ -7283,7 +7306,19 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   call('drrok').then(j=>{if(j.id){W=j;draw();}});}
  setInterval(()=>{try{drShow();}catch(e){}},4000);
  /* ランチボックス。サーバーが確定した値だけを表示。古い相手には試合の通信を今まで通り続ける。 */
- const lxText=(ja,en)=>window.ssLang==='ja'?ja:en,lxName=lxText('ランチボックス','Lunch Box');
+ const lxText=window.ssText,lxName=()=>lxText('ランチボックス','Lunch Box');
+ // ホームを先に描いた場合は、辞書が届いた時に固定の表示も更新する。
+ window.ssLangReady?.then(()=>{
+  const h=$('uLunch'),b=$('xmHome');
+  if(h){
+   h.querySelector('span').textContent=lxName();
+   $('lxNote').previousSibling.data=lxName();
+   lxDraw();
+  }
+  if(b)b.querySelector('b').firstChild.data=xmText('クリスマスイベント','Christmas Event');
+  if($('uTitle')&&W?.title){delete $('uTitle').dataset.t;$('xmProfile')?.remove();xmHome();}
+  if($('vXm')?.classList.contains('on'))xmRender();
+ });
  const lxWait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  let lx=null,lxAccount=null,lxBusy=false,lxNote='';
  function lxReceive(account,data){
@@ -7349,10 +7384,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function lxMount(H){
   if(!window.ssGo()){clearTimeout(lxMount._t);lxMount._t=setTimeout(()=>{if(!$('uLunch')&&H.isConnected)lxMount(H);},Math.min(5000,Math.max(1000,1797606000000-Date.now()+1500)));return;}   // 12/19 0時までは出さない（開いたままなら時間になったら出す）
   const h=document.createElement('button');h.id='uLunch';h.className='up ua ug ucl tp';h.type='button';
-  h.innerHTML=lxIcon(42)+'<span class="uo1">'+lxName+'</span><b class="up ur uc" id="lxCount">–</b>';
+  h.innerHTML=lxIcon(42)+'<span class="uo1">'+lxName()+'</span><b class="up ur uc" id="lxCount">–</b>';
   h.onclick=()=>lxPanel();H.appendChild(h);
   const r=document.createElement('div');r.id='rLunch';r.hidden=true;r.className='up ua ug';
-  r.innerHTML=lxIcon(47)+'<div style="flex:1"><div class="uc uo2" style="gap:8px">'+lxName+'<span id="lxNote"></span><span id="lxPoints"></span></div>'+
+  r.innerHTML=lxIcon(47)+'<div style="flex:1"><div class="uc uo2" style="gap:8px">'+lxName()+'<span id="lxNote"></span><span id="lxPoints"></span></div>'+
    '<div class="ubar"><i id="lxBar"></i></div></div><div id="lxToday" class="uo1"></div>'+lxButton('','lxOpen','uy');
   $('u2rs').appendChild(r);$('lxOpen').onclick=()=>lxPanel();
  }
@@ -7362,7 +7397,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   $('lxCount').textContent=l?count:'–';$('lxCount').classList.toggle('ugy',!count);
   $('lxNote').textContent=lxNote;$('lxPoints').textContent=l?l.points+'/10':'–';
   $('lxBar').style.width=(l?l.points*10:0)+'%';
-  $('lxToday').textContent=lxText('今日 ','Today ')+(l?l.today:'–')+'/5';
+  $('lxToday').textContent=lxText('今日','Today')+' '+(l?l.today:'–')+'/5';
   $('lxOpen').hidden=!count;$('lxOpen').textContent=lxText('開ける','Open')+' ×'+count;
  }
  // サーバー保存済みの残高と端末の土台を一緒にそろえる。再送でも報酬の量は足さない。
@@ -7414,7 +7449,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    lunchFrame=null;lxBusy=false;resize();
    if(demo)boot();
   };
-  try{lunchFrame=showLunch({demo,state,before,claim,leave,ja:window.ssLang==='ja'});}
+  try{lunchFrame=showLunch({demo,state,before,claim,leave,ja:window.ssLang==='ja',txt:lxText});}
   catch(e){leave();console.error(e);}
  }
  // 試し開けは開封・保存APIを呼ばず、実際と同じ画面のみを使う。
@@ -7423,7 +7458,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   const samples=new Map([['brown',['coin',100]],['silver',['xp',200]],['gold',['gtk',1]],['purple',['gem',20]],['rainbow',['gem',50]]]);
   if(!samples.has(color))return false;
   const [kind,amount]=samples.get(color);
-  lxPanel({color,kind,amount});return true;
+  const open=()=>lxPanel({color,kind,amount});
+  if(window.ssLangReady)window.ssLangReady.then(open);else open();
+  return true;
  }
 
  /* 対戦：相手のアカウントを交換し、結果を両方から送る */

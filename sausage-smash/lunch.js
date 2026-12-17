@@ -358,8 +358,8 @@ function lunchHaptic(ms){
   else navigator.vibrate?.(ms)
  }catch(e){}
 }
-function showLunch({demo,state,before,claim,leave,ja}){
- const fx=lunchFX,levels=fx.levels,txt=(jp,en)=>ja?jp:en
+function showLunch({demo,state,before,claim,leave,ja,txt=(jp,en)=>ja?jp:en}){
+ const fx=lunchFX,levels=fx.levels
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const icons={coin:'coin',gem:'ic_gem',gtk:'ic3_ticket',xp:'ic3_xp'}
  const label={coin:txt('コイン','Coins'),gem:txt('ジェム','Gems'),gtk:txt('ガチャチケット','Gacha Ticket'),xp:txt('経験値','XP')}
@@ -530,7 +530,7 @@ function showLunch({demo,state,before,claim,leave,ja}){
   msg.appendChild(document.createElement('br'))
   msg.append(txt('10ポイントで1箱、1日5箱まで（日本時間0時更新）','10 points per box · 5 per day · Resets at midnight JST'))
  }
- hint.textContent=state.count?'':state.points+'/10　'+txt('今日 ','Today ')+state.today+'/5　'+back
+ hint.textContent=state.count?'':state.points+'/10　'+txt('今日','Today')+' '+state.today+'/5　'+back
  hit.setAttribute('aria-label',state.count?tap:back)
  for(const type of ['pointerdown','pointerup','touchstart','touchend'])d.addEventListener(type,e=>e.stopPropagation())
  d.addEventListener('click',e=>{e.stopPropagation();action(e.target===hit)})
