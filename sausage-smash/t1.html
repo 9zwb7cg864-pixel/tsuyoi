@@ -1535,12 +1535,13 @@ function sbFire(dx,dy,held,tap){SBP.fired=true;const K=SBK[SBP.k];if(!K||P[0].ai
 
 /* 設定：打ち方ボタンの配置。足す・外す・指で動かす・大きさ・透明度 */
 function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id='sbEd';E.dataset.nt='1';
- E.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(14,8,30,.88);touch-action:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
+ const ST=$('start'),stV=ST?ST.style.visibility:'',cpv=window.__CAMPV;if(ST)ST.style.visibility='hidden';window.__CAMPV=true;   // 後ろに試合中と同じカメラのコートとキャラを見せる（ホームの表示だけ隠す）
+ E.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(14,8,30,.18);touch-action:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
  for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])E.addEventListener(t,ev=>ev.stopPropagation());
  document.body.appendChild(E);const ja=sbJa(),T=(a,b)=>ja?a:b;let drag=null;
  const draw=()=>{const d=sbDia();
   E.innerHTML='<div style="position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed rgba(255,255,255,.18)"></div>'+
-   '<div style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#c9c0ee;max-width:40%">'+T('左半分は移動に使います。ボタンを置くと、ボタンの上だけボタン操作になります','The left half is for moving. Where you place a button, it takes over that spot')+'</div>'+
+   '<div class="uo1" style="position:absolute;left:12px;bottom:12px;font-size:12px;color:#fff;max-width:40%">'+T('左半分は移動に使います。ボタンを置くと、ボタンの上だけボタン操作になります','The left half is for moving. Where you place a button, it takes over that spot')+'</div>'+
    '<div class="up ud" style="position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 14px;border-radius:16px;z-index:2">'+
     '<div class="uo2" style="font-size:16px">'+T('打ち方ボタン','Shot buttons')+'</div>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">'+SBORD.map(k=>{const on=SBC.list.some(b=>b.k===k);return '<div class="up '+(on?'uy':'ug')+' uc tp" data-t="'+k+'" style="height:32px;padding:0 10px;font-size:13px;border-radius:10px'+(on?';color:#170a2e':'')+'"><span'+(on?'':' class="uo1"')+'>'+(on?'✓ ':'+ ')+(ja?SBK[k].ja:SBK[k].en)+'</span></div>';}).join('')+'</div>'+
@@ -1549,7 +1550,7 @@ function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id
     '<div style="display:flex;gap:8px"><div class="up ug uc tp" data-t="clr" style="height:34px;padding:0 14px;font-size:13px"><span class="uo1">'+T('全部はずす','Remove all')+'</span></div><div class="up uy uc tp" data-t="ok" style="height:34px;padding:0 22px;font-size:14px;color:#170a2e"><span>'+T('完了','Done')+'</span></div></div>'+
    '</div>'+SBC.list.map((b,n)=>sbHTML(b,n,d,true)).join('');
   for(const el of E.querySelectorAll('[data-t]'))el.addEventListener('click',()=>{const t=el.dataset.t;
-   if(t==='ok'){sbSave();E.remove();const L=$('sbtns');if(L)sbMount();return;}
+   if(t==='ok'){sbSave();E.remove();if(ST)ST.style.visibility=stV;window.__CAMPV=cpv;const L=$('sbtns');if(L)sbMount();return;}
    if(t==='clr'){SBC.list=[];draw();return;}
    const i=SBC.list.findIndex(b=>b.k===t);if(i>=0)SBC.list.splice(i,1);else{const n=SBC.list.length;SBC.list.push({k:t,x:cl(0.86-(n%3)*0.13,0.1,0.9),y:cl(0.72-Math.floor(n/3)*0.25,0.15,0.9)});}draw();});
   const sz=E.querySelector('#sbSz'),op=E.querySelector('#sbOp');
