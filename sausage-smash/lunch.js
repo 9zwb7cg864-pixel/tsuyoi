@@ -1,5 +1,6 @@
 /* ランチボックス。ゲームと同じ Three.js・描画面を使い、可動部ごとに形をまとめる。 */
 function createLunchScene(){
+ lunchSfxLoad()
  const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-4,4,4,-4,.1,100)
  cam.position.set(0,5.2,19);cam.lookAt(0,0,0)
  const photo=new T.TextureLoader().load('ui/lunch_bg.webp',()=>{uni.ready.value=true})
@@ -344,13 +345,10 @@ const lunchFX={
   ['rainbow','虹','Rainbow',[0xff78fc,0xffce45,0x9b42ff,0xffd359],.61,1047,45]
  ]
 }
-function lunchTone(hz,vol,life,slide=1){
- if(typeof ac==='undefined'||!ac||ac.state!=='running')return
- const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain()
- o.type='sine';o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*slide,t+life)
- g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+life)
- o.connect(g);g.connect(mOut());o.start(t);o.stop(t+life)
-}
+// 効果音（生成した音。2026-12-18）。色が上がる音は同じ音を1段ずつ高く鳴らす（茶→銀→金→紫→虹）
+const LX_SND={tap:'lx_tap',rank:'lx_rank',lid:'lx_lid',reveal:'lx_reveal',rare:'lx_rare'},LX_UP=[1,1.2599,1.4983,2,2.5198]
+function lunchSfxLoad(){try{for(const k in LX_SND)window.sfxLoad?.(LX_SND[k],'ui/'+LX_SND[k]+'.mp3?v=1')}catch(e){}}
+function lunchSfx(k,vol=.7,rate=1){try{window.sfx?.(LX_SND[k],vol,rate)}catch(e){}}
 function lunchHaptic(ms){
  try{
   const h=window.Capacitor?.Plugins?.Haptics
@@ -400,7 +398,7 @@ function showLunch({demo,state,before,claim,leave,ja}){
   d.dataset.color=color
   d.setAttribute('aria-label',name+' '+txt(jp,en))
   if(quiet)return
-  lunchTone(hz,.1+i*.018,.21,1.07);lunchTone(hz*2,.048,.14)
+  lunchSfx('rank',.55+i*.05,LX_UP[i]||1)
   lunchHaptic(vibrate)
  }
  function setGift(gift,after){
@@ -426,7 +424,7 @@ function showLunch({demo,state,before,claim,leave,ja}){
  }
  async function open(){
   window.sfxInit?.();mode('waiting');skip=false;press=performance.now()
-  lunchTone(385,.14,.115,.42);lunchHaptic(12)
+  lunchSfxLoad();lunchSfx('tap',.75);lunchHaptic(12)
   msg.textContent='';hint.textContent=txt('確認中…','Checking…')
   try{
    const {gift,after}=await claim()
@@ -456,7 +454,7 @@ function showLunch({demo,state,before,claim,leave,ja}){
   if(progress>0){
    balance(progress)
    const n=Math.floor(progress*3)
-   if(n!==score){if(score<0)lunchHaptic(14);score=n;lunchTone(990+125*n,.072,.105)}
+   if(n!==score){if(score<0)lunchHaptic(14);score=n}
   }
  }
  function animate(now){
@@ -482,8 +480,8 @@ function showLunch({demo,state,before,claim,leave,ja}){
    if(t<0){
     // 留め金が戻った後、すき間が光って湯気が出る。最後に着地して昇格。
     power=step+1
-    if(click<step*2){click=step*2;lunchTone(1170+115*step,.11,.075,.42)}
-    if(k>=fx.latch&&click===step*2){click++;lunchTone(670+95*step,.12,.082,1.75);lunchHaptic(9+step*3)}
+    if(click<step*2){click=step*2}
+    if(k>=fx.latch&&click===step*2){click++;lunchHaptic(9+step*3)}
     unlock=arc(clamp(k/fx.latch))*(.57+.09*power)
     steam=clamp((k-fx.latch)/(1-fx.latch))
     leak=arc(clamp((k-fx.latch)/(fx.seal-fx.latch)))*(.52+.15*power)
@@ -499,13 +497,12 @@ function showLunch({demo,state,before,claim,leave,ja}){
     heat=(.66+.08*target)*arc(clamp((t-fx.unlock)/(fx.fly-fx.unlock)))
     motion=smooth((t-fx.unlock)/fx.tilt)
     spin=clamp((t-fx.lid)/fx.spin)
-    if(lastFx<0){lastFx=0;lunchTone(820,.14,.095,.47)}
+    if(lastFx<0){lastFx=0}
     if(t>=fx.lid&&lastFx===0){
-     lastFx=1;lunchTone(245,.13,.24,3.1);lunchHaptic(levels[target][6]+24)
+     lastFx=1;lunchSfx('lid',.8);lunchHaptic(levels[target][6]+24)
     }
     if(t>=fx.reveal&&lastFx===1){
-     lastFx=2;lunchTone(660,.15,.46);lunchTone(988,.11,.41)
-     if(special){lunchTone(1320,.11,.62);lunchTone(1650,.07,.55)}
+     lastFx=2;lunchSfx(special?'rare':'reveal',special?.85:.75)
      msg.textContent=label[kind]+' +'+amount
     }
     collect(t)
