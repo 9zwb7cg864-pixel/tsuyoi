@@ -6446,13 +6446,13 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(typeof NET!=='undefined'&&NET&&NET.ok&&!NET.multi)try{NET.send({t:'card',c:introMine()});}catch(e){}
   const wrap=document.createElement('div');wrap.id='introW';wrap.innerHTML='<div class="introB t"></div><div class="introB b"></div>';const el=document.createElement('div');wrap.append(el);document.body.append(wrap);
   window.INTRO={t0:performance.now(),seg:-1,el,wrap};document.body.classList.add('introOn');requestAnimationFrame(()=>wrap.classList.add('on'));};
- window.introCam=cam=>{const I=window.INTRO;if(!I)return false;const t=(performance.now()-I.t0)/1000;
+ window.introCam=cam=>{const I=window.INTRO;if(!I)return false;const t=I.tt!=null?I.tt:(performance.now()-I.t0)/1000;   // tt：動画を撮る時に時刻を止めるため
   if(phase!=='serve'||B.live||t>=INTRO_SEG*2){introEnd();return false;}
   const k=t<INTRO_SEG?0:1,u=(t-k*INTRO_SEG)/INTRO_SEG,e=1-Math.pow(1-u,2.2),pl=P[k];if(I.seg!==k){I.seg=k;introCard(k);}
-  const sd=pl.side||(pl.z>=0?1:-1),R=5.8-0.9*e,h=1.0+0.5*e,off0=(k?-1:1)*1.6*(innerWidth/innerHeight>1.3?1:0.3);   // 選手を画面の片側に寄せて、空いた側に札を出す
-  const at=dir=>{const a=dir*(1.3-0.5*e),fw=Math.min(Math.cos(a)*R,Math.abs(pl.z)-0.7),px=pl.x+Math.sin(a)*R,pz=pl.z-sd*fw,L=Math.hypot(pl.x-px,pl.z-pz)||1,rx=-(pl.z-pz)/L,rz=(pl.x-px)/L;return {x:px+rx*off0,z:pz+rz*off0,tx:pl.x+rx*off0,tz:pl.z+rz*off0};};
-  let c=at(k?-1:1);if(sd*c.z<0.7)c=at(k?1:-1);   // ネットの向こうへ回り込まない向きを選ぶ
-  cam.position.set(c.x,h,sd*c.z<0.7?sd*0.7:c.z);cam.lookAt(c.tx,1.05,c.tz);if(Math.abs(cam.fov-38)>0.01){cam.fov=38;cam.updateProjectionMatrix();}return true;};
+  /* 寄りで、正面から20度回り込む。ネットが近い時はネットの手前まで寄って、その分だけ広く映す */
+  const sd=pl.side||(pl.z>=0?1:-1),a=(k?-1:1)*e*20*Math.PI/180,R0=3.5-0.3*e,R=Math.min(R0,(Math.abs(pl.z)-0.3)/Math.cos(a)),fv=2*Math.atan(Math.tan(19*Math.PI/180)*R0/R)*180/Math.PI;
+  const px=pl.x+Math.sin(a)*R,pz=pl.z-sd*Math.cos(a)*R,L=Math.hypot(pl.x-px,pl.z-pz)||1,rx=-(pl.z-pz)/L,rz=(pl.x-px)/L,off=(k?-1:1)*0.95*(innerWidth/innerHeight>1.3?1:0.2)*R/R0;   // 選手を画面の片側に寄せて、空いた側に札を出す
+  cam.position.set(px+rx*off,1.15+0.15*e,pz+rz*off);cam.lookAt(pl.x+rx*off,1.2,pl.z+rz*off);if(Math.abs(cam.fov-fv)>0.01){cam.fov=fv;cam.updateProjectionMatrix();}return true;};
  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pf]');if(!t)return;if(e.target.closest('[data-k],[data-a],[data-c]')&&e.target.closest('[data-k],[data-a],[data-c]')!==t&&t.contains(e.target.closest('[data-k],[data-a],[data-c]')))return;e.stopPropagation();if(t.closest('#clM'))try{clClose();}catch(x){}const v=t.dataset.pf,i=v.indexOf(':');ssProf(v.slice(0,i)==='fid'?{fid:v.slice(i+1)}:{pk:v.slice(i+1)});},true);
  const cancelText=APP?'ブラウザ版で月パスを契約した方は、削除前にブラウザ版ですべての月パスを解約してください。':'削除前にすべての月パスを解約してください。';
  let delAccount=null,delBusy=false;
