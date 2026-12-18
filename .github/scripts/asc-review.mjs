@@ -4,6 +4,7 @@
 //   prepare … 版を作り（無ければ）、ビルドを選び、「このバージョンの新機能」を whatsnew-<版>.json の文にする。審査にはまだ出さない
 //   submit  … prepare で用意した版を審査に出す
 //   cancel  … 審査待ちの版を審査から取り下げる（版だけ付ける）
+//   release … 承認ずみで公開待ちの版を公開する（版とビルド番号を付ける）
 // ログは誰でも見られる所に出るので、審査用の連絡先などは出さない（版・状態・公開される文だけ）。
 import fs from 'node:fs'; import crypto from 'node:crypto';
 const [keyPath, kid, iss, mode = 'status', ver = '', bno = ''] = process.argv.slice(2), BUNDLE = 'com.sausagesmash.game';
@@ -44,6 +45,15 @@ if (mode === 'cancel') {   // 審査待ちの版を審査から取り下げる�
   console.log('OK  版 ' + ver + ' を審査から取り下げました: ' + (r.d && r.d.attributes && r.d.attributes.state));
   await sleep(4000); await show(); process.exit(0);
 }
+if (mode === 'release') {   // 承認ずみで公開待ち（手動）の版を App Store に公開する。版とビルド番号が合っている時だけ
+  if (!ver || !bno) die('公開する版とビルド番号を付けてください');
+  const v = (await versions()).find(x => x.v === ver); if (!v) die('版 ' + ver + ' がありません');
+  if (v.st !== 'PENDING_DEVELOPER_RELEASE') die('版 ' + ver + ' は公開待ちではありません: ' + v.st);
+  if (String(v.b || '') !== String(bno)) die('版 ' + ver + ' のビルドが ' + bno + ' ではありません: ' + v.b);
+  const r = await api('appStoreVersionReleaseRequests', 'POST', { data: { type: 'appStoreVersionReleaseRequests', relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } }); if (!r.ok) die('公開できません', r);
+  console.log('OK  版 ' + ver + '（ビルド' + bno + '）を公開しました');
+  await sleep(4000); await show(); process.exit(0);
+}
 if (!ver || !bno) die('版とビルド番号を付けてください');
 const EDIT = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
 if (mode === 'prepare') {
@@ -79,4 +89,4 @@ if (mode === 'submit') {
   { const r = await api('reviewSubmissions/' + S.id, 'PATCH', { data: { type: 'reviewSubmissions', id: S.id, attributes: { submitted: true } } }); if (!r.ok) die('審査に出せません', r); console.log('OK  審査に出しました: ' + (r.d && r.d.attributes && r.d.attributes.state)); }
   await sleep(4000); await show(); process.exit(0);
 }
-die('やることは status / prepare / submit / cancel のどれかです');
+die('やることは status / prepare / submit / cancel / release のどれかです');
