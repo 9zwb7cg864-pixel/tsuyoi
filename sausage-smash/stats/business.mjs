@@ -13,15 +13,15 @@ async function read(path,init){
   if(v.error)throw Error(v.error);
   return v;
 }
-const owner=body=>read(RELAY+"ss-v1-acct/obusiness",{method:"POST",body:JSON.stringify({...body,code:ownerPW||PW})});
+// 12/18：利用状況と同じパスワード（X-Pass）で開ける。管理者用合言葉を入れた時だけ code も送る
+const owner=body=>read(RELAY+"ss-v1-acct/obusiness",{method:"POST",headers:{"X-Pass":PW},body:JSON.stringify({...body,...(ownerPW?{code:ownerPW}:{})})});
 async function task(fn){
   if(busy){msg.textContent="処理中です。完了後に再度お試しください";return;}
   busy=true;msg.textContent="集計中…";
   const g=generation;
   try{await fn();if(msg.textContent==="集計中…")msg.textContent="更新しました";}
   catch(e){if(g===generation){msg.textContent="処理失敗 · "+e.message;
-    // 売上は持ち主の合言葉（利用状況のパスワードとは別）が要る。ログインし直さなくても、ここで入れられるようにする
-    if(e.message==="管理者認証が必要です"){ownerPW="";el("bizAuth").hidden=false;msg.textContent="売上の集計には管理者用の合言葉（利用状況のパスワードとは別）が必要です";el("bizPw").focus();}}}
+    if(e.message==="管理者認証が必要です")msg.textContent="処理失敗 · パスワードを確かめて、閉じるから入り直してください";}}
   finally{busy=false;}
 }
 async function loadAll(selection){
@@ -86,9 +86,8 @@ async function copy(promise){
   }
 }
 el("copyAll").onclick=()=>task(()=>copy(loadAll(false)));
-el("bizAuth").onsubmit=e=>{e.preventDefault();const v=el("bizPw").value.trim();if(!v)return;ownerPW=v;el("bizPw").value="";el("bizAuth").hidden=true;task(()=>copy(loadAll(false)));};
 function clear(){
-  generation++;el("bizAuth").hidden=true;el("bizPw").value="";current=null;box.hidden=true;box.replaceChildren();msg.textContent="";
+  generation++;current=null;box.hidden=true;box.replaceChildren();msg.textContent="";
   el("bizOpen").textContent="経営分析";scenarios={};page="経営サマリー";
 }
 el("out").addEventListener("click",clear);
