@@ -6437,7 +6437,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    cell('ソース','ui/sx_'+(tc?tc.id:'none')+'.webp?v=1',tc,'width:100%;height:100%;object-fit:cover');cell('ラケット',th||'ui/ic2_rackets.webp?v=1',rk,th?'max-width:96%;max-height:96%':'');
    for(const [kk,lab] of [['sh','シューズ'],['gt','ガット'],['hd','被り物']]){const it=(window.__grDbg?.LIST?.[kk]||[]).find(x=>String(x.id)===c[kk]);cell(lab,'ui/gi_'+kk+'.webp?v=1',it&&!it.std?it:null);}}
   try{window.ssLangApply&&ssLangApply(el);}catch(e){}}
- function introEnd(){const I=window.INTRO;if(!I)return;window.INTRO=null;document.body.classList.remove('introOn');try{I.wrap.classList.remove('on');setTimeout(()=>I.wrap.remove(),260);}catch(e){}}
+ function introEnd(){const I=window.INTRO;if(!I)return;window.INTRO=null;document.body.classList.remove('introOn');try{shut.visible=true;}catch(e){}try{I.wrap.classList.remove('on');setTimeout(()=>I.wrap.remove(),260);}catch(e){}}
  window.introEnd=introEnd;
  window.introGo=()=>{if(window.INTRO||introDone===window.__introK)return;introDone=window.__introK;
   if(window.__RP||window.SCR||window.PRAC||(typeof EDIT!=='undefined'&&EDIT)||(typeof DBL!=='undefined'&&DBL)||window.INTROOFF)return;
@@ -6445,7 +6445,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(!P[0]||!P[1])return;introOpC=null;
   if(typeof NET!=='undefined'&&NET&&NET.ok&&!NET.multi)try{NET.send({t:'card',c:introMine()});}catch(e){}
   const wrap=document.createElement('div');wrap.id='introW';wrap.innerHTML='<div class="introB t"></div><div class="introB b"></div>';const el=document.createElement('div');wrap.append(el);document.body.append(wrap);
-  window.INTRO={t0:performance.now(),seg:-1,el,wrap};document.body.classList.add('introOn');requestAnimationFrame(()=>wrap.classList.add('on'));};
+  window.INTRO={t0:performance.now(),seg:-1,el,wrap};try{shut.visible=false;}catch(e){}   /* 紹介の間はシャトルを消す（顔の前に浮いて見えるため） */document.body.classList.add('introOn');requestAnimationFrame(()=>wrap.classList.add('on'));};
  window.introCam=cam=>{const I=window.INTRO;if(!I)return false;const t=I.tt!=null?I.tt:(performance.now()-I.t0)/1000;   // tt：動画を撮る時に時刻を止めるため
   if(phase!=='serve'||B.live||t>=INTRO_SEG*2){introEnd();return false;}
   const k=t<INTRO_SEG?0:1,u=(t-k*INTRO_SEG)/INTRO_SEG,e=1-Math.pow(1-u,2.2),pl=P[k];if(I.seg!==k){I.seg=k;introCard(k);}
