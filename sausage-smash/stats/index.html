@@ -111,7 +111,6 @@ td .sub{display:block;font-size:11px;color:var(--mute)}
     <h1><b>Sausage Smash</b> 利用状況</h1>
     <div style="color:var(--sub);font-size:13px">パスワードを知っている人だけ見られます（bocchの利用状況と同じパスワード）</div>
     <input type="password" id="pw" autocomplete="off" placeholder="パスワード" required>
-    <details><summary>経営分析の管理者用合言葉が異なる場合</summary><input type="password" id="ownerPw" autocomplete="off" placeholder="管理者用合言葉"></details>
     <div class="err" id="err"></div>
     <button class="btn" id="go">見る</button>
   </form>
@@ -451,7 +450,7 @@ async function unlock(){checkSales=true;$('err').textContent='確かめていま
   try{await load();$('lock').hidden=true;$('main').hidden=false;if(window.__days)drawU();$('err').textContent=''}
   catch(e){PW=ownerPW='';$('err').textContent=e==='wait'?'15分後にお試しください':e==='pw'?'パスワードが違います':'読み込めませんでした。少し待ってからもう一度'}
   $('go').disabled=false}
-$('lock').addEventListener('submit',e=>{e.preventDefault();ownerPW=$('ownerPw').value;$('ownerPw').value='';PW=$('pw').value;$('pw').value='';unlock()});
+$('lock').addEventListener('submit',e=>{e.preventDefault();PW=$('pw').value;$('pw').value='';unlock()});
 $('reload').addEventListener('click',()=>load().catch(()=>{}));
 $('out').addEventListener('click',()=>{PW=ownerPW='';$('main').hidden=true;$('lock').hidden=false;$('pw').value=''});
 
