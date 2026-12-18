@@ -2797,7 +2797,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19b';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19c';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7386,7 +7386,6 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function lxBegin(n){
   if($('rLunch'))$('rLunch').hidden=true;
   if(n)n.lunch=null;
-  if(!window.ssGo())return;   // 12/19 0時までは試合を数えない
   if(!n||!n.started||!n.ok||n.stub||n.self||!A||!['rand','friend'].includes(MODE)||skipMode()||DEMO||window.PRAC)return;
   const mask=n.multi?n.human.reduce((v,h,i)=>h?v|(1<<i):v,0):3;
   const mode=!n.rand?'friend':!n.multi?'rand':n.dq?'dq':'pair';
@@ -7439,7 +7438,6 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const lxIcon=size=>'<img class="lxIcon" alt="" src="ui/lunch_icon.webp" style="width:'+size+'px;height:'+Math.round(size*.76)+'px">';
  const lxButton=(label,id,style)=>'<button type="button" id="'+id+'" class="up ug uc tp '+style+'">'+label+'</button>';
  function lxMount(H){
-  if(!window.ssGo()){clearTimeout(lxMount._t);lxMount._t=setTimeout(()=>{if(!$('uLunch')&&H.isConnected)lxMount(H);},Math.min(5000,Math.max(1000,1797606000000-Date.now()+1500)));return;}   // 12/19 0時までは出さない（開いたままなら時間になったら出す）
   const h=document.createElement('button');h.id='uLunch';h.className='up ua ug ucl tp';h.type='button';
   h.innerHTML=lxIcon(42)+'<span class="uo1">'+lxName+'</span><b class="up ur uc" id="lxCount">–</b>';
   h.onclick=()=>lxPanel();H.appendChild(h);
