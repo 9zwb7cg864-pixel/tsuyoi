@@ -1556,7 +1556,7 @@ function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id
   for(const el of E.querySelectorAll('[data-t]'))el.addEventListener('click',()=>{const t=el.dataset.t;
    if(t==='ok'){sbSave();E.remove();if(ST)ST.style.visibility=stV;window.__CAMPV=cpv;const L=$('sbtns');if(L)sbMount();return;}
    if(t==='clr'){SBC.list=[];sel=-1;draw();return;}
-   if(t==='same'){if(cur)for(const b of SBC.list){b.sz=cur.sz;b.op=cur.op;}draw();return;}   // 選んだボタンの大きさ・透明度を全部のボタンにそろえる
+   if(t==='same'){const c=SBC.list[sel];if(c)for(const b of SBC.list){b.sz=c.sz;b.op=c.op;}draw();return;}   // 選んだボタンの大きさ・透明度を全部のボタンにそろえる
    const i=SBC.list.findIndex(b=>b.k===t);if(i>=0){SBC.list.splice(i,1);if(i<sel)sel--;}else{const n=SBC.list.length;SBC.list.push({k:t,x:cl(0.86-(n%3)*0.13,0.1,0.9),y:cl(0.72-Math.floor(n/3)*0.25,0.15,0.9),sz:SBC.sz,op:SBC.op});sel=n;}draw();});
   const sz=E.querySelector('#sbSz'),op=E.querySelector('#sbOp');
   const selEl=()=>E.querySelector('.sbB[data-n="'+sel+'"]');   // 大きさ・透明度は選んだボタンだけ変える（次に置くボタンの最初の値にもする）
