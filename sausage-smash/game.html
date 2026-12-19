@@ -2786,7 +2786,8 @@ async function randomMatch(){if(SR.on)return;if(window.ssUpBlock&&ssUpBlock())re
  if(SR.run)return;SR.run=1;try{await srLoop();}finally{SR.run=0;}}
 async function srLoop(){
  while(SR.on){let m=null,qok=!!(window.__spDbg&&__spDbg.A);
-  if(qok){while(SR.on){const j=await srLate(sqCall({}),15000);if(j&&j.late)continue;if(j&&j.m){m=j.m;window.__casQ=ssCas();break;}if(!j||j.err||!('w' in j)){qok=false;break;}await srSleep(1800);}
+  if(qok){while(SR.on){const j=await srLate(sqCall({}),15000);if(j&&j.late)continue;if(j&&j.m){m=j.m;window.__casQ=ssCas();break;}if(j&&j.err==='lv'&&!j.cs0){await srSleep(400);continue;}   /* ランク戦を断られた（サーバーのレベルが5未満）：カジュアルで探し直す。古い探し方に切りかえない */
+   if(!j||j.err||!('w' in j)){qok=false;break;}await srSleep(1800);}
    if(!SR.on){sqCall({x:1});return;}
    if(m){if(m.host){
      /* 組まれた相手が、知らせを受け取りに来ているかをサーバーに聞く（2026-12-13）。探すのをやめた直後の人・閉じた人と組まれると、前は来ない相手を20秒待っていた。6秒たっても来なければ並び直す */
