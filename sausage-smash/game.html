@@ -3049,7 +3049,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19s';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19t';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3635,7 +3635,7 @@ requestAnimationFrame(frame);
    ・リプレイは、始めの状態と記録を同じ回に流し直して、試合をもう一度計算する（映像は保存しない）
    ・記録はこの端末（IndexedDB）に、新しい50試合まで残す */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',RV=10;   // 10：点数・サーブ権・試合の流れ（z）と、通信がとぎれて試合が止まっていたコマ（h）も記録し、リプレイで合わせる（2026-12-19）　 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
+ const $=id=>document.getElementById(id),INK='#170a2e',RV=10;   // 10：点数・サーブ権・試合の流れ（z）と、通信がとぎれて試合が止まっていたコマ（h）も記録し、リプレイで合わせる（2026-12-19）。2026-12-20：z の7つ目＝toServe を呼んだ回数、8つ目＝ダブルスのサーブの順番、h の 3＝そのコマの計算の前にサーブからやり直した（RV は 10 のまま。前の版の見る側は7つ目・8つ目を読まず、3 は1コマ止まりとして扱う）　 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
  const RR=Math.random.bind(Math);let SR=null,ON=0;
  const rng=a=>{const f=()=>{let x=f.s|0;x=x+0x6D2B79F5|0;f.s=x;let t=Math.imul(x^x>>>15,1|x);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};f.s=a;return f;};   // 中身（f.s）を読み書きできる形。出る数の並びは前と同じ
  Math.random=()=>ON&&SR?SR():RR();
@@ -3647,14 +3647,23 @@ requestAnimationFrame(frame);
     直し：点数・サーブ権・試合の流れ（phase）が変わったら、その時の乱数の中身と体力と一緒に「z」として記録する。試合が止まっていたコマは「h」で記録する（「f」は足のフリックの入力で使っているので別の文字）。
     リプレイでは「h」の間は止め、「z」で点数と流れを生の試合に合わせる（点が入るのは「z」の時だけ＝生の試合と同じ点の流れ） */
  const PHC={menu:0,serve:1,rally:2,point:3,over:4},PHN=['menu','serve','rally','point','over'];let ZA=0;
- function zRec(t){if(!REC||REC.done||(REC.rv|0)<10)return;const k=pts[0]+','+pts[1]+','+server+','+phase;if(k===REC.lz)return;REC.lz=k;
-  REC.ev.push([t,'z',[pts[0]|0,pts[1]|0,server|0,PHC[phase]|0,SR?SR.s|0:0,P.map(q=>q.sta??1)]]);}   // 体力は丸めずに残す（丸めると、合っているリプレイにも小さなずれを足してしまう）
- function zApply(z){try{const p0=z[0]|0,p1=z[1]|0,ph=PHN[z[3]|0]||phase,d0=p0-pts[0],d1=p1-pts[1];ZA=1;
+ /* 2026-12-20：SVN＝この試合で toServe（サーブの用意：立ち位置の並び直し・打ちかけのサーブの取り消し）を呼んだ回数。z の7つ目に入れる。
+    通信が戻った時の2回目のやり直し（rq・rs）や、サーブ待ちの間の点数の合わせ直し（sc）は、点数・流れが変わらないか、流れが serve のままなので、
+    前の z では分からず、リプレイでは並び直しも打ちかけのサーブの取り消しも起きなかった（生の試合では最初のサーブが取り消され、リプレイでは打てていた）。
+    リプレイは、z の回数より少なければ toServe を呼んで合わせる。
+    ダブルスは z の8つ目にサーブの順番（SVP）も入れる（入る側は、点数の合わせ直し msc で部屋を作った側の順番に変わる。リプレイも toServe の前に合わせる） */
+ let SVN=0;{const ts1=window.toServe;window.toServe=function(){SVN++;return ts1.apply(this,arguments);};}
+ function zRec(t){if(!REC||REC.done||(REC.rv|0)<10)return;const sp=DBL&&SVP?[SVP[0][0],SVP[0][1],SVP[1][0],SVP[1][1]]:null;   // sp＝ダブルスのサーブの順番（z の8つ目）。点数の合わせ直し（msc）で、点数と一緒に部屋を作った側の順番に変わる
+  const k=pts[0]+','+pts[1]+','+server+','+phase+','+SVN+(sp?','+sp.join(':'):'');if(k===REC.lz)return;REC.lz=k;
+  const z=[pts[0]|0,pts[1]|0,server|0,PHC[phase]|0,SR?SR.s|0:0,P.map(q=>q.sta??1),SVN];if(sp)z.push(sp);REC.ev.push([t,'z',z]);}   // 体力は丸めずに残す（丸めると、合っているリプレイにも小さなずれを足してしまう）
+ function zApply(z){try{const p0=z[0]|0,p1=z[1]|0,ph=PHN[z[3]|0]||phase,d0=p0-pts[0],d1=p1-pts[1],sv0=server,n6=z.length>6&&z[6]!=null?z[6]|0:-1;ZA=1;
    try{if((ph==='point'||ph==='over')&&(phase==='serve'||phase==='rally')&&d0+d1===1&&d0>=0&&d1>=0)endPoint(d0===1?0:1);   // 生の試合で点が入った：いつもの点の流れ（音・文字・次のサーブ）で入れる
-    pts[0]=p0;pts[1]=p1;server=z[2]|0;try{updScore();}catch(e){}
-    if(ph==='serve'&&phase!=='serve')toServe();
+    pts[0]=p0;pts[1]=p1;server=z[2]|0;if(DBL&&Array.isArray(z[7])&&z[7].length===4)SVP=[[z[7][0]|0,z[7][1]|0],[z[7][2]|0,z[7][3]|0]];try{updScore();}catch(e){}   // サーブの順番は toServe の前に合わせる（並び直しに使う）
+    /* 生の試合で、記録の外の toServe があった（n6 が多い）。回数の無い前の記録（版12/19q）は、サーブ待ちの間に点数・サーブ権だけ変わった時を、やり直しとみなす */
+    if(ph==='serve'&&(phase!=='serve'||(n6>=0?SVN<n6:(d0!==0||d1!==0||server!==sv0))))toServe();
     else if(ph==='point'&&(phase==='serve'||phase==='rally')){B.live=false;phase='point';endT=0;}
     else if(ph==='over'&&phase!=='over'){B.live=false;phase='over';}}finally{ZA=0;}
+   if(n6>=0)SVN=n6;   // 回数は生の試合に合わせ直す（リプレイだけで多く・少なく呼んだ分を次に持ち越さない）
    if(SR&&z[4]!=null)SR.s=z[4]|0;if(Array.isArray(z[5]))z[5].forEach((v,i)=>{if(P[i]&&Number.isFinite(+v))P[i].sta=+v;});}catch(e){}}
  /* 入力・通信を、次の回の頭へ回す */
  const enc=x=>x&&typeof x==='object'&&P.includes(x)?{__p:P.indexOf(x)}:x,dec=x=>x&&typeof x==='object'&&x.__p!=null?P[x.__p]:x;
@@ -3678,7 +3687,7 @@ requestAnimationFrame(frame);
   /* 観戦・リプレイを閉じないまま本物の試合が始まったとき（待っていた対戦が見つかった等）：観戦を片づけてから始める。片づけないと、観戦していた人の装備が自分に付いたままになる */
   if(RP&&!RPGO){const r=RP;r._out=1;if(r.bye)try{r.bye();}catch(e){}RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;try{rpUI(false);}catch(e){}}
   const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;window.SVFIX=RP&&RP.d?!!RP.d.sf:true;window.NXFIX=RP&&RP.d?!!RP.d.nx:true;window.NXD=RP&&RP.d?(+RP.d.nd||0):(nxMode()===2?0.06:0);   // リプレイは、記録した時に入っていたかどうかで決める
-  const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;reset0();
+  const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;SVN=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);P[i].rkSp=c.rs!=null?c.rs:null;P[i].gr=c.gr&&window.grFix?grFix(c.gr):null;}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
@@ -3692,6 +3701,7 @@ requestAnimationFrame(frame);
    else{zRec(TICK);while(INQ.length){const e=INQ.shift();if(e[0]==='n')nxFin(e[1][0]);if(REC)REC.ev.push([TICK,e[0],e[1]]);run(e);}
     if(REC){const s=STK.on?[1,STK.x-STK.ox,STK.y-STK.oy]:[0],k=[KB.x,KB.z],sk=s.join(),kk=k.join();if(sk!==REC.ls){REC.ls=sk;REC.ev.push([TICK,'s',s]);}if(kk!==REC.lk){REC.lk=kk;REC.ev.push([TICK,'k',k]);}}}
    const h=shotStepTime(TK);
+   if(RP&&RP.fz===3){RP.fz=0;try{toServe();}catch(e){}}   // 3＝生の試合で、このコマの計算の前にサーブからやり直した（とぎれが戻った時、部屋を作った側）。やり直してから、いつもどおり計算する（2026-12-20）
    if(RP&&RP.fz){if(RP.fz===1&&h>0){try{netStep(h);}catch(e){}}}   // 生の試合で、通信がとぎれて止まっていたコマ（1＝相手の位置だけ動かす、2＝何もしない）
    else{window.__stSk=0;if(h>0)step(h);if(h>0&&REC&&!REC.done&&(REC.rv|0)>=10){const sk=window.__stSk|0;if(sk!==(REC.lf|0)){REC.lf=sk;REC.ev.push([TICK,'h',sk]);}}}
    TICK++;if(!RP)zRec(TICK);
@@ -8150,12 +8160,12 @@ if(m&&m.t==='ffend'){try{
     if(n&&n.multi){
      if(dblOn()&&n.ok&&n.started&&!n.stub&&!window.__RP&&(phase==='rally'||phase==='serve')){
       if(dblStall(n)){window.__stSk=1;if(!frz){frz=true;fzOff=false;sayT=0;fzT=0;}try{netStep(dt);}catch(e){}fzT-=dt;if(n.host&&fzT<=0){fzT=1;try{n.send({t:'fz',on:1});}catch(e){}}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
-      if(frz){frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'fz',on:0});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);}else if(!fzOff){try{n.send({t:'rq',d:0});}catch(e){}}}}
+      if(frz){frz=false;if(n.host){B.live=false;toServe();window.__stSk=3;try{n.send({t:'fz',on:0});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);}else if(!fzOff){try{n.send({t:'rq',d:0});}catch(e){}}}}
      else frz=false;}
     else if(frzOn()&&n&&n.ok&&n.started&&!n.stub&&!window.__RP&&(phase==='rally'||phase==='serve')&&n.rxAt){const gap=Date.now()-n.rxAt;
      if(gap>1000){window.__stSk=1;if(!frz){frz=true;frzAt=Date.now()-gap;sayT=0;const ral=phase==='rally';let had=false;if(n.host&&epL&&epL.n===n&&epL.t>n.rxAt){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;had=true;try{updScore();}catch(e){}}
        if(n.host)fz0=(fzA&&Date.now()-fzA.t<3000)?fzA.f:{rally:ral||had,p:[pts[0],pts[1]],sv:server};drProbe();}try{netStep(dt);}catch(e){}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
-     if(frz){const ds=drStat();frz=false;if(n.host){B.live=false;toServe();try{n.send({t:'rs'});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);drH={s:ds,t:Date.now(),fz:fz0};fz0=null;drJudge();}else{try{n.send({t:'rq',d:Math.max(0,Math.min(Date.now()-(frzAt||Date.now()),Date.now()-(n.mAt||0)-400)),dr:ds});}catch(e){}}}}   // d＝止まっていた長さ。試合が始まる前までは さかのぼらない（部屋を作った側が古い版でも、始まる前の CPU戦の点数に戻させない）
+     if(frz){const ds=drStat();frz=false;if(n.host){B.live=false;toServe();window.__stSk=3;/* 3＝このコマの計算の前にサーブからやり直した（記録の h。リプレイも同じコマでやり直す） */try{n.send({t:'rs'});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);drH={s:ds,t:Date.now(),fz:fz0};fz0=null;drJudge();}else{try{n.send({t:'rq',d:Math.max(0,Math.min(Date.now()-(frzAt||Date.now()),Date.now()-(n.mAt||0)-400)),dr:ds});}catch(e){}}}}   // d＝止まっていた長さ。試合が始まる前までは さかのぼらない（部屋を作った側が古い版でも、始まる前の CPU戦の点数に戻させない）
     else frz=false;}catch(e){}
    return st0.apply(this,arguments);};}
  /* 最後の1点が入ってから結果の画面が出るまで（1.5秒）の間に、相手の接続が閉じた試合（2026-12-14）：
