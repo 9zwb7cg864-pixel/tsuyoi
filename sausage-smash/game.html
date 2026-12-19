@@ -2384,6 +2384,23 @@ const L=Math.hypot(dx,dy),ux=dx/L,uz=-dy/L,C=toL(pl,pl.x,pl.z);
  if(since===null){rate=MR*1.3;lab='読み';}else if(since<0.22){rate=MR*1.3;lab='好スタート';}else if(since<0.5){rate=MR*(1.3-(since-0.22)*0.9);}else rate=MR*1.05;
  pl.tgt=tgt;pl.lgDone=false;pl.accK=rate/MR;pl.accT=0.3;pl.stepGT=T+0.3;squeak(0.4);spend(pl,STC.dash0+STC.dashD*Math.hypot(tgt[0]-C[0],tgt[1]-C[1]));}
 const LP={on:false,id:null,sx:0,sy:0,fired:false};
+/* 押している指を1本ずつ覚える（タッチ・ペン）。左の「動かす指」（LP）と右の「振る指」（TP）は1本ずつしか受けられないので、
+   ①動かしている親指を、後から触れた指（手のひら・右手）に取られない ②取られた指も、大きくなぞれば取り返せる ③離した合図が抜けた指だけを片づけられる、ようにする（12/19） */
+const PTS=new Map();let ptSeq=0;const INP=window.__inp={c:0,s:0,p:0,b:0,d:0,r:0,j:0,m:0};   // 報告の「くわしい情報」に付ける数：c=取り消し s=左の指を新しい指が取った p=左の2本目を待たせた b=動かす指が移った d=抜けた指を片づけた r=まとめて解いた j=跳んだ指を移動に戻した m=まん中寄りの指を振りに回した
+const ptLive=id=>{const r=PTS.get(id);return!!r&&!r.up;};
+/* 左の指（LP）が、いま確かに動かしている親指か：なぞっていて、押した場所から 40px 以上動かしたことがあり、2.5秒以内にも動いている。置いたままの手のひら（少しずれるだけ）は当てはまりにくい */
+const lpStrong=()=>{if(!LP.on||!STK.on)return false;const r=PTS.get(LP.id);return!!r&&!r.up&&r.mxd>=40&&performance.now()-r.mt<2500;};
+/* 動かす指がほかの指に移る前に、元の指を覚える。k：'back'＝ほかの指に取られた（大きくなぞれば取り返せる。hb＝取った指が離れたら返す）／'own'＝まとめて解いた時の指（10px 動かせば戻る） */
+function lpClaim(k,hb){if(!LP.on)return;const r=PTS.get(LP.id);if(!r||r.up)return;const t=performance.now();r.cl={k,hb:hb?1:0,dt:t,ax:r.x,ay:r.y,at:t,sx:LP.sx,sy:LP.sy,t0:LP.t0,stk:k==='back'&&STK.on,jmp:0,steer:false};}   // dt＝取られた時刻、ax,ay,at＝なぞりを測り始めた場所と時刻（0.4秒ごとに取り直す）、sx,sy＝なぞりの元の場所
+/* 覚えていた指・待たせていた指が、動かす指になる（なぞった扱いで始める） */
+function lpTake(id,r,x,y){const c=r.cl,st=lpStrong();if(LP.on&&LP.id!==id)lpClaim('back',st);r.cl=null;INP.b++;const ox=c.stk?c.sx:c.ax,oy=c.stk?c.sy:c.ay;
+ LP.on=true;LP.id=id;LP.sx=ox;LP.sy=oy;LP.t0=c.k==='pend'?r.t0:0;LP.fired=true;LP.jumped=false;LP.steer=false;LP.conv=false;tgtNull(0);STK.on=true;STK.ox=ox;STK.oy=oy;STK.x=x;STK.y=y;stkShow();}
+/* 動かす指が離れた：①確かな親指から動きを取ってすぐ（0.6秒以内）離した時は、まだ押されている親指へ返す（2本目の指で短くはじいた時など）
+   ②待たせていた指があれば、その指を動かす指にする（今の場所から 10px 動かせば効く。親指の接点が入れ替わった時など。前の作りでも、後から押したこの指が動かす指だった） */
+function lpNext(){if(LP.on)return;const now=performance.now();let b=null,bid=null,w=null,wid=null;
+ for(const[id,r]of PTS){const c=r.cl;if(r.up||!c)continue;if(c.k==='back'&&c.hb&&now-c.dt<600&&(!b||c.dt>b.cl.dt)){b=r;bid=id;}if(c.k==='pend'&&(!w||c.dt>w.cl.dt)){w=r;wid=id;}}
+ if(b){const c=b.cl;b.cl=null;INP.b++;LP.on=true;LP.id=bid;LP.sx=c.sx;LP.sy=c.sy;LP.t0=c.t0;LP.fired=c.stk;LP.jumped=false;LP.steer=false;LP.conv=false;if(c.stk&&!P[0].ai){STK.on=true;STK.ox=c.sx;STK.oy=c.sy;STK.x=b.x;STK.y=b.y;stkShow();}return;}
+ if(w){w.cl=null;INP.b++;LP.on=true;LP.id=wid;LP.sx=w.x;LP.sy=w.y;LP.t0=0;LP.fired=true;LP.conv=true;LP.jumped=false;LP.steer=false;}}   // conv＝離してもタップ・はじきには数えない
 function stkShow(){const a=$('stk'),b=$('knb');if(true){a.style.display=b.style.display='none';return;}a.style.display=b.style.display='block';
  a.style.left=STK.ox+'px';a.style.top=STK.oy+'px';let vx=STK.x-STK.ox,vy=STK.y-STK.oy;const d=Math.hypot(vx,vy);if(d>60){vx*=60/d;vy*=60/d;}b.style.left=STK.ox+vx+'px';b.style.top=STK.oy+vy+'px';}
 /* PC：右ボタンを押したまま素早く動かして離すと、その向きへダッシュ（スマホの左の親指と同じ）。動かさずに離せば、指した方へ1歩 */
@@ -2397,23 +2414,47 @@ function rpUp(e){if(!RP.on)return false;RP.on=false;const dx=e.clientX-RP.sx,dy=
  if(L>=18&&dur<400)footFlick(0,dx,dy);else if(L<18)rightStep(e);return true;}
 function ptDown(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(phase==='menu')return;initAudio();if(phase==='over')return;
  const mouse=e.pointerType==='mouse';if(mouse&&e.button===2){rightDash(e);return;}if(mouse&&e.button!==0)return;
- if(!mouse&&e.clientX<innerWidth*0.5){if(LP.on){STK.on=false;stkShow();}LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=performance.now();LP.jumped=false;LP.steer=false;
+ let left=!mouse&&e.clientX<innerWidth*0.5,band=0;const now=performance.now(),rec=mouse?null:PTS.get(e.pointerId);
+ /* 左の親指が確かに動かしている（または跳んで押したまま）間に左半分を押した2本目の指は、親指から動きを取らない（前は2本目が取ってしまい、親指は押し直すまで効かなかった。12/19）
+    ・画面のまん中寄り（幅の 40% より右で、親指よりはっきり右）＝右手：はじけば振る。タップは今までどおり左のタップ（2回で跳ぶ）
+    ・それ以外＝待たせる：タップは左のタップ。すぐ大きくなぞった時だけ、動かす指を移す（ptMove） */
+ if(left&&LP.on&&LP.id!==e.pointerId&&ptLive(LP.id)&&(LP.jumped||lpStrong())){
+  if(e.clientX>=Math.max(innerWidth*0.4,PTS.get(LP.id).x+innerWidth*0.1)){left=false;band=1;INP.m++;}
+  else{INP.p++;if(rec){const c=rec.cl={k:'pend',hb:0,dt:now,ax:e.clientX,ay:e.clientY,at:now,sx:0,sy:0,t0:now,stk:false,jmp:0,steer:false};
+    if(!P[0].ai&&((P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj'))||now-(LP.lastTap||0)<320)){LP.lastTap=0;c.jmp=1;doJump(P[0]);}}return;}}
+ /* それ以外（置いただけの指・なぞりの小さい指が左にある時）は今までどおり、新しく押した指が動かす指になる。元の指は覚えておき、大きくなぞれば取り返せる */
+ if(left){if(LP.on){if(LP.id!==e.pointerId&&ptLive(LP.id)){lpClaim('back',0);INP.s++;}STK.on=false;stkShow();}LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=now;LP.jumped=false;LP.steer=false;LP.conv=false;
   if(P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj')&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}   // 二段ジャンプ：空中でもう1回タップ
   else if(LP.t0-(LP.lastTap||0)<320&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}return;}
- TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;}
-function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointerType==='mouse'&&!TP.on)return;if(LP.on&&e.pointerId===LP.id){const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy;if(STK.on){STK.x=e.clientX;STK.y=e.clientY;stkShow();return;}
-  if(LP.jumped){const L=Math.hypot(dx,dy),pl=P[0];if(!LP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&performance.now()-LP.t0<200&&!pl.ai){LP.steer=true;jSteer(pl,[dx/L,-dy/L]);}LP.fired=true;return;}
-  if(!LP.fired&&Math.hypot(dx,dy)>=10&&!P[0].ai){LP.fired=true;tgtNull(0);STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=e.clientX;STK.y=e.clientY;stkShow();}return;}
+ TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;TP.band=band;TP.jmp=0;
+ if(band&&!P[0].ai&&((P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj'))||now-(LP.lastTap||0)<320)){LP.lastTap=0;TP.jmp=1;TP.jt0=now;TP.steer=false;doJump(P[0]);}}   // まん中寄りの指：空中のタップ（二段ジャンプ）と2回目のタップは、左の指と同じく跳ぶ
+function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointerType==='mouse'&&!TP.on)return;const rec=e.pointerType==='mouse'?null:PTS.get(e.pointerId);
+ /* 動かす指ではない左の指（待たせている指・取られた指・まとめて解いた時の指） */
+ if(rec&&rec.cl&&!rec.up&&!(LP.on&&LP.id===e.pointerId)){const c=rec.cl,now=performance.now(),pl=P[0],x=e.clientX,y=e.clientY;if(pl.ai)return;
+  if(c.jmp){const dx=x-c.ax,dy=y-c.ay,L=Math.hypot(dx,dy);if(!c.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&now-c.at<200){c.steer=true;jSteer(pl,[dx/L,-dy/L]);}return;}   // 待たせた指で跳んだ：すぐ動かした向きへ跳ぶだけ
+  if(c.k==='own'&&!LP.on){if(Math.hypot(x-c.ax,y-c.ay)>=10)lpTake(e.pointerId,rec,x,y);return;}
+  if(now-c.at>400){c.ax=x;c.ay=y;c.at=now;}else if(!LP.jumped&&Math.hypot(x-c.ax,y-c.ay)>=30&&!(lpStrong()&&now-PTS.get(LP.id).mt<200))lpTake(e.pointerId,rec,x,y);   // 0.4秒のうちに 30px 以上なぞった時だけ移す（ゆっくりずれる手のひらでは移らない）。確かな親指がいま動いている最中（0.2秒以内）は移さない（親指を伸ばした時に一緒にずれる手のひら）
+  return;}
+ if(LP.on&&e.pointerId===LP.id){const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy;if(STK.on){STK.x=e.clientX;STK.y=e.clientY;stkShow();return;}
+  if(LP.jumped){const L=Math.hypot(dx,dy),pl=P[0];
+   if(!pl.jmp&&performance.now()-LP.t0>=250){LP.jumped=false;LP.fired=true;LP.conv=true;INP.j++;}   // 着地した（または跳べなかった）：押したままの指を、ふつうの移動に戻す。前は指を離すまで動けなかった（12/19）。conv＝離してもタップ・はじきには数えない
+   else{if(!LP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&performance.now()-LP.t0<200&&!pl.ai){LP.steer=true;jSteer(pl,[dx/L,-dy/L]);}LP.fired=true;return;}}
+  if((!LP.fired||LP.conv)&&Math.hypot(dx,dy)>=10&&!P[0].ai){LP.fired=true;LP.conv=false;tgtNull(0);STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=e.clientX;STK.y=e.clientY;stkShow();}return;}
  if(!TP.on||e.pointerId!==TP.id||P[0].ai)return;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy),S=Math.min(innerWidth,innerHeight);
+ if(TP.jmp){const pl=P[0];if(!TP.steer&&len>=16&&pl.jmp&&!pl.jmp.side&&performance.now()-TP.jt0<200){TP.steer=true;jSteer(pl,[dx/len,-dy/len]);}return;}   // まん中寄りの指で跳んだ：左の指と同じく、すぐ動かした向きへ跳ぶだけ
  if(TP.fired&&TP.aim&&(P[0].buf||(P[0].sw&&!P[0].sw.done))){const G=flickG(dx,dy,TP.held);if(G[0]!==TP.aim[0]||Math.abs(G[1]-TP.aim[1])>0.05){swAim(0,G[0],G[1]);TP.aim=G;}TP.mx=Math.max(TP.mx||0,len);if(len<TP.mx*0.9)TP.aim=null;}
  if(!TP.fired){if(len>=18){TP.fired=true;TP.held=(e.timeStamp||performance.now())-TP.t0>=170;TP.kind=flick(0,dx,dy,len,TP.held);TP.aim=TP.kind==='swing'&&hasT(P[0],'curve')&&phase==='rally'?flickG(dx,dy,TP.held):null;}}
  else if(TP.kind==='swing'&&P[0].sw&&!P[0].sw.done){swPow(0,cl(len/S/0.45,0.15,1));if(hasT(P[0],'curve')&&len>30){let m=0;for(const q of TP.pts){const d=(dx*(q[1]-TP.sy)-dy*(q[0]-TP.sx))/len;if(Math.abs(d)>Math.abs(m))m=d;}const v=Math.round(cl(-m/(S*0.12),-1,1)*20)/20;if(v!==TP.bd){TP.bd=v;swBend(0,v);}}}
  if(TP.pts&&TP.pts.length<80)TP.pts.push([e.clientX,e.clientY]);}
-function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&e.button===2&&rpUp(e))return;if(EDIT)return;if(LP.on&&e.pointerId===LP.id){LP.on=false;const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy,ln=Math.hypot(dx,dy),dur=performance.now()-LP.t0;
-  if(STK.on){STK.on=false;stkShow();if(dur<220&&ln>=20&&!P[0].ai)footFlick(0,dx,dy);return;}
-  if(LP.jumped){LP.jumped=false;return;}
-  if(!LP.fired&&ln>=8&&!P[0].ai)footFlick(0,dx,dy);else if(!LP.fired&&ln<8&&!P[0].ai){LP.lastTap=performance.now();}return;}
- if(!TP.on||e.pointerId!==TP.id)return;TP.on=false;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy);if(!TP.fired&&len>=10&&!P[0].ai)flick(0,dx,dy,len);
+function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&e.button===2&&rpUp(e))return;if(EDIT)return;const rec=e.pointerType==='mouse'?null:PTS.get(e.pointerId);
+ if(LP.on&&e.pointerId===LP.id){LP.on=false;const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy,ln=Math.hypot(dx,dy),dur=performance.now()-LP.t0;
+  if(STK.on){STK.on=false;stkShow();if(dur<220&&ln>=20&&!P[0].ai)footFlick(0,dx,dy);}
+  else if(LP.jumped){LP.jumped=false;}
+  else if(!LP.fired&&ln>=8&&!P[0].ai)footFlick(0,dx,dy);else if(!LP.fired&&ln<8&&!P[0].ai){LP.lastTap=performance.now();}
+  lpNext();return;}
+ if(rec&&rec.cl){const c=rec.cl;rec.cl=null;if(c.k==='pend'&&!c.jmp&&!P[0].ai&&Math.hypot(e.clientX-rec.px,e.clientY-rec.py)<8&&performance.now()-rec.t0<350)LP.lastTap=performance.now();return;}   // 待たせた指の短いタップ：左のタップとして数える（2回で跳ぶ）
+ if(!TP.on||e.pointerId!==TP.id)return;TP.on=false;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy);if(TP.jmp)return;if(TP.band&&!TP.fired&&len<10){if(!P[0].ai)LP.lastTap=performance.now();return;}   // まん中寄りの指のタップ：今までどおり左のタップ
+ if(!TP.fired&&len>=10&&!P[0].ai)flick(0,dx,dy,len);
  else if(!TP.fired&&len<10&&!P[0].ai&&phase==='rally'&&B.live&&tm(B.hitter)===1){if(RCV.includes(B.type))gesture(0,'tap',0,0.5);else{const I=intercept(0);if(I&&Math.abs(I.p.z)<2.1)gesture(0,'tap',0,0.5);}}}   // 単押し：ネット前はストップ、スマッシュにはブロック
 /* PC：右クリックで、マウスが指しているコート上の場所の方へステップ */
 /* PC：右クリックした方へダッシュ（スマホの左の親指ではじくのと同じ。球が来ていれば、その向きの打てる所まで出る） */
@@ -2431,13 +2472,31 @@ addEventListener('keydown',e=>{if(EDIT||e.repeat||window.__RP||window.__PZ)retur
 addEventListener('keyup',e=>{const k=kbKey(e);if(k.length===1&&'wasd'.includes(k)){KB.k[k]=0;KB.x=(KB.k.d?1:0)-(KB.k.a?1:0);KB.z=(KB.k.w?1:0)-(KB.k.s?1:0);}});
 const kbOff=()=>{KB.k={};KB.x=KB.z=0;};addEventListener('blur',kbOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)kbOff();});addEventListener('pagehide',kbOff);
 addEventListener('pointerdown',ptDown);addEventListener('pointermove',ptMove);addEventListener('pointerup',ptUp);
-addEventListener('pointercancel',e=>{RP.on=false;if(e.pointerId===LP.id){LP.on=false;STK.on=false;stkShow();}if(e.pointerId===TP.id)TP.on=false;});
+addEventListener('pointercancel',e=>{RP.on=false;INP.c++;const r=PTS.get(e.pointerId);if(r)r.cl=null;if(e.pointerId===LP.id){const was=LP.on;LP.on=false;LP.jumped=false;STK.on=false;stkShow();if(was)lpNext();}if(e.pointerId===TP.id)TP.on=false;});
 addEventListener('contextmenu',e=>e.preventDefault());
 /* iPhone：試合の画面（キャンバス）を長押ししても拡大鏡や選択が出ないようにする。指の操作は pointer の合図で受けるので、touchstart の既定の動きを止めても操作は変わらない（12/17） */
-try{document.getElementById('cv').addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});}catch(e){}
+try{document.addEventListener('touchstart',e=>{const t=e.target;if(t&&t.id==='cv'&&e.cancelable)e.preventDefault();},{passive:false});}catch(e){}   // 描く板（canvas）を作り直した後（glFix）も効くよう、板そのものではなく document で受ける（12/19）
 /* 指を離した合図が抜けても、なぞり続けた状態で固まらないようにする */
-function ptReset(){LP.on=false;TP.on=false;if(STK.on){STK.on=false;stkShow();}}
-let ptGen=0;addEventListener('pointerdown',()=>{ptGen++;},true);const ptLate=e=>{if(e.touches.length===0){const g=ptGen;setTimeout(()=>{if(g===ptGen&&(LP.on||TP.on||STK.on))ptReset();},120);}};addEventListener('touchend',ptLate,{passive:true});addEventListener('touchcancel',ptLate,{passive:true});
+function ptReset(){if(LP.on||TP.on||STK.on)INP.r++;for(const q of PTS.values())if(q.cl&&q.cl.k==='pend')q.cl=null;lpClaim('own',0);LP.on=false;LP.jumped=false;LP.lastTap=0;TP.on=false;if(STK.on){STK.on=false;stkShow();}}   // 押したままの左の指は、10px 動かせばまた効く（lpClaim の 'own'）
+/* 指ごとの記録をつける（ほかの部品が合図を止めても届くよう、先に受ける）。t0・px,py＝押した時刻と場所、mt＝最後に 10px 動いた時刻、mxd＝押した場所からいちばん離れた距離、cl＝左の指としての覚え */
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;for(const[id,r]of PTS)if(r.up)PTS.delete(id);const t=performance.now(),x=e.clientX,y=e.clientY;PTS.set(e.pointerId,{g:++ptSeq,tt:e.pointerType==='touch',x,y,up:0,t0:t,px:x,py:y,ax:x,ay:y,mt:t,mxd:0,cl:null});},true);
+addEventListener('pointermove',e=>{const r=PTS.get(e.pointerId);if(!r||r.up)return;const x=r.x=e.clientX,y=r.y=e.clientY,d=Math.hypot(x-r.px,y-r.py);if(d>r.mxd)r.mxd=d;if(Math.hypot(x-r.ax,y-r.ay)>=10){r.ax=x;r.ay=y;r.mt=performance.now();}},true);
+{const end=e=>{const r=PTS.get(e.pointerId);if(r)r.up=1;};addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);}
+function ptDrop(id){const r=PTS.get(id);if(r){r.up=1;r.cl=null;}INP.d++;if(LP.id===id&&LP.on){LP.on=false;LP.jumped=false;if(STK.on){STK.on=false;stkShow();}lpNext();}if(TP.id===id)TP.on=false;}
+/* 指を離した合図（pointerup）が抜けても、その指だけを片づける：touchend・touchcancel の時点でまだ画面に残っている指（touches）と、覚えている指を場所で照らし合わせ、相手のいない指は、0.12秒たっても合図が来なければ離れたことにする。
+   前は「全部の指が離れて、0.12秒の間に次の指が来なかった時」しか片づけられなかった */
+const ptLate=e=>{const live=[];for(const[id,r]of PTS)if(r.tt&&!r.up)live.push([id,r]);if(!live.length)return;
+ for(const t of e.touches){let k=-1,bd=1e9;for(let i=0;i<live.length;i++){const r=live[i][1],d=Math.hypot(r.x-t.clientX,r.y-t.clientY);if(d<bd){bd=d;k=i;}}if(k>=0)live.splice(k,1);}
+ if(!live.length)return;const lost=live.map(a=>[a[0],a[1].g]);setTimeout(()=>{for(const[id,g]of lost){const r=PTS.get(id);if(r&&!r.up&&r.g===g)ptDrop(id);}},120);};
+addEventListener('touchend',ptLate,{capture:true,passive:true});addEventListener('touchcancel',ptLate,{capture:true,passive:true});
+/* 2回タップで跳んだ指を押したまま着地した時：指を動かさなくても、押している向きへそのまま動けるようにする */
+setInterval(()=>{if(!LP.on||!LP.jumped||STK.on||window.__RP||window.__PZ)return;const pl=P[0];if(pl.jmp||performance.now()-LP.t0<250)return;LP.jumped=false;LP.fired=true;LP.conv=true;INP.j++;
+ const r=PTS.get(LP.id);if(r&&!r.up&&!pl.ai&&Math.hypot(r.x-LP.sx,r.y-LP.sy)>=10){LP.conv=false;tgtNull(0);STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=r.x;STK.y=r.y;stkShow();}},100);
+/* 手がかり：ラリー中に左の指を 25px 以上ずらして押しているのに、選手が1.5秒動いていない時の様子を、報告の「くわしい情報」（inp.k、最後の3回）に残す。
+   並び＝[時刻, LP.on, 跳んだ扱い, なぞり, 動かす指が押されているか, ずらしている左の指の数, 行き先あり, すべり込み中, 通信の位置, 空中, 打った後の重さ, スタミナ%, コートの端, 通信対戦] */
+{let n=0;setInterval(()=>{try{const pl=P[0];if(phase!=='rally'||!pl||pl.ai||window.__RP||window.__PZ){n=0;return;}let f=0;for(const r of PTS.values())if(!r.up&&r.px<innerWidth*0.5&&Math.hypot(r.x-r.px,r.y-r.py)>=25)f++;
+ if(!f||Math.hypot(pl.lvx,pl.lvz)>0.15){n=0;return;}if(++n!==3)return;const a=INP.k||(INP.k=[]);
+ a.push([Date.now(),+LP.on,+!!LP.jumped,+STK.on,+ptLive(LP.id),f,+!!pl.tgt,+!!pl.sld,+!!pl.netPos,+!!pl.jmp,+(pl.lock>0),Math.round((pl.sta??1)*100),+(Math.abs(pl.lx)>=HW+0.15||pl.lz<=3.5-HL-0.35||pl.lz>=3.05),+!!NET]);if(a.length>3)a.shift();}catch(e){}},500);}
 addEventListener('blur',ptReset);document.addEventListener('visibilitychange',ptReset);
 function goFull(){try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
 $('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');MODE='cpu';startMatch();});
@@ -2844,7 +2903,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19i';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19j';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6577,7 +6636,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   F.addEventListener('change',()=>{const f=F.files&&F.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{let w=im.width,h=im.height;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
    let q=.7;img=c.toDataURL('image/jpeg',q);while(img.length>110000&&q>.25){q-=.15;img=c.toDataURL('image/jpeg',q);}if(img.length>110000)img='';$('bgP').textContent=img?'スクショを付けました':'スクショが大きすぎて付けられませんでした';URL.revokeObjectURL(u);};im.src=u;});
   let busy=0;S.addEventListener('click',async e=>{e.stopPropagation();if(busy)return;const txt=T.value.trim();if(txt.length<2){M.textContent='2文字以上書いてください';return;}busy=1;M.textContent='送っています…';
-   const fpsT=(($('fps')&&$('fps').textContent)||'');const info={ua:navigator.userAgent,ver:(fpsT.match(/版\S*/)||[''])[0],lang:window.ssLang||'ja',scr:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1),url:location.pathname+location.search,mode:(typeof mode!=='undefined'?mode:''),pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)),errs:(window.__errs||[]).slice(-10),time:new Date().toString()};
+   const fpsT=(($('fps')&&$('fps').textContent)||'');const info={ua:navigator.userAgent,ver:(fpsT.match(/版\S*/)||[''])[0],lang:window.ssLang||'ja',scr:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1),url:location.pathname+location.search,mode:(typeof mode!=='undefined'?mode:''),pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)),errs:(window.__errs||[]).slice(-10),inp:window.__inp||null,time:new Date().toString()};
    const j=await call('rpt',{txt,info,img,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});busy=0;
    if(j.ok){M.textContent='送りました！ありがとうございます。直したらお知らせします';T.value='';img='';$('bgP').textContent='';}
    else M.textContent=j.err==='limit'?'送れるのは1日3回までです':j.err==='empty'?'2文字以上書いてください':'送れませんでした。通信を確かめてください';});
