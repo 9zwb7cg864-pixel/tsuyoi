@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=40;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=41;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -5372,6 +5372,18 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    G.dataset.v='odds';G.innerHTML='<div class="up ug" style="width:560px;max-width:94vw;max-height:90vh;overflow-y:auto;border-radius:22px;padding:14px 18px;background:linear-gradient(180deg,#4a2a9a,#24105a);text-align:left"><div class="uo3" style="font-size:20px;text-align:center">衣装ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:21px;margin-top:6px;white-space:normal">ジェムで引きます。1回40ジェム、10連は400ジェム（衣装ガチャ10連券を持っていれば、券1枚でも10連が引けます）。ノーマル・レアは全キャラの衣装からまざって出ます。スーパーレアは選んでいるキャラの衣装が出ます。<br>ノーマル 80%／レア 18%／スーパーレア 2%。同じレア度の中では、どれも同じ確率です。<br>10連は、それまでにレア以上が出ていなければ10回目がレアになります。<br>'+CG_TEN+'回続けてスーパーレアが出なかった時は、その回がスーパーレア確定になります（どのキャラで引いた回数もまとめて数え、スーパーレアが出たら数え直します）。<br>かぶった時はコインになります（ノーマル35・レア105・スーパーレア280）。</div>'+
     CG_ODDS.map(([r,p])=>{const L=cgPool(ch,r);return L.length?'<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;opacity:.9">'+(r==='SR'?L.map(x=>x.n).join('、'):CHK.filter(c=>L.some(x=>x.ch===c)).map(c=>skinCN(CHK.indexOf(c))+'：'+L.filter(x=>x.ch===c).map(x=>x.n).join('、')).join('<br>'))+'</div>':'';}).join('')+
     '<div style="display:flex;justify-content:center;margin-top:10px">'+cgBtn('back','<span class="uo2">もどる</span>','ugy','width:160px;height:40px;font-size:15px')+'</div></div>';return;}
+  // 2026-12-19：ジェムで引く前に確認を出す（ほかのジェムの買い物と同じ）。ボタンを押すとすぐ引かれ、気づかないうちにジェムが400個なくなったという報告があった。10連券と、前の回の受け取り直しは確認なし
+  if(k==='g1'||k==='g10'){const W=cgW(),n=k==='g1'?1:10,pr=cgPend(W);
+   // 前の回の受け取り直しが残っている時は、その受け取りだけをする（確認なし）。ここから新しく引く流れには進まない：
+   // 別のタブがちょうど受け取って記録が消えた時に、確認なしで新しい回を引いてしまわないように（resume は記録が無ければ何もしない）
+   if(pr&&pr.q&&pr.q.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
+   {if(!W||(W.gem|0)<CG_GEM*n){cgToast('ジェムが足りません');return;}
+    if(G.dataset.busy)return;if(window.__pfLock){cgToast('データを読み込み直しています');return;}
+    if(G.style.display!=='flex'){G.dataset.inl='1';G.style.display='flex';}G.dataset.v='ask';   // 埋め込みから押された時は、確率の画面と同じように上に重ねて出す
+    G.innerHTML='<div class="up ug" style="width:380px;max-width:94vw;border-radius:22px;padding:16px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;background:linear-gradient(180deg,#4a2a9a,#24105a)"><div class="uo3" style="font-size:20px">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;gap:6px;margin:6px 0"><span class="uo3" style="font-size:20px">'+(n===10?'10連':'1回')+'</span><img src="ui/ic_gem.webp?v=1" style="width:24px;height:24px"><span class="uo3" style="font-size:22px">'+CG_GEM*n+'</span></div>'+
+     cgBtn(n===10?'y10':'y1','<span>引く</span>','uy','width:200px;height:44px;color:'+INK)+cgBtn('back','<span class="uo2">やめる</span>','ugy','width:140px;height:36px;font-size:13px;margin-top:4px')+'</div>';return;}}
+  // ここより下へ g1・g10 で進むのは、確認の「引く」（y1・y10）を押した時だけ
+  if(k==='y1'||k==='y10'){if(G.dataset.v!=='ask')return;if(G.dataset.inl){delete G.dataset.inl;cgClose();}else{G.dataset.v='main';cgDraw();}k=k==='y1'?'g1':'g10';}   // 「引く」を押した：確認を閉じて、下の引く流れへ
   if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){const W=cgW(),pr=cgPend(W),pq=pr&&pr.q;
    if(k==='resume'&&!pq)return;
    const n=k==='resume'?pq.n:k==='g1'?1:10,tk=k==='resume'?(pq.tk?1:0):k==='t10'?1:0;
@@ -6958,7 +6970,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(!window.__grDbg)return [];__grDbg.inv();const own=PRF.gr[k].own;return (__grDbg.LIST[k]||[]).filter(x=>!x.std&&!own[x.id]&&!xmGear(k,x.id));}
 
  let gaBusy=0;
- async function act(k,el){if(/^(ga:|gc:|gtk$)/.test(k)){if(gaBusy)return;gaBusy=1;setTimeout(()=>{gaBusy=0;},2500);}   // ガチャは連打で何回も引かれないように
+ async function act(k,el){if(/^(gy:|gc:|gtk$)/.test(k)){if(gaBusy)return;gaBusy=1;setTimeout(()=>{gaBusy=0;},2500);}   // ガチャは連打で何回も引かれないように（ga: は確認を出すだけになったので、引く gy: で止める。12/19）
   if(k==='x'){close();return;}
   if(k==='iapHelp'){close();window.ssBug();return;}
   if(k.indexOf('mc:')===0){mlClaim(k.slice(3));return;}
@@ -6974,6 +6986,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k.startsWith('t:')){tab=k.slice(2);if(tab==='gem')window.ssStat?.send({step:'detail'});$('spB').scrollTop=0;body();return;}
   if(k.startsWith('g:')){gk=k.slice(2);body();return;}
  let useTk=0;if(k==='gtk'){if(!W||!(W.gtk>0))return;k='ga:1';useTk=1;}   // ガチャチケットで1回
+ // 2026-12-19：ジェムで引く前に確認を出す（キャラやギアをジェムで買う時と同じ形）。押すとすぐ引かれ、気づかないうちにジェムが減ったという報告があった。チケットは確認なし
+ let sure=0;if(k.startsWith('gy:')){k='ga:'+(k.slice(3)==='10'?10:1);sure=1;close();}
+ if(k.startsWith('ga:')&&!useTk&&!sure){const n=+k.slice(3)===10?10:1,cost=n===10?400:40;if(!W)return;if((W.gem|0)<cost){toast('ジェムが足りません');tab='gem';body();return;}
+   modal('<div class="uo3" style="font-size:20px">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0"><span class="uo3" style="font-size:20px">'+(n===10?'10連':'1回')+'</span>'+gemI(22)+'<span class="uo3" style="font-size:22px">'+cost+'</span></div>'+btn('引く','gy:'+n,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
  if(k.startsWith('ga:')){const n=+k.slice(3),g=gk;if(!W)return;if(!useTk&&(W.gem|0)<(n===10?400:40)){toast('ジェムが足りません');tab='gem';body();return;}
    const own0=g==='rk'?Object.assign({},(PRF.rk&&PRF.rk.own)||{}):(__grDbg.inv(),Object.assign({},PRF.gr[g].own));
    const j=await call('gacha',useTk?{kind:g,n,tk:1}:{kind:g,n});if(!j.id){toast(j.err==='gem'?'ジェムが足りません':j.err==='tk'?'チケットがありません':'うまくいきませんでした');return;}
