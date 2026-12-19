@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=42;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=43;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2766,7 +2766,11 @@ function srPill(){let b=document.getElementById('srPill');if(!SR.on){if(b)b.remo
 setInterval(()=>{if(SR.on)srPill();},1000);
 /* ランダムマッチ（シングルス）：サーバーの列に並び、サーバーが2人を組ませる。組まれたら2人だけの部屋でつながる。
    列で10秒見つからなければ、古い版の人と当たるために従来の待ち合わせ番号（r0〜r5）ものぞく（入るだけ）。アカウントが無い時は従来どおり */
-const sqCall=b=>{try{const D=window.__spDbg;if(D&&D.A&&D.call)return D.call('sq',{v:2,...(b||{})});}catch(e){}return Promise.resolve(null);};
+/* ランク戦／カジュアル（12/19）：端末ごとに ss-cas に保存。レベル5未満はカジュアルだけ */
+window.ssCasLv=()=>{try{return (PRF.lv|0)<5;}catch(e){return false;}};
+window.ssCas=()=>{if(ssCasLv())return true;try{return localStorage.getItem('ss-cas')==='1';}catch(e){return false;}};
+window.ssCasSet=v=>{try{localStorage.setItem('ss-cas',v?'1':'0');}catch(e){}};
+const sqCall=b=>{try{const D=window.__spDbg;if(D&&D.A&&D.call)return D.call('sq',{v:2,...(ssCas()?{cs:1}:{}),...(b||{})}).then(j=>{if(j&&j.err==='lv'){ssCasSet(true);try{toast('ランク戦はレベル5から。カジュアルで探します');}catch(e){}}return j;});}catch(e){}return Promise.resolve(null);};
 const srLate=(p,ms)=>{let t;return Promise.race([p,new Promise(r=>{t=setTimeout(()=>r({late:1}),ms);})]).then(j=>{clearTimeout(t);return j;});};   // 返事が ms たっても来なければ {late:1}（探す流れは1本だけなので、返事の来ない問い合わせで止まったままにしない。2026-12-19）
 window.srLate=srLate;
 window.__sqX=()=>{try{sqCall({x:1});}catch(e){}};
@@ -2976,7 +2980,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19o';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19r1';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3349,7 +3353,7 @@ requestAnimationFrame(frame);
   const t=tkMine()[0],q=t&&TECHS.find(x=>x.id===t);$('uSa').innerHTML=q?'<img class="uim" src="ui/sx_'+q.id+'.webp?v=2" style="width:38px;height:38px">':'<img class="uim" src="ui/ic_sauces.webp?v=1" style="width:38px;height:38px">';
   const L=PRF.ms.list,dn=L.filter(m=>m.c).length,cl=L.filter(m=>!m.c&&m.p>=MPOOL.find(x=>x.id===m.id).g).length;$('uMs').textContent=dn+' / '+L.length;$('uMf').style.width=(L.length?100*dn/L.length:0)+'%';$('uMb').textContent=cl;$('uMb').style.display=cl?'flex':'none';
   $('uMl0').textContent=mode==='drand'||dbl&&mode!=='rand'?'ダブルス':'シングルス';
-  $('uMl2').textContent=mode==='cpu'?'CPUの強さ：'+LVN[cpuLv()]:'おして変える';
+  $('uMl2').textContent=mode==='cpu'?'CPUの強さ：'+LVN[cpuLv()]:mode==='rand'||mode==='drand'?(ssCas()?'カジュアル':'ランク戦'):'おして変える';
   $('uMd').textContent=MN[mode];$('uMi').src='ui/ic_'+(mode==='drand'?'rand':mode)+'.webp?v=1';for(const e of $('vD').querySelectorAll('[data-m]'))e.classList.toggle('usel',e.dataset.m===mode);
   $('uSg').innerHTML=TECHS.map(x=>[x.id,x.i,x.n]).concat([['','','なし']]).map(x=>{const on=(t||'')===x[0];return '<div class="up ug '+(x[0]?'':'ud ')+'ucl tp'+(on?' usel':'')+'" data-a="sx:'+x[0]+'" style="height:112px;gap:2px">'+(on?'<i class="ua uc uy" style="right:-9px;top:-10px;height:22px;padding:0 8px;border-radius:11px;border:2.5px solid '+INK+';font-size:11px;font-style:normal;color:'+INK+';z-index:2">使用中</i>':'')+'<img class="uim" src="ui/sx_'+(x[0]||'none')+'.webp?v=2" style="width:62px;height:62px"><div class="uo2" style="font-size:17px;line-height:22px">'+x[2]+'</div></div>';}).join('');
   $('uSx').textContent=q?q.n+'：'+q.d:'ソースを付けずに試合をする';{const e=$('uSx');e.style.fontSize='12px';const mx=($('u2s').offsetWidth||844)-110;if(e.scrollWidth>mx)e.style.fontSize=Math.max(8,12*mx/e.scrollWidth).toFixed(1)+'px';}
@@ -3379,7 +3383,7 @@ requestAnimationFrame(frame);
  let pm='cpu';   // モードの画面で押した札（次の画面でシングルス／ダブルスを選ぶまでは仮）
  function drawT(){const D={cpu:['CPUと1対1','自分＋CPUの味方 対 CPU2人'],friend:['友達と1対1','4人まで。空いた席はCPU']}[pm]||['',''],on=k=>pm===mode&&dbl===!!k;
   const cd=(k,c,t,sub,ic)=>'<div class="up ug '+c+' tp'+(on(k)?' usel':'')+'" data-a="ty:'+k+'" style="width:300px;height:170px;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end"><img class="uim ua" src="ui/ic_'+ic+'.webp?v=1" style="width:104px;height:104px;right:14px;top:6px"><div class="uo3" style="font-size:27px;line-height:34px;position:relative">'+t+'</div><div class="uo1" style="font-size:13px;line-height:18px;position:relative">'+sub+'</div></div>';
-  $('uTm').textContent=MN[pm];$('uTg').innerHTML=cd(0,'uy','シングルス',D[0],'shuttle')+cd(1,'ub','ダブルス',D[1],'rand');
+  $('uTm').textContent=MN[pm];if(pm==='rand'||pm==='drand'){const cs=ssCas(),lk=ssCasLv(),cc=(k,c,t,sub,ic)=>{const l=!k&&lk;return '<div class="up ug '+c+' tp'+(pm===mode&&cs===!!k?' usel':'')+'" data-a="cs:'+k+'" style="width:300px;height:170px;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;'+(l?'filter:grayscale(.8);opacity:.7':'')+'"><img class="uim ua" src="ui/ic_'+ic+'.webp?v=1" style="width:104px;height:104px;right:14px;top:6px">'+(l?'<div class="ua uc" style="left:14px;top:12px;font-size:30px">🔒</div>':'')+'<div class="uo3" style="font-size:27px;line-height:34px;position:relative">'+t+'</div><div class="uo1" style="font-size:13px;line-height:18px;position:relative">'+(l?'レベル5から遊べます':sub)+'</div></div>';};$('uTg').innerHTML=cc(0,'uy','ランク戦','レートが動く','rank')+cc(1,'ub','カジュアル','レートは動かない','shuttle');}else $('uTg').innerHTML=cd(0,'uy','シングルス',D[0],'shuttle')+cd(1,'ub','ダブルス',D[1],'rand');
   const lv=cpuLv(),C=['ug','ug','ug','ug','ug'];$('uTl').style.display=pm==='cpu'?'flex':'none';
   $('uTl').innerHTML='<div class="uo2" style="font-size:14px;margin-right:4px">1対1のCPU</div>'+LVN.map((n,i)=>'<div class="up ug '+(i===lv?'uy usel':'')+' uc tp" data-a="lv:'+i+'" style="width:'+(i===3||i===4?104:96)+'px;height:40px;font-size:15px"><span class="uo2">'+n+'</span></div>').join('');
   const LD=cpuLvD();$('uTd').style.display=pm==='cpu'?'flex':'none';$('uTd').innerHTML='<div class="uo2" style="font-size:14px;margin-right:4px">ダブルスのCPU</div>'+['味方','相手1','相手2'].map((n,k)=>'<div class="up ug '+(k?'uk':'ub')+' uc tp" data-a="lvd:'+k+'" style="width:176px;height:40px;font-size:15px;gap:6px"><span class="uo1" style="font-size:12px">'+n+'</span><span class="uo2">'+LVN[LD[k]]+'</span></div>').join('')+'<div class="uo1" style="font-size:11px;opacity:.75">押すと変わる</div>';}
@@ -3412,8 +3416,9 @@ requestAnimationFrame(frame);
   setTimeout(()=>{if(NET===nn&&!nn.ok&&!nn.started&&!nn._pu){try{window.ssFlog&&ssFlog('room_c_to');}catch(e){}try{nn.close();}catch(e){}NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},30000);}
  function act(a){const k=a.split(':'),c=k[0],v=k[1];
   if(c==='go'){if(v==='J'){jc='';tiles('uJd','');$('uJs').textContent='4けた入れると自動で入ります';}show(v);}
-  else if(c==='mode'){if(v==='rand'||v==='drand'){mode=v;try{localStorage.setItem('ssMode',v);}catch(e){}show('H');}else{pm=v;show('T');}}   // ランダムマッチはシングルスだけなので、そのまま決まる
+  else if(c==='mode'){pm=v;show('T');}   // ランダムマッチ・ダブルスランダムは、次の画面でランク戦／カジュアルを選ぶ（12/19）
   else if(c==='lv'){try{localStorage.setItem('ss-cpulv',String(+v));}catch(e){}drawT();}
+  else if(c==='cs'){if(v==='0'&&ssCasLv()){try{toast('ランク戦はレベル5から遊べます');}catch(e){}return;}ssCasSet(v==='1');mode=pm;try{localStorage.setItem('ssMode',pm);}catch(e){}show('H');}
   else if(c==='lvd'){const a=cpuLvD();a[+v]=(a[+v]+1)%5;try{localStorage.setItem('ss-cpulv-d',JSON.stringify(a));}catch(e){}drawT();}
   else if(c==='rsw'){const q=+v;if(NET&&NET.host&&NET.multi&&!NET.started&&!NET.rand&&!NET.pair&&(q===1||q===3)){const cq=NET.conns.find(x=>x.seat===q),c2=NET.conns.find(x=>x.seat===2),R=NET.roster;NET.clv=NET.clv||[1,1,1,1];   /* 押した友達を自分のチーム（席2）へ。席2にいた人（CPU）は相手チームへ */
      if(cq){cq.seat=2;if(c2)c2.seat=q;const t=R[2];R[2]=R[q];R[q]=t;const l=NET.clv[2];NET.clv[2]=NET.clv[q];NET.clv[q]=l;NET.lobby&&NET.lobby();}}}
@@ -4065,7 +4070,7 @@ requestAnimationFrame(frame);
 
  /* ===== ダブルスのランダムマッチ：サーバーの列に並び、4人そろったら部屋に集まる（1人でも、パーティ2人でも） ===== */
  const DQS={on:0,g:'',gn:1,t0:0,tk:null,w:0,st:''};
- const dqCall=b=>window.__spDbg?__spDbg.call('dq',b):Promise.resolve({});
+ const dqCall=b=>window.__spDbg?__spDbg.call('dq',{...(window.ssCas&&ssCas()?{cs:1}:{}),...(b||{})}).then(j=>{if(j&&j.err==='lv'){ssCasSet(true);try{toast('ランク戦はレベル5から。カジュアルで探します');}catch(e){}}return j;}):Promise.resolve({});
  function dqPill(){let b=document.getElementById('dqPill');if(!DQS.on&&!DQS.st){if(b)b.remove();return;}
   if(!b){b=document.createElement('div');b.id='dqPill';b.style.cssText='position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 16px;border-radius:22px;background:rgba(23,10,46,.92);border:3px solid #ff6b7a;color:#fff;font:900 15px/1 sans-serif;box-shadow:0 3px 0 #170a2e;white-space:nowrap';
    b.innerHTML='<span style="width:10px;height:10px;border-radius:50%;background:#3ccf6e;animation:srb 1s infinite"></span><span id="dqT"></span><span id="dqC" data-nt="1" style="color:#ffd23f;min-width:38px"></span><span id="dqX" style="cursor:pointer;background:#e0485f;border:2px solid #170a2e;border-radius:14px;padding:5px 10px;font-size:13px">やめる</span>';
