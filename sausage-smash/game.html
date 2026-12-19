@@ -3635,7 +3635,7 @@ requestAnimationFrame(frame);
    ・リプレイは、始めの状態と記録を同じ回に流し直して、試合をもう一度計算する（映像は保存しない）
    ・記録はこの端末（IndexedDB）に、新しい50試合まで残す */
 (function(){
- const $=id=>document.getElementById(id),INK='#170a2e',RV=10;   // 10：点数・サーブ権・試合の流れ（z）と、通信がとぎれて試合が止まっていたコマ（h）も記録し、リプレイで合わせる（2026-12-19）。2026-12-20：z の7つ目＝toServe を呼んだ回数、h の 3＝そのコマの計算の前にサーブからやり直した（RV は 10 のまま。前の版の見る側は7つ目を読まず、3 は1コマ止まりとして扱う）　 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
+ const $=id=>document.getElementById(id),INK='#170a2e',RV=10;   // 10：点数・サーブ権・試合の流れ（z）と、通信がとぎれて試合が止まっていたコマ（h）も記録し、リプレイで合わせる（2026-12-19）。2026-12-20：z の7つ目＝toServe を呼んだ回数、8つ目＝ダブルスのサーブの順番、h の 3＝そのコマの計算の前にサーブからやり直した（RV は 10 のまま。前の版の見る側は7つ目・8つ目を読まず、3 は1コマ止まりとして扱う）　 4：落ちてきた球を低く拾う判定　 2：タイミングの点数が0.1刻み、スマッシュ・ジャンプスマッシュが0.72倍　3：ネット際の球の打つ基準
  const RR=Math.random.bind(Math);let SR=null,ON=0;
  const rng=a=>{const f=()=>{let x=f.s|0;x=x+0x6D2B79F5|0;f.s=x;let t=Math.imul(x^x>>>15,1|x);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};f.s=a;return f;};   // 中身（f.s）を読み書きできる形。出る数の並びは前と同じ
  Math.random=()=>ON&&SR?SR():RR();
@@ -3650,13 +3650,15 @@ requestAnimationFrame(frame);
  /* 2026-12-20：SVN＝この試合で toServe（サーブの用意：立ち位置の並び直し・打ちかけのサーブの取り消し）を呼んだ回数。z の7つ目に入れる。
     通信が戻った時の2回目のやり直し（rq・rs）や、サーブ待ちの間の点数の合わせ直し（sc）は、点数・流れが変わらないか、流れが serve のままなので、
     前の z では分からず、リプレイでは並び直しも打ちかけのサーブの取り消しも起きなかった（生の試合では最初のサーブが取り消され、リプレイでは打てていた）。
-    リプレイは、z の回数より少なければ toServe を呼んで合わせる */
+    リプレイは、z の回数より少なければ toServe を呼んで合わせる。
+    ダブルスは z の8つ目にサーブの順番（SVP）も入れる（入る側は、点数の合わせ直し msc で部屋を作った側の順番に変わる。リプレイも toServe の前に合わせる） */
  let SVN=0;{const ts1=window.toServe;window.toServe=function(){SVN++;return ts1.apply(this,arguments);};}
- function zRec(t){if(!REC||REC.done||(REC.rv|0)<10)return;const k=pts[0]+','+pts[1]+','+server+','+phase+','+SVN;if(k===REC.lz)return;REC.lz=k;
-  REC.ev.push([t,'z',[pts[0]|0,pts[1]|0,server|0,PHC[phase]|0,SR?SR.s|0:0,P.map(q=>q.sta??1),SVN]]);}   // 体力は丸めずに残す（丸めると、合っているリプレイにも小さなずれを足してしまう）
+ function zRec(t){if(!REC||REC.done||(REC.rv|0)<10)return;const sp=DBL&&SVP?[SVP[0][0],SVP[0][1],SVP[1][0],SVP[1][1]]:null;   // sp＝ダブルスのサーブの順番（z の8つ目）。点数の合わせ直し（msc）で、点数と一緒に部屋を作った側の順番に変わる
+  const k=pts[0]+','+pts[1]+','+server+','+phase+','+SVN+(sp?','+sp.join(':'):'');if(k===REC.lz)return;REC.lz=k;
+  const z=[pts[0]|0,pts[1]|0,server|0,PHC[phase]|0,SR?SR.s|0:0,P.map(q=>q.sta??1),SVN];if(sp)z.push(sp);REC.ev.push([t,'z',z]);}   // 体力は丸めずに残す（丸めると、合っているリプレイにも小さなずれを足してしまう）
  function zApply(z){try{const p0=z[0]|0,p1=z[1]|0,ph=PHN[z[3]|0]||phase,d0=p0-pts[0],d1=p1-pts[1],sv0=server,n6=z.length>6&&z[6]!=null?z[6]|0:-1;ZA=1;
    try{if((ph==='point'||ph==='over')&&(phase==='serve'||phase==='rally')&&d0+d1===1&&d0>=0&&d1>=0)endPoint(d0===1?0:1);   // 生の試合で点が入った：いつもの点の流れ（音・文字・次のサーブ）で入れる
-    pts[0]=p0;pts[1]=p1;server=z[2]|0;try{updScore();}catch(e){}
+    pts[0]=p0;pts[1]=p1;server=z[2]|0;if(DBL&&Array.isArray(z[7])&&z[7].length===4)SVP=[[z[7][0]|0,z[7][1]|0],[z[7][2]|0,z[7][3]|0]];try{updScore();}catch(e){}   // サーブの順番は toServe の前に合わせる（並び直しに使う）
     /* 生の試合で、記録の外の toServe があった（n6 が多い）。回数の無い前の記録（版12/19q）は、サーブ待ちの間に点数・サーブ権だけ変わった時を、やり直しとみなす */
     if(ph==='serve'&&(phase!=='serve'||(n6>=0?SVN<n6:(d0!==0||d1!==0||server!==sv0))))toServe();
     else if(ph==='point'&&(phase==='serve'||phase==='rally')){B.live=false;phase='point';endT=0;}

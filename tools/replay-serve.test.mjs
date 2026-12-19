@@ -15,12 +15,12 @@ function section(start, end) {
 // zRec・zApply を、試合の状態だけの小さな入れ物で動かす。toServe・endPoint は呼ばれた順に数える
 function court(phase = 'serve') {
   const ctx = {
-    pts: [0, 0], server: 0, phase, endT: 0, B: {live: false}, P: [{sta: 1}, {sta: 1}],
+    pts: [0, 0], server: 0, phase, endT: 0, B: {live: false}, P: [{sta: 1}, {sta: 1}], DBL: false, SVP: [[0, 2], [1, 3]],
     SR: {s: 7}, REC: {rv: 10, ev: [], done: false}, calls: [], updScore() {},
     endPoint(w) { ctx.calls.push('endPoint' + w); ctx.phase = 'point'; }
   };
   ctx.window = ctx;
-  ctx.toServe = () => { ctx.calls.push('toServe'); ctx.phase = 'serve'; };
+  ctx.toServe = () => { ctx.calls.push('toServe'); ctx.svpAt = JSON.stringify(ctx.SVP); ctx.phase = 'serve'; };
   runInNewContext(section('const PHC={menu:0', '/* 入力・通信を、次の回の頭へ回す */') +
     ';window.T={zRec,zApply,get SVN(){return SVN},set SVN(v){SVN=v}};', ctx);
   return ctx;
@@ -33,6 +33,20 @@ test('記録：流れが serve のままの「サーブからやり直し」も 
   c.T.zRec(11);                // 何も変わらない：記録しない
   c.toServe(); c.T.zRec(20);   // 通信が戻ってやり直し（点数・流れは同じ）
   assert.deepEqual(zs(c), [[10, 1, 1], [20, 1, 2]]);
+  assert.ok(c.REC.ev.every(e => e[2].length === 7));   // 1対1 はサーブの順番を入れない
+});
+
+test('ダブルス：サーブの順番（SVP）も z の8つ目に残し、リプレイは toServe の前に合わせる', () => {
+  const c = court();
+  c.DBL = true;
+  c.toServe(); c.T.zRec(10);
+  c.SVP = [[2, 0], [1, 3]]; c.T.zRec(11);   // 点数の合わせ直し（msc）で順番だけ変わった
+  assert.deepEqual(c.REC.ev.filter(e => e[1] === 'z').map(e => [...e[2][7]]), [[0, 2, 1, 3], [2, 0, 1, 3]]);
+  const r = court();
+  r.DBL = true; r.T.SVN = 1;
+  r.T.zApply([1, 5, 3, 1, 7, [1, 1, 1, 1], 2, [2, 0, 3, 1]]);
+  assert.deepEqual(r.calls, ['toServe']);
+  assert.equal(r.svpAt, JSON.stringify([[2, 0], [3, 1]]));
 });
 
 test('リプレイ：記録より toServe が少なければ、呼んで合わせる', () => {
