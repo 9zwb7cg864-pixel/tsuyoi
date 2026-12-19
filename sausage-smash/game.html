@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=45;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=46;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -383,7 +383,7 @@ body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:no
 <canvas id="cv"></canvas>
 <div id="score" class="hide"></div>
 <div id="msg"></div><div class="stb" id="stb0"><i></i></div><div class="stb" id="stb1"><i></i></div><div id="rot">横向きにしてください</div><div id="stk"></div><div id="knb"></div><div id="fps" style="position:fixed;z-index:8;left:calc(8px + var(--sal));top:calc(6px + var(--sat));font:bold 13px sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none"></div>
-<div id="hint" class="hide">左：<b>なぞる</b>＝移動 <b>はじく</b>＝ダッシュ <b>ダブルタップ</b>＝ジャンプ　右：<b>フリックで打つ</b>（<b>↑</b>ドライブ・高い打点ならスマッシュ <b>押さえて↑</b>クリア <b>↓</b>速いドロップ・ネット <b>押さえて↓</b>遅いドロップ・スピンネット <b>タップ</b>ストップ（ネット前）・ブロック）<br>PC：<b>WASD</b>＝移動 <b>右クリック</b>＝クリックした方へダッシュ <b>左クリックしながら動かす</b>＝打つ（待ってから動かす＝押さえて） <b>クリック</b>＝ストップ <b>スペース</b>＝ジャンプ</div>
+<div id="hint" class="hide">左：<b>なぞる</b>＝移動 <b>はじく</b>＝ダッシュ <b>ダブルタップ</b>＝ジャンプ　右：<b>フリックで打つ</b>（<b>↑</b>ドライブ・高い打点ならスマッシュ <b>押さえて↑</b>クリア <b>↓</b>速いドロップ・ネット <b>押さえて↓</b>遅いドロップ・ネット <b>タップ</b>ストップ（ネット前）・ブロック）<br>PC：<b>WASD</b>＝移動 <b>右クリック</b>＝クリックした方へダッシュ <b>左クリックしながら動かす</b>＝打つ（待ってから動かす＝押さえて） <b>クリック</b>＝ストップ <b>スペース</b>＝ジャンプ</div>
 <div id="start"><div id="home">
  <div class="htop">
   <div class="lvb"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="rg0"/><circle id="pRing" cx="18" cy="18" r="15.5" class="rg1"/></svg><b id="pLv"></b></div>
@@ -405,7 +405,7 @@ body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:no
  </div>
  <div class="hfoot">効果音：ElevenLabs（elevenlabs.io）</div>
 </div>
-<div id="help" class="hide"><div class="card"><p><b>ソース</b>：ホームで1つ選ぶ。選んだソースの持ち味が、試合中ずっと効く（デビルソースとマヨネーズは、続けるほど強くなり、スタミナの下の丸が段数）<br><small>効果音：ElevenLabs（elevenlabs.io）</small><br><b>左の親指</b>：なぞる＝移動　はじく＝ダッシュ（相手が打った瞬間が最速）　ダブルタップ＝ジャンプ<br><b>右の親指</b>：フリックで打つ<br>上＝ドライブ（高い打点ならスマッシュ）　押さえてから上＝クリア　下＝速いドロップ（ネット前はネット）　押さえてから下＝遅いドロップ（ネット前はスピンネット）<br><b>PC</b>：WASD＝移動　右クリック＝クリックした方へダッシュ　左クリックしながら動かす＝打つ　クリック＝ストップ　スペース＝ジャンプ</p><p style="font-size:12px">落下点の輪に外の輪が縮んで重なった瞬間に打つと100点（85点以上で PERFECT）。崩れて取ると攻めの球が打てない</p><button id="helpX">閉じる</button></div></div></div>
+<div id="help" class="hide"><div class="card"><p><b>ソース</b>：ホームで1つ選ぶ。選んだソースの持ち味が、試合中ずっと効く（デビルソースとマヨネーズは、続けるほど強くなり、スタミナの下の丸が段数）<br><small>効果音：ElevenLabs（elevenlabs.io）</small><br><b>左の親指</b>：なぞる＝移動　はじく＝ダッシュ（相手が打った瞬間が最速）　ダブルタップ＝ジャンプ<br><b>右の親指</b>：フリックで打つ<br>上＝ドライブ（高い打点ならスマッシュ）　押さえてから上＝クリア　下＝速いドロップ（ネット前はネット）　押さえてから下＝遅いドロップ（ネット前はネット）<br><b>PC</b>：WASD＝移動　右クリック＝クリックした方へダッシュ　左クリックしながら動かす＝打つ　クリック＝ストップ　スペース＝ジャンプ</p><p style="font-size:12px">落下点の輪に外の輪が縮んで重なった瞬間に打つと100点（85点以上で PERFECT）。崩れて取ると攻めの球が打てない</p><button id="helpX">閉じる</button></div></div></div>
 <div id="bdPick" class="hide"><div class="card"><div class="bdt"><b id="bdTitle"></b><button id="bdX">×</button></div><div id="bdList"></div></div></div>
 <div id="bdHud"><div class="me"></div><div class="op"></div></div>
 <div id="res" class="hide"><div class="rbox"><div id="rTitle"></div><div id="rScore"></div><div class="rgrid" id="rStats"></div><div id="rGain"></div><div class="nrow"><button id="rAgain">もう一度</button><button id="rHome" class="sub">ホームへ</button></div></div></div>
@@ -3365,7 +3365,7 @@ requestAnimationFrame(frame);
   $('uSx').textContent=q?q.n+'：'+q.d:'ソースを付けずに試合をする';{const e=$('uSx');e.style.fontSize='12px';const mx=($('u2s').offsetWidth||844)-110;if(e.scrollWidth>mx)e.style.fontSize=Math.max(8,12*mx/e.scrollWidth).toFixed(1)+'px';}
   $('uMl').innerHTML=L.map((m,k)=>{const D=MPOOL.find(x=>x.id===m.id),ok=m.p>=D.g;return '<div class="up ug" style="width:640px;height:82px;display:flex;align-items:center;padding:0 16px;gap:16px"><div style="flex:1"><div class="uo2" style="font-size:18px;line-height:24px">'+D.t+'</div><div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div class="ubar" style="width:300px"><i style="width:'+Math.min(100,100*m.p/D.g)+'%"></i></div><span class="uo1" style="font-size:14px">'+Math.min(m.p,D.g)+'/'+D.g+'</span></div></div><div class="uc" style="gap:6px;font-size:20px"><i class="ucn"></i><span class="uo2">'+D.r+'</span></div><div class="up ug '+(ok&&!m.c?'uy tp':'ugy')+' uc"'+(ok&&!m.c?' data-a="claim:'+k+'"':'')+' style="width:120px;height:46px;font-size:17px"><span class="uo2">'+(m.c?'受取ずみ':ok?'受け取る':'まだ')+'</span></div></div>';}).join('');}
  const HP=[['移動',[['なぞる','移動'],['はじく','ダッシュ（相手が打った瞬間が最速）'],['ダブルタップ','ジャンプ']],'左の親指'],
-  ['打つ',[['上にはじく','ドライブ（高い打点ならスマッシュ）'],['押さえてから上','クリア'],['下にはじく','速いドロップ（ネット前はネット）'],['押さえてから下','遅いドロップ（ネット前はスピンネット）']],'右の親指'],
+  ['打つ',[['上にはじく','ドライブ（高い打点ならスマッシュ）'],['押さえてから上','クリア'],['下にはじく','速いドロップ（ネット前はネット）'],['押さえてから下','遅いドロップ（ネット前はネット）']],'右の親指'],
   ['タイミング',[['100点','落下点の輪に外の輪が重なった瞬間に打つ'],['PERFECT','85点以上で出る'],['注意','崩れて取ると攻めの球が打てない']],'打つ瞬間'],
   ['ソース',[['えらぶ','ホームで1つだけ選ぶ'],['効き方','選んだソースの持ち味が試合中ずっと効く'],['重なる','デビルソースとマヨネーズは続けるほど強くなる']],'持ち味'],
   ['パソコン',[['WASD','移動'],['右クリック','クリックした方へダッシュ'],['左クリック＋動かす','打つ'],['クリック','ストップ'],['スペース','ジャンプ']],'キーとマウス']];let hp=0;
