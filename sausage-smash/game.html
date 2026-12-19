@@ -2544,17 +2544,17 @@ function mkNet(host,code,hk){hk=hk||{};const n={t0:Date.now(),host,code,conn:nul
   nxIn(m,n.px);
   if(m.t==='ping'){n.rch=c;try{onNet(m);}finally{n.rch=null;}return;}
   onNet(m);};
- const attach=c=>{n.conn=c;n.px=mkPx();c.on('open',()=>{n.conn=c;n.ok=true;if(host){{const f=n.fq[c.peer];if(f&&f.open)c.fast=f;}hk.bind&&hk.bind(n);n.send({t:'start',nx:n.nx||undefined});netStart();}else{try{c.send({t:'hello',n:PRF.name,pt:window.PTID||'',sq:window.DQSQ||0,nx:n.nx||undefined});}catch(e){}}});c.on('data',m=>{if(m&&m.t==='start'){hk.bind&&hk.bind(n);hk.onStart&&hk.onStart();}nxRx(m,c);});c.on('close',()=>{if(n.conn!==c)return;n.ok=false;if(!n.started){if(host)n.conn=null;hk.onClose&&hk.onClose();window.u2Closed&&window.u2Closed();return;}if(window.ssFf&&window.ssFf(n))return;if(window.ssDqFf&&window.ssDqFf(n))return;if(n.dqff)return;say('相手との接続が切れました',3000);
+ const attach=c=>{n.conn=c;n.px=mkPx();c.on('open',()=>{n.conn=c;n.ok=true;if(host){{const f=n.fq[c.peer];if(f&&f.open)c.fast=f;}if(hk.bind?hk.bind(n)===false:NET!==n){n.close();return;}n.send({t:'start',nx:n.nx||undefined});netStart();}else{try{c.send({t:'hello',n:PRF.name,pt:window.PTID||'',sq:window.DQSQ||0,nx:n.nx||undefined});}catch(e){}}});c.on('data',m=>{if(m&&m.t==='start'){if(hk.bind&&hk.bind(n)===false){n.close();return;}hk.onStart&&hk.onStart();}if(NET!==n)return;nxRx(m,c);});c.on('close',()=>{if(n.conn!==c)return;n.ok=false;if(!n.started){if(host)n.conn=null;hk.onClose&&hk.onClose();window.u2Closed&&window.u2Closed();return;}if(window.ssFf&&window.ssFf(n))return;if(window.ssDqFf&&window.ssDqFf(n))return;if(n.dqff)return;say('相手との接続が切れました',3000);
   if(!n.multi||!host)setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3200);});};   // 4人の部屋で、部屋を作った人との接続が切れた：試合を進める人がいなくなって固まるので、知らせてからホームに戻す。1対1（フレンド対戦）も、前は相手のサーブ番のまま止まって戻れなかったので、同じようにホームに戻す（2026-12-13）
  const say2=t=>{$('nst').textContent=t;try{if(!host&&window.u2Cur&&u2Cur()==='J'&&$('uJs'))$('uJs').textContent=t;}catch(x){}};   // 入る側の知らせは、今の画面（番号を入れる画面）にも出す（前は古い画面の見えない所にだけ出していて、「入っています…」のまま止まって見えた。12/17）
  const err=e=>{if(hk.onErr){hk.onErr(e);return;}const ty=(e&&e.type)||'x';try{window.ssFlog&&ssFlog('room_'+(host?'h_':'j_')+ty);}catch(x){}if(n.self||NET!==n)return;
   /* 部屋の番号を友達に送る間に画面を離れると、仲介との通信が切れて部屋が消えていた。切れたらつなぎ直し、入る側は少し待って何度か探す */
   /* 番号がもう使われている：一度開いていた部屋（画面を離れて戻った時のつなぎ直し）は、前の接続が仲介から消えるのを待って同じ番号で何度か作り直す。作った時にほかの部屋とかぶった時や、待っても空かない時は新しい番号にして、画面の番号も変える（前は黙って番号を変えていて、画面には前の番号が出たまま友達が入れなかった。12/17） */
-  if(host&&ty==='unavailable-id'&&!n.ok){const same=n.wasOpen&&(n.idr|0)<5,nc=same?code:String(1000+Math.floor(Math.random()*9000));setTimeout(()=>{if(NET!==n)return;if(window.u2Recode&&u2Recode(nc,n,same))return;startNet(true,nc);if(same&&NET&&NET!==n){NET.wasOpen=1;NET.idr=(n.idr|0)+1;}},same?2500:100);return;}
+  if(host&&ty==='unavailable-id'&&!n.ok){const same=n.wasOpen&&(n.idr|0)<5,nc=same?code:String(1000+Math.floor(Math.random()*9000));setTimeout(()=>{if(NET!==n||n.started)return;if(window.u2Recode&&u2Recode(nc,n,same))return;startNet(true,nc);if(same&&NET&&NET!==n){NET.wasOpen=1;NET.idr=(n.idr|0)+1;}},same?2500:100);return;}
   if(['network','server-error','socket-error','socket-closed','disconnected'].includes(ty)&&!n.started){n.rc=(n.rc|0)+1;if(n.rc<=20){if(!host)say2('部屋 '+code+' につなぎ直しています…');setTimeout(()=>{try{if(NET===n&&!n.self&&n.peer&&n.peer.disconnected&&!n.peer.destroyed)n.peer.reconnect();}catch(x){}},1500);return;}}
   if(!host&&ty==='peer-unavailable'&&!n.ok){if(n.jtT)return;n.jt=(n.jt|0)+1;if(n.jt<=24){say2('部屋 '+code+' をさがしています…（'+n.jt+'）');n.jtT=setTimeout(()=>{n.jtT=0;if(NET===n&&!n.self&&!n.ok&&n.peer&&!n.peer.disconnected)n.jn();},2500);return;}}
   say2(ty==='peer-unavailable'?'部屋 '+code+' が見つかりません。番号を確かめて、相手に「部屋を作る」の画面のまま待ってもらってください':'つながりません：'+((e&&(e.type||e.message))||''));};
- const fastIn=c=>{c.on('data',m=>{if(!m||!m.t)return;
+ const fastIn=c=>{c.on('data',m=>{if(!m||!m.t||NET!==n)return;   // 今の部屋でない部屋のデータは捨てる（速い通り道には打球の写しも通るので、ふつうの通り道と同じに守る）
    if(n.multi&&host){const mc=n.conns.find(x=>x.peer===c.peer);if(!mc||mc.seat==null)return;m.fs=mc.seat;
     if(m.t==='ping'){try{c.send({t:'pong',a:m.a,b:nxNow()});}catch(e){}return;}   // 遅れの問い・返事はその人とだけ。ほかの人へは回さない
     if(m.t==='pong'){nxPong(mc.px,m);onNet(m);return;}
@@ -2573,7 +2573,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
    ・相手チームの人から届いた座標は、前後左右を反転して受け取る（nFlip）
    ・CPUは部屋を作った人の端末が動かし、位置・ジャンプ・打った球を送る。点の判定も部屋を作った人の端末がする */
 const nL=q=>(q-(NET?NET.seat:0)+4)%4,nFlip=q=>(((q^(NET?NET.seat:0))&1)===1);
-function netStart(){agReset();const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
+function netStart(){
+ /* 2026-12-19：通信対戦が始まったら、裏で動いているほかの相手探しは必ず止める。前はダブルスを探したままシングルスの試合が始まると、
+    試合の途中でダブルスの4人がそろって別の試合に入れ替わり、前の試合は抜けた扱いで負けになっていた */
+ try{if(SR.on)srStop();}catch(e){}try{if(!NET.dq&&window.dqQuit)dqQuit();}catch(e){}
+ agReset();const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
  if(mu){for(let q=0;q<4;q++){const pl=P[nL(q)];pl.netPos=null;if(q===NET.seat){pl.ai=false;pl.isNet=false;}else if(NET.human[q]){pl.ai=false;pl.isNet=true;}else{pl.ai=!!NET.host;pl.isNet=!NET.host;if(NET.host)lvSet(pl,(NET.clv||[])[q]!=null?NET.clv[q]:cpuLv());}}startMatch(NET.seat&1);}
  else{P[1].ai=false;P[1].isNet=true;startMatch(NET.host?0:1);
   NET.send({t:'ping',a:performance.now()});}}   // 最初のラリーから片道の見積もりを使う
@@ -2654,14 +2658,17 @@ $('rHome').onclick=goHome;
 /* ランダムマッチ：待ち合わせ番号に誰かが待っていれば入り、いなければ自分が待つ（サーバーなし） */
 /* ランダムマッチ：裏で相手を探し続ける（見つかるまで止まらない）。探している間もCPU戦・練習ができ、つながった瞬間に対戦へ切り替える
    探している間の接続は NET に入れない（CPU戦が対人戦と取り違えられないように）。つながった時だけ NET にする */
-const SR={on:0,t0:0,n:null,end:null};
+const SR={on:0,t0:0,n:null,end:null,run:0,hc:''};
 const srSleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);SR.end=()=>{clearTimeout(t);r();};});
-function srBind(n){SR.on=0;SR.n=null;srPill();
+/* 2026-12-19：つながった部屋を試合にするのは、いま探している部屋（SR.n）だけ。探すのをやめた後の部屋・前の探しの部屋・通信対戦の最中は false を返し、
+   呼んだ側（mkNet）がその部屋を閉じる。前はどの部屋でもつながった時点で試合に入れ替えていて、試合の途中で別の人との試合が始まり、前の試合が負けになっていた */
+function srBind(n){if(!SR.on||SR.n!==n||(NET&&NET!==n&&NET.started&&!NET.stub))return false;
+ SR.on=0;SR.n=null;srPill();
  if(window.PRAC){window.PRAC=null;document.body.classList.remove('prac');}
  if(NET&&NET!==n){try{NET.close();}catch(e){}}
- B.live=false;$('res').classList.add('hide');P[0].ai=false;NET=n;say('対戦相手が見つかりました！',2200);}
-function rmTry(code){return new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};const n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f('busy'),onStart:()=>f('ok'),bind:srBind});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>f(n.started||NET===n?'ok':'busy'),5000);}).then(r=>{if(r!=='ok'&&SR.n){try{SR.n.close();}catch(e){}SR.n=null;}return r;});}
-function rmHost(code,wait){return new Promise(res=>{let done=0,opened=0;const f=r=>{if(!done){done=1;SR.end=null;SR.abort=null;res(r);}};SR.abort=()=>f('timeout');const n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>{opened=1;setTimeout(()=>f(NET===n?'ok':'timeout'),wait);},bind:x=>{srBind(x);f('ok');}});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>{if(!opened)f('fail');},8000);}).then(r=>{if(r!=='ok'&&SR.n){try{SR.n.close();}catch(e){}SR.n=null;}return r;});}
+ B.live=false;$('res').classList.add('hide');P[0].ai=false;NET=n;say('対戦相手が見つかりました！',2200);return true;}
+function rmTry(code){let n;return new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f('busy'),onStart:()=>f('ok'),bind:srBind});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>f(n.started||NET===n?'ok':'busy'),5000);}).then(r=>{if(r!=='ok'){try{n.close();}catch(e){}if(SR.n===n)SR.n=null;}return r;});}   // 閉じるのは自分が作った部屋だけ
+function rmHost(code,wait){let n;return new Promise(res=>{let done=0,opened=0;const f=r=>{if(!done){done=1;SR.end=null;SR.abort=null;res(r);}};SR.abort=()=>f('timeout');n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>{opened=1;setTimeout(()=>f(NET===n?'ok':'timeout'),wait);},bind:x=>{if(srBind(x)===false){f('timeout');return false;}f('ok');}});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>{if(!opened)f('fail');},8000);}).then(r=>{if(r!=='ok'){try{n.close();}catch(e){}if(SR.n===n)SR.n=null;}return r;});}
 function srStop(){if(!SR.on)return;SR.on=0;try{window.__sqX&&window.__sqX();}catch(e){}if(SR.end)SR.end();if(SR.n){try{SR.n.close();}catch(e){}SR.n=null;}srPill();}
 window.srStop=srStop;window.srOn=()=>!!SR.on;
 function srPill(){let b=document.getElementById('srPill');if(!SR.on){if(b)b.remove();return;}
@@ -2674,16 +2681,26 @@ setInterval(()=>{if(SR.on)srPill();},1000);
 /* ランダムマッチ（シングルス）：サーバーの列に並び、サーバーが2人を組ませる。組まれたら2人だけの部屋でつながる。
    列で10秒見つからなければ、古い版の人と当たるために従来の待ち合わせ番号（r0〜r5）ものぞく（入るだけ）。アカウントが無い時は従来どおり */
 const sqCall=b=>{try{const D=window.__spDbg;if(D&&D.A&&D.call)return D.call('sq',{v:2,...(b||{})});}catch(e){}return Promise.resolve(null);};
+const srLate=(p,ms)=>{let t;return Promise.race([p,new Promise(r=>{t=setTimeout(()=>r({late:1}),ms);})]).then(j=>{clearTimeout(t);return j;});};   // 返事が ms たっても来なければ {late:1}（探す流れは1本だけなので、返事の来ない問い合わせで止まったままにしない。2026-12-19）
+window.srLate=srLate;
 window.__sqX=()=>{try{sqCall({x:1});}catch(e){}};
-async function randomMatch(){if(SR.on)return;if(window.ssUpBlock&&ssUpBlock())return;if(NET&&!NET.started){NET.close();NET=null;}if(NET&&NET.started)return;SR.on=1;SR.t0=Date.now();RM=0;initAudio();srPill();
+async function randomMatch(){if(SR.on)return;if(window.ssUpBlock&&ssUpBlock())return;if(NET&&NET.started)return;
+ try{window.dqQuit&&dqQuit();}catch(e){}   // ダブルスの相手探し・集まり待ちは止めてから（2つ同時に探さない。ダブルス側も、始める時にシングルスの探しを止めている）
+ if(NET){NET.close();NET=null;}SR.on=1;SR.t0=Date.now();RM=0;initAudio();srPill();
  say('相手を探しています。見つかるまでCPU戦や練習で遊べます',2600);
+ /* 2026-12-19：探す流れは1本だけ。「やめる」の後、サーバーへの問い合わせの返事を待っている間（サーバーが混むと数秒かかる）にもう一度探し始めると、
+    前は古い流れも生き返って2本になり、相手が2人見つかって、始まった試合が別の人との試合に入れ替わっていた。今は、残っている流れがそのまま続きを引き受ける */
+ if(SR.run)return;SR.run=1;try{await srLoop();}finally{SR.run=0;}}
+async function srLoop(){
  while(SR.on){let m=null,qok=!!(window.__spDbg&&__spDbg.A);
-  if(qok){while(SR.on){const j=await sqCall({});if(j&&j.m){m=j.m;break;}if(!j||j.err||!('w' in j)){qok=false;break;}await srSleep(1800);}
+  if(qok){while(SR.on){const j=await srLate(sqCall({}),15000);if(j&&j.late)continue;if(j&&j.m){m=j.m;break;}if(!j||j.err||!('w' in j)){qok=false;break;}await srSleep(1800);}
    if(!SR.on){sqCall({x:1});return;}
    if(m){if(m.host){
      /* 組まれた相手が、知らせを受け取りに来ているかをサーバーに聞く（2026-12-13）。探すのをやめた直後の人・閉じた人と組まれると、前は来ない相手を20秒待っていた。6秒たっても来なければ並び直す */
-     let wt=setTimeout(async function ck(){try{if(!SR.on||!SR.abort)return;const j=await sqCall({q:m.code});if(!SR.on||!SR.abort)return;if(j&&j.gone){SR.abort();return;}if(j&&j.wait)wt=setTimeout(ck,2500);}catch(e){}},6300);
-     const h=await rmHost(m.code,20000);clearTimeout(wt);if(h==='ok'||!SR.on)return;}
+     /* 2026-12-19：聞いた返事で止めるのは、その番号の部屋だけ（SR.hc）。前は返事が遅れて届くと、次に作った別の部屋を止めることがあった */
+     SR.hc=m.code;const cur=()=>SR.on&&SR.abort&&SR.hc===m.code;
+     let wt=setTimeout(async function ck(){try{if(!cur())return;const j=await sqCall({q:m.code});if(!cur())return;if(j&&j.gone){SR.abort();return;}if(j&&j.wait)wt=setTimeout(ck,2500);}catch(e){}},6300);
+     const h=await rmHost(m.code,20000);clearTimeout(wt);if(SR.hc===m.code)SR.hc='';if(h==='ok'||!SR.on)return;}
     else{for(let k=0;k<14&&SR.on;k++){const r=await rmTry(m.code);if(r==='ok'||!SR.on)return;if(r==='busy')break;await srSleep(900);}}
     continue;}
    sqCall({x:1});}
@@ -2691,7 +2708,7 @@ async function randomMatch(){if(SR.on)return;if(window.ssUpBlock&&ssUpBlock())re
    if(!qok&&r==='empty'){const h=await rmHost(code,20000+Math.random()*10000);if(h==='ok'||!SR.on)return;if(h==='taken'){r=await rmTry(code);if(r==='ok'||!SR.on)return;}}}
   if(!qok)await srSleep(1500);}}
 $('mRand').addEventListener('click',randomMatch);
-function startNet(host,code){if(window.ssUpBlock&&ssUpBlock())return;window.srStop&&srStop();if(NET)NET.close();NET=mkNet(host,code);
+function startNet(host,code){if(window.ssUpBlock&&ssUpBlock())return;window.srStop&&srStop();try{window.dqQuit&&dqQuit();}catch(e){}if(NET)NET.close();NET=mkNet(host,code);
  if(host){const url=((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?'https://sausagesmash.com/':location.origin+location.pathname)+'?room='+code;$('nst').innerHTML='部屋 <b>'+code+'</b>　相手を待っています…　<a id="cpy" style="color:#ffd23f">リンクをコピー</a>';
   $('cpy').onclick=()=>{try{navigator.clipboard.writeText(url).then(()=>{$('nst').innerHTML='部屋 <b>'+code+'</b>　リンクをコピーしました。相手に送ってください';});}catch(e){}};}
  else $('nst').textContent='部屋 '+code+' に入っています…';}
@@ -3780,7 +3797,7 @@ requestAnimationFrame(frame);
  const IV=document.createElement('div');IV.id='frInv';document.body.appendChild(IV);let ivT=null,ivRoom='';
  for(const t of['pointerdown','pointerup','touchstart'])IV.addEventListener(t,e=>e.stopPropagation());
  let ivLead='';function invShow(n,room,lid){if(NET&&!NET.started&&!NET.ok&&NET.t0&&Date.now()-NET.t0>12000){try{NET.close();}catch(e){}NET=null;}if(phase!=='menu'||NET||(window.ssLive&&window.ssLive.on))return;ivRoom=room;ivLead=lid||'';IV.innerHTML='<span>'+esc(n)+(lid?' からパーティにさそわれました':' からさそわれました')+'</span><button class="y" data-v="1">入る</button><button class="n" data-v="0">あとで</button>';IV.classList.add('on');clearTimeout(ivT);ivT=setTimeout(()=>IV.classList.remove('on'),30000);}
- IV.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();IV.classList.remove('on');if(b.dataset.v==='1'){if(ivLead){ptJoin(ivLead);return;}if(window.u2Join)window.u2Join(ivRoom);}});
+ IV.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();IV.classList.remove('on');if(b.dataset.v==='1'){if(NET&&NET.started&&!NET.stub)return;if(ivLead){ptJoin(ivLead);return;}if(window.u2Join)window.u2Join(ivRoom);}});
  /* ---- 画面 ---- */
  const cur=()=>window.u2Cur?window.u2Cur():'';const NOTE={};
  function note(id,t){NOTE[id]=t;setTimeout(()=>{if(NOTE[id]===t){delete NOTE[id];if(cur()==='G')draw();}},4000);if(cur()==='G')draw();}
@@ -3922,7 +3939,7 @@ requestAnimationFrame(frame);
   PT.lc=c;c.on('open',()=>{try{c.send({t:'pj',id:ME,n:PRF.name,rk:(PRF.rk&&PRF.rk.eq)|0});}catch(e){}});
   c.on('data',m=>{if(!m||!m.t||PT.lc!==c)return;
    if(m.t==='ps'){PT.lead=false;PT.ld=String(m.ld||lid);PT.mem=Array.isArray(m.mem)?m.mem.slice(0,4):[];PT.md=MDN[m.md]?m.md:'vs2';PT.wait=!!m.wait;if(!PT.on)ptSet(true);else ptDraw();return;}
-   if(m.t==='pgo'&&typeof m.code==='string'&&/^(\d{4}|d\d)$/.test(m.code)){PT.wait=false;window.PTID=PT.ld;window.u2JoinAny&&window.u2JoinAny(m.code);return;}
+   if(m.t==='pgo'&&typeof m.code==='string'&&/^(\d{4}|d\d)$/.test(m.code)){PT.wait=false;if(ptBusy()){try{say('試合中なので、パーティの対戦には入りませんでした',2600);}catch(e){}return;}window.PTID=PT.ld;window.u2JoinAny&&window.u2JoinAny(m.code);return;}
    if(m.t==='pdq'){PT.wait=false;window.dqStart(String(m.g||'').replace(/\D/g,'').slice(0,8),2);return;}
    if(m.t==='pdqx'){window.dqStop(false);return;}
    if(m.t==='pfull'){ptMsg('パーティに入れませんでした');ptSet(false);return;}
@@ -3937,7 +3954,12 @@ requestAnimationFrame(frame);
   if(PT.wait){PT.wait=false;for(const x of PT.mem)x.r=false;ptCast();return;}
   if(!okN()){const d=MDN[PT.md];ptMsg(d[0]+'は'+(d[2]===d[3]?d[2]+'人':d[2]+'〜'+d[3]+'人')+'で遊べます');return;}
   PT.wait=true;for(const x of PT.mem)x.r=x.id===ME;ptCast();}
- function ptCheck(){if(!PT.lead||!PT.wait||!PT.mem.every(x=>x.r))return;PT.wait=false;for(const x of PT.mem)x.r=false;ptCast();ptStart();}
+ /* 2026-12-19：通信対戦の最中は、パーティの対戦を始めない・リーダーの部屋へ移らない。前は、相手を探したままパーティで準備OKを押し、先にランダムマッチが始まると、
+    全員の準備がそろった時にその試合を閉じてパーティの部屋へ移り、前の試合は抜けた扱いで負けになっていた */
+ const ptBusy=()=>!!(NET&&NET.started&&!NET.stub);
+ /* 準備OKを待っている間にほかの通信対戦が始まった：準備OKを取り消す（リーダーなら待つのをやめる） */
+ function ptUnready(){if(!PT.on||!PT.wait)return;if(PT.lead){PT.wait=false;for(const x of PT.mem)x.r=false;ptCast();}else{try{PT.lc.send({t:'pr',v:false});}catch(e){}}}
+ function ptCheck(){if(!PT.lead||!PT.wait||!PT.mem.every(x=>x.r))return;PT.wait=false;for(const x of PT.mem)x.r=false;ptCast();if(ptBusy()){ptMsg('試合中なので始めませんでした');return;}ptStart();}
  function ptGo(code){for(const id in PT.cs){try{PT.cs[id].send({t:'pgo',code});}catch(e){}}}
  function ptStart(){const md=PT.md,others=PT.mem.length-1;window.PTID=ME;
   if(md==='vs1'){const code=window.u2Room(false);ptGo(code);return;}
@@ -3970,25 +3992,33 @@ requestAnimationFrame(frame);
  function dqStart(g,gn){if(DQS.on||DQS.st)return;if(window.ssUpBlock&&ssUpBlock())return;if(window.srOn&&srOn())srStop();if(NET&&NET.started)return;if(NET){try{NET.close();}catch(e){}NET=null;}
   DQS.on=1;DQS.g=g||'';DQS.gn=gn===2?2:1;DQS.t0=Date.now();DQS.w=0;try{initAudio();}catch(e){}dqPill();
   if(typeof say==='function')say('相手を探しています。見つかるまでCPU戦や練習で遊べます',2600);dqPoll();}
- async function dqPoll(){if(!DQS.on)return;const j=await dqCall({g:DQS.g||undefined,gn:DQS.gn,nm:PRF.name});if(!DQS.on)return;
-  if(j.m){DQS.on=0;dqGo(j.m);return;}if(j.err==='auth'||j._s===0){}DQS.tk=setTimeout(dqPoll,2000);}
+ /* 2026-12-19：問い合わせは1本だけ（DQS.busy）。「やめる」の後、返事を待っている間にもう一度探し始めると、前は問い合わせの流れが2本になり、
+    見つかった後も古い流れの問い合わせが列に名前を残して、いない人と組まれたほかの3人が「そろわなかった」になっていた */
+ async function dqPoll(){if(!DQS.on||DQS.busy)return;const g0=DQS.g,n0=DQS.gn;let j;DQS.busy=1;try{j=await window.srLate(dqCall({g:g0||undefined,gn:n0,nm:PRF.name}),15000);}finally{DQS.busy=0;}if(!DQS.on)return;
+  if(j&&j.m&&(DQS.g!==g0||DQS.gn!==n0)){j={};}   // 返事を待つ間に、探し方（1人・2人組）を変えて探し直していた：前の探し方で見つかった分は使わない
+  if(j&&j.m){DQS.on=0;dqGo(j.m);return;}clearTimeout(DQS.tk);DQS.tk=setTimeout(dqPoll,2000);}
  function dqStop(tell){if(!DQS.on)return;DQS.on=0;clearTimeout(DQS.tk);dqCall({x:1});dqPill();
   if(tell&&DQS.gn===2&&PT.on){if(PT.lead){for(const id in PT.cs){try{PT.cs[id].send({t:'pdqx'});}catch(e){}}}else if(PT.lc){try{PT.lc.send({t:'pdqx'});}catch(e){}}}}
  function dqAbort(){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);if(NET&&!NET.started){try{NET.close();}catch(e){}NET=null;}dqPill();}
+ /* ほかの対戦（シングルスの相手探し・フレンドの部屋・始まる試合）に移る時：ダブルスの相手探しと、集まり待ちをやめる。閉じるのはダブルスの集まりの部屋だけ（2026-12-19） */
+ window.dqQuit=()=>{if(DQS.on)dqStop(true);if(DQS.st){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);if(NET&&NET.dq&&!NET.started){try{NET.close();}catch(e){}NET=null;}dqPill();}};
  /* 見つかった：席0の人が部屋を作り、ほかの3人がそこに入る。そろわなければもう一度並ぶ */
  function dqGo(m){const code=String(m.code||''),seat=m.seat|0;if(!/^q[a-z0-9]{6,12}$/.test(code))return;
-  try{if(typeof phase!=='undefined'&&phase!=='menu'&&!(NET&&NET.started))goHome();}catch(e){}
+  /* 2026-12-19：通信対戦の最中に見つかっても、今の試合を入れ替えない（前は試合の部屋を閉じないまま別の部屋に入れ替えていた）。待っているだけの部屋は閉じてから入る */
+  if(NET&&NET.started&&!NET.stub){dqPill();return;}
+  try{if(typeof phase!=='undefined'&&phase!=='menu')goHome();}catch(e){}
+  if(NET){try{NET.close();}catch(e){}NET=null;}
   if(window.PRAC){window.PRAC=null;document.body.classList.remove('prac');}
-  DQS.st='そろっています…';DQS.t0=Date.now();dqPill();if(typeof say==='function')say('対戦相手が見つかりました！',2200);
+  DQS.st='そろっています…';DQS.t0=Date.now();const gid=DQS.gid=(DQS.gid|0)+1;dqPill();if(typeof say==='function')say('対戦相手が見つかりました！',2200);   // gid＝この集まりの番号。前の集まりの入り直し・やり直しが、後の集まりや試合に手を出さないように（2026-12-19）
   const info={code,r:Array.isArray(m.r)?m.r.map(x=>ngSafe(String(x||'').slice(0,12))):[null,null,null,null]};
-  const fail=()=>{if(!DQS.st)return;const g=DQS.g,gn=DQS.gn;dqAbort();if(typeof say==='function')say('そろわなかったので、もう一度探します',2400);setTimeout(()=>dqStart(g,gn),800);};
+  const fail=()=>{if(!DQS.st||DQS.gid!==gid)return;const g=DQS.g,gn=DQS.gn;dqAbort();if(typeof say==='function')say('そろわなかったので、もう一度探します',2400);setTimeout(()=>dqStart(g,gn),800);};
   DQS.tk2=setTimeout(()=>{if(!(NET&&NET.started))fail();},35000);
   /* 4人のうち、知らせを受け取りに来ない人がいれば（探すのをやめた・閉じた）、35秒待たずに並び直す（2026-12-13） */
   clearTimeout(DQS.tk3);DQS.tk3=setTimeout(async function ck(){try{if(!DQS.st||(NET&&NET.started))return;const j=await dqCall({q:code});if(!DQS.st||(NET&&NET.started))return;if(j&&j.gone){fail();return;}if(j&&j.wait)DQS.tk3=setTimeout(ck,2500);}catch(e){}},6500);
   if(seat===0){const n=mkNet(true,code,{onErr:()=>fail()});n.multi=true;n.seat=0;n.roster=info.r.slice();n.rand=true;n.dq=info;NET=n;return;}
-  window.DQSQ=seat;let k=0;const tryJ=()=>{if(!DQS.st)return;const n=mkNet(false,code,{onErr:e=>{if(NET!==n)return;try{n.close();}catch(x){}NET=null;if(e&&e.type==='peer-unavailable'&&++k<16)setTimeout(tryJ,1500);else fail();},onClose:()=>{if(NET===n&&!n.started)fail();}});n.rand=true;n.dq=info;NET=n;};tryJ();}
+  window.DQSQ=seat;let k=0;const tryJ=()=>{if(!DQS.st||DQS.gid!==gid||(NET&&NET.started&&!NET.stub))return;const n=mkNet(false,code,{onErr:e=>{if(NET!==n)return;try{n.close();}catch(x){}NET=null;if(e&&e.type==='peer-unavailable'&&++k<16)setTimeout(tryJ,1500);else fail();},onClose:()=>{if(NET===n&&!n.started)fail();}});n.rand=true;n.dq=info;NET=n;};tryJ();}
  window.dqLobby=()=>{if(!NET||!NET.dq)return;const c=NET.roster.filter(Boolean).length;DQS.st='そろっています…';dqPill();};
- const ns2=window.netStart;window.netStart=function(){if(NET&&NET.dq&&DQS.st){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);dqPill();}return ns2.apply(this,arguments);};
+ const ns2=window.netStart;window.netStart=function(){if(NET&&NET.dq&&DQS.st){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);dqPill();}try{ptUnready();}catch(e){}try{const iv=document.getElementById('frInv');if(iv)iv.classList.remove('on');}catch(e){}return ns2.apply(this,arguments);};   // 試合が始まる時：パーティの準備OKを取り消し、出たままの招待の札を消す（試合中に押すと試合を閉じて部屋へ移っていた。2026-12-19）
  window.dqStart=dqStart;window.dqStop=dqStop;window.__dqOn=()=>!!DQS.on;window.frWatch=(id,n)=>{if(!/^\d{8}$/.test(String(id||'')))return;watch({id:String(id),n:n||''},'CL');};window.ptJoinId=(id,n)=>{if(/^\d{8}$/.test(String(id||''))&&String(id)!==ME)ptJoin(String(id),n||'');};window.dqOn=()=>!!(DQS.on||DQS.st);
  /* ---- ホームの見た目：仲間のソーセージ・名前・準備OK・モードの札・プレイボタン ---- */
  window.HX=[];const HXO=[-1.35,-2.5,1.35];   // 画面の右側（+xは画面の左）に並べる

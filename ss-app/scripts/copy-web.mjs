@@ -1,7 +1,7 @@
 // ゲームのファイル（sausagesmash.com と同じもの）をアプリの中に入れる。管理用のページと試験用のファイルは入れない
 import fs from 'node:fs'; import path from 'node:path';
 const SRC = process.env.SS_SRC || new URL('../../sausage-smash', import.meta.url).pathname, DST = 'www';
-const SKIP = new Set(['game_t.html', 't1.html', 'stats', 'reports', 'sales', '_headers', 'robots.txt', 'sitemap.xml', 'ref', 'index.html']);
+const SKIP = new Set(['game_t.html', 't1.html', 'lag.html', 'stats', 'reports', 'sales', '_headers', 'robots.txt', 'sitemap.xml', 'ref', 'index.html']);
 fs.rmSync(DST, { recursive: true, force: true }); fs.mkdirSync(DST);
 for (const n of fs.readdirSync(SRC)) { if (SKIP.has(n) || n.startsWith('.')) continue; fs.cpSync(path.join(SRC, n), path.join(DST, n), { recursive: true }); }
 fs.rmSync(path.join(DST, 'chara', 'admin.html'), { force: true });

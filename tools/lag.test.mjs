@@ -316,3 +316,39 @@ test('相手の位置：時刻の無い時は今までと同じ先読み。時�
   r = c.nxPos(pl, {x: 1, z: 2, vx: 2, vz: 0, at: 9.99, ag: 0.12});
   assert.ok(Math.abs(r[0] - (1 + 2 * 0.06)) < 1e-9);
 });
+
+test('今の部屋でない部屋に届いたデータは捨てる（ふつうの通り道も速い通り道も。打球の写しで別の試合が動かない）', () => {
+  const {c, n, main, fast} = pair1({host: false});
+  main.emit('data', {t: 'start', nx: 1});
+  n.judge = true;
+  c.rx.length = 0;
+  fast.emit('data', {t: 'hx', j: 5, p: {}, v: {}});
+  assert.equal(c.rx.length, 1);   // 今の部屋なら使う
+  assert.equal(c.rx[0].t, 'hit');
+  c.NET = {other: 1};   // 別の試合が始まった後に、前の部屋の通信が届いた
+  c.rx.length = 0;
+  fast.emit('data', {t: 'hx', j: 6, p: {}, v: {}});
+  fast.emit('data', {t: 'p', x: 1, z: 2});
+  main.emit('data', {t: 'hit', j: 7, p: {}, v: {}});
+  assert.equal(c.rx.length, 0);
+});
+
+test('部屋を作った側：bind が false を返したら、その部屋を閉じて試合を始めない（ラグ対策の印を付けても同じ）', () => {
+  const c = netCtx();
+  let closed = 0;
+  const n = c.mkNet(true, '1234', {bind: () => false});
+  n.close = () => { closed++; };
+  const peer = c.peers[0];
+  peer.emit('open');
+  const main = new FakeConn('guest');
+  peer.emit('connection', main); main.emit('open');
+  assert.equal(closed, 1);
+  assert.equal(c.starts, 0);
+  assert.equal(main.sent.filter(m => m.t === 'start').length, 0);
+  // bind が通る時は、start に nx の印を付けて始める
+  const c2 = netCtx(), n2 = c2.mkNet(true, '1234', {bind: x => { c2.NET = x; }});
+  const p2 = c2.peers[0]; p2.emit('open');
+  const m2 = new FakeConn('guest'); p2.emit('connection', m2); m2.emit('open');
+  assert.equal(c2.starts, 1);
+  assert.equal(m2.sent.find(m => m.t === 'start').nx, 1);
+});
