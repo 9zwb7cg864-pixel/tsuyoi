@@ -5803,7 +5803,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(APP&&(a==='xclaim'||a==='xshare'))return {err:'forbidden'};
   const epoch=iapEpoch,account=A;try{
   // 復帰・付与中の通信が途切れたままでも次の確認を止めない。
-  const signal=(a.startsWith('lunch')||(a==='save'&&lxBusy)||a==='adel'||a==='passcheck'||(APP&&(a==='iap'||a==='iapchk'||a==='me')))?window.AbortSignal?.timeout?.(20000):undefined;
+  const signal=(a.startsWith('lunch')||(a==='save'&&lxBusy)||a==='adel'||a==='passcheck'||a==='code'||a==='peek'||a==='take'||(APP&&(a==='iap'||a==='iapchk'||a==='me')))?window.AbortSignal?.timeout?.(20000):undefined;   // 12/19：引き継ぎ（code・peek・take）も20秒まで。前は上限が無く、サーバーが混むと「確認中…」のまま止まって見えた
   const r=await fetch(API+a,{method:'POST',signal,body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});
   let j={};try{j=await r.json();}catch(e){return {_s:0,err:'net'};}j._s=r.status;
   try{const sn=+(j.tnow||(j.xmas&&j.xmas.now));if(sn>0&&window.ssNowSet)ssNowSet(sn*1000);}catch(e){}   // サーバーの時計に合わせる（12/19。日付で決まる物を端末の日付に左右されないようにする）。tnow が無いサーバーの間は、イベントの表示用の時刻で合わせる
@@ -5898,7 +5898,12 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* 12/18：ホーム（phase が menu）でも、相手を探している・部屋やパーティにいる・ダブルスの待ちの間に開き直すと、マッチングやチームから外れていた（「マッチング中でもホームに戻る」「チームを抜けさせられた」）。その間は読み込み直しを待ち、終わってから合わせる */
  const netBusy=()=>{try{return (typeof NET!=='undefined'&&!!NET)||!!(window.srOn&&window.srOn())||!!document.getElementById('dqPill')||!!(window.PT&&PT.on);}catch(e){return false;}};
  let mgRe=0;
- async function mgLoad(){if(reloading)return;mgPend=1;try{const t0=+(sessionStorage.getItem('ss-mgT')||0);if(Date.now()-t0<60000)return;}catch(e){}
+ /* 12/19：引き継ぎのコードを頼んでいる間・出たコードを見ている間は、読み込み直さない。
+    「コードを出す」は先に保存を送る。その返事で「ほかの端末の分と合わせた」知らせが来ると、1秒あまりで開き直して、出たばかりのコードが消えていた。
+    窓を閉じた後、次の見回り（20秒おき）で読み込む（mgPend のまま）。止めるのは、頼んでから1分まで・コードが出てから5分まで（画面に出ている間だけ） */
+ let hkOn=0,hkT=0;
+ const hkHold=()=>{try{const t=Date.now();if(hkOn&&t-hkOn<60000)return true;const e=document.getElementById('hkCodeV');return !!e&&e.getClientRects().length>0&&t-hkT<300000;}catch(e){return false;}};
+ async function mgLoad(){if(reloading)return;mgPend=1;if(hkHold())return;try{const t0=+(sessionStorage.getItem('ss-mgT')||0);if(Date.now()-t0<60000)return;}catch(e){}
   const s0=canon(snap()),p0=typeof PRF!=='undefined'?JSON.stringify(PRF):'';
   /* 12/19：保存の返事を待っている間に手元が進んでいた（ガチャを引いた・買った等）時は、まだ送っていないその分を先に送る。
      前は、ここで読み込むサーバーのデータにその分が入っていないまま読み込み直して、引いたばかりの物やコインの動きが消えていた（サーバーが混んで返事が遅い時ほど起きやすい）。
@@ -5910,13 +5915,13 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   {const st=v=>{try{v=typeof v==='string'?JSON.parse(v):v;}catch(e){return JSON.stringify(v);}const f=x=>Array.isArray(x)?x.map(f):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>(o[k]=f(x[k]),o),{}):x;return JSON.stringify(f(v));};
    const L=snap(),same=[...new Set([...Object.keys(L),...Object.keys(W.p)])].filter(k=>SAVE_KEYS.has(k)).every(k=>st(L[k])===st(W.p[k]))&&(typeof PRF==='undefined'||st(JSON.stringify(PRF))===st(W.p['ss-prof']||'{}'));   // 画面が持っているデータ（PRF）も同じ時だけ。別のタブが共有の保存だけ進めた時は読み込み直す
    if(same){mgPend=0;setB(W.p,nextQ());setPT(W.pt);lastSave=canon(L);return;}}   // lastSave は手元の書き方で（キーの順番だけ違って保存をくり返さないように）
-  if(lxBusy||typeof phase!=='undefined'&&phase!=='menu'||netBusy())return;   // 試合中・マッチング中は読み込み直さない（次の保存でまた知らせが来る）
+  if(lxBusy||typeof phase!=='undefined'&&phase!=='menu'||netBusy()||hkHold())return;   // 試合中・マッチング中は読み込み直さない（次の保存でまた知らせが来る）
   try{sessionStorage.setItem('ss-mgT',String(Date.now()));}catch(e){}mgPend=0;
   applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);lastSave=canon(W.p);reloading=true;toast(cutMsg(0)||'ほかの端末のデータと合わせました');setTimeout(()=>location.reload(),1200);}
  function pull(){if(!W)return false;if(localStorage.getItem('ss-pt')===null){setPT(W.pt||0);return false;}if(!W.p||!(W.pt>getPT()))return false;if(DV&&W.pd===DV){setPT(W.pt);return false;}   /* いちばん新しい保存がこの端末のもの：読み込み直さない */
   if(canon(W.p)===canon(snap())){setPT(W.pt);lastSave=canon(W.p);if(W.m3&&!getB())adopted();return false;}
   if(W.m3&&Date.now()-mrgT>120000){mrgT=Date.now();push(true);return false;}   /* 上書きで読み込まずに、まず手元の分を送ってサーバーで足し合わせる（返事で合わせたデータを読み込む）。断られたら次は前のやり方で読み込む */
-  if(typeof phase!=='undefined'&&phase!=='menu'||netBusy())return false;   // 試合中・マッチング中は待つ（30秒後の見直し・次に画面へ戻った時に読み込む）
+  if(typeof phase!=='undefined'&&phase!=='menu'||netBusy()||hkHold())return false;   // 試合中・マッチング中は待つ（30秒後の見直し・次に画面へ戻った時に読み込む）
   /* 読み込み直しは1分に1回まで（くり返しを防ぐ） */try{const t0=+(sessionStorage.getItem('ss-pullT')||0);if(Date.now()-t0<60000){return false;}sessionStorage.setItem('ss-pullT',String(Date.now()));}catch(e){}
   try{call('bk',{p:snap(),dv:DV,why:'pull'});}catch(e){}   // 読み込む前に、手元のデータを控えとしてサーバーに残す（あとで戻せるように）
   applySnap(W.p,1);setB(W.p,nextQ());setPT(W.pt);reloading=true;lastSave=canon(W.p);toast('ほかの端末のデータを読み込みました');setTimeout(()=>location.reload(),1200);return true;}
@@ -7231,8 +7236,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      出る文は全部「コードか合言葉が違います」で、何が違うのか分からなかった。①送る前に形を確かめて理由を言う（サーバーには送らない）②欄が逆なら入れかえて送る ③返事を待つ間はボタンを止める（押した数だけ数えていた）
      ④コードは読みやすい字で5文字ずつ区切り、コピーのボタンを付ける ⑤サーバーの返事（why・left）に合わせて「コードが無い／合言葉が違う・あと何回」を分ける */
   if(k==='hkMake'){if(hkBusy)return;const pw=($('hkPw').value||'').trim(),M=t=>{const e=$('hkMsg');if(e)e.textContent=t;};if(pw.length<4){M('合言葉は4文字以上にしてください');return;}if(pw.length>32){M('合言葉は32文字までにしてください');return;}
-   const sp=el&&el.querySelector('span');hkBusy=1;if(el)el.style.opacity='.6';if(sp)sp.textContent='確認中…';M('');let j={};try{await push(true);j=await call('code',{pw});}catch(e){j={_s:0,err:'net'};}finally{hkBusy=0;if(el)el.style.opacity='';if(sp)sp.textContent='コードを出す';}
-   if(j.code){rhUp(1);hkCodeNow=String(j.code);const o=$('hkOut');if(o)o.innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div id="hkCodeV" style="font:800 25px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:2px;color:#fff;background:'+INK+';border-radius:10px;padding:3px 14px;text-shadow:none;-webkit-text-stroke:0;user-select:text;-webkit-user-select:text">'+hkCodeNow.slice(0,5)+'-'+hkCodeNow.slice(5)+'</div>'+btn('コードをコピー','hkCopy','ub',170,30,12)+'<div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center;margin-top:4px;white-space:normal;width:100%">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。<br>コードに 0・1・I・O の字は使いません。</div>';}
+   const sp=el&&el.querySelector('span');hkBusy=1;hkOn=Date.now();if(el)el.style.opacity='.6';if(sp)sp.textContent='確認中…';M('');try{const f=$('hkPw');if(f)f.blur();}catch(e){}   // 画面のキーボードを閉じる（出たコードがキーボードの下にならないように）
+   let j={};try{await Promise.race([push(true),new Promise(r=>setTimeout(r,8000))]);   // 先に今のデータを預ける。返事が遅い時は8秒で先へ進む（コードはアカウントに付くので、保存を待たなくても出せる）
+    j=await call('code',{pw});}catch(e){j={_s:0,err:'net'};}finally{hkBusy=0;hkOn=0;if(el)el.style.opacity='';if(sp)sp.textContent='コードを出す';}
+   if(j.code){rhUp(1);hkCodeNow=String(j.code);hkT=Date.now();const o=$('hkOut');if(o){o.innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div id="hkCodeV" style="font:800 25px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:2px;color:#fff;background:'+INK+';border-radius:10px;padding:3px 14px;text-shadow:none;-webkit-text-stroke:0;user-select:text;-webkit-user-select:text">'+hkCodeNow.slice(0,5)+'-'+hkCodeNow.slice(5)+'</div>'+btn('コードをコピー','hkCopy','ub',170,30,12)+'<div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center;margin-top:4px;white-space:normal;width:100%">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。<br>コードに 0・1・I・O の字は使いません。</div>';hkShow(1);setTimeout(hkShow,350);setTimeout(hkShow,900);}}
    else M(j.err==='net'||!j._s?'通信できませんでした。電波のよい所でもう一度お試しください':'うまくいきませんでした');return;}
   if(k==='hkCopy'){hkCopy(hkCodeNow);return;}
   if(k==='hkTake'){if(hkBusy)return;const raw=($('hkCode').value||'').trim(),pw0=($('hkPw2').value||'').trim(),M=t=>{const e=$('hkMsg2');if(e)e.textContent=t;};if(!raw||!pw0){M('コードと合言葉を入れてください');return;}
@@ -7317,6 +7324,18 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let gPend=null,gCred='',gPv='g';
  function gUse(j){prevAdd();setA({id:j.id,sec:j.sec});applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast(PVN()+'のデータを読み込みました。読み込み直します…');setTimeout(()=>location.reload(),900);}
  let hkPend=null,hkBusy=0,hkCodeNow='';
+ /* 12/19：出たコードが窓の下にかくれて見えなかった（横向きのスマホ。「合言葉を打ってもコードが出ない」という報告）。
+    コードは「コードを出す」のボタンの下に出るが、窓は画面の高さまでしか無く、続きは窓の中を指で送らないと見えない（送れる印も出ない）。
+    コードが出たら、コード・コピーのボタン・注意の文が見える所まで、窓の中を送る。ページ全体は動かさない（窓の中の位置だけを変える）。
+    キーボードが閉じて画面の高さが変わった後にもう一度合わせる。その間に自分で送り直した人は動かさない */
+ let hkST=-1;
+ function hkShow(first){try{const sc=$('spMi'),o=$('hkOut');if(!sc||!o||!o.firstChild)return;if(first!==1&&Math.abs(sc.scrollTop-hkST)>2)return;
+   let y=0,e=o;while(e&&e!==sc){y+=e.offsetTop;e=e.offsetParent;}if(e!==sc)return;
+   const t=Math.min(y-8,y+o.offsetHeight+12-sc.clientHeight);if(t>sc.scrollTop)sc.scrollTop=t;hkST=sc.scrollTop;}catch(e){}}
+ /* 合言葉・コードの欄でキーボードの Enter（スマホの「開く」「次へ」）を押した時も進める。前は何も起きず、横向きのスマホではボタンがキーボードの下で見えなかった。
+    かな漢字の変換を決める Enter（isComposing）では進めない */
+ document.addEventListener('keydown',e=>{try{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.repeat)return;const id=e.target&&e.target.id;if(id!=='hkPw'&&id!=='hkCode'&&id!=='hkPw2')return;e.preventDefault();
+   if(id==='hkCode'){const n=$('hkPw2');if(n)n.focus();return;}const b=document.querySelector('#spMi [data-k="'+(id==='hkPw'?'hkMake':'hkTake')+'"]');if(b)b.click();}catch(x){}});
  /* 引き継ぎコードの形：半角の英数字10文字（0・1・I・O は使わない）。全角は半角に直し、空白やハイフンは捨てる（サーバーと同じ決まり） */
  const hkNk=s=>{let t=String(s||'');try{t=t.normalize('NFKC');}catch(e){}return t.toUpperCase().replace(/[^A-Z0-9]/g,'');},hkShape=q=>/^[A-HJ-NP-Z2-9]{10}$/.test(q);
  const hkWhy=j=>{const wait=n=>'合言葉が10回合わなかったので、あと'+n+'分止めています。移す元の端末で合言葉を決め直すと、すぐ試せます';
@@ -7333,7 +7352,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const prevSave=L=>{try{localStorage.setItem('ss-acct-prev',JSON.stringify(L.slice(0,5)));}catch(e){}};
  function prevAdd(a,keep){a=a||A;if(!a||!a.id)return;const L=prevList().filter(x=>x.id!==a.id);L.unshift({id:a.id,sec:a.sec,nm:(typeof PRF!=='undefined'&&PRF.name)||'',lv:(typeof PRF!=='undefined'&&PRF.lv)|0,t:Date.now()});prevSave(L);}
  function prevDel(id){prevSave(prevList().filter(x=>x.id!==id));}
- const inp=(id,ph,ty)=>'<input id="'+id+'" type="'+(ty||'text')+'" placeholder="'+ph+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:240px;height:34px;margin-top:6px;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:700 15px system-ui;color:'+INK+';background:#fff;outline:none">';
+ const inp=(id,ph,ty)=>'<input id="'+id+'" type="'+(ty||'text')+'" placeholder="'+ph+'" enterkeyhint="'+(id==='hkCode'?'next':'go')+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:240px;height:34px;margin-top:6px;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font:700 15px system-ui;color:'+INK+';background:#fff;outline:none">';
  function HK(){return '<div class="uo3" style="font-size:20px">引き継ぎ・連携</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;text-align:center">つないだ端末どうしで、コイン・装備・ジェム・キャラが同じになります</div>'+gSec()+
   '<div class="up ugy uc tp" id="hkMore" data-k="hkMore" style="flex:none;width:220px;height:32px;margin-top:8px;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer">ほかの方法で引き継ぐ ▼</div>'+'<div id="hkOther" style="display:none;flex-direction:column;align-items:center;width:100%">'+
   '<div style="height:10px;flex:none"></div>'+(hkFresh()?HK2()+HKSEP+HK1():HK1()+HKSEP+HK2())+'</div>'+hkPrev()+btn('とじる','x','ugy',140,32,13);}
