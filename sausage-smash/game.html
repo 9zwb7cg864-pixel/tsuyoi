@@ -5203,7 +5203,10 @@ requestAnimationFrame(frame);
   /* 動画は無音なので、決まった音（鈴がずっと鳴る＋効果音、12/17）を動画の時間に合わせて鳴らす */
   const bgmK='cv_'+movie;try{initAudio();}catch(e){}sfxLoad(bgmK,'ui/'+movie+'_a.mp3?v=1');let bgm=null;
   function bgmGo(){
-   if(bgm||!ac||ac.state!=='running'||!SB[bgmK]||intro.ended||!intro.parentNode)return;
+   /* 動画の間に音の出口を作り直した時（acNew、12/19）：前の出口で鳴っていた曲は止まっているので、新しい出口で動画の今の位置からつなぎ直す */
+   if(bgm&&bgm.context===ac)return;
+   if(!ac||ac.state!=='running'||!SB[bgmK]||intro.ended||!intro.parentNode)return;
+   if(bgm){try{bgm.stop();}catch(e){}bgm=null;}
    const off=Math.max(0,intro.currentTime);if(off>SB[bgmK].duration-.3)return;
    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[bgmK];g.gain.value=.9;s.connect(g);g.connect(mOut());s.start(0,off);bgm=s;sources.push(s);
   }
