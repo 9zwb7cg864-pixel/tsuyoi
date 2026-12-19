@@ -217,22 +217,52 @@ test('1対1：相手も新しい通信なら、遅れの問いと打球の写し
   assert.equal(z.fast.sent[0].ts, undefined);
 });
 
-test('1対1：速い通り道で来た打球の写しは hit として1回だけ使う。使った打球の写しは捨てる', () => {
+test('1対1：速い通り道で来た打球の写しは hit として1回だけ使う。使った打球の写し（番号も打った時刻も同じ）は捨てる', () => {
   const {c, n, main, fast} = pair1({host: false});
   main.emit('data', {t: 'start', nx: 1});
   c.rx.length = 0;
-  fast.emit('data', {t: 'hx', j: '1/0/1', p: {}, v: {}});
+  fast.emit('data', {t: 'hx', j: '1/0/1', ts: 100, p: {}, v: {}});
   assert.equal(c.rx.length, 0);   // 判定の作り（judge）になる前は使わない
   n.judge = true;
-  fast.emit('data', {t: 'hx', j: '1/0/1', p: {}, v: {}});
+  fast.emit('data', {t: 'hx', j: '1/0/1', ts: 100, p: {}, v: {}});
   assert.equal(c.rx[0].t, 'hit'); assert.equal(c.rx[0].xp, 1);
-  n.hjOk = '1/0/1';   // 試合の計算がこの打球を使った
-  main.emit('data', {t: 'hit', j: '1/0/1', p: {}, v: {}}); fast.emit('data', {t: 'hx', j: '1/0/1', p: {}, v: {}});
+  assert.equal(c.rx[0].jk, '1/0/1@100');   // 打球の印は知らせ自身に付ける（数えない印＝記録の JSON には出ない）
+  assert.ok(!JSON.stringify(c.rx[0]).includes('jk'));
+  n.hjA = [c.rx[0].jk];   // 試合の計算がこの打球を使った（onNet の hit で NET.hjA に m.jk を足す）
+  main.emit('data', {t: 'hit', j: '1/0/1', ts: 100, p: {}, v: {}}); fast.emit('data', {t: 'hx', j: '1/0/1', ts: 100, p: {}, v: {}});
   assert.equal(c.rx.length, 1);
-  main.emit('data', {t: 'hit', j: '1/0/2', p: {}, v: {}});
+  main.emit('data', {t: 'hit', j: '1/0/2', ts: 900, p: {}, v: {}});
   assert.equal(c.rx.length, 2); assert.equal(c.rx[1].xp, undefined);
-  fast.emit('data', {t: 'px', j: '1/0/2', w: 'me'});
-  assert.equal(c.rx[2].t, 'pt');
+  fast.emit('data', {t: 'px', j: '1/0/2', w: 'me', jk: 'x'});
+  assert.equal(c.rx[2].t, 'pt'); assert.equal(c.rx[2].jk, undefined);   // 通信で届いた jk は信じない
+});
+
+test('1対1：「サーブからやり直し」で同じ番号のサーブを打ち直した時は、写しとまちがえて捨てない', () => {
+  const {c, n, main, fast} = pair1({host: true});
+  main.emit('data', {t: 'hello', n: 'x', nx: 1});
+  n.judge = true; c.rx.length = 0;
+  // 相手のサーブ（番号 1/3/1）を使った後で通信がとぎれ、サーブからやり直し（点数は同じ＝番号も同じ）
+  fast.emit('data', {t: 'hx', j: '1/3/1', ts: 5000, type: 'long', p: {}, v: {}});
+  main.emit('data', {t: 'p', x: 1, z: 1, ts: 5010});   // 打球を使う前に位置が届いても、打球の印は打球の知らせに残る
+  n.hjA = [c.rx[0].jk];
+  main.emit('data', {t: 'hit', j: '1/3/1', ts: 5000, type: 'long', p: {}, v: {}});   // とぎれる前の同じ打球（遅れて届いた）：捨てる
+  assert.equal(c.rx.length, 2);
+  // やり直しのサーブ：番号は同じ 1/3/1 だが打った時刻がちがう＝使う（前は番号だけで比べて捨て、サーブ待ちのまま止まっていた）
+  fast.emit('data', {t: 'hx', j: '1/3/1', ts: 9200, type: 'long', p: {}, v: {}});
+  assert.equal(c.rx.length, 3); assert.equal(c.rx[2].xp, 1); assert.equal(c.rx[2].jk, '1/3/1@9200');
+  n.hjA.push(c.rx[2].jk);
+  main.emit('data', {t: 'hit', j: '1/3/1', ts: 9200, type: 'long', p: {}, v: {}}); fast.emit('data', {t: 'hx', j: '1/3/1', ts: 9200, type: 'long', p: {}, v: {}});
+  main.emit('data', {t: 'hit', j: '1/3/1', ts: 5000, type: 'long', p: {}, v: {}});   // やり直しの前の打球の写しも、まだ捨てる（使った印を最近8つ覚える）
+  assert.equal(c.rx.length, 3);
+  // 時刻の無い打球（新しい通信でない相手。写しは来ない）は、番号が同じでも捨てない
+  n.hjA = [];
+  main.emit('data', {t: 'hit', j: '1/4/1', type: 'long', p: {}, v: {}});
+  assert.equal(c.rx[3].jk, undefined);
+  main.emit('data', {t: 'hit', j: '1/4/1', type: 'long', p: {}, v: {}});
+  assert.equal(c.rx.length, 5);
+  // 試合の計算は、使った打球の印を知らせ自身（m.jk）から取る。記録中は知らせを写して次のコマまで待たせるので、写しにも印を付け直す
+  assert.match(game, /if\(!acceptShot\(m\)\)return;if\(m\.jk\)\{const a=NET\.hjA\|\|\(NET\.hjA=\[\]\);a\.push\(m\.jk\);if\(a\.length>8\)a\.shift\(\);\}/);
+  assert.match(game, /const c=JSON\.parse\(JSON\.stringify\(m\)\);if\(m\.jk!=null\)Object\.defineProperty\(c,'jk',\{value:m\.jk\}\);INQ\.push\(\['n',\[c,/);
 });
 
 test('位置の通り道が詰まっている時は、古い位置を送らずに捨てる（打球は必ず送る）', () => {
