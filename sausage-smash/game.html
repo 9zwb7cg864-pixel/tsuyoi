@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=48;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=49;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2729,7 +2729,7 @@ function mkNet(host,code,hk){hk=hk||{};const n={t0:Date.now(),host,code,conn:nul
  if(!window.Peer){$('nst').textContent='通信の部品を読み込めませんでした';return n;}
  /* 最大4人の部屋（ダブルス）：部屋を作った人が中継役。席は 0＝作った人、2＝その味方、1・3＝相手チーム。空いた席はCPU */
  n.clv=[0,1,2,3].map(()=>cpuLv());const lobby=()=>{for(const c of n.conns){try{c.send({t:'lobby',you:c.seat,r:n.roster,cl:n.clv,fs:0,nx:n.nx||undefined});}catch(e){}}window.u2Lobby&&window.u2Lobby();};n.lobby=lobby;
- n.go=()=>{if(!host||!n.multi||n.started)return;n.human=[1,0,0,0];for(const c of n.conns)n.human[c.seat]=1;for(const c of n.conns){try{c.send({t:'start',mu:1,you:c.seat,h:n.human,r:n.roster,fs:0,nx:n.nx||undefined});}catch(e){}}netStart();};
+ n.go=()=>{if(!host||!n.multi||n.started||NET!==n)return;/* NET!==n：もう今の部屋ではない（やめた・ほかに移った・リプレイに置きかわった）部屋では始めない。始めると netStart が今の NET の方を始めてしまう（2026-12-20） */n.human=[1,0,0,0];for(const c of n.conns)n.human[c.seat]=1;for(const c of n.conns){try{c.send({t:'start',mu:1,you:c.seat,h:n.human,r:n.roster,fs:0,nx:n.nx||undefined});}catch(e){}}netStart();};
  /* 受けた知らせの時刻（相手の時計）を自分の時計に直す（tl）。通信で届いた tl・el は信じない */
  const nxIn=(m,px)=>{const ts=m.ts;if(ts!==undefined)delete m.ts;if(m.tl!==undefined)delete m.tl;if(m.el!==undefined)delete m.el;
   if(n.nx&&px&&px.nx&&px.off!=null&&typeof ts==='number'&&isFinite(ts))m.tl=ts-px.off;};
@@ -3827,7 +3827,13 @@ requestAnimationFrame(frame);
   return tx('readwrite',s=>{nw.forEach(r=>s.put(r));}).then(()=>tx('readonly',s=>s.getAllKeys())).then(k2=>{k2.sort();const old=k2.slice(0,Math.max(0,k2.length-50)),ids=new Set(nw.map(r=>r.id)),drop=old.filter(k=>ids.has(k)).length;return (old.length?tx('readwrite',s=>{old.forEach(k=>s.delete(k));}):Promise.resolve()).then(()=>nw.length-drop);});});
  /* リプレイ */
  let keep=null,RPGO=0;
- function rpStart(d,at){keep=keep||{tu:Object.assign({},TU),sx:SEQX};Object.assign(TU,d.tu||{});SEQX=JSON.parse(JSON.stringify(d.sx||{}));
+ /* 本物の対戦の通信（部屋で待つ・ダブルスの4人の集まり待ち・試合）がある時は、リプレイも観戦も始めない。
+    通信対戦のリプレイは NET をリプレイ用の仮のもの（stub）に置きかえるので、本物の部屋の知らせ（試合開始など）が「今の部屋ではない」として捨てられ、
+    ダブルスで相手がそろうのを待つ間にリプレイを開くと、自分だけ試合に入れず、ほかの3人だけで試合が始まっていた（ペアも負けになる。2026-12-20） */
+ const rpNg=()=>!!((NET&&!NET.stub)||(window.dqGath&&window.dqGath()));
+ const rpNgSay=()=>{const t='対戦の準備中です。リプレイは試合のあとで見てください';try{if(window.spToast)window.spToast(t);else say(t,2600);}catch(e){}};
+ function rpStart(d,at){if(d&&d.net&&NET&&!NET.stub)return false;   // 本物の通信を置きかえない（入口の rpNg で止めているが、念のためここでも）
+  keep=keep||{tu:Object.assign({},TU),sx:SEQX};Object.assign(TU,d.tu||{});SEQX=JSON.parse(JSON.stringify(d.sx||{}));
   const lv=RP&&RP.live?{live:1,known:RP.known,kt:RP.kt,back:RP.back,who:RP.who,bye:RP.bye}:{};RP=Object.assign({d,i:0,s:[0],k:[0,0],spd:RP?RP.spd:1,pause:false,end:false,seek:false},lv);window.__RP=RP;
   if(d.net)NET={ok:true,stub:true,multi:d.net.multi,seat:d.net.seat,host:d.net.host,human:d.net.human,roster:d.net.roster||[],lat:0.05,started:true,send(){},close(){},go(){}};else if(NET&&NET.stub)NET=null;
   try{dblSet(d.dbl);}catch(e){}MODE=d.mode;P.forEach((q,i)=>{const c=d.pl[i];if(!c)return;q.ai=c.ai;q.isNet=c.isNet;q.pro=c.pro;q.ace=!!c.ace;q.lv=c.lv!=null?c.lv:1;q.cl=c.cl!=null?c.cl:null;q.netPos=null;});
@@ -3894,7 +3900,7 @@ requestAnimationFrame(frame);
  const fm=t=>{const s=Math.floor(t/120);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
  function rpBar(){if(!RP||RP.seek)return;if(RP.live){$('rpL').textContent=RP.end?'試合が終わりました':(RP.who||'')+' を観戦中';return;}$('rpP').textContent=RP.end?'▶ もう一度':RP.pause?'▶':'||';if(drag)return;skSet(Math.min(1,TICK/Math.max(1,RP.d.ticks)));$('rpL').textContent=fm(Math.min(TICK,RP.d.ticks))+' / '+fm(RP.d.ticks);}
  function rpUI(on){if(!on&&STND.on){STND.set(false);}const w=$('rpW');if(w)w.classList.toggle('on',STND.on);bar.classList.toggle('on',on);tag.classList.toggle('on',on);const lv=!!(RP&&RP.live);bar.classList.toggle('lv',lv);tag.textContent=lv?'LIVE':'REPLAY';if(on)rpBar();}
- window.ssReplay=id=>{try{initAudio();}catch(e){}return tx('readonly',s=>s.get(id)).then(d=>{if(d)rpStart(d,0);});};   // 押した瞬間に音を使える状態にする（iPhoneは押した時しか音を出せない）
+ window.ssReplay=id=>{try{initAudio();}catch(e){}if(rpNg()){rpNgSay();return Promise.resolve();}return tx('readonly',s=>s.get(id)).then(d=>{if(!d)return;if(rpNg()){rpNgSay();return;}rpStart(d,0);});};   // 押した瞬間に音を使える状態にする（iPhoneは押した時しか音を出せない）。読み込みの間に対戦が見つかった時も始めない
  const sr0=window.showResult;window.showResult=function(win){if(RP){RP.end=true;rpBar();return;}try{if(!DEMO&&phase==='over')rpWin(!!win);}catch(e){}return sr0.apply(this,arguments);};
  const gh0=window.goHome;window.goHome=function(){if(RP&&!RP._out){const r=RP;r._out=1;RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;rpUI(false);}REC=null;return gh0.apply(this,arguments);};
 
@@ -3946,7 +3952,8 @@ requestAnimationFrame(frame);
  /* 流れ：①入力だけを先に最後まで流して、効果音の鳴る時刻を集める → ②音を1本にまとめる → ③頭から描きながら、映像と音を少しずつ一緒に書き込む
     音は必ず AAC（iPhone の写真アプリで鳴る形式）。端末に AAC の圧縮がない時は、同梱の圧縮の部品を使う */
  let aacReg=false;
- async function rpExport(){if(!RP||EX||RP.seek)return;const d=RP.d,live=!!RP.live,end=live?(RP.kt||RP.known):d.ticks+60;if(!(end>120))return;
+ async function rpExport(){if(!RP||EX||RP.seek)return;if(rpNg()){rpNgSay();return;}const d=RP.d,live=!!RP.live,end=live?(RP.kt||RP.known):d.ticks+60;if(!(end>120))return;
+  const gone=()=>!RP||rpNg();   // 書き出しの途中で対戦が見つかり、リプレイが閉じられた（goHome）：書き出しをやめる。続けると、閉じた後にリプレイを開き直して本物の通信を置きかえてしまう
   if(!window.VideoEncoder||!window.VideoFrame){exUI('msg','この端末では動画にできません');return;}
   const W=1280,H=720,BR=4e6,wait=ms=>new Promise(r=>setTimeout(r,ms));exUI('run',0);try{initAudio();}catch(e){}
   let MB=null;try{MB=window.Mediabunny||(window.Mediabunny=await import('./mediabunny.min.mjs?v=1'));if(!(await MB.canEncodeVideo('avc',{width:W,height:H,bitrate:BR})))MB=null;}catch(e){MB=null;}
@@ -3958,12 +3965,13 @@ requestAnimationFrame(frame);
   try{
    /* ① 効果音の時刻を集める（描かない） */
    rpStart(d,0);RP.pause=true;
-   while(TICK<N*2&&!EX.stop){let n=0;while(TICK<N*2&&n<1500){tick();n++;}exUI('run',0.04*TICK/(N*2));await wait(0);}
+   while(TICK<N*2&&!EX.stop){if(gone()){EX.stop=true;break;}let n=0;while(TICK<N*2&&n<1500){tick();n++;}exUI('run',0.04*TICK/(N*2));await wait(0);}
    /* ② 音を1本にまとめる */
    if(aOK&&!EX.stop){try{for(let i=0;i<30&&!Object.keys(SB).length;i++)await wait(100);
      const oa=new OAC(2,Math.ceil(N/60*SR)+SR/4,SR);for(const [t,k2,vol,rate] of SLOG){if(!SB[k2])continue;const s=oa.createBufferSource(),gn=oa.createGain();s.buffer=SB[k2];s.playbackRate.value=rate;gn.gain.value=vol;s.connect(gn);gn.connect(oa.destination);s.start(Math.max(0,t));}
      abuf=await new Promise((ok,ng)=>{oa.oncomplete=e=>ok(e.renderedBuffer);const p=oa.startRendering();if(p&&p.then)p.then(ok,ng);});}catch(e){console.warn('rp audio',e);abuf=null;}}
    /* ③ 描きながら書き込む */
+   if(!EX.stop&&gone())EX.stop=true;
    if(!EX.stop){EX.pass=2;EX.rally=0;EX.fireT=-1;EX.why=-99;EX.big=null;EX.kmAt=undefined;
     out=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
     const vs=new MB.CanvasSource(oc,{codec:'avc',bitrate:BR,keyFrameInterval:2});out.addVideoTrack(vs,{frameRate:60});
@@ -3972,7 +3980,7 @@ requestAnimationFrame(frame);
     rpStart(d,0);RP.pause=true;renderer.setPixelRatio(1);renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();
     let now=performance.now(),ap=0;last=now;const L=abuf?abuf.getChannelData(0):null,R=abuf?abuf.getChannelData(1):null;
     const aud=async to=>{to=Math.min(to,L.length);if(to<=ap)return;const b=new AudioBuffer({length:to-ap,numberOfChannels:2,sampleRate:SR});b.copyToChannel(L.subarray(ap,to),0);b.copyToChannel(R.subarray(ap,to),1);ap=to;await as.add(b);};
-    for(;f<N&&!EX.stop;f++){tick();tick();hudStep();now+=1000/60;frame0(now);g.drawImage(cv,0,0,W,H);hudDraw(g,W,H);
+    for(;f<N&&!EX.stop;f++){if(gone()){EX.stop=true;break;}tick();tick();hudStep();now+=1000/60;frame0(now);g.drawImage(cv,0,0,W,H);hudDraw(g,W,H);
      await vs.add(f/60,1/60);if(as&&(f%30===29||f===N-1))await aud(f===N-1?L.length:Math.round((f+1)/60*SR));
      if(f%3===0){exUI('run',0.04+f/N*0.95);await wait(0);}}
     if(EX.stop){try{await out.cancel();}catch(e){}}else{await out.finalize();exBlob=new Blob([out.target.buffer],{type:'video/mp4'});}}
@@ -3983,7 +3991,7 @@ requestAnimationFrame(frame);
   else{const sec=Math.round(N/60);exUI('done',Math.floor(sec/60)+'分'+String(sec%60).padStart(2,'0')+'秒・'+(exBlob.size/1048576).toFixed(1)+'MB・60fps'+(abuf?'':'（音なし）'));}}
  window.ssExport=rpExport;
  /* 観戦：相手の端末から届く記録を、届いた所までだけ進める（だいたい1秒遅れ） */
- window.ssLive={start(d,tk,o){d.ev=d.ev||[];RP=null;RP={live:1,known:tk,kt:tk,back:o&&o.back,who:o&&o.who,bye:o&&o.bye};rpStart(d,0);rpSeek(Math.max(0,tk-120),true);},
+ window.ssLive={start(d,tk,o){if(rpNg()){try{o&&o.bye&&o.bye();}catch(e){}rpNgSay();return;}d.ev=d.ev||[];RP=null;RP={live:1,known:tk,kt:tk,back:o&&o.back,who:o&&o.who,bye:o&&o.bye};rpStart(d,0);rpSeek(Math.max(0,tk-120),true);},
   feed(ev,tk){if(!RP||!RP.live)return;for(const e of ev)RP.d.ev.push(e);RP.known=Math.max(RP.known,tk);RP.kt=Math.max(RP.kt||0,tk);},
   over(){if(RP&&RP.live){RP.known=1e9;}},
   get on(){return !!(RP&&RP.live);},stop(){rpStop();}};
@@ -4310,14 +4318,15 @@ requestAnimationFrame(frame);
   DQS.st='そろっています…';DQS.t0=Date.now();const gid=DQS.gid=(DQS.gid|0)+1;dqPill();if(typeof say==='function')say('対戦相手が見つかりました！',2200);   // gid＝この集まりの番号。前の集まりの入り直し・やり直しが、後の集まりや試合に手を出さないように（2026-12-19）
   const info={code,r:Array.isArray(m.r)?m.r.map(x=>ngSafe(String(x||'').slice(0,12))):[null,null,null,null]};
   const fail=()=>{if(!DQS.st||DQS.gid!==gid)return;const g=DQS.g,gn=DQS.gn;dqAbort();if(typeof say==='function')say('そろわなかったので、もう一度探します',2400);setTimeout(()=>dqStart(g,gn),800);};
-  DQS.tk2=setTimeout(()=>{if(!(NET&&NET.started))fail();},35000);
+  const live=()=>!!(NET&&NET.started&&!NET.stub);   // 本物の試合が始まった（リプレイ用の仮の NET は started でも数えない。数えると、そろわない時に並び直さず「そろっています…」のまま残っていた。2026-12-20）
+  DQS.tk2=setTimeout(()=>{if(!live())fail();},35000);
   /* 4人のうち、知らせを受け取りに来ない人がいれば（探すのをやめた・閉じた）、35秒待たずに並び直す（2026-12-13） */
-  clearTimeout(DQS.tk3);DQS.tk3=setTimeout(async function ck(){try{if(!DQS.st||(NET&&NET.started))return;const j=await dqCall({q:code});if(!DQS.st||(NET&&NET.started))return;if(j&&j.gone){fail();return;}if(j&&j.wait)DQS.tk3=setTimeout(ck,2500);}catch(e){}},6500);
+  clearTimeout(DQS.tk3);DQS.tk3=setTimeout(async function ck(){try{if(!DQS.st||live())return;const j=await dqCall({q:code});if(!DQS.st||live())return;if(j&&j.gone){fail();return;}if(j&&j.wait)DQS.tk3=setTimeout(ck,2500);}catch(e){}},6500);
   if(seat===0){const n=mkNet(true,code,{onErr:()=>fail()});n.multi=true;n.seat=0;n.roster=info.r.slice();n.rand=true;n.dq=info;NET=n;return;}
   window.DQSQ=seat;let k=0;const tryJ=()=>{if(!DQS.st||DQS.gid!==gid||(NET&&NET.started&&!NET.stub))return;const n=mkNet(false,code,{onErr:e=>{if(NET!==n)return;try{n.close();}catch(x){}NET=null;if(e&&e.type==='peer-unavailable'&&++k<16)setTimeout(tryJ,1500);else fail();},onClose:()=>{if(NET===n&&!n.started)fail();}});n.rand=true;n.dq=info;NET=n;};tryJ();}
  window.dqLobby=()=>{if(!NET||!NET.dq)return;const c=NET.roster.filter(Boolean).length;DQS.st='そろっています…';dqPill();};
  const ns2=window.netStart;window.netStart=function(){if(NET&&NET.dq&&DQS.st){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);dqPill();}try{ptUnready();}catch(e){}try{const iv=document.getElementById('frInv');if(iv)iv.classList.remove('on');}catch(e){}return ns2.apply(this,arguments);};   // 試合が始まる時：パーティの準備OKを取り消し、出たままの招待の札を消す（試合中に押すと試合を閉じて部屋へ移っていた。2026-12-19）
- window.dqStart=dqStart;window.dqStop=dqStop;window.__dqOn=()=>!!DQS.on;window.frWatch=(id,n)=>{if(!/^\d{8}$/.test(String(id||'')))return;watch({id:String(id),n:n||''},'CL');};window.ptJoinId=(id,n)=>{if(/^\d{8}$/.test(String(id||''))&&String(id)!==ME)ptJoin(String(id),n||'');};window.dqOn=()=>!!(DQS.on||DQS.st);
+ window.dqStart=dqStart;window.dqStop=dqStop;window.__dqOn=()=>!!DQS.on;window.frWatch=(id,n)=>{if(!/^\d{8}$/.test(String(id||'')))return;watch({id:String(id),n:n||''},'CL');};window.ptJoinId=(id,n)=>{if(/^\d{8}$/.test(String(id||''))&&String(id)!==ME)ptJoin(String(id),n||'');};window.dqOn=()=>!!(DQS.on||DQS.st);window.dqGath=()=>!!DQS.st;   // dqGath＝相手が見つかって4人の集まりを待っている間（リプレイを開かせない）
  /* ---- ホームの見た目：仲間のソーセージ・名前・準備OK・モードの札・プレイボタン ---- */
  window.HX=[];const HXO=[-1.35,-2.5,1.35];   // 画面の右側（+xは画面の左）に並べる
  const pst=document.createElement('style');pst.textContent='#ptTag{position:fixed;inset:0;pointer-events:none;z-index:2}#ptTag div{position:absolute;transform:translate(-50%,-100%);text-align:center;font:400 14px "LIL","Hiragino Sans",system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 '+INK+',0 0 3px '+INK+';white-space:nowrap}#ptTag b{display:inline-block;margin-top:2px;font-size:11px;padding:1px 8px;border:2px solid '+INK+';border-radius:8px;background:#5dff8a;color:'+INK+';text-shadow:none}#ptTag b.w{background:#8a84a8;color:#fff}'+
