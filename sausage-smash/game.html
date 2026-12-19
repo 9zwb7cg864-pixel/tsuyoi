@@ -2520,12 +2520,14 @@ const MPOOL=[{id:'perf',t:'PERFECTを10回',g:10,r:60},{id:'smp',t:'スマッシ
    端末の日付を変えると、ミッションの入れ替わりや広告の回数が何度でも元にもどった（広告のコインを1日3回をこえて受け取れた）。
    サーバーの返事に入っている時刻に合わせ、合わせた後は、端末の時計を変えても動かない時計（performance.now）で進める。
    ssNow()＝今の時刻（ms）。まだ合わせていない間は「端末の時計＋前に合わせた時のずれ」。
-   ssSure()＝合わせ終わった（10秒待っても通信できない時は、端末の時計のまま進める）。日付が変わった時の入れ替えは、ssSure() になってから行う */
+   ssSure()＝合わせ終わった（10秒待っても通信できない時は、端末の時計のまま進める）。日付が変わった時の入れ替えは、ssSure() になってから行う。
+   ssSynced()＝サーバーの時刻に本当に合わせ終わった */
 (function(){let ok=0,s0=0,p0=0,off=0,sv=0;const K='ss-toff',T0=performance.now();
  try{const v=+localStorage.getItem(K);if(isFinite(v)&&Math.abs(v)<800*86400e3){off=v;sv=v;}}catch(e){}
  const fire=()=>{try{window.dispatchEvent(new Event('ss-clock'));}catch(e){}};
  window.ssNow=()=>ok?s0+(performance.now()-p0):Date.now()+off;
  window.ssSure=()=>!!ok||performance.now()-T0>10000;
+ window.ssSynced=()=>!!ok;   // サーバーの時刻に本当に合わせ終わった（ssSure は、10秒待っても通信できない時も true になる）
  window.ssNowSet=ms=>{ms=+ms;if(!(ms>1.7e12))return;const was=ok,cur=ok?s0+(performance.now()-p0):0;
   if(!ok||ms>cur||cur-ms>5000){s0=ms;p0=performance.now();ok=1;}   // サーバーの時刻は秒までなので、進んでいる方に合わせる（返事のたびに行ったり来たりしない）。5秒より先に進んでいたら合わせ直す
   off=s0+(performance.now()-p0)-Date.now();if(Math.abs(off-sv)>2000){sv=off;try{localStorage.setItem(K,String(Math.round(off)));}catch(e){}}
@@ -5464,11 +5466,15 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  function give(n){try{PRF.coin+=n;pfSave();if(typeof homeDraw==='function')homeDraw();}catch(e){}ft('tvw');
   try{const d=window.__spDbg;if(d&&d.push)d.push(true);}catch(e){}
   try{if(window.sfx)sfx('point');}catch(e){}say(n+'コインを受け取りました（今日あと'+left()+'回）');}
- /* 受け取り待ちを、古い順に1つずつサーバーに聞く */
+ /* 受け取り待ちを、古い順に1つずつサーバーに聞く。
+    「1日たった分は捨てる」は、入れた時刻も今の時刻もサーバーの時計の時だけ見る。時計を合わせる前に入れた分（u）は、入れた時刻が端末の時計なので、
+    合わせ終わった時に「今」に付け直す（端末の時計が何日か遅れていると、合った時に「1日たった」と見えて、聞く前に捨てていた） */
  let fl=0;
+ const synced=()=>!window.ssSynced||ssSynced();
+ function restamp(){if(!synced())return;const Q=qLoad();let ch=0;for(const x of Q)if(x.u){x.t=Math.round(now());delete x.u;ch=1;}if(ch)qSave(Q);}
  async function flush(tell){if(fl)return;const d=acc();if(!d){if(tell)say(NG);return;}fl=1;let net=0;
-  try{for(let i=0;i<8;i++){const it=mine()[0];if(!it)break;
-    if(now()-it.t>864e5){qDrop(it.k);continue;}   // 1日たった分は受け取れない
+  try{for(let i=0;i<8;i++){restamp();const it=mine()[0];if(!it)break;
+    if(!it.u&&synced()&&now()-it.t>864e5){qDrop(it.k);continue;}   // 1日たった分は受け取れない
     if(window.__pfLock)break;   // データを読み込み直している間は足さない（開き直した後に受け取る）
     const j=await d.call('tvc',{k:it.k});
     if(window.__pfLock||gone.has(it.k))break;
@@ -5480,7 +5486,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   }catch(e){}fl=0;if(net&&tell)say(NG);draw();}
  /* 見終わった：受け取り待ちに入れて、すぐサーバーに聞く */
  const rid=()=>{let s='';try{const a=new Uint8Array(9);crypto.getRandomValues(a);for(const b of a)s+=(b%36).toString(36);}catch(e){s=Math.random().toString(36).slice(2,11);}return ('tv'+s+'000000').slice(0,11);};
- function won(){const Q=qLoad();if(Q.length>=6)return;const d=acc();Q.push({k:rid(),t:Math.round(now()),a:d?d.A.id:''});qSave(Q);draw();flush(1);}
+ function won(){const Q=qLoad();if(Q.length>=6)return;const d=acc(),it={k:rid(),t:Math.round(now()),a:d?d.A.id:''};if(!synced())it.u=1;Q.push(it);qSave(Q);draw();flush(1);}
  /* 窓を開いた時に、今日の回数をサーバーに聞く（ほかの端末で受け取った分も数に入れる）。返事を待つのは 2.5 秒まで */
  async function ask(){const d=acc();if(!d)return;const my=++asking;draw();let j=null;
   try{j=await Promise.race([d.call('tvc',{q:1}),new Promise(r=>setTimeout(()=>r(null),2500))]);}catch(e){}
@@ -8069,7 +8075,18 @@ if(m&&m.t==='ffend'){try{
 
  /* ---------- 保存：PRF.bp={s:シーズン,p:ポイント,cf:{段:1},cp:{段:1},dn:{d:日,n:配った数,a:全部ボーナス}} ---------- */
  /* 12/19：シーズンの切りかえは、時計を合わせ終わってから・先へ進む時だけ（端末の日付が先にずれていると、開いた時にパスが次のシーズンの空の物に置きかわり、サーバーにもそれが残っていた） */
- function bp(){const s=seaN();if(!PRF.bp||typeof PRF.bp!=='object'||(!(PRF.bp.s>=s)&&sure()))PRF.bp={s,p:0,cf:{},cp:{},dn:{d:'',n:0,a:0}};return PRF.bp;}
+ /* まだ記録が無い時（はじめての人）も、時計を合わせ終わるまでは PRF に作らない。前は端末の時計で作っていたので、端末の日付が先にずれていると、
+    開いた直後に次のシーズンの記録ができて、時計が合った後もそのまま残っていた（先へ進む時しか切りかえないため）。
+    合わせ終わるまでは、保存されない かりの記録（bpTmp）を返し、合わせ終わったら、その中身を今のシーズンの記録として PRF に入れる。
+    10秒待っても通信できずに端末の時計で作った記録（bpUn）は、あとで時計が合った時にシーズンだけ直す */
+ const synced=()=>!window.ssSynced||ssSynced(),bpNew=s=>({s,p:0,cf:{},cp:{},dn:{d:'',n:0,a:0}});
+ let bpTmp=null,bpUn=null;
+ function bp(){const s=seaN();
+  if(!PRF.bp||typeof PRF.bp!=='object'){if(!sure())return bpTmp||(bpTmp=bpNew(s));
+   PRF.bp=bpTmp?Object.assign(bpTmp,{s}):bpNew(s);bpTmp=null;bpUn=synced()?null:PRF.bp;}
+  else{bpTmp=null;if(!(PRF.bp.s>=s)&&sure()){PRF.bp=bpNew(s);bpUn=synced()?null:PRF.bp;}}
+  return PRF.bp;}
+ addEventListener('ss-clock',()=>{try{if(!synced())return;const u=bpUn;bpUn=null;if(u&&PRF.bp===u&&u.s!==seaN()){u.s=seaN();pfSave();}}catch(e){}});
  const tier=()=>Math.min(N,Math.floor(bp().p/PER));
  function addP(n,why){if(!(n>0))return;const B=bp(),t0=tier();B.p+=n;try{pfSave();}catch(e){}const t1=tier();
   if(why)toast(why+'　パス +'+n+(t1>t0?'　'+t1+'段に上がった！':''));draw();}
