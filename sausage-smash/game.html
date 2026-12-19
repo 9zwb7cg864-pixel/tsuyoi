@@ -5303,12 +5303,15 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     '<div style="display:flex;justify-content:center;margin-top:10px">'+cgBtn('back','<span class="uo2">もどる</span>','ugy','width:160px;height:40px;font-size:15px')+'</div></div>';return;}
   // 2026-12-19：ジェムで引く前に確認を出す（ほかのジェムの買い物と同じ）。ボタンを押すとすぐ引かれ、気づかないうちにジェムが400個なくなったという報告があった。10連券と、前の回の受け取り直しは確認なし
   if(k==='g1'||k==='g10'){const W=cgW(),n=k==='g1'?1:10,pr=cgPend(W);
-   if(!(pr&&pr.q&&pr.q.rq)){   // 受け取り直しが残っている時は、下の流れがそのまま受け取る
-    if(!W||(W.gem|0)<CG_GEM*n){cgToast('ジェムが足りません');return;}
+   // 前の回の受け取り直しが残っている時は、その受け取りだけをする（確認なし）。ここから新しく引く流れには進まない：
+   // 別のタブがちょうど受け取って記録が消えた時に、確認なしで新しい回を引いてしまわないように（resume は記録が無ければ何もしない）
+   if(pr&&pr.q&&pr.q.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
+   {if(!W||(W.gem|0)<CG_GEM*n){cgToast('ジェムが足りません');return;}
     if(G.dataset.busy)return;if(window.__pfLock){cgToast('データを読み込み直しています');return;}
     if(G.style.display!=='flex'){G.dataset.inl='1';G.style.display='flex';}G.dataset.v='ask';   // 埋め込みから押された時は、確率の画面と同じように上に重ねて出す
     G.innerHTML='<div class="up ug" style="width:380px;max-width:94vw;border-radius:22px;padding:16px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;background:linear-gradient(180deg,#4a2a9a,#24105a)"><div class="uo3" style="font-size:20px">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;gap:6px;margin:6px 0"><span class="uo3" style="font-size:20px">'+(n===10?'10連':'1回')+'</span><img src="ui/ic_gem.webp?v=1" style="width:24px;height:24px"><span class="uo3" style="font-size:22px">'+CG_GEM*n+'</span></div>'+
      cgBtn(n===10?'y10':'y1','<span>引く</span>','uy','width:200px;height:44px;color:'+INK)+cgBtn('back','<span class="uo2">やめる</span>','ugy','width:140px;height:36px;font-size:13px;margin-top:4px')+'</div>';return;}}
+  // ここより下へ g1・g10 で進むのは、確認の「引く」（y1・y10）を押した時だけ
   if(k==='y1'||k==='y10'){if(G.dataset.v!=='ask')return;if(G.dataset.inl){delete G.dataset.inl;cgClose();}else{G.dataset.v='main';cgDraw();}k=k==='y1'?'g1':'g10';}   // 「引く」を押した：確認を閉じて、下の引く流れへ
   if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){const W=cgW(),pr=cgPend(W),pq=pr&&pr.q;
    if(k==='resume'&&!pq)return;
