@@ -8078,15 +8078,19 @@ if(m&&m.t==='ffend'){try{
  /* まだ記録が無い時（はじめての人）も、時計を合わせ終わるまでは PRF に作らない。前は端末の時計で作っていたので、端末の日付が先にずれていると、
     開いた直後に次のシーズンの記録ができて、時計が合った後もそのまま残っていた（先へ進む時しか切りかえないため）。
     合わせ終わるまでは、保存されない かりの記録（bpTmp）を返し、合わせ終わったら、その中身を今のシーズンの記録として PRF に入れる。
-    10秒待っても通信できずに端末の時計で作った記録（bpUn）は、あとで時計が合った時にシーズンだけ直す */
- const synced=()=>!window.ssSynced||ssSynced(),bpNew=s=>({s,p:0,cf:{},cp:{},dn:{d:'',n:0,a:0}});
- let bpTmp=null,bpUn=null;
- function bp(){const s=seaN();
+    10秒待っても通信できずに端末の時計で作った記録は、あとで時計が合った時にシーズンだけ直す（bpFix）。
+    その印は、メモリー（bpUn）と、この端末の中（ss-bpun＝作った時のシーズン。サーバーには預けない）の両方に残す：時計が合う前に開き直しても、次に合った時に直せるように */
+ const synced=()=>!window.ssSynced||ssSynced(),bpNew=s=>({s,p:0,cf:{},cp:{},dn:{d:'',n:0,a:0}}),UNK='ss-bpun';
+ let bpTmp=null,bpUn=null,bpPend=false;try{bpPend=!!localStorage.getItem(UNK);}catch(e){}
+ const unSet=B=>{bpUn=B;bpPend=true;try{localStorage.setItem(UNK,String(B.s));}catch(e){}};
+ function bpFix(){if(!synced())return;const u=bpUn;bpUn=null;bpPend=false;let s0=0;try{s0=+localStorage.getItem(UNK)||0;localStorage.removeItem(UNK);}catch(e){}
+  const B=PRF.bp;if(B&&typeof B==='object'&&(B===u||(s0&&B.s===s0))&&B.s!==seaN()){B.s=seaN();try{pfSave();}catch(e){}}}
+ function bp(){if(bpPend&&synced())bpFix();const s=seaN();
   if(!PRF.bp||typeof PRF.bp!=='object'){if(!sure())return bpTmp||(bpTmp=bpNew(s));
-   PRF.bp=bpTmp?Object.assign(bpTmp,{s}):bpNew(s);bpTmp=null;bpUn=synced()?null:PRF.bp;}
-  else{bpTmp=null;if(!(PRF.bp.s>=s)&&sure()){PRF.bp=bpNew(s);bpUn=synced()?null:PRF.bp;}}
+   PRF.bp=bpTmp?Object.assign(bpTmp,{s}):bpNew(s);bpTmp=null;if(!synced())unSet(PRF.bp);}
+  else{bpTmp=null;if(!(PRF.bp.s>=s)&&sure()){PRF.bp=bpNew(s);if(!synced())unSet(PRF.bp);}}
   return PRF.bp;}
- addEventListener('ss-clock',()=>{try{if(!synced())return;const u=bpUn;bpUn=null;if(u&&PRF.bp===u&&u.s!==seaN()){u.s=seaN();pfSave();}}catch(e){}});
+ addEventListener('ss-clock',()=>{try{bpFix();}catch(e){}});
  const tier=()=>Math.min(N,Math.floor(bp().p/PER));
  function addP(n,why){if(!(n>0))return;const B=bp(),t0=tier();B.p+=n;try{pfSave();}catch(e){}const t1=tier();
   if(why)toast(why+'　パス +'+n+(t1>t0?'　'+t1+'段に上がった！':''));draw();}
