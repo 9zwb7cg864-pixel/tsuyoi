@@ -2074,7 +2074,7 @@ function toServe(){phase='serve';SVH=-1;if(pts[0]+pts[1]===0&&window.introGo)try
  const sp=P[server];B.pos={x:sp.x+sp.side*0.25,y:1.0,z:sp.z-sp.side*0.45};B.hitter=-1;hist.length=0;
  if(server===0)say('あなたのサーブ　上＝ロング／横＝ショート',1600);}
 function startMatch(sv){
- window.__introK=(window.__introK|0)+1;
+ window.__introK=(window.__introK|0)+1;try{window.introSnd&&introSnd();}catch(e){}
  window.__rkCur=null;window.__rtLast=null;   // 前の試合の結果の送り直しの答えを、この試合の結果の欄に出さない（2026-12-18）
  if(NET&&!NET.multi){
   NET.jMatch=window.__RP?(__RP.d.net?.jMatch||0):(NET.jMatch||0)+1;
@@ -2811,7 +2811,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19f';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19g';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6423,6 +6423,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- 試合の始まりの選手紹介：コートに立つ選手をカメラが回り込んで映し、名前・今シーズンの最高レート・ビルドを出す。
     自分→相手の順に1.9秒ずつ。その間はサーブを打てない。相手が先に打ってきたら（古い版など）すぐ終わる。シングルスだけ ---- */
  const INTRO_SEG=1.9;let introDone=0,introC={};
+ /* 選手紹介の音（生成）：始まり・相手への切り替え。試合が決まった時に読み込んでおく */
+ const introSnd=()=>{try{window.sfxLoad?.('si_start','ui/si_start.mp3?v=1');window.sfxLoad?.('si_card','ui/si_card.mp3?v=1');}catch(e){}};window.introSnd=introSnd;
  const introMine=()=>{const g=PRF.gr||{},e=o=>String((o&&o.eq)??0);return {rtx:(W&&(W.rtx||W.rt))|0,drtx:(W&&(W.drtx||W.drt))|0,rk:e(PRF.rk),sh:e(g.sh),gt:e(g.gt),hd:e(g.hd),tech:String((PRF.tech||[])[0]||'')};};
  window.introOp=(c,i)=>{try{if(!c||typeof c!=='object'||!(i>=1&&i<=3))return;const d=v=>String(v??'0').replace(/[^0-9a-z_]/gi,'').slice(0,12),n=v=>Math.max(0,Math.min(9999,v|0));introC[i]={rtx:n(c.rtx),drtx:n(c.drtx),rk:d(c.rk),sh:d(c.sh),gt:d(c.gt),hd:d(c.hd),tech:d(c.tech)};const I=window.INTRO;if(I&&I.seg>=0&&I.segs[I.seg].includes(i))introCard(I.seg);}catch(e){}};
  const introName=i=>{if(i===0)return String(PRF.name||'YOU');const N=typeof NET!=='undefined'&&NET&&NET.ok?NET:null;if(N&&N.multi){const q=(i+(N.seat|0))%4;return (N.human||[])[q]?String((N.roster||[])[q]||'RIVAL'):'CPU';}if(N)return N.opNm||'RIVAL';return P[i]&&P[i].ai?'CPU':'RIVAL';};
@@ -6448,10 +6450,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(typeof NET!=='undefined'&&NET&&NET.ok)try{NET.send({t:'card',c:introMine()});}catch(e){}
   const wrap=document.createElement('div');wrap.id='introW';wrap.innerHTML='<div class="introB t"></div><div class="introB b"></div>';const el=document.createElement('div');wrap.append(el);document.body.append(wrap);
   window.INTRO={t0:performance.now(),seg:-1,el,wrap,segs:D?[[0,2],[1,3]]:[[0],[1]]};try{shut.visible=false;}catch(e){}   /* 紹介の間はシャトルを消す（顔の前に浮いて見えるため） */
-  document.body.classList.add('introOn');requestAnimationFrame(()=>wrap.classList.add('on'));};
+  document.body.classList.add('introOn');requestAnimationFrame(()=>wrap.classList.add('on'));introSnd();try{window.sfx?.('si_start',.8);}catch(e){}};
  window.introCam=cam=>{const I=window.INTRO;if(!I)return false;const t=I.tt!=null?I.tt:(performance.now()-I.t0)/1000;   // tt：動画を撮る時に時刻を止めるため
   if(phase!=='serve'||B.live||t>=INTRO_SEG*2){introEnd();return false;}
-  const k=t<INTRO_SEG?0:1,u=(t-k*INTRO_SEG)/INTRO_SEG,e=1-Math.pow(1-u,2.2),G=I.segs[k].map(i=>P[i]);if(I.seg!==k){I.seg=k;introCard(k);}
+  const k=t<INTRO_SEG?0:1,u=(t-k*INTRO_SEG)/INTRO_SEG,e=1-Math.pow(1-u,2.2),G=I.segs[k].map(i=>P[i]);if(I.seg!==k){if(k===1&&I.seg===0)try{window.sfx?.('si_card',.8);}catch(e){}I.seg=k;introCard(k);}
   /* 寄りで、正面から20度回り込む。ネットが近い時はネットの手前まで寄って、その分だけ広く映す。ダブルスは2人の真ん中を見て、2人が入るだけ引く */
   const cx=G.reduce((a,q)=>a+q.x,0)/G.length,cz=G.reduce((a,q)=>a+q.z,0)/G.length,zn=Math.min(...G.map(q=>Math.abs(q.z))),sp=G.length>1?Math.hypot(G[0].x-G[1].x,G[0].z-G[1].z):0;
   const sd=G[0].side||(cz>=0?1:-1),dr=k?-1:1,D2R=Math.PI/180;
