@@ -2426,12 +2426,13 @@ function ptDown(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(phase===
  if(left){if(LP.on){if(LP.id!==e.pointerId&&ptLive(LP.id)){lpClaim('back',0);INP.s++;}STK.on=false;stkShow();}LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=now;LP.jumped=false;LP.steer=false;LP.conv=false;
   if(P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj')&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}   // 二段ジャンプ：空中でもう1回タップ
   else if(LP.t0-(LP.lastTap||0)<320&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}return;}
- TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;TP.band=band;TP.jmp=0;
+ TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;TP.band=band;TP.jmp=0;TP.conv=0;
  if(band&&!P[0].ai&&((P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj'))||now-(LP.lastTap||0)<320)){LP.lastTap=0;TP.jmp=1;TP.jt0=now;TP.steer=false;doJump(P[0]);}}   // まん中寄りの指：空中のタップ（二段ジャンプ）と2回目のタップは、左の指と同じく跳ぶ
 function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointerType==='mouse'&&!TP.on)return;const rec=e.pointerType==='mouse'?null:PTS.get(e.pointerId);
  /* 動かす指ではない左の指（待たせている指・取られた指・まとめて解いた時の指） */
  if(rec&&rec.cl&&!rec.up&&!(LP.on&&LP.id===e.pointerId)){const c=rec.cl,now=performance.now(),pl=P[0],x=e.clientX,y=e.clientY;if(pl.ai)return;
-  if(c.jmp){const dx=x-c.ax,dy=y-c.ay,L=Math.hypot(dx,dy);if(!c.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&now-c.at<200){c.steer=true;jSteer(pl,[dx/L,-dy/L]);}return;}   // 待たせた指で跳んだ：すぐ動かした向きへ跳ぶだけ
+  if(c.jmp===1){if(pl.jmp||now-c.dt<250){const dx=x-c.ax,dy=y-c.ay,L=Math.hypot(dx,dy);if(!c.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&now-c.at<200){c.steer=true;jSteer(pl,[dx/L,-dy/L]);}return;}   // 待たせた指で跳んだ：空中の間は、すぐ動かした向きへ跳ぶだけ
+   c.jmp=2;c.ax=x;c.ay=y;c.at=now;return;}   // 着地した（または跳べなかった）：ここからは、ふつうの待たせた指に戻す（大きくなぞれば動かす指を移せる。離してもタップには数えない）。前は、押している間ずっと向きだけの扱いで、動かす指を移せなかった
   if(c.k==='own'&&!LP.on){if(Math.hypot(x-c.ax,y-c.ay)>=10)lpTake(e.pointerId,rec,x,y);return;}
   if(now-c.at>400){c.ax=x;c.ay=y;c.at=now;}else if(!LP.jumped&&Math.hypot(x-c.ax,y-c.ay)>=30&&!(lpStrong()&&now-PTS.get(LP.id).mt<200))lpTake(e.pointerId,rec,x,y);   // 0.4秒のうちに 30px 以上なぞった時だけ移す（ゆっくりずれる手のひらでは移らない）。確かな親指がいま動いている最中（0.2秒以内）は移さない（親指を伸ばした時に一緒にずれる手のひら）
   return;}
@@ -2441,7 +2442,8 @@ function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointe
    else{if(!LP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&performance.now()-LP.t0<200&&!pl.ai){LP.steer=true;jSteer(pl,[dx/L,-dy/L]);}LP.fired=true;return;}}
   if((!LP.fired||LP.conv)&&Math.hypot(dx,dy)>=10&&!P[0].ai){LP.fired=true;LP.conv=false;tgtNull(0);STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=e.clientX;STK.y=e.clientY;stkShow();}return;}
  if(!TP.on||e.pointerId!==TP.id||P[0].ai)return;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy),S=Math.min(innerWidth,innerHeight);
- if(TP.jmp){const pl=P[0];if(!TP.steer&&len>=16&&pl.jmp&&!pl.jmp.side&&performance.now()-TP.jt0<200){TP.steer=true;jSteer(pl,[dx/len,-dy/len]);}return;}   // まん中寄りの指で跳んだ：左の指と同じく、すぐ動かした向きへ跳ぶだけ
+ if(TP.jmp){const pl=P[0],now=performance.now();if(pl.jmp||now-TP.jt0<250){if(!TP.steer&&len>=16&&pl.jmp&&!pl.jmp.side&&now-TP.jt0<200){TP.steer=true;jSteer(pl,[dx/len,-dy/len]);}return;}   // まん中寄りの指で跳んだ：空中の間は、左の指と同じく、すぐ動かした向きへ跳ぶだけ
+  TP.jmp=0;TP.conv=1;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||now;TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;return;}   // 着地した（または跳べなかった）：押したままの指を、ここから振る指に戻す（今の場所からはじけば振る。離してもタップには数えない）
  if(TP.fired&&TP.aim&&(P[0].buf||(P[0].sw&&!P[0].sw.done))){const G=flickG(dx,dy,TP.held);if(G[0]!==TP.aim[0]||Math.abs(G[1]-TP.aim[1])>0.05){swAim(0,G[0],G[1]);TP.aim=G;}TP.mx=Math.max(TP.mx||0,len);if(len<TP.mx*0.9)TP.aim=null;}
  if(!TP.fired){if(len>=18){TP.fired=true;TP.held=(e.timeStamp||performance.now())-TP.t0>=170;TP.kind=flick(0,dx,dy,len,TP.held);TP.aim=TP.kind==='swing'&&hasT(P[0],'curve')&&phase==='rally'?flickG(dx,dy,TP.held):null;}}
  else if(TP.kind==='swing'&&P[0].sw&&!P[0].sw.done){swPow(0,cl(len/S/0.45,0.15,1));if(hasT(P[0],'curve')&&len>30){let m=0;for(const q of TP.pts){const d=(dx*(q[1]-TP.sy)-dy*(q[0]-TP.sx))/len;if(Math.abs(d)>Math.abs(m))m=d;}const v=Math.round(cl(-m/(S*0.12),-1,1)*20)/20;if(v!==TP.bd){TP.bd=v;swBend(0,v);}}}
@@ -2453,7 +2455,7 @@ function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&
   else if(!LP.fired&&ln>=8&&!P[0].ai)footFlick(0,dx,dy);else if(!LP.fired&&ln<8&&!P[0].ai){LP.lastTap=performance.now();}
   lpNext();return;}
  if(rec&&rec.cl){const c=rec.cl;rec.cl=null;if(c.k==='pend'&&!c.jmp&&!P[0].ai&&Math.hypot(e.clientX-rec.px,e.clientY-rec.py)<8&&performance.now()-rec.t0<350)LP.lastTap=performance.now();return;}   // 待たせた指の短いタップ：左のタップとして数える（2回で跳ぶ）
- if(!TP.on||e.pointerId!==TP.id)return;TP.on=false;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy);if(TP.jmp)return;if(TP.band&&!TP.fired&&len<10){if(!P[0].ai)LP.lastTap=performance.now();return;}   // まん中寄りの指のタップ：今までどおり左のタップ
+ if(!TP.on||e.pointerId!==TP.id)return;TP.on=false;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy);if(TP.jmp)return;if(TP.band&&!TP.fired&&len<10){if(!P[0].ai&&!TP.conv)LP.lastTap=performance.now();return;}   // まん中寄りの指のタップ：今までどおり左のタップ
  if(!TP.fired&&len>=10&&!P[0].ai)flick(0,dx,dy,len);
  else if(!TP.fired&&len<10&&!P[0].ai&&phase==='rally'&&B.live&&tm(B.hitter)===1){if(RCV.includes(B.type))gesture(0,'tap',0,0.5);else{const I=intercept(0);if(I&&Math.abs(I.p.z)<2.1)gesture(0,'tap',0,0.5);}}}   // 単押し：ネット前はストップ、スマッシュにはブロック
 /* PC：右クリックで、マウスが指しているコート上の場所の方へステップ */
@@ -2478,16 +2480,18 @@ addEventListener('contextmenu',e=>e.preventDefault());
 try{document.addEventListener('touchstart',e=>{const t=e.target;if(t&&t.id==='cv'&&e.cancelable)e.preventDefault();},{passive:false});}catch(e){}   // 描く板（canvas）を作り直した後（glFix）も効くよう、板そのものではなく document で受ける（12/19）
 /* 指を離した合図が抜けても、なぞり続けた状態で固まらないようにする */
 function ptReset(){if(LP.on||TP.on||STK.on)INP.r++;for(const q of PTS.values())if(q.cl&&q.cl.k==='pend')q.cl=null;lpClaim('own',0);LP.on=false;LP.jumped=false;LP.lastTap=0;TP.on=false;if(STK.on){STK.on=false;stkShow();}}   // 押したままの左の指は、10px 動かせばまた効く（lpClaim の 'own'）
-/* 指ごとの記録をつける（ほかの部品が合図を止めても届くよう、先に受ける）。t0・px,py＝押した時刻と場所、mt＝最後に 10px 動いた時刻、mxd＝押した場所からいちばん離れた距離、cl＝左の指としての覚え */
-addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;for(const[id,r]of PTS)if(r.up)PTS.delete(id);const t=performance.now(),x=e.clientX,y=e.clientY;PTS.set(e.pointerId,{g:++ptSeq,tt:e.pointerType==='touch',x,y,up:0,t0:t,px:x,py:y,ax:x,ay:y,mt:t,mxd:0,cl:null});},true);
-addEventListener('pointermove',e=>{const r=PTS.get(e.pointerId);if(!r||r.up)return;const x=r.x=e.clientX,y=r.y=e.clientY,d=Math.hypot(x-r.px,y-r.py);if(d>r.mxd)r.mxd=d;if(Math.hypot(x-r.ax,y-r.ay)>=10){r.ax=x;r.ay=y;r.mt=performance.now();}},true);
+/* 指ごとの記録をつける（ほかの部品が合図を止めても届くよう、先に受ける）。g＝押した順の番号、ls＝最後に合図が来た順の番号、t0・px,py＝押した時刻と場所、mt＝最後に 10px 動いた時刻、mxd＝押した場所からいちばん離れた距離、cl＝左の指としての覚え */
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;for(const[id,r]of PTS)if(r.up)PTS.delete(id);const t=performance.now(),x=e.clientX,y=e.clientY;PTS.set(e.pointerId,{g:++ptSeq,ls:ptSeq,tt:e.pointerType==='touch',x,y,up:0,t0:t,px:x,py:y,ax:x,ay:y,mt:t,mxd:0,cl:null});},true);
+addEventListener('pointermove',e=>{const r=PTS.get(e.pointerId);if(!r||r.up)return;r.ls=++ptSeq;const x=r.x=e.clientX,y=r.y=e.clientY,d=Math.hypot(x-r.px,y-r.py);if(d>r.mxd)r.mxd=d;if(Math.hypot(x-r.ax,y-r.ay)>=10){r.ax=x;r.ay=y;r.mt=performance.now();}},true);
 {const end=e=>{const r=PTS.get(e.pointerId);if(r)r.up=1;};addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);}
 function ptDrop(id){const r=PTS.get(id);if(r){r.up=1;r.cl=null;}INP.d++;if(LP.id===id&&LP.on){LP.on=false;LP.jumped=false;if(STK.on){STK.on=false;stkShow();}lpNext();}if(TP.id===id)TP.on=false;}
-/* 指を離した合図（pointerup）が抜けても、その指だけを片づける：touchend・touchcancel の時点でまだ画面に残っている指（touches）と、覚えている指を場所で照らし合わせ、相手のいない指は、0.12秒たっても合図が来なければ離れたことにする。
+/* 指を離した合図（pointerup）が抜けても、その指だけを片づける：touchend・touchcancel の時点でまだ画面に残っている指（touches）と、覚えている指を場所で照らし合わせ、相手のいない指は、0.12秒たっても合図（離した・動いた）が来なければ離れたことにする。
    前は「全部の指が離れて、0.12秒の間に次の指が来なかった時」しか片づけられなかった */
-const ptLate=e=>{const live=[];for(const[id,r]of PTS)if(r.tt&&!r.up)live.push([id,r]);if(!live.length)return;
- for(const t of e.touches){let k=-1,bd=1e9;for(let i=0;i<live.length;i++){const r=live[i][1],d=Math.hypot(r.x-t.clientX,r.y-t.clientY);if(d<bd){bd=d;k=i;}}if(k>=0)live.splice(k,1);}
- if(!live.length)return;const lost=live.map(a=>[a[0],a[1].g]);setTimeout(()=>{for(const[id,g]of lost){const r=PTS.get(id);if(r&&!r.up&&r.g===g)ptDrop(id);}},120);};
+const ptLate=e=>{const s0=ptSeq,live=[],ts=[];for(const[id,r]of PTS)if(r.tt&&!r.up)live.push([id,r]);if(!live.length)return;for(const t of e.touches)ts.push(t);
+ /* 残っている指と覚えを、近い組から順に組にする。同じ場所（差が 12px 以内）に覚えが重なった時は、いちばん最近に合図が来た覚えが、まだ押されている指（合図が抜けた指の古い場所へ、押したままの指が動いて来た時に取りちがえない） */
+ while(ts.length&&live.length){let bi=0,bk=0,bd=1e9;for(let i=0;i<ts.length;i++)for(let k=0;k<live.length;k++){const r=live[k][1],d=Math.hypot(r.x-ts[i].clientX,r.y-ts[i].clientY);if(d<bd){bd=d;bi=i;bk=k;}}
+  for(let k=0;k<live.length;k++){const r=live[k][1];if(k!==bk&&r.ls>live[bk][1].ls&&Math.hypot(r.x-ts[bi].clientX,r.y-ts[bi].clientY)<=bd+12)bk=k;}ts.splice(bi,1);live.splice(bk,1);}
+ if(!live.length)return;const lost=live.map(a=>[a[0],a[1].g]);setTimeout(()=>{for(const[id,g]of lost){const r=PTS.get(id);if(r&&!r.up&&r.g===g&&r.ls<=s0)ptDrop(id);}},120);};   // 予約した後に合図が来た指（ls が進んだ）は生きているので、片づけない
 addEventListener('touchend',ptLate,{capture:true,passive:true});addEventListener('touchcancel',ptLate,{capture:true,passive:true});
 /* 2回タップで跳んだ指を押したまま着地した時：指を動かさなくても、押している向きへそのまま動けるようにする */
 setInterval(()=>{if(!LP.on||!LP.jumped||STK.on||window.__RP||window.__PZ)return;const pl=P[0];if(pl.jmp||performance.now()-LP.t0<250)return;LP.jumped=false;LP.fired=true;LP.conv=true;INP.j++;
