@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=44;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=45;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -4093,7 +4093,9 @@ requestAnimationFrame(frame);
     見つかった後も古い流れの問い合わせが列に名前を残して、いない人と組まれたほかの3人が「そろわなかった」になっていた */
  async function dqPoll(){if(!DQS.on||DQS.busy)return;const g0=DQS.g,n0=DQS.gn;let j;DQS.busy=1;try{j=await window.srLate(dqCall({g:g0||undefined,gn:n0,nm:PRF.name}),15000);}finally{DQS.busy=0;}if(!DQS.on)return;
   if(j&&j.m&&(DQS.g!==g0||DQS.gn!==n0)){j={};}   // 返事を待つ間に、探し方（1人・2人組）を変えて探し直していた：前の探し方で見つかった分は使わない
-  if(j&&j.m){DQS.on=0;dqGo(j.m);return;}clearTimeout(DQS.tk);DQS.tk=setTimeout(dqPoll,2000);}
+  if(j&&j.m){DQS.on=0;dqGo(j.m);return;}
+  if(j&&j.err==='ver'){dqStop(true);try{window.ssToast&&ssToast('2人組の相手とゲームの版がちがいます。2人とも新しい版にしてから探してください');}catch(e){}return;}   // 12/19：調整の版がちがう2人組はサーバーが組まない
+  clearTimeout(DQS.tk);DQS.tk=setTimeout(dqPoll,2000);}
  function dqStop(tell){if(!DQS.on)return;DQS.on=0;clearTimeout(DQS.tk);dqCall({x:1});dqPill();
   if(tell&&DQS.gn===2&&PT.on){if(PT.lead){for(const id in PT.cs){try{PT.cs[id].send({t:'pdqx'});}catch(e){}}}else if(PT.lc){try{PT.lc.send({t:'pdqx'});}catch(e){}}}}
  function dqAbort(){DQS.st='';window.DQSQ=0;clearTimeout(DQS.tk2);clearTimeout(DQS.tk3);if(NET&&!NET.started){try{NET.close();}catch(e){}NET=null;}dqPill();}
