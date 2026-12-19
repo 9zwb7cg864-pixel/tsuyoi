@@ -7787,6 +7787,9 @@ if(m&&m.t==='ffend'){try{
    if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='over'&&NET.fm&&NET.opId&&A&&!NET.ffd&&!NET.self&&window.ssFf&&window.ssFf(NET,1))return;
    if(NET&&NET.started&&NET.rand&&!NET.multi&&phase!=='over'){phase='over';B.live=false;say('接続が切れていたため、負けになりました',1800);resLater(()=>{try{showResult(false);}catch(e){}},1900);}}catch(e){}return;}if(m&&m.t==='nm'){if(NET){const first=!NET.opNm;NET.opNm=ngSafe(String(m.n||'').replace(/[<>&"']/g,'').slice(0,12));if(first&&!NET.nmBack&&typeof PRF!=='undefined'){NET.nmBack=1;NET.send({t:'nm',n:String(PRF.name||'').slice(0,12)});}}return;}if(m&&m.t==='rid'){if(NET)NET.opId=String(m.id||'').slice(0,20);if(NET&&rated()&&A&&!NET.ridBack){NET.ridBack=1;NET.send({t:'rid',id:A.id});}fmNew();if(NET&&NET.fmW&&NET.fm&&A&&NET.opId){NET.fmW=0;call('rstart',{m:NET.fm,op:NET.opId,q:1});}return;}
   if(m&&m.t==='fmid'){if(NET&&!NET.host){NET.fm=String(m.m||'').slice(0,24);if(!NET.ffAt)NET.ffd=0;if(NET.lunch?.mode==='rand')lxJoin(NET,NET.fm);if(A&&NET.opId)call('rstart',{m:NET.fm,op:NET.opId,q:1});else NET.fmW=1;}return;}
+  /* 2026-12-19：部屋を作った側の結果画面が4秒より遅れて「試合の番号（rmid）」が届くと（相手の端末が止まっていた・すぐ別のアプリに移った等）、番号が rkPend に残り、
+     次に入った側で遊んだ試合の終わりに、その古い番号で今の試合の結果を送っていた（今の試合の結果は送られず、結果の欄には前の試合のレートの増減が出る。勝っても −5 など）。
+     使う時に今の試合の番号（NET.fm）と同じかを見て、違う古い番号は使わない */
   if(m&&m.t==='rmid'){const k=String(m.m||'');if(rkLast&&Date.now()-rkLast.t<20000){rkSend(k,rkLast.win);rkLast=null;}else rkPend=k;return;}return on0.apply(this,arguments);};
  /* 試合ごとのレートの増減：結果画面に「レート 1000 → 1016（+16）」と残す（届くのが結果画面より前でも後でも出る） */
  function rtShow(){try{const L=window.__rtLast,G=$('rG2')||$('rGain'),R=$('res');if(!L||!G||Date.now()-L.t>60000)return;if(!$('rG2')&&(!R||R.classList.contains('hide')))return;const old=$('rRate');if(old)old.remove();const ow=$('rWhy');if(ow)ow.remove();
@@ -7998,7 +8001,7 @@ if(m&&m.t==='ffend'){try{
   const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
    else if((rated()||ratedEnd())&&NET.opId){
    if(NET.host){const m=NET.fm||rid12();try{NET.send({t:'rmid',m});}catch(e){}rkSend(m,win);}
-   else if(rkPend){rkSend(rkPend,win);rkPend=null;}else{rkLast={t:Date.now(),win};const fm=NET.fm,op=NET.opId,me=rkLast;if(fm)setTimeout(()=>{try{if(rkLast===me){rkLast=null;rkSend(fm,win,0,0,op).catch(()=>{});}}catch(e){}},4000);}}   // 部屋を作った側から試合の番号が4秒届かない時（相手がすぐ閉じた）：試合の始めに受け取った番号で送る
+   else if(rkPend&&(!NET.fm||rkPend===NET.fm)){rkSend(rkPend,win);rkPend=null;}else{rkPend=null;rkLast={t:Date.now(),win};const fm=NET.fm,op=NET.opId,me=rkLast;if(fm)setTimeout(()=>{try{if(rkLast===me){rkLast=null;rkSend(fm,win,0,0,op).catch(()=>{});}}catch(e){}},4000);}}   // 部屋を作った側から試合の番号が4秒届かない時（相手がすぐ閉じた）：試合の始めに受け取った番号で送る
    if(A&&NET&&NET.multi&&NET.dq&&!NET.dq.off&&NET.ok&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO&&!NET.dq.sent){NET.dq.sent=1;try{window.ssHbFin&&ssHbFin();}catch(e){}rk2Send(NET.dq.code,win,0,NET.dq.n|0);}}catch(e){}lxFinish(win);return r;};
  async function rk2Send(code,win,k,n){const j=await call('rate2',{code,n:n|0,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j.id)W=j;
   if(j.wait&&k<8){setTimeout(()=>rk2Send(code,win,k+1,n),4000);return;}if(j.d&&!(k===0&&j.wait))toast('ダブルスのレート '+(j.d>0?'+':'')+j.d+'（'+(j.drt||j.rt)+'）');}
