@@ -2547,7 +2547,10 @@ function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id
  draw();}
 window.sbEdit=sbEdit;
 /* 打ち方ボタンのチュートリアルの間だけ、置いていないボタンも足して見せる（保存はしない。終わったら元の配置に戻す） */
-window.sbTutOn=function(){const keep=SBC.list.map(b=>({...b}));for(const k of SBORD){if(SBC.list.some(b=>b.k===k))continue;const n=SBC.list.length;SBC.list.push({k,x:cl(0.86-(n%3)*0.13,0.1,0.9),y:cl(0.72-Math.floor(n/3)*0.25,0.15,0.9),sz:SBC.sz,op:Math.max(SBC.op,0.6)});}sbMount();return keep;};
+window.sbTutOn=function(){const keep=SBC.list.map(b=>({...b}));
+  // 足すボタンは、置いてあるボタンと重ならない空いた所へ（右半分の升目から探す。どこも空いていなければ一番離れた所）
+  const W=innerWidth,H=innerHeight,free=nb=>{let best=null,bd=-1e9;for(const y of[0.72,0.47,0.25])for(const x of[0.86,0.73,0.6]){let m=1e9;for(const b of SBC.list){const d=Math.hypot((b.x-x)*W,(b.y-y)*H)-(sbDia(b)+sbDia(nb))/2;if(d<m)m=d;}if(m>=4)return{x,y};if(m>bd){bd=m;best={x,y};}}return best;};
+  for(const k of SBORD){if(SBC.list.some(b=>b.k===k))continue;const nb={k,sz:SBC.sz,op:Math.max(SBC.op,0.6)},q=free(nb);SBC.list.push({...nb,x:q.x,y:q.y});}sbMount();return keep;};
 window.sbTutOff=function(keep){if(Array.isArray(keep))SBC.list=keep;sbMount();};
 const RC=new THREE.Raycaster(),NDC=new THREE.Vector2();
 function tapMove(i,cxp,cyp){if(phase!=='rally')return;const pl=P[i];NDC.set(cxp/innerWidth*2-1,-(cyp/innerHeight)*2+1);RC.setFromCamera(NDC,camera);const o=RC.ray.origin,d=RC.ray.direction;if(Math.abs(d.y)<1e-4)return;const k=-o.y/d.y;if(k<=0)return;
@@ -3198,7 +3201,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap5';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap6';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
