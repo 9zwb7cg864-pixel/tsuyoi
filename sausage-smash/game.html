@@ -7966,7 +7966,13 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  async function lxJoin(n,m){
   const g=n?.lunch;if(!g||g.account!==A||g.joining)return;
   g.joining=true;
-  const j=await call('lunchStart',{mode:g.mode,seat:g.seat,mask:g.mask,m});
+  // 12/20：開始の登録が通信で落ちたら送り直す（前は1回きりで、その試合の箱が数えられなかった）。
+  let j={};
+  for(let i=0;i<5;i++){
+   if(i){await lxWait(2500);if(g.account!==A||NET!==n||g!==n.lunch||g.finished||phase==='over'||phase==='menu')return;}
+   j=await call('lunchStart',{mode:g.mode,seat:g.seat,mask:g.mask,m});
+   if(j.m||!['net','wait'].includes(j.err))break;
+  }
   if(!j.m||g.account!==A||NET!==n||g!==n.lunch)return;
   g.m=j.m;
   if(!m&&n.host)n.send({t:'lunch',m:g.m});
