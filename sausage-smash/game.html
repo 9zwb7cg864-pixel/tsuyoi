@@ -2104,7 +2104,7 @@ let msgT=0;function say(s,ms){if(window.tvSay&&window.tvSay(s,ms))return;const m
 function popW(pl,y0){const nr=window.POPFEET!==false&&pl&&camera&&Math.sign(pl.z||0)===Math.sign(camera.position.z||1);return nr?{w:V(pl.x,0,pl.z),dy:1}:{w:V(pl.x,y0,pl.z),dy:-1};}
 function popP(pl,text,col,y0,k){if(fxOff(P.indexOf(pl)))return;const q=popW(pl,y0);pop(text,col,q.w,q.dy*(k||0));}
 function pop(text,col,w,dy){const v=w.clone().project(camera);if(v.z>1)return;const e=document.createElement('div');e.className='pop';e.textContent=text;e.style.color=col;e.style.left=((v.x+1)/2*innerWidth)+'px';e.style.top=((1-v.y)/2*innerHeight+(dy||0))+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),720);}
-function updScore(){$('score').innerHTML=`あなた<b>${pts[0]}</b>-<b>${pts[1]}</b>相手`;}
+function updScore(){try{NET?.referee?.point();}catch(e){}$('score').innerHTML=`あなた<b>${pts[0]}</b>-<b>${pts[1]}</b>相手`;}
 /* サーブの決まり（公式ルール通り）
    ・サーバーは、自分の点が偶数なら右、奇数なら左のサービスコートから打つ。レシーバーは対角のコートで待つ
    ・打つまでは、どちらも動けない（移動・ジャンプは打ち合いの間だけ）
@@ -2825,8 +2825,8 @@ function srBind(n){if(!SR.on||SR.n!==n||(NET&&NET!==n&&NET.started&&!NET.stub))r
  if(window.PRAC){window.PRAC=null;document.body.classList.remove('prac');}
  if(NET&&NET!==n){try{NET.close();}catch(e){}}
  B.live=false;$('res').classList.add('hide');P[0].ai=false;NET=n;say('対戦相手が見つかりました！',2200);return true;}
-function rmTry(code){let n;return new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f('busy'),onStart:()=>f('ok'),bind:srBind});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>f(n.started||NET===n?'ok':'busy'),5000);}).then(r=>{if(r!=='ok'){try{n.close();}catch(e){}if(SR.n===n)SR.n=null;}return r;});}   // 閉じるのは自分が作った部屋だけ
-function rmHost(code,wait){let n;return new Promise(res=>{let done=0,opened=0;const f=r=>{if(!done){done=1;SR.end=null;SR.abort=null;res(r);}};SR.abort=()=>f('timeout');n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>{opened=1;setTimeout(()=>f(NET===n?'ok':'timeout'),wait);},bind:x=>{if(srBind(x)===false){f('timeout');return false;}f('ok');}});n.rand=true;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>{if(!opened)f('fail');},8000);}).then(r=>{if(r!=='ok'){try{n.close();}catch(e){}if(SR.n===n)SR.n=null;}return r;});}
+function rmTry(code,ref){let n;return new Promise(res=>{let done=0;const f=r=>{if(!done){done=1;SR.end=null;res(r);}};n=mkNet(false,code,{onErr:e=>f(e&&e.type==='peer-unavailable'?'empty':'fail'),onClose:()=>f('busy'),onStart:()=>f('ok'),bind:srBind});n.rand=true;n.refRoom=ref?code:null;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>f(n.started||NET===n?'ok':'busy'),5000);}).then(r=>{if(r!=='ok'){try{n.close();}catch(e){}if(SR.n===n)SR.n=null;}return r;});}   // 閉じるのは自分が作った部屋だけ
+function rmHost(code,wait,ref){let n;return new Promise(res=>{let done=0,opened=0;const f=r=>{if(!done){done=1;SR.end=null;SR.abort=null;res(r);}};SR.abort=()=>f('timeout');n=mkNet(true,code,{onErr:e=>f(e&&e.type==='unavailable-id'?'taken':'fail'),onOpen:()=>{opened=1;setTimeout(()=>f(NET===n?'ok':'timeout'),wait);},bind:x=>{if(srBind(x)===false){f('timeout');return false;}f('ok');}});n.rand=true;n.refRoom=ref?code:null;SR.n=n;SR.end=()=>f('stop');setTimeout(()=>{if(!opened)f('fail');},8000);}).then(r=>{if(r!=='ok'){try{n.close();}catch(e){}if(SR.n===n)SR.n=null;}return r;});}
 function srStop(){if(!SR.on)return;SR.on=0;try{window.__sqX&&window.__sqX();}catch(e){}if(SR.end)SR.end();if(SR.n){try{SR.n.close();}catch(e){}SR.n=null;}srPill();}
 window.srStop=srStop;window.srOn=()=>!!SR.on;
 function srPill(){let b=document.getElementById('srPill');if(!SR.on){if(b)b.remove();return;}
@@ -2838,7 +2838,7 @@ function srPill(){let b=document.getElementById('srPill');if(!SR.on){if(b)b.remo
 setInterval(()=>{if(SR.on)srPill();},1000);
 /* ランダムマッチ（シングルス）：サーバーの列に並び、サーバーが2人を組ませる。組まれたら2人だけの部屋でつながる。
    列で10秒見つからなければ、古い版の人と当たるために従来の待ち合わせ番号（r0〜r5）ものぞく（入るだけ）。アカウントが無い時は従来どおり */
-const sqCall=b=>{try{const D=window.__spDbg;if(D&&D.A&&D.call)return D.call('sq',{v:2,...(b||{})});}catch(e){}return Promise.resolve(null);};
+const sqCall=b=>{try{const D=window.__spDbg;if(D&&D.A&&D.call)return D.call('sq',{v:2,ref:1,...(b||{})});}catch(e){}return Promise.resolve(null);};
 const srLate=(p,ms)=>{let t;return Promise.race([p,new Promise(r=>{t=setTimeout(()=>r({late:1}),ms);})]).then(j=>{clearTimeout(t);return j;});};   // 返事が ms たっても来なければ {late:1}（探す流れは1本だけなので、返事の来ない問い合わせで止まったままにしない。2026-12-19）
 window.srLate=srLate;
 window.__sqX=()=>{try{sqCall({x:1});}catch(e){}};
@@ -2858,8 +2858,8 @@ async function srLoop(){
      /* 2026-12-19：聞いた返事で止めるのは、その番号の部屋だけ（SR.hc）。前は返事が遅れて届くと、次に作った別の部屋を止めることがあった */
      SR.hc=m.code;const cur=()=>SR.on&&SR.abort&&SR.hc===m.code;
      let wt=setTimeout(async function ck(){try{if(!cur())return;const j=await sqCall({q:m.code});if(!cur())return;if(j&&j.gone){SR.abort();return;}if(j&&j.wait)wt=setTimeout(ck,2500);}catch(e){}},6300);
-     const h=await rmHost(m.code,20000);clearTimeout(wt);if(SR.hc===m.code)SR.hc='';if(h==='ok'||!SR.on)return;}
-    else{for(let k=0;k<14&&SR.on;k++){const r=await rmTry(m.code);if(r==='ok'||!SR.on)return;if(r==='busy')break;await srSleep(900);}}
+     const h=await rmHost(m.code,20000,m.ref);clearTimeout(wt);if(SR.hc===m.code)SR.hc='';if(h==='ok'||!SR.on)return;}
+    else{for(let k=0;k<14&&SR.on;k++){const r=await rmTry(m.code,m.ref);if(r==='ok'||!SR.on)return;if(r==='busy')break;await srSleep(900);}}
     continue;}
    sqCall({x:1});}
   for(let k=0;k<6&&SR.on;k++){const code='r'+k;let r=await rmTry(code);if(r==='ok'||!SR.on)return;
@@ -4204,7 +4204,7 @@ requestAnimationFrame(frame);
   if(typeof say==='function')say('相手を探しています。見つかるまでCPU戦や練習で遊べます',2600);dqPoll();}
  /* 2026-12-19：問い合わせは1本だけ（DQS.busy）。「やめる」の後、返事を待っている間にもう一度探し始めると、前は問い合わせの流れが2本になり、
     見つかった後も古い流れの問い合わせが列に名前を残して、いない人と組まれたほかの3人が「そろわなかった」になっていた */
- async function dqPoll(){if(!DQS.on||DQS.busy)return;const g0=DQS.g,n0=DQS.gn;let j;DQS.busy=1;try{j=await window.srLate(dqCall({g:g0||undefined,gn:n0,nm:PRF.name}),15000);}finally{DQS.busy=0;}if(!DQS.on)return;
+ async function dqPoll(){if(!DQS.on||DQS.busy)return;const g0=DQS.g,n0=DQS.gn;let j;DQS.busy=1;try{j=await window.srLate(dqCall({ref:1,g:g0||undefined,gn:n0,nm:PRF.name}),15000);}finally{DQS.busy=0;}if(!DQS.on)return;
   if(j&&j.m&&(DQS.g!==g0||DQS.gn!==n0)){j={};}   // 返事を待つ間に、探し方（1人・2人組）を変えて探し直していた：前の探し方で見つかった分は使わない
   if(j&&j.m){DQS.on=0;dqGo(j.m);return;}clearTimeout(DQS.tk);DQS.tk=setTimeout(dqPoll,2000);}
  function dqStop(tell){if(!DQS.on)return;DQS.on=0;clearTimeout(DQS.tk);dqCall({x:1});dqPill();
@@ -4220,7 +4220,7 @@ requestAnimationFrame(frame);
   if(NET){try{NET.close();}catch(e){}NET=null;}
   if(window.PRAC){window.PRAC=null;document.body.classList.remove('prac');}
   DQS.st='そろっています…';DQS.t0=Date.now();const gid=DQS.gid=(DQS.gid|0)+1;dqPill();if(typeof say==='function')say('対戦相手が見つかりました！',2200);   // gid＝この集まりの番号。前の集まりの入り直し・やり直しが、後の集まりや試合に手を出さないように（2026-12-19）
-  const info={code,r:Array.isArray(m.r)?m.r.map(x=>ngSafe(String(x||'').slice(0,12))):[null,null,null,null]};
+  const info={code,ref:m.ref,r:Array.isArray(m.r)?m.r.map(x=>ngSafe(String(x||'').slice(0,12))):[null,null,null,null]};
   const fail=()=>{if(!DQS.st||DQS.gid!==gid)return;const g=DQS.g,gn=DQS.gn;dqAbort();if(typeof say==='function')say('そろわなかったので、もう一度探します',2400);setTimeout(()=>dqStart(g,gn),800);};
   const live=()=>!!(NET&&NET.started&&!NET.stub);   // 本物の試合が始まった（リプレイ用の仮の NET は started でも数えない。数えると、そろわない時に並び直さず「そろっています…」のまま残っていた。2026-12-20）
   DQS.tk2=setTimeout(()=>{if(!live())fail();},35000);
@@ -7960,6 +7960,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     if(NET&&!NET.host&&(!NET.multi||m.fs===0)&&NET.lunch&&['friend','pair'].includes(NET.lunch.mode)&&typeof m.m==='string'&&/^[a-z0-9]{24}$/.test(m.m))lxJoin(NET,m.m);
     return;
    }
+   if(NET?.referee&&['fmid','rmid','ffend'].includes(m?.t))return;
    if(m&&m.t==='rq'){try{if(window.ssRq)ssRq(m.d,m.dr);}catch(e){}return;}
    if(m&&m.t==='dr'){try{if(window.ssDr)ssDr(m.s);}catch(e){}return;}   // 相手が「自分の側がとぎれた」と知らせてきた
    if(m&&m.t==='dp'){try{if(NET&&!NET.host&&!NET.multi&&NET.started&&phase!=='over'&&phase!=='menu'&&Array.isArray(m.p)){pts[0]=m.p[1]|0;pts[1]=m.p[0]|0;server=m.sv?0:1;B.live=false;try{updScore();}catch(e){}say(m.l===1?'通信がとぎれたため、相手の得点になりました':'相手の通信がとぎれたため、あなたの得点になりました',2200);endPoint(m.l===1?1:0);}}catch(e){}return;}   // とぎれた側の失点（部屋を作った側が決めて知らせる）
@@ -8026,14 +8027,72 @@ if(m&&m.t==='ffend'){try{
  /* 2026-12-19：「試合を始めた」登録（rstart）は、通信の失敗・サーバーの混み（5xx）の時に送り直す（2・5・10秒後、同じ試合の間だけ）。
     前は1回だけで、それが届かないと、途中で相手が切れても申し出が「試合が無い」になり、9-0 で勝っていた側のレートが動かなかった */
   function rsSend(n){try{if(!n||!n.fm||!n.opId||!A)return;const m=n.fm,op=n.opId;let k=0;const go=()=>{if(NET!==n||n.fm!==m)return;call('rstart',{m,op,q:1}).then(j=>{if(j&&(j.err==='net'||(j._s|0)>=500)&&k<3){setTimeout(go,[2,5,10][k]*1000);k++;}}).catch(()=>{});};go();}catch(e){}}   // 試合の前（phase が menu のまま）でも送り直す。部屋を出たら NET が変わるので止まる
-  function fmNew(){try{if(!NET||!NET.host||NET.fm||!A||!NET.opId||!rated())return;NET.fm=rid12();NET.ffd=0;NET.send({t:'fmid',m:NET.fm});rsSend(NET);if(NET.lunch?.mode==='rand')lxJoin(NET,NET.fm);}catch(e){}}
- const sm1=window.startMatch;window.startMatch=function(){const r=sm1.apply(this,arguments);try{xmMatch();}catch(e){}try{if(NET&&NET.host&&NET.rand&&!NET.multi){NET.fm=null;fmNew();}
+  function fmNew(){try{if(!NET||NET.refRoom||!NET.host||NET.fm||!A||!NET.opId||!rated())return;NET.fm=rid12();NET.ffd=0;NET.send({t:'fmid',m:NET.fm});rsSend(NET);if(NET.lunch?.mode==='rand')lxJoin(NET,NET.fm);}catch(e){}}
+ // レート戦だけの審判。打球・移動は従来の PeerJS で進め、審判の応答は待たない。
+ function refStart(n,m){
+  if(!A||!n.rand||n.stub||window.__RP||window.SCR||DEMO)return;
+  const user=A, history=new Map(), ref=n.referee={m};
+  let socket,ready=false,ended=false,last=Date.now(),retry,timer;
+  const current=()=>NET===n&&n.referee===ref&&A===user;
+  const stop=()=>{clearInterval(timer);clearTimeout(retry);const w=socket;socket=null;try{w?.close();}catch(e){}};
+  const send=b=>{try{if(ready&&socket?.readyState===1)socket.send(JSON.stringify({m,...b}));}catch(e){}};
+  ref.point=()=>{
+   if(!current()||ref.result||window.__RP||phase==='menu')return;
+   const k=pts[0]+pts[1];if(!k)return;
+   const p={n:k,s:[pts[0],pts[1]],sv:(server&1)===0?1:0};
+   if(history.get(k)?.s[0]===p.s[0])return;
+   history.set(k,p);send(p);
+  };
+  ref.end=()=>{ended=true;send({end:1});};
+  const connect=()=>{
+   if(!current()||ref.result)return stop();
+   ready=false;last=Date.now();
+   let ws;
+   try{ws=socket=new WebSocket(API.replace(/^http/,'ws').replace(/ss-v1-acct\/$/,'ss-v1-ref/')+m);}
+   catch(e){retry=setTimeout(connect,2000);return;}
+   ws.onopen=()=>{if(socket===ws&&current())ws.send(JSON.stringify({m,id:user.id,sec:user.sec}));};
+   ws.onclose=()=>{if(socket!==ws)return;socket=null;ready=false;retry=setTimeout(connect,1500);};
+   ws.onmessage=e=>{
+    if(socket!==ws||!current())return;
+    last=Date.now();let j;try{j=JSON.parse(e.data);}catch(e){return;}
+    if(j.ready){
+     if(!ready){ready=true;for(const p of history.values())if(p.n>j.n)send(p);if(ended)ref.end();}
+     return;
+    }
+    if(j.m!==m||!Number.isFinite(j.d)||!Number.isFinite(j.rt))return;
+    ref.result=j;stop();
+    if(W)W[n.multi?'drt':'rt']=j.rt;
+    window.__rtLast={d:j.d,rt:j.rt,t:Date.now()};
+    if(phase==='over'){rtShow();return;}
+    if(phase==='menu')return;
+    clearTimeout(n.ffT45);n.ffMsg='';n.ffEnd=1;
+    phase='over';B.live=false;
+    if(j.prot)say('通信が切れました。レートとランクは減りません',1800);
+    else say(j.win?'あなたの勝ち！':'相手の勝ち',1400);
+    resLater(()=>{if(current()){window.SS_PROT=j.prot?1:0;showResult(j.win);window.SS_PROT=0;}},1500);
+   };
+  };
+  timer=setInterval(()=>{
+   if(!current()||phase==='menu')return stop();
+   if(socket&&Date.now()-last>12000){socket.close();connect();}
+   else send(ended?{end:1}:{});
+  },5000);
+  connect();
+ }
+ const sm1=window.startMatch;window.startMatch=function(){const r=sm1.apply(this,arguments);try{xmMatch();}catch(e){}try{if(NET&&!NET.stub&&!window.__RP){
+    NET.referee=null;
+    if(NET.refRoom&&!NET.multi){
+     NET.fm=NET.refRoom+(NET.jMatch>1?'r'+(NET.jMatch-1):'');NET.ffd=0;
+     refStart(NET,NET.fm);
+    }else if(NET.host&&NET.rand&&!NET.multi){NET.fm=null;fmNew();}
+   }
    if(NET&&NET.multi&&NET.dq&&!window.__RP){NET.dq.n=NET.dq.n==null?0:(NET.dq.n|0)+1;NET.dq.sent=0;
     /* 2026-12-17：だれかが抜けた後の「もう一度」（抜けた人の席はCPU）は、レートとランクを動かさない。前は相手の2人が抜けてもレートの試合のままで、
        CPUに負けるとレートが減り、勝っても数えられなかった（サーバーも相手の合図が無い試合は決めないようにした） */
     NET.dq.off=(NET.dq.n|0)>0&&Array.isArray(NET.human)&&[0,1,2,3].some(q=>!NET.human[q])?1:0;if(NET.dq.off)setTimeout(()=>{try{say('抜けた人がいるので、この試合はレートとランクが動きません',1800);}catch(e){}},150);}   // サーブの数え（2秒から）より前に出す   /* ダブルスのランダムで「もう一度」：前は2試合目から結果を送らず、レートが動かなかった（2026-12-13）。その部屋で何試合目かを数える（全員が同じ数になる） */
+   if(NET?.multi&&NET.dq?.ref&&!NET.dq.off)refStart(NET,dqKey(NET));
    lxBegin(NET);
-   if(NET?.host&&NET.fm&&NET.lunch?.mode==='rand')lxJoin(NET,NET.fm);
+   if((NET?.host||NET?.referee)&&NET.fm&&NET.lunch?.mode==='rand')lxJoin(NET,NET.fm);
   }catch(e){}return r;};
  /* 相手のタブが突然消えると、切れたと分かるまで40秒以上かかる。試合中は毎秒信号が来るので、12秒とだえたら抜けたとみなす */
  setInterval(()=>{try{const n=NET;if(!n||!n.started||!n.ok||!n.rand||n.multi||n.stub||n.ffd||phase==='over'||!n.rxAt||document.hidden)return;if(Date.now()-n.rxAt>15000)window.ssFf(n);}catch(e){}},2000);
@@ -8045,7 +8104,7 @@ if(m&&m.t==='ffend'){try{
  /* 対戦中の合図：5秒おきにサーバーへ送る。途切れていた側が「抜けた側」になる（回線を切った側が、戻ってきて先に申し出ても勝てないように） */
  /* 2026-12-13：合図に本人の鍵を付ける（前は付いていなくて、にせの合図で負けを勝ちにできた）。ダブルスのランダムでも送る（負けた側が結果を送らずに閉じた時、勝った側の結果だけでレートを決める証拠になる） */
  const dqKey=n=>n&&n.dq&&n.dq.code?n.dq.code+((n.dq.n|0)?'r'+(n.dq.n|0):''):'';
- const hbSend=fin=>{try{const n=NET;if(!n||!n.started||!n.rand||n.stub||!A||n.self||typeof phase==='undefined'||(!fin&&phase==='over')||phase==='menu'||window.__RP)return;const m=n.multi?(n.dq&&n.dq.off?'':dqKey(n)):n.fm;if(!m)return;
+ const hbSend=fin=>{try{const n=NET;if(!n||n.referee||!n.started||!n.rand||n.stub||!A||n.self||typeof phase==='undefined'||(!fin&&phase==='over')||phase==='menu'||window.__RP)return;const m=n.multi?(n.dq&&n.dq.off?'':dqKey(n)):n.fm;if(!m)return;
    fetch(API+'rhb',{method:'POST',body:JSON.stringify({m,id:A.id,sec:A.sec,s:[pts[0]|0,pts[1]|0],sv:(typeof server!=='undefined'&&server===0)?1:0,aw:n.multi?0:ssAw(n),q:1,...(fin?{fin:1}:{})}),keepalive:true}).catch(()=>{});}catch(e){}};
  setInterval(()=>hbSend(0),5000);
  document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&NET&&NET.started)NET.rxAt=Date.now();}catch(e){}});   // 画面に戻った直後に、止まっていた間の時間で「通信が切れた」と決めない（12/17）
@@ -8076,6 +8135,7 @@ if(m&&m.t==='ffend'){try{
     else if(j&&j.id&&j.prot){W=j;if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れました。レートとランクは減りません',2600);const q=MSQ;setTimeout(()=>{try{if(q===MSQ){window.SS_PROT=1;showResult(false);}}catch(e){}window.SS_PROT=0;},1800);}else toast('通信が切れた試合は、レートが減りません');}   // どちらが切ったか分からない時：残った側のレートは守る
     else if(j&&j.void){n.ffMsg='';say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}   // 試合は止めてあるので、知らせてからホームへ戻す
     else undecided();};   // 同じ試合の番号で決まらない時は、別の試合として送り直さない（二重に数えたり、表示と結果が食い違ったりするため）
+   if(n.referee){n.referee.end();return true;}
    if(m&&n.opId)go(0);else{let w=0;const wait=()=>{if(n.ffEnd)return;if(n.fm&&n.opId){go(0);return;}if(++w<5){setTimeout(wait,3000);return;}undecided();};setTimeout(wait,3000);}   /* 試合番号が遅れて届いた時は、元の試合で決める。15秒待っても番号がそろわない時は決まらないまま（別の試合として勝ちを送ると二重に数えるため、送らない） */return true;}catch(e){return false;}};
  /* ダブルスのランダム：部屋を作った人が試合の途中で抜けた（2026-12-13）。前は試合が無かったことになり、負けそうな時に抜ければレートが減らなかった。
     残った人がサーバーに申し出る。部屋を作った人の合図が止まっていれば、その人だけ負け・相手チームは勝ち・残された味方は減らない。決まらない時は今までどおり、知らせてホームへ戻す */
@@ -8083,6 +8143,7 @@ if(m&&m.t==='ffend'){try{
    n.dqff=1;n.ffAt=Date.now();n.ffMsg='部屋を作った人との接続が切れました。結果を確認しています…';say(n.ffMsg,10000);
    const code=n.dq.code,rn=n.dq.n|0,live=()=>NET===n&&phase!=='over'&&phase!=='menu';
    const home=(msg,t)=>{n.ffMsg='';if(live()){say(msg,3400);setTimeout(()=>{try{if(live())goHome();if(t)toast(t);}catch(e){}},3500);}else if(t)toast(t);};
+   if(n.referee){n.referee.end();setTimeout(()=>{if(live()&&!n.referee?.result)home('相手との接続が切れました');},45000);return true;}
    const go=async k=>{const j=await call('dqff',{code,n:rn});
     if(j&&(j.wait||j.err==='net')&&k<10){setTimeout(()=>go(k+1),3000);return;}   // 待ち・通信の失敗は聞き直す（30秒まで）
     if(j&&j.id)W=j;
@@ -8200,7 +8261,9 @@ if(m&&m.t==='ffend'){try{
     点数で終わった試合（サーバーに確認中＝ffd ではない）で、試合の番号と相手の番号があれば、接続が閉じていても結果を送る。サーバーは今までどおり、相手の端末の合図の点数と合う時だけ勝ちを認める */
  const ratedEnd=()=>{try{const n=NET;return !!n&&!n.ok&&!!n.rand&&!n.multi&&!n.stub&&!!n.started&&!n.ffd&&!!n.fm&&!!n.opId&&!!A&&!window.__RP&&!window.SCR&&!window.DEMO;}catch(e){return false;}};
  const sr1=window.showResult;window.showResult=function(win){xmResult(win);try{const n=NET;if(!win&&n&&n.rand&&!n.stub&&!window.__RP&&window.ssLqMark&&!(n.dq&&n.dq.off)){const m=n.multi?dqKey(n):n.fm;if(m)ssLqMark(m);}}catch(e){}   // この試合の負けは、いまこの画面でランクを引く（あとで二重に引かないための印）
-  const r=sr1.apply(this,arguments);try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
+  const r=sr1.apply(this,arguments);
+  if(NET?.referee){NET.referee.end();rtShow();lxFinish(win);return r;}
+  try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
    else if((rated()||ratedEnd())&&NET.opId){
    if(NET.host){const m=NET.fm||rid12();try{NET.send({t:'rmid',m});}catch(e){}rkSend(m,win);}
    else if(rkPend&&(!NET.fm||rkPend===NET.fm)){rkSend(rkPend,win);rkPend=null;}else{rkPend=null;rkLast={t:Date.now(),win};const fm=NET.fm,op=NET.opId,me=rkLast;if(fm)setTimeout(()=>{try{if(rkLast===me){rkLast=null;rkSend(fm,win,0,0,op).catch(()=>{});}}catch(e){}},4000);}}   // 部屋を作った側から試合の番号が4秒届かない時（相手がすぐ閉じた）：試合の始めに受け取った番号で送る
