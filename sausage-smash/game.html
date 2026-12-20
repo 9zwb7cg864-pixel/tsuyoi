@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=55;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=56;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2117,13 +2117,17 @@ function initAudio(){if(ac){if(ac.state!=='running')acRes(ac);return;}try{ac=new
  for(const[k,v]of Object.entries(SFX)){if(SB[k])continue;const b=Uint8Array.from(atob(v),c=>c.charCodeAt(0)),r=ac.decodeAudioData(b.buffer,d=>{SB[k]=d;},()=>{});if(r&&r.catch)r.catch(()=>{});}if(ac.state!=='running')acRes(ac);const u=ac.createBuffer(1,1,22050),q=ac.createBufferSource();q.buffer=u;q.connect(mOut());q.start(0);}catch(e){}}
 let VOLK=1;try{const v=localStorage.getItem('ss-vol');if(v!=null&&isFinite(+v))VOLK=Math.max(0,Math.min(1,+v));}catch(e){}
 function mOut(){if(!ac.__m){ac.__m=ac.createGain();ac.__m.gain.value=VOLK;ac.__m.connect(ac.destination);}return ac.__m;}
-window.volSet=v=>{VOLK=Math.max(0,Math.min(1,+v));try{localStorage.setItem('ss-vol',String(VOLK));}catch(e){}if(ac&&ac.__m)ac.__m.gain.value=VOLK;};window.volGet=()=>VOLK;
+/* 音量（12/20 ひろとさん：「設定に音量ってとこを作って、BGMもほかのも変えれるように」）。全体の下に BGM・打つ音・ほかの効果音 の3つの出口を分ける */
+const VOLX={bgm:1,shot:1,se:1};try{for(const k in VOLX){const v=localStorage.getItem('ss-vol-'+k);if(v!=null&&isFinite(+v))VOLX[k]=Math.max(0,Math.min(1,+v));}}catch(e){}
+function vOut(k){const m=mOut();if(!ac.__v)ac.__v={};if(!ac.__v[k]){const g=ac.createGain();g.gain.value=VOLX[k];g.connect(m);ac.__v[k]=g;}return ac.__v[k];}
+const sfxBus=k=>/^(h\d|js)$/.test(k)?'shot':'se';   // 打球の音（h0〜h7・ジャンプスマッシュ）とそれ以外
+window.volSet=(v,k)=>{v=Math.max(0,Math.min(1,+v));if(k&&k in VOLX){VOLX[k]=v;try{localStorage.setItem('ss-vol-'+k,String(v));}catch(e){}if(ac&&ac.__v&&ac.__v[k])ac.__v[k].gain.value=v;return;}VOLK=v;try{localStorage.setItem('ss-vol',String(VOLK));}catch(e){}if(ac&&ac.__m)ac.__m.gain.value=VOLK;};window.volGet=k=>k&&k in VOLX?VOLX[k]:VOLK;
 /* ファイルの効果音（ガチャなど）：使う前に読み込んでおく */
 window.sfxLoad=(k,url)=>{if(!ac){try{initAudio();}catch(e){}}if(!ac||SB[k]||SB['_'+k])return;SB['_'+k]=1;fetch(url).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b,d=>{SB[k]=d;},()=>{delete SB['_'+k];})).catch(()=>{delete SB['_'+k];});};
 window.sfxHas=k=>!!SB[k];window.sfxInit=()=>{try{initAudio();}catch(e){}};
-function sfx(k,vol,rate,delay){if(!ac||!SB[k])return;const t=ac.currentTime+(delay||0),s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[k];s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(mOut());s.start(t);return s;}
+function sfx(k,vol,rate,delay){if(!ac||!SB[k])return;const t=ac.currentTime+(delay||0),s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[k];s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(vOut(sfxBus(k)));s.start(t);return s;}
 /* ホームの曲（12/20 ひろとさん：「これホームのBGMにして」）。ホームが出ている間だけくり返し流す。
-   試合中・オープニング・ガチャやランチボックスの演出中（それぞれの音がある）・アプリが裏に回った時は止める。音量は設定の音量に従う */
+   試合中・オープニング・ガチャやランチボックスの演出中（それぞれの音がある）・アプリが裏に回った時は止める。音量は設定の「全体」と「BGM」に従う */
 (function(){const K='bgm_home',URL='ui/bgm_home.mp3?v=1',VOL=.3;let src=null,gn=null;
  const vis=e=>!!e&&getComputedStyle(e).display!=='none';
  const busy=()=>{const op=document.getElementById('op');return (op&&!op.classList.contains('out'))||!!document.getElementById('cosFx')||!!document.getElementById('lxHud')||!!document.getElementById('lxDialog')||vis(document.getElementById('kGa'));};
@@ -2131,7 +2135,7 @@ function sfx(k,vol,rate,delay){if(!ac||!SB[k])return;const t=ac.currentTime+(del
  function stop(f){if(!src)return;const s=src,g=gn;src=gn=null;f=f||.5;try{const t=s.context.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+f);s.stop(t+f+.05);}catch(e){try{s.stop();}catch(_){}}}
  function play(){const b=SB[K];if(!b)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;
   const d=b.getChannelData(0);let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<1e-4)a++;while(z>a&&Math.abs(d[z])<1e-4)z--;   // 前後の無音（mp3の詰め物）を飛ばして、つなぎ目に間が出ないようにする
-  s.loopStart=a/b.sampleRate;s.loopEnd=(z+1)/b.sampleRate;s.connect(g);g.connect(mOut());const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(VOL,t+1.2);s.start(t,s.loopStart);src=s;gn=g;}
+  s.loopStart=a/b.sampleRate;s.loopEnd=(z+1)/b.sampleRate;s.connect(g);g.connect(vOut('bgm'));const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(VOL,t+1.2);s.start(t,s.loopStart);src=s;gn=g;}
  addEventListener('pointerdown',()=>{if(!ac&&want())try{initAudio();}catch(e){}},{capture:true,passive:true});   // ホームで初めて画面を押した時に音の出口を作る（それまでは鳴らせない）
  setInterval(()=>{try{if(!ac)return;if(!SB[K]){if(ac.state==='running')sfxLoad(K,URL);return;}if(src&&src.context!==ac){src=gn=null;}   // 音の出口が作り直されたら、新しい出口で鳴らし直す
   const w=want()&&ac.state==='running';if(w&&!src)play();else if(!w&&src)stop();}catch(e){}},400);
@@ -2144,7 +2148,7 @@ function hitSound(type,q,power,js){const r=0.94+Math.random()*0.12;
  else sfx(pick(type==='clear'||type==='long'?HIT_HARD:HIT_SOFT),0.6+0.35*(power||0.5),r);
  if(q==='PERFECT')sfx(pick(HIT_HARD),0.35,1.3,0.005);}
 function squeak(vol){}
-function sound(f,len,vol){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.4,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+len);o.connect(g);g.connect(mOut());o.start(t);o.stop(t+len);}
+function sound(f,len,vol){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.4,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+len);o.connect(g);g.connect(vOut('se'));o.start(t);o.stop(t+len);}
 let msgT=0;function say(s,ms){if(window.tvSay&&window.tvSay(s,ms))return;const m=$('msg');m.textContent=s;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||1300);}
 /* 選手の文字の位置：手前の人は足もと、奥の人は頭の上（どちらも球が飛んでいく先と反対側）。POPFEET=falseで前の位置 */
 function popW(pl,y0){const nr=window.POPFEET!==false&&pl&&camera&&Math.sign(pl.z||0)===Math.sign(camera.position.z||1);return nr?{w:V(pl.x,0,pl.z),dy:1}:{w:V(pl.x,y0,pl.z),dy:-1};}
@@ -3215,7 +3219,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap7';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap8';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3638,8 +3642,10 @@ requestAnimationFrame(frame);
   for(const r of $('uCm').querySelectorAll('input')){for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());
    r.addEventListener('input',()=>{const c=camSet(r.dataset.k,r.value*sg(r.dataset.k));for(const x of $('uCm').querySelectorAll('input')){const k=x.dataset.k;if(x!==r&&+x.value!==c[k]*sg(k))x.value=c[k]*sg(k);$('uCm').querySelector('[data-n="'+k+'"]').textContent=F[k](c[k]);}});}}
  function drawOp(){const row=(l,h)=>'<div class="up ug" style="display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;height:58px;padding:0 14px;border-radius:14px"><span class="uo2" style="flex:1;font-size:18px;text-align:left">'+l+'</span>'+h+'</div>',bt=(t,a,c,w,nt)=>'<div class="up '+c+' uc tp" data-a="'+a+'" style="width:'+w+'px;height:40px;font-size:15px"><span class="uo2"'+(nt?' data-nt="1"':'')+'>'+t+'</span></div>',cv=volGet();
-  $('uOp').innerHTML=row('音量','<input id="uVol" type="range" min="0" max="100" step="1" value="'+Math.round(cv*100)+'" style="width:250px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" id="uVolN" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+Math.round(cv*100)+'%</span>')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.sbEdit&&!(window.matchMedia&&matchMedia('(any-pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches)?row('打ち方ボタン',bt('配置','sbtn','ug',130)):'')+row('自分のエフェクト',bt(fxGet('me')?'出す':'出さない','fx:me',fxGet('me')?'ug':'ud',130))+row('相手のエフェクト',bt(fxGet('op')?'出す':'出さない','fx:op',fxGet('op')?'ug':'ud',130))+(window.matchMedia&&matchMedia('(any-pointer:fine)').matches&&matchMedia('(any-hover:hover)').matches?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130))+row('ブロックした人',bt('すべて解除','unblk','ug',130))+row('プライバシーポリシー',bt('ひらく','priv','ug',130))+row('アカウントを削除',bt('削除','adel','ur',130));
-  const r=$('uVol');for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());r.addEventListener('input',()=>{volSet(r.value/100);$('uVolN').textContent=r.value+'%';});r.addEventListener('change',()=>{try{initAudio();sfx('h4',0.5,1);}catch(e){}});}
+  const VR=(l,k)=>{const v=Math.round(volGet(k)*100);return row(l,'<input class="uVolR" data-k="'+k+'" type="range" min="0" max="100" step="1" value="'+v+'" style="width:230px;height:30px;accent-color:#ffd23f;touch-action:none"><span class="uo2" data-n="'+k+'" data-nt="1" style="width:56px;text-align:right;font-size:17px;color:#ffe066">'+v+'%</span>');};
+  $('uOp').innerHTML='<div class="uo1" style="width:100%;text-align:left;font-size:15px;color:#ffe066;padding:2px 6px 0">音量</div>'+VR('全体','')+VR('BGM','bgm')+VR('打つ音','shot')+VR('ほかの効果音','se')+row('引き継ぎ・連携',bt('ひらく','hk','ug',130))+(window.ssLangPick?row('<span data-nt="1">🌐 Language</span>',bt('Language','lang','ug',130,1)):'')+row('カメラ',bt('調整','cam','ug',130))+(window.sbEdit&&!(window.matchMedia&&matchMedia('(any-pointer:fine)').matches&&!matchMedia('(any-pointer:coarse)').matches)?row('打ち方ボタン',bt('配置','sbtn','ug',130)):'')+row('自分のエフェクト',bt(fxGet('me')?'出す':'出さない','fx:me',fxGet('me')?'ug':'ud',130))+row('相手のエフェクト',bt(fxGet('op')?'出す':'出さない','fx:op',fxGet('op')?'ug':'ud',130))+(window.matchMedia&&matchMedia('(any-pointer:fine)').matches&&matchMedia('(any-hover:hover)').matches?row('PCのダッシュ',bt(window.PCD&&PCD()?'押しているキーの向きへ':'クリックした方へ','pcd','ug',230)):'')+row('あそびかた',bt('見る','howto','ug',130))+row('不具合を報告',bt('送る','bug','ug',130))+row('ブロックした人',bt('すべて解除','unblk','ug',130))+row('プライバシーポリシー',bt('ひらく','priv','ug',130))+row('アカウントを削除',bt('削除','adel','ur',130));
+  for(const r of $('uOp').querySelectorAll('.uVolR')){const k=r.dataset.k;for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])r.addEventListener(t,e=>e.stopPropagation());r.addEventListener('input',()=>{volSet(r.value/100,k);const n=$('uOp').querySelector('[data-n="'+k+'"]');if(n)n.textContent=r.value+'%';});
+   r.addEventListener('change',()=>{try{initAudio();if(k==='se')sfx(sfxHas('point')?'point':'h4',0.6,1);else if(k!=='bgm')sfx('h4',0.5,1);}catch(e){}});}}   // 動かし終わったら、その音で鳴らしてみる（BGMはホームで鳴っている曲で分かる）
  function show(v){cur=v;window.__CAMPV=v==='Cm';if(v==='Cm')drawCm();if(v==='Op')drawOp();if(v==='T')drawT();if(v==='Y')drawY();if(v==='G'&&window.frDraw)window.frDraw();if(v==='Q')drawQ();if(v==='P')drawP();for(const e of U.querySelectorAll('.uv'))e.classList.toggle('on',e.id==='v'+v);document.body.classList.toggle('u2sub',v!=='H');draw();}
  window.u2Show=v=>show(v);window.u2Cur=()=>cur;window.u2Join=q=>{jc=q;show('J');tiles('uJd',jc);join();};window.u2Invite=()=>{mode='friend';dbl=false;act('mk');return room;};window.u2Room=d=>{mode='friend';dbl=!!d;act('mk');return room;};window.u2JoinAny=q=>{jc=q;show('J');tiles('uJd',/^\d{4}$/.test(q)?q:'');$('uJs').textContent='入っています…';initAudio();goFull();startNet(false,q);if(NET&&/^d\d$/.test(q))NET.rand=true;const nn=NET;setTimeout(()=>{if(NET===nn&&nn&&!nn.ok&&!nn.started){try{window.ssFlog&&ssFlog('room_j_to');}catch(e){}nn.close();NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},15000);};
  const stop=()=>{RM=0;if(NET){NET.close();NET=null;}$('nst').textContent='';};
@@ -5515,7 +5521,7 @@ requestAnimationFrame(frame);
    if(!ac||ac.state!=='running'||!SB[bgmK]||intro.ended||!intro.parentNode)return;
    if(bgm){try{bgm.stop();}catch(e){}bgm=null;}
    const off=Math.max(0,intro.currentTime);if(off>SB[bgmK].duration-.3)return;
-   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[bgmK];g.gain.value=.9;s.connect(g);g.connect(mOut());s.start(0,off);bgm=s;sources.push(s);
+   const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[bgmK];g.gain.value=.9;s.connect(g);g.connect(vOut('se'));s.start(0,off);bgm=s;sources.push(s);
   }
   const since=performance.now();
   let film,raf,start=0,first=cut,last=-1,ready=false;
