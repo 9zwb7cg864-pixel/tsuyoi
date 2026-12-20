@@ -2995,7 +2995,8 @@ function scoreLanding(dt){
  endPoint(w,paired);
 }
 function step(dt){T+=dt;netStep(dt);if(EDIT)edStep(dt);
- if(phase==='serve'){const s0=serveT;serveT+=dt;if(NET&&NET.ok&&server===0&&P[0]&&!P[0].ai&&!P[0].sw&&!window.__RP){for(const k of[2,3,4])if(s0<k&&serveT>=k)say(String(5-k),700);if(serveT>=5){try{gesture(0,'side',0,0.3);}catch(e){}}}}
+ if(phase==='serve'){const s0=serveT;serveT+=dt;if(NET&&NET.ok&&server===0&&P[0]&&!P[0].ai&&!P[0].sw&&!window.__RP){for(const k of[2,3,4])if(s0<k&&serveT>=k)say(String(5-k),700);if(serveT>=5){try{if(window.__autoSv)__autoSv();else gesture(0,'side',0,0.3);}catch(e){}}}}
+ else window.__asq=0;
  for(let i=0;i<P.length;i++){if(P[i].ai)aiStep(i,dt);}
  for(let i=0;i<P.length;i++){const q=P[i];if(q.jmp)jumpH(q);if(q.buf){if(!q.jmp||!B.live||!inc(i)||phase!=='rally'||T-q.buf.t>1.2||(q.sw&&!q.sw.done))q.buf=null;else{const b=q.buf;gesture(i,b.g,b.ax,b.power,true);if(q.sw&&!q.sw.done)q.buf=null;}}motionStep(P[i],dt);swingStep(i);}
  if(B.live){B.t+=dt*BS;const s=sample(B.traj,B.t);B.pos=s;B.vel={x:s.vx,y:s.vy,z:s.vz};
@@ -3049,7 +3050,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19t';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/19t1';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3670,6 +3671,7 @@ requestAnimationFrame(frame);
  const FN0={},FC={gesture:'g',footFlick:'f',doJump:'j',jSteer:'d',feint:'e',tgtNull:'t',swPow:'w',swBend:'b',swAim:'a'};
  for(const name in FC){const f0=window[name];if(typeof f0!=='function')continue;FN0[FC[name]]=f0;
   window[name]=function(...a){if(ON||(!REC&&!RP))return f0.apply(this,a);if(RP)return;INQ.push([FC[name],JSON.parse(JSON.stringify(a.map(enc)))]);};}
+ window.__autoSv=()=>{if(window.__asq)return;window.__asq=1;INQ.push(['g',[0,'side',0,0.3]]);};   // 5秒の自動サーブ（12/20）：ふつうの入力と同じ道で記録し、リプレイでも同じ時に打つ
  const QNET=new Set(['lobby','start','again','ping','pong','againReq']);const onNet0=window.onNet;
  FN0.n=(m,lat)=>{if(NET&&lat!=null)NET.lat=lat;onNet0(m);};
  window.onNet=function(m){if(!m||!m.t||ON||!REC||QNET.has(m.t))return onNet0(m);const c=JSON.parse(JSON.stringify(m));if(m.jk!=null)Object.defineProperty(c,'jk',{value:m.jk});INQ.push(['n',[c,NET?NET.lat:0.05]]);};   // 打球の印 jk（数えない印）は写しにも付け直す。記録には残らない
