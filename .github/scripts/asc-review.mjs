@@ -4,6 +4,7 @@
 //   prepare … 版を作り（無ければ）、ビルドを選び、「このバージョンの新機能」を whatsnew-<版>.json の文にする。審査にはまだ出さない
 //   submit  … prepare で用意した版を審査に出す
 //   cancel  … 審査待ちの版を審査から取り下げる（版だけ付ける）
+//   release … 承認ずみで公開待ちの版を公開する（版とビルド番号を付ける）
 // ログは誰でも見られる所に出るので、審査用の連絡先などは出さない（版・状態・公開される文だけ）。
 import fs from 'node:fs'; import crypto from 'node:crypto';
 const [keyPath, kid, iss, mode = 'status', ver = '', bno = ''] = process.argv.slice(2), BUNDLE = 'com.sausagesmash.game';
@@ -44,6 +45,15 @@ if (mode === 'cancel') {   // 審査待ちの版を審査から取り下げる�
   console.log('OK  版 ' + ver + ' を審査から取り下げました: ' + (r.d && r.d.attributes && r.d.attributes.state));
   await sleep(4000); await show(); process.exit(0);
 }
+if (mode === 'release') {   // 承認ずみで公開待ち（手動）の版を App Store に公開する。版とビルド番号が合っている時だけ
+  if (!ver || !bno) die('公開する版とビルド番号を付けてください');
+  const v = (await versions()).find(x => x.v === ver); if (!v) die('版 ' + ver + ' がありません');
+  if (v.st !== 'PENDING_DEVELOPER_RELEASE') die('版 ' + ver + ' は公開待ちではありません: ' + v.st);
+  if (String(v.b || '') !== String(bno)) die('版 ' + ver + ' のビルドが ' + bno + ' ではありません: ' + v.b);
+  const r = await api('appStoreVersionReleaseRequests', 'POST', { data: { type: 'appStoreVersionReleaseRequests', relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } }); if (!r.ok) die('公開できません', r);
+  console.log('OK  版 ' + ver + '（ビルド' + bno + '）を公開しました');
+  await sleep(4000); await show(); process.exit(0);
+}
 if (!ver || !bno) die('版とビルド番号を付けてください');
 const EDIT = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
 if (mode === 'prepare') {
@@ -52,18 +62,25 @@ if (mode === 'prepare') {
   if (!v) { const prev = V[0]; const r = await api('appStoreVersions', 'POST', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: ver, ...(prev && prev.rel ? { releaseType: prev.rel === 'SCHEDULED' ? 'MANUAL' : prev.rel } : {}) }, relationships: { app: { data: { type: 'apps', id: app.id } } } } });
     if (!r.ok) die('版 ' + ver + ' を作れません', r); console.log('OK  版 ' + ver + ' を作りました'); V = await versions(); v = V.find(x => x.v === ver); }
   if (!EDIT.includes(v.st)) die('版 ' + ver + ' は今は直せない状態です: ' + v.st);
+  if (v.rel !== 'MANUAL') { const r = await api('appStoreVersions/' + v.id, 'PATCH', { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType: 'MANUAL' } } }); if (!r.ok) die('公開のしかたを「手動」にできません', r); console.log('OK  公開のしかたを「手動」にしました（承認されても、公開ボタンを押すまで出ない）'); }
   let b = null; for (let i = 0; i < 40; i++) { b = (await builds()).find(x => x.n === String(bno) && x.v === ver); if (b && b.st === 'VALID') break; console.log('  ビルド' + bno + ' の処理待ち…', b ? b.st : '（まだ見えない）'); if (b && (b.st === 'INVALID' || b.st === 'FAILED')) die('ビルドが使えません: ' + b.st); await sleep(30000); }
   if (!b || b.st !== 'VALID') die('ビルド' + bno + ' の処理が終わりません');
   if (b.enc == null) { const r = await api('builds/' + b.id, 'PATCH', { data: { type: 'builds', id: b.id, attributes: { usesNonExemptEncryption: false } } }); console.log(r.ok ? 'OK  暗号の申告（使っていない）を入れました' : 'NG  暗号の申告 ' + r.s + ' ' + r.e); }
   { const r = await api('appStoreVersions/' + v.id + '/relationships/build', 'PATCH', { data: { type: 'builds', id: b.id } }); if (!r.ok) die('ビルドを選べません', r); console.log('OK  ビルド' + bno + ' を選びました'); }
   for (const l of await locs(v.id)) { const t = WN[l.locale] || WN['*']; if (!t) { console.log('  [' + l.locale + '] の文が whatsnew に無いので、そのまま'); continue; }
     const r = await api('appStoreVersionLocalizations/' + l.id, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: t } } }); if (!r.ok) die('[' + l.locale + '] の文を入れられません', r); console.log('OK  [' + l.locale + '] の文を入れました'); }
+  { const nf = new URL('./reviewnotes-' + ver + '.txt', import.meta.url); if (fs.existsSync(nf)) {   // 審査メモ（App Review への説明）。連絡先などはログに出さない
+    const notes = fs.readFileSync(nf, 'utf8').trim(); const g = await api('appStoreVersions/' + v.id + '/appStoreReviewDetail');
+    if (g.ok && g.d && g.d.id) { const r = await api('appStoreReviewDetails/' + g.d.id, 'PATCH', { data: { type: 'appStoreReviewDetails', id: g.d.id, attributes: { notes } } }); if (!r.ok) die('審査メモを入れられません', r); console.log('OK  審査メモを入れました（' + notes.length + '文字）'); }
+    else die('審査の連絡先の欄がまだ無いので、審査メモを入れられません。App Store Connect で入れてから、もう一度 prepare を動かしてください', g); } }
   await show(); process.exit(0);
 }
 if (mode === 'submit') {
   const V = await versions(), v = V.find(x => x.v === ver); if (!v) die('版 ' + ver + ' がありません。先に prepare を動かしてください');
+  if (v.rel !== 'MANUAL') die('版 ' + ver + ' の公開のしかたが「手動」ではありません（' + v.rel + '）。先に prepare を動かしてください');
   if (v.b !== String(bno)) die('版 ' + ver + ' に選ばれているビルドが ' + (v.b || 'なし') + ' です（' + bno + ' のはず）');
   if (!EDIT.includes(v.st)) die('版 ' + ver + ' は今は出せない状態です: ' + v.st);
+  { const nf = new URL('./reviewnotes-' + ver + '.txt', import.meta.url); if (fs.existsSync(nf)) { const g = await api('appStoreVersions/' + v.id + '/appStoreReviewDetail'); const have = (g.d && g.d.attributes && g.d.attributes.notes || '').trim(); if (have !== fs.readFileSync(nf, 'utf8').trim()) die('審査メモが入っていません（または内容が違います）。先に prepare を動かしてください'); console.log('OK  審査メモが入っていることを確かめました'); } }
   for (const l of await locs(v.id)) if (!l.whatsNew.trim()) die('[' + l.locale + '] の「このバージョンの新機能」が空です');
   let S = (await subs()).find(x => x.st === 'READY_FOR_REVIEW');
   if (!S) { const r = await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }); if (!r.ok) die('審査の申し込みを作れません', r); S = { id: r.d.id }; console.log('OK  審査の申し込みを作りました'); }
@@ -72,4 +89,4 @@ if (mode === 'submit') {
   { const r = await api('reviewSubmissions/' + S.id, 'PATCH', { data: { type: 'reviewSubmissions', id: S.id, attributes: { submitted: true } } }); if (!r.ok) die('審査に出せません', r); console.log('OK  審査に出しました: ' + (r.d && r.d.attributes && r.d.attributes.state)); }
   await sleep(4000); await show(); process.exit(0);
 }
-die('やることは status / prepare / submit / cancel のどれかです');
+die('やることは status / prepare / submit / cancel / release のどれかです');
