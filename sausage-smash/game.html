@@ -378,6 +378,31 @@ body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:no
 #lxDialog[data-state=done] #lxMsg{font-size:calc(.59*var(--u));bottom:max(calc(var(--sab) + .38*var(--u)),calc(.95*var(--u)));color:#fff285}
 #lxDialog[data-state=empty] #lxMsg{font-size:calc(.32*var(--u));line-height:1.5}
 </style></head><body>
+<!-- オープニング（12/20）：読み込みが終わるまで、ロゴとロード中のバーで隠す。読み込みが終わったら（最低1.2秒は見せて）消す -->
+<style>#op{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;background:radial-gradient(ellipse at 50% 42%,#3a1c7a 0%,#1d0d40 55%,#0b0618 100%);transition:opacity .45s;touch-action:none;-webkit-user-select:none;user-select:none}
+#op.out{opacity:0;pointer-events:none}
+#opL{width:min(60vw,100vh);max-height:54vh;object-fit:contain;animation:opIn .7s cubic-bezier(.2,1.4,.4,1) both}
+#opB{width:min(44vw,72vh);height:max(10px,1.7vh);box-sizing:content-box;border-radius:99px;background:#0b0618;border:3px solid #170a2e;box-shadow:0 0 0 2px #5b2bb5;overflow:hidden}
+#opF{display:block;height:100%;width:3%;border-radius:99px;background:linear-gradient(90deg,#ff4fa3,#7ff3ff);transition:width .25s linear}
+#opT{font:700 max(11px,1.8vh)/1 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#cdb8ff;letter-spacing:.08em}
+@keyframes opIn{from{opacity:0;transform:scale(.82) rotate(-4deg)}to{opacity:1;transform:none}}</style>
+<div id="op"><img id="opL" src="ui/op_logo.webp?v=1" alt="Sausage Smash"><div id="opB"><i id="opF"></i></div><div id="opT"></div></div>
+<script>(function(){var o=document.getElementById('op');if(!o)return;
+ if(/[?&](scr|rp|demo|pose|cam)=/.test(location.search)){o.parentNode.removeChild(o);return;}   // 動画づくり・リプレイ・試験の画面では出さない
+ var F=document.getElementById('opF'),T=document.getElementById('opT'),t0=Date.now(),cur=3,end=false,lang='';
+ try{lang=localStorage.getItem('ss-lang')||'';}catch(e){}lang=lang||navigator.language||'ja';
+ var W=/^ja/.test(lang)?'読み込み中…':/^ko/.test(lang)?'불러오는 중…':/^zh/.test(lang)?'載入中…':/^th/.test(lang)?'กำลังโหลด…':/^vi/.test(lang)?'Đang tải…':/^id/.test(lang)?'Memuat…':'Loading…';
+ /* 進み具合：ページを読み終えた55・画像などを読み終えた20・文字の形5・選手のモデル20。届いた所までバーを伸ばす（届く前もゆっくり少しずつ進める） */
+ function goal(){var g=0,d=document.readyState;g+=d==='loading'?(window.__opP|0):55;if(d==='complete')g+=20;   // ページの途中に置いた印（__opP）で、読み終えた所までを数える
+  try{if(d!=='loading'&&(!document.fonts||document.fonts.status==='loaded'))g+=5;}catch(e){g+=5;}
+  try{if(typeof SAUM!=='undefined'){for(var k in SAUM)if(SAUM[k]&&SAUM[k].ready){g+=20;break;}}}catch(e){}return g;}
+ function fin(){if(end)return;end=true;F.style.width='100%';setTimeout(function(){o.className='out';setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o);},500);},250);}
+ function tick(){if(end)return;var g=goal(),el=Date.now()-t0;
+  if(g>=100&&el>=1200)return fin();
+  if(el>15000&&document.readyState!=='loading')return fin();   // ページを読み終えたのに画像や選手のモデルが届かない時も、15秒たったら消してゲームを見せる
+  var cap=Math.min(97,g+15);cur=cur<g?cur+(g-cur)*0.25:Math.min(cap,cur+0.35);
+  F.style.width=cur.toFixed(1)+'%';T.textContent=W+' '+Math.floor(cur)+'%';setTimeout(tick,80);}
+ tick();})();</script>
 <script>window.__errs=[];addEventListener('error',e=>{try{__errs.push(String(e.message||'').slice(0,160)+' @'+String(e.filename||'').split('/').pop().slice(0,30)+':'+e.lineno);if(__errs.length>20)__errs.shift();}catch(x){}});addEventListener('unhandledrejection',e=>{try{__errs.push('rej '+String((e.reason&&(e.reason.message||e.reason))||'').slice(0,160));if(__errs.length>20)__errs.shift();}catch(x){}});</script>
 <script>window.__rotUpd&&__rotUpd();</script>
 <canvas id="cv"></canvas>
@@ -3156,7 +3181,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20e';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3365,7 +3390,7 @@ requestAnimationFrame(frame);
 // サーブの番の人が画面を裏に回していると、描画が止まって時間切れの自動サーブも止まり、相手が待ち続けていた：裏にいる間もサーブが出るまでだけ時間を進める
 {let bgT=0;setInterval(()=>{try{if(!document.hidden||phase!=='serve'||!NET||!NET.ok||NET.stub||server!==0||!P[0]||P[0].ai||window.__RP||EDIT||DEMO){bgT=0;return;}const now=performance.now(),el=bgT?Math.min(1200,now-bgT):0;bgT=now;const n=Math.ceil(el/50);for(let i=1;i<=n&&phase==='serve';i++)frame0(now-el+el*i/n);}catch(e){}},500);}
 </script>
-<script>
+<script>window.__opP=24</script><script>
 /* ===== 練習モード（ノック）：相手が決まった球を続けて出す。点数は数えず、返せた数だけ数える ===== */
 (function(){const $=id=>document.getElementById(id);
  // 出す球：type＝球の種類、ax＝左右（-1〜1。自分から見て右が＋）、from＝相手が打つ位置（ネットからの近さ）、y＝打点の高さ
@@ -3644,7 +3669,7 @@ requestAnimationFrame(frame);
  {const q=Q.get('room');if(q&&/^\d{4}$/.test(q)){show('J');jc=q;tiles('uJd',jc);$('uJs').textContent='「入る」を押すと部屋 '+q+' に入ります';}else show('H');}
 })();
 </script>
-<script>
+<script>window.__opP=28</script><script>
 /* ===== チュートリアル：練習モードの球出しを使って、操作を1つずつ覚える。できたら自動で次へ進む ===== */
 (function(){const $=id=>document.getElementById(id),INK='#170a2e';
  const PC=window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window);
@@ -4711,7 +4736,7 @@ requestAnimationFrame(frame);
  setInterval(()=>{try{upd();}catch(e){}},150);
 })();
 </script>
-<script>
+<script>window.__opP=34</script><script>
 /* ===== ギア：ステータス・シューズ・ガット =====
    ・ステータス：全員同じ合計30点を5つに振る（1つ0〜10、全部6が今までと同じ強さ）。いつでも振り直せる
    ・シューズ（足の持ち味）とガット（打つ感じ）：ガチャ（1回350コイン）で手に入れて、1つずつ付ける
@@ -5980,7 +6005,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   }).catch(()=>end('none'));};
 })();
 </script>
-<script>
+<script>window.__opP=39</script><script>
 /* ===== ショップ・ジェム・アカウント（引き継ぎ）・月パス・毎日の報酬 =====
    アカウントは最初に開いたときに自動で作る（名前・メールは持たない）。ジェムの残高と買った記録はサーバー、
    コインや装備などは端末に置いたまま、写しをサーバーに預ける（引き継ぎ用）。 */
@@ -8371,7 +8396,7 @@ if(m&&m.t==='ffend'){try{
    const L=(nm.offsetLeft+nm.offsetWidth+10)+'px';if(!inv.dataset.fl&&inv.style.left!==L)inv.style.left=L;}}
  setInterval(lay,600);lay();})();
 </script>
-<script>
+<script>window.__opP=53</script><script>
 /* ===== キャラの能力（チョリソー・フランクフルト・ウインナー・ボロニア） =====
    ビルドの ch（0ソーセージ 1チョリソー 2フランクフルト 3ウインナー 4ボロニア）で決まる。CPU と古いリプレイは 0 なので何も変わらない。
    持ち物と同じく GRF の各所に上乗せする。状態は pl.chS に持ち、点が終わるたびに戻す。 */
