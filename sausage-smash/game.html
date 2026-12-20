@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=54;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=55;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2501,8 +2501,8 @@ function sbUp(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
  sbReset();}
 function sbFire(dx,dy,held,tap){SBP.fired=true;const K=SBK[SBP.k];if(!K||P[0].ai)return;if(phase!=='serve'&&phase!=='rally')return;
  const L=Math.hypot(dx,dy)||1,ax=tap?0:cl(dx/L*1.4,-1,1),power=tap?0.5:cl(L/Math.min(innerWidth,innerHeight)/0.45,0.15,1);   // はじく向き＝左右のコース（画面の右へはじけば右へ）。深さ＝はじく長さ（長くはじくほど奥。上下どちらへはじいても同じ）
- let g=K.g;if(SBP.k==='drop'&&held)g='hdown';   // ドロップを押さえてからはじくと、遅いドロップ（ネット前ならスピンのヘアピン）
- gesture(0,g,ax,power);SBP.sw=!tap;
+ let g=K.g;if(SBP.k==='drop'&&held)g='hdown';   // ドロップを押さえてからはじくと、遅いドロップ（ネット前はふつうのネット）
+ const sw0=P[0].sw;gesture(0,g,ax,power);if(P[0].sw&&P[0].sw!==sw0)P[0].sw.sbk={k:SBP.k,tap};SBP.sw=!tap;   // このスイングがどのボタンからか（ボタンのチュートリアルが打った時に見る。打点まで待つ間も消えない）
  if(SBP.el){const el=SBP.el;el.style.transform='scale(1.08)';setTimeout(()=>{if(el!==SBP.el)el.style.transform='';},90);}}
 
 
@@ -2511,7 +2511,8 @@ function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id
  const ST=$('start'),stV=ST?ST.style.visibility:'',cpv=window.__CAMPV;if(ST)ST.style.visibility='hidden';window.__CAMPV=true;   // 後ろに試合中と同じカメラのコートとキャラを見せる（ホームの表示だけ隠す）
  E.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(14,8,30,.18);touch-action:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff';
  for(const t of['pointerdown','pointermove','pointerup','touchstart','touchmove','touchend','mousedown','click'])E.addEventListener(t,ev=>ev.stopPropagation());
- document.body.appendChild(E);const ja=sbJa(),T=(a,b)=>ja?a:b;let drag=null,sel=SBC.list.length?0:-1;   // sel＝大きさ・透明度を変えるボタン（押すと選べる）
+ document.body.appendChild(E);const ja=sbJa(),T=(a,b)=>ja?a:b;let drag=null,sel=SBC.list.length?0:-1;
+ let ask=false;try{if(localStorage.getItem('ss-sbtut')!=='1'){ask=true;localStorage.setItem('ss-sbtut','1');}}catch(e){}   // 初めて開いた時だけ「チュートリアルを見る？」を出す（12/20）   // sel＝大きさ・透明度を変えるボタン（押すと選べる）
  const nm=k=>ja?SBK[k].ja:SBK[k].en;
  const draw=()=>{if(sel>=SBC.list.length)sel=SBC.list.length-1;if(sel<0&&SBC.list.length)sel=0;const cur=SBC.list[sel];
   E.innerHTML='<div style="position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed rgba(255,255,255,.18)"></div>'+
@@ -2522,10 +2523,14 @@ function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id
     '<div id="sbSelT" style="font-size:12px">'+(cur?T('「'+nm(cur.k)+'」の大きさ・透明度（ボタンを押すと選べます）','Size and opacity of '+nm(cur.k)+' (tap a button to pick it)'):T('ボタンを置くと、1つずつ大きさ・透明度を決められます','Place a button to set its size and opacity'))+'</div>'+
     '<div style="display:flex;gap:14px;align-items:center;font-size:12px'+(cur?'':';opacity:.4')+'"><label style="display:flex;align-items:center;gap:6px">'+T('大きさ','Size')+'<input id="sbSz" type="range" min="60" max="160" step="5" value="'+Math.round((cur?cur.sz:SBC.sz)*100)+'"'+(cur?'':' disabled')+' style="width:120px;accent-color:#ffd23f"></label>'+
      '<label style="display:flex;align-items:center;gap:6px">'+T('透明度','Opacity')+'<input id="sbOp" type="range" min="15" max="100" step="5" value="'+Math.round((cur?cur.op:SBC.op)*100)+'"'+(cur?'':' disabled')+' style="width:120px;accent-color:#ffd23f"></label></div>'+
-    '<div style="display:flex;gap:8px">'+(SBC.list.length>1?'<div class="up ug uc tp" data-t="same" style="height:34px;padding:0 12px;font-size:13px"><span class="uo1">'+T('全部これに合わせる','Match all')+'</span></div>':'')+'<div class="up ug uc tp" data-t="clr" style="height:34px;padding:0 14px;font-size:13px"><span class="uo1">'+T('全部はずす','Remove all')+'</span></div><div class="up uy uc tp" data-t="ok" style="height:34px;padding:0 22px;font-size:14px;color:#170a2e"><span>'+T('完了','Done')+'</span></div></div>'+
-   '</div>'+SBC.list.map((b,n)=>sbHTML(b,n,sbDia(b),true,n===sel)).join('');
+    '<div style="display:flex;gap:8px">'+(SBC.list.length>1?'<div class="up ug uc tp" data-t="same" style="height:34px;padding:0 12px;font-size:13px"><span class="uo1">'+T('全部これに合わせる','Match all')+'</span></div>':'')+'<div class="up ug uc tp" data-t="tut" style="height:34px;padding:0 12px;font-size:13px"><span class="uo1">'+T('チュートリアル','Tutorial')+'</span></div><div class="up ug uc tp" data-t="clr" style="height:34px;padding:0 14px;font-size:13px"><span class="uo1">'+T('全部はずす','Remove all')+'</span></div><div class="up uy uc tp" data-t="ok" style="height:34px;padding:0 22px;font-size:14px;color:#170a2e"><span>'+T('完了','Done')+'</span></div></div>'+
+   '</div>'+SBC.list.map((b,n)=>sbHTML(b,n,sbDia(b),true,n===sel)).join('')+
+   (ask?'<div style="position:absolute;inset:0;z-index:5;background:rgba(14,8,30,.72);display:flex;align-items:center;justify-content:center"><div class="up ud" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 24px;border-radius:18px;max-width:86vw;text-align:center">'+
+    '<div class="uo2" style="font-size:20px">'+T('打ち方ボタン','Shot buttons')+'</div><div style="font-size:14px;line-height:1.5">'+T('ボタンを押して、打ちたい向きへはじいて打ちます。<br>チュートリアルで使い方を見てみますか？','Press a button and flick the way you want to hit.<br>Want to try the tutorial first?')+'</div>'+
+    '<div style="display:flex;gap:10px"><div class="up ug uc tp" data-t="tutN" style="height:40px;padding:0 18px;font-size:15px"><span class="uo1">'+T('あとで','Later')+'</span></div><div class="up uy uc tp" data-t="tut" style="height:40px;padding:0 18px;font-size:15px;color:#170a2e"><span>'+T('チュートリアルを見る','Watch the tutorial')+'</span></div></div></div></div>':'');
   for(const el of E.querySelectorAll('[data-t]'))el.addEventListener('click',()=>{const t=el.dataset.t;
-   if(t==='ok'){sbSave();E.remove();if(ST)ST.style.visibility=stV;window.__CAMPV=cpv;const L=$('sbtns');if(L)sbMount();return;}
+   if(t==='ok'||t==='tut'){sbSave();E.remove();if(ST)ST.style.visibility=stV;window.__CAMPV=cpv;const L=$('sbtns');if(L)sbMount();if(t==='tut'&&window.sbTutGo)sbTutGo();return;}
+   if(t==='tutN'){ask=false;draw();return;}
    if(t==='clr'){SBC.list=[];sel=-1;draw();return;}
    if(t==='same'){const c=SBC.list[sel];if(c)for(const b of SBC.list){b.sz=c.sz;b.op=c.op;}draw();return;}   // 選んだボタンの大きさ・透明度を全部のボタンにそろえる
    const i=SBC.list.findIndex(b=>b.k===t);if(i>=0){SBC.list.splice(i,1);if(i<sel)sel--;}else{const n=SBC.list.length;SBC.list.push({k:t,x:cl(0.86-(n%3)*0.13,0.1,0.9),y:cl(0.72-Math.floor(n/3)*0.25,0.15,0.9),sz:SBC.sz,op:SBC.op});sel=n;}draw();});
@@ -2541,6 +2546,12 @@ function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id
  };
  draw();}
 window.sbEdit=sbEdit;
+/* 打ち方ボタンのチュートリアルの間だけ、置いていないボタンも足して見せる（保存はしない。終わったら元の配置に戻す） */
+window.sbTutOn=function(){const keep=SBC.list.map(b=>({...b}));
+  // 足すボタンは、置いてあるボタンと重ならない空いた所へ（右半分の升目から探す。どこも空いていなければ一番離れた所）
+  const W=innerWidth,H=innerHeight,free=nb=>{let best=null,bd=-1e9;for(const y of[0.72,0.47,0.25])for(const x of[0.86,0.73,0.6]){let m=1e9;for(const b of SBC.list){const d=Math.hypot((b.x-x)*W,(b.y-y)*H)-(sbDia(b)+sbDia(nb))/2;if(d<m)m=d;}if(m>=4)return{x,y};if(m>bd){bd=m;best={x,y};}}return best;};
+  for(const k of SBORD){if(SBC.list.some(b=>b.k===k))continue;const nb={k,sz:SBC.sz,op:Math.max(SBC.op,0.6)},q=free(nb);SBC.list.push({...nb,x:q.x,y:q.y});}sbMount();return keep;};
+window.sbTutOff=function(keep){if(Array.isArray(keep))SBC.list=keep;sbMount();};
 const RC=new THREE.Raycaster(),NDC=new THREE.Vector2();
 function tapMove(i,cxp,cyp){if(phase!=='rally')return;const pl=P[i];NDC.set(cxp/innerWidth*2-1,-(cyp/innerHeight)*2+1);RC.setFromCamera(NDC,camera);const o=RC.ray.origin,d=RC.ray.direction;if(Math.abs(d.y)<1e-4)return;const k=-o.y/d.y;if(k<=0)return;
  const x=cl(o.x+d.x*k,-HW,HW),z=pl.side*cl((o.z+d.z*k)*pl.side,0.3,HL);if(pl.free){freeGo(pl,x,z);return;}const id=bestMove(pl,x,z);
@@ -3190,7 +3201,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap1';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap6';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3624,6 +3635,7 @@ requestAnimationFrame(frame);
   const nn=NET;if(!nn)return;try{nn.peer.on('error',e=>{if(e&&e.type==='peer-unavailable')nn._pu=1;});}catch(e){}
   setTimeout(()=>{try{if(NET===nn&&!nn.ok&&!nn.started&&!nn._pu&&nn.jn&&nn.peer&&nn.peer.open)nn.jn();}catch(e){}},12000);
   setTimeout(()=>{if(NET===nn&&!nn.ok&&!nn.started&&!nn._pu){try{window.ssFlog&&ssFlog('room_c_to');}catch(e){}try{nn.close();}catch(e){}NET=null;$('uJs').textContent='つながりませんでした。もう一度さそってもらってください';}},30000);}
+ window.sbTutGo=()=>act('sbtut');   // 打ち方ボタンの設定から、ボタンのチュートリアルへ
  function act(a){const k=a.split(':'),c=k[0],v=k[1];
   if(c==='go'){if(v==='J'){jc='';tiles('uJd','');$('uJs').textContent='4けた入れると自動で入ります';}show(v);}
   else if(c==='mode'){pm=v;show('T');}   // ランダムマッチ・ダブルスランダムは、次の画面でランク戦／カジュアルを選ぶ（12/19）
@@ -3635,6 +3647,7 @@ requestAnimationFrame(frame);
    else if(c==='rcl'){if(NET&&NET.host&&!NET.started){NET.clv=NET.clv||[1,1,1,1];NET.clv[+v]=((NET.clv[+v]|0)+1)%5;NET.lobby&&NET.lobby();}}
   else if(c==='ty'){mode=pm;dbl=v==='1';try{localStorage.setItem('ssMode',mode);localStorage.setItem('ssDbl',dbl?'1':'0');}catch(e){}show('H');}
   else if(c==='tut'){show('H');if(window.tutStart)window.tutStart();}
+  else if(c==='sbtut'){show('H');if(window.tutStart)window.tutStart('btn');}
   else if(c==='skipTut'){try{localStorage.setItem('ssTut','1');}catch(e){}show('H');act('play');}
   else if(c==='play'){let seen=true;try{seen=localStorage.getItem('ssTut')==='1';}catch(e){}if(!seen){show('W');return;}if(mode==='cpu'){dblSet(dbl);$('go').click();}else if(window.enOK&&!enOK()){}else if(mode==='rand')act('rand');else if(mode==='drand'){window.dqStart&&dqStart();}else show('F');}
   else if(c==='cpu'){stop();show('H');dblSet(dbl);$('go').click();}
@@ -3696,6 +3709,15 @@ requestAnimationFrame(frame);
   {t:'プッシュ',a:PC?'浮いた球は、押したまま上へ動かす':'ネット前で浮いた球は、右の親指を上にはじく',b:'低く速く押し込む。もっと高ければ叩き（スマッシュ）',n:2,on:'push',f:PUSHF},
   {t:'止める',a:PC?'動かさずに、左クリックだけ':'右の親指で、軽くタップする',b:'ネット前でぽとっと止める。スマッシュならブロック',n:2,on:'stop',f:NET},
   {t:'ジャンプスマッシュ',a:PC?'スペースで跳び、空中で上へ動かす':'左を2回トントンで跳び、空中で右を上にはじく',b:'一番速い球。決めたい時に使う',n:1,on:'js',f:REAR}];
+ /* 打ち方ボタンのチュートリアル（設定の「打ち方ボタン」から）。ボタンで打った時だけ数える（スイングの sbk＝そのスイングを始めたボタン） */
+ const SB=[
+  {t:'ドライブのボタン',a:'球が来たら、ドライブのボタンを押して上へはじく',b:'高い球ならスマッシュになる。右半分をはじく操作もそのまま使える',n:3,on:'bdrive',f:REAR},
+  {t:'コースを打ち分ける',a:'ボタンを押して、打ちたい向きへはじく',b:'右へはじけば右へ飛ぶ。動かさずに離すと まん中へ',n:2,on:'bcourse',f:REAR},
+  {t:'深さを打ち分ける',a:'長くはじくほど奥へ、短くはじくと手前へ',b:'上へはじいても下へはじいても同じ。長さで深さが決まる',n:2,on:'bdeep',f:REAR},
+  {t:'クリアのボタン',a:'クリアのボタンを押してはじく',b:'高く奥へ返す。苦しい時の立て直しに',n:2,on:'bclear',f:REAR},
+  {t:'ドロップのボタン',a:'ドロップのボタンを押してはじく',b:'手前に落とす。ネット前の球ならネットになる',n:2,on:'bdrop',f:NET},
+  {t:'ジャンプのボタン',a:'ジャンプのボタンで跳び、空中でドライブのボタン',b:'ジャンプスマッシュになる。一番速い球',n:1,on:'js',f:REAR}];
+ let SL=S,keepB=null,dp={};   // SL＝今のチュートリアルの段（ふつう＝S、打ち方ボタン＝SB）
  const st=document.createElement('style');st.textContent=
   'body.tut #tv,body.tut #pracX{display:none!important}#tut{position:fixed;z-index:30;left:50%;top:max(8px,var(--sat));transform:translateX(-50%);display:none;pointer-events:none;font-family:"LIL","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-weight:900;color:#fff;white-space:nowrap;text-align:center}body.tut #tut{display:block}'+
   '#tut .cd{position:relative;border:3px solid '+INK+';border-radius:14px;background:linear-gradient(180deg,#5b35b8,#3a1f7c);box-shadow:0 4px 0 '+INK+',0 8px 12px rgba(0,0,0,.35);padding:7px 18px 9px;overflow:hidden}#tut .cd:before{content:"";position:absolute;left:0;right:0;top:0;height:45%;background:rgba(255,255,255,.12)}'+
@@ -3710,24 +3732,29 @@ requestAnimationFrame(frame);
  const Bt=document.createElement('div');Bt.id='tutB';Bt.innerHTML='<b data-t="skip" style="background:linear-gradient(180deg,#4ad8ff,#1aa8e0)">スキップ</b><b data-t="quit" style="background:linear-gradient(180deg,#ff6b7a,#e8253c)">やめる</b>';document.body.appendChild(Bt);
  const E=document.createElement('div');E.id='tutE';E.innerHTML='<div class="t">チュートリアル完了！</div><div class="r"><b data-t="cpu" style="background:linear-gradient(180deg,#ffe066,#ffb400);color:#fff">CPUと試合する</b><b data-t="home" style="background:linear-gradient(180deg,#4ad8ff,#1aa8e0)">ホームへ</b></div>';document.body.appendChild(E);
  let k=-1,c=0,busy=false;const T0=()=>window.TUT;
- function draw(){const s=S[k];C.querySelector('.no').textContent=(k+1)+' / '+S.length;C.querySelector('.tt').textContent=s.t;C.querySelector('.gl').textContent=c+' / '+s.n;C.querySelector('.a').textContent=s.a;C.querySelector('.b').textContent=s.b;}
- function go(n){k=n;c=0;busy=false;jsF=0;C.classList.remove('done');if(k>=S.length){finish();return;}const s=S[k],D=window.PRAC;if(!D)return;draw();
+ function draw(){const s=SL[k];C.querySelector('.no').textContent=(k+1)+' / '+SL.length;C.querySelector('.tt').textContent=s.t;C.querySelector('.gl').textContent=c+' / '+s.n;C.querySelector('.a').textContent=s.a;C.querySelector('.b').textContent=s.b;}
+ function go(n){k=n;c=0;busy=false;jsF=0;dp={};C.classList.remove('done');if(k>=SL.length){finish();return;}const s=SL[k],D=window.PRAC;if(!D)return;draw();
   D.fn=s.f;D.noFeed=!s.f;if(s.f){D.next=null;B.live=false;window.pracNext();}else{B.live=false;D.next=null;phase='rally';}}
- function hit(){if(busy||k<0||k>=S.length)return;c++;draw();if(c>=S[k].n){busy=true;C.classList.add('done');try{sfx&&0;}catch(e){}setTimeout(()=>{if(window.TUT)go(k+1);},900);}}
- function ev(kind,o){if(!window.TUT||busy||k<0||k>=S.length)return;const on=S[k].on;
+ function hit(){if(busy||k<0||k>=SL.length)return;c++;draw();if(c>=SL[k].n){busy=true;C.classList.add('done');try{sfx&&0;}catch(e){}setTimeout(()=>{if(window.TUT)go(k+1);},900);}}
+ function ev(kind,o){if(!window.TUT||busy||k<0||k>=SL.length)return;const on=SL[k].on;
   if(on==='move'&&kind==='move')hit();
   else if(on==='in'&&kind==='in')hit();
+  else if(kind==='shot'&&on[0]==='b'){const u=o.sbk,bk=u?u.k:null;   // ボタンで打った時だけ（右半分をはじいた時は数えない）。sbk＝そのスイングを始めたボタン
+   if(on==='bdrive'&&bk==='drive')hit();else if(on==='bclear'&&bk==='clear')hit();else if(on==='bdrop'&&bk==='drop')hit();
+   else if(on==='bcourse'&&bk&&Math.abs(o.ax||0)>=0.6)hit();
+   else if(on==='bdeep'&&bk&&!u.tap){const w=o.power||0;if(w>=0.7&&!dp.l){dp.l=1;hit();}else if(w<=0.45&&!dp.s){dp.s=1;hit();}}}   // 長く1回・短く1回
   else if(kind==='shot'){if(on==='perfect'&&o.q==='PERFECT')hit();else if(on==='clear'&&['clear','lift','highlift'].includes(o.type))hit();else if(on==='net'&&['net','drop','cut'].includes(o.type))hit();else if(on==='hairpin'&&o.type==='net'&&(o.y||0)>=0.9)hit();else if(on==='course'&&Math.abs(o.ax||0)>=0.6&&o.type!=='long'&&o.type!=='short')hit();else if(on==='push'&&(o.type==='push'||o.type==='kill'))hit();else if(on==='stop'&&['stop','block','cblock'].includes(o.type))hit();else if(on==='js'&&o.js)hit();}else if(on==='js'&&(kind==='miss'||kind==='in'))jsMiss();}
   /* ジャンプスマッシュはむずかしいので、3回うまくいかなければ完了にする（ここでやめてしまう人がいた） */
-  let jsF=0;function jsMiss(){if(busy)return;jsF++;if(jsF>=3){c=S[k].n-1;hit();C.querySelector('.b').textContent='むずかしければ、試合の中で練習しよう！';}}
- const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=inAir(P[0]);}catch(e){}ev('shot',{type,q,js,ax,y:p0&&p0.y});}return f0.apply(this,arguments);};
+  let jsF=0;function jsMiss(){if(busy)return;jsF++;if(jsF>=3){c=SL[k].n-1;hit();C.querySelector('.b').textContent='むずかしければ、試合の中で練習しよう！';}}
+ const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=inAir(P[0]);}catch(e){}ev('shot',{type,q,js,ax,y:p0&&p0.y,power,sbk:P[0].sw&&P[0].sw.sbk});}return f0.apply(this,arguments);};
  const ff=window.footFlick;window.footFlick=function(i){const r=ff.apply(this,arguments);if(window.TUT&&i===0&&phase==='rally')ev('move');return r;};
  if(PC){addEventListener('keydown',e=>{if(window.TUT&&'wasd'.includes((e.key||'').toLowerCase())&&e.key.length===1&&!e.repeat)ev('move');});}
  const pp=window.pracPoint;window.pracPoint=function(w){if(window.TUT)ev(w===0?'in':'miss');return pp.apply(this,arguments);};
  const pn=window.pracNext;window.pracNext=function(){const D=window.PRAC;if(D&&D.noFeed){phase='rally';B.live=false;return;}return pn.apply(this,arguments);};
  function finish(){document.body.classList.remove('tut');E.classList.add('on');try{localStorage.setItem('ssTut','1');}catch(e){}}
- function end(){window.TUT=null;document.body.classList.remove('tut');E.classList.remove('on');k=-1;if(window.PRAC)window.pracStop();}
- window.tutStart=function(){try{localStorage.setItem('ssTut','1');}catch(e){}if(!window.pracStart)return;window.pracStart('rear',{tag:'TUTORIAL',noFeed:true});if(!window.PRAC)return;window.TUT={};document.body.classList.add('tut');go(0);};
+ function end(){window.TUT=null;document.body.classList.remove('tut');E.classList.remove('on');k=-1;if(window.PRAC)window.pracStop();if(keepB){const kb=keepB;keepB=null;window.sbTutOff&&sbTutOff(kb);}SL=S;}
+ window.tutStart=function(m){const btn=m==='btn';try{localStorage.setItem(btn?'ss-sbtut':'ssTut','1');}catch(e){}if(!window.pracStart)return;window.pracStart('rear',{tag:'TUTORIAL',noFeed:true});if(!window.PRAC)return;
+  SL=btn?SB:S;if(btn&&window.sbTutOn&&!keepB)keepB=sbTutOn();window.TUT={};document.body.classList.add('tut');go(0);};
  Bt.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;e.stopPropagation();if(b.dataset.t==='skip'){if(!busy)go(k+1);}else end();});
  E.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;e.stopPropagation();const t=b.dataset.t;end();if(t==='cpu'){setTimeout(()=>{try{dblSet(false);}catch(x){}$('go').click();},150);}});
  for(const el of [Bt,E])for(const t of['pointerdown','pointerup','touchstart'])el.addEventListener(t,e=>e.stopPropagation());
