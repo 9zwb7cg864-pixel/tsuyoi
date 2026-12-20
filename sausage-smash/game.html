@@ -2438,13 +2438,12 @@ function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),G=flic
    打つ瞬間は、今のはじく操作と同じく、指が動き出した瞬間。右半分をはじく今の操作もそのまま使える（ボタンの上だけボタン操作）。
    どのボタンを置くか・場所・大きさ・透明度は「設定 → 打ち方ボタン」で選ぶ。端末ごとに ss-sbtn に保存
    大きさ・透明度はボタンごと（list の sz・op）。SBC.sz・SBC.op は、前の版の保存（全部そろいの値）を読むためと、新しく置くボタンの最初の値 */
-const SBK={smash:{g:'up',ja:'スマッシュ',en:'Smash',c:'#ff5a4a'},clear:{g:'clear',ja:'クリア',en:'Clear',c:'#ffc531'},drop:{g:'down',ja:'ドロップ',en:'Drop',c:'#3fd27a'},drive:{g:'up',dv:1,ja:'ドライブ',en:'Drive',c:'#4aa8ff'},jump:{jump:1,ja:'ジャンプ',en:'Jump',c:'#22c9b8'}};
-const SBORD=['smash','clear','drop','drive','jump'];
-let SBC=(()=>{try{const j=JSON.parse(localStorage.getItem('ss-sbtn')||'null');if(j&&Array.isArray(j.list)){const op=cl(+j.op||0.6,0.15,1),sz=cl(+j.sz||1,0.6,1.6);return{op,sz,list:j.list.filter(b=>SBK[b.k]).map(b=>({k:b.k,x:cl(+b.x,0.03,0.97),y:cl(+b.y,0.05,0.95),sz:cl(+b.sz||sz,0.6,1.6),op:cl(+b.op||op,0.15,1)}))};}}catch(e){}return{op:0.6,sz:1,list:[]};})();
+const SBK={clear:{g:'clear',ja:'クリア',en:'Clear',c:'#ffc531'},drop:{g:'down',ja:'ドロップ',en:'Drop',c:'#3fd27a'},drive:{g:'up',ja:'ドライブ',en:'Drive',c:'#4aa8ff'},jump:{jump:1,ja:'ジャンプ',en:'Jump',c:'#22c9b8'}};
+const SBORD=['drive','clear','drop','jump'];   /* 12/20：スマッシュのボタンはなくした。ドライブのボタンが、高い球ならスマッシュ・それ以外はドライブ（右半分を上へはじくのと同じ） */
+let SBC=(()=>{try{const j=JSON.parse(localStorage.getItem('ss-sbtn')||'null');if(j&&Array.isArray(j.list)){const op=cl(+j.op||0.6,0.15,1),sz=cl(+j.sz||1,0.6,1.6);return{op,sz,list:(L=>L.filter((b,n)=>SBK[b.k]&&L.findIndex(x=>x.k===b.k)===n))(j.list.map(b=>b&&b.k==='smash'?{...b,k:'drive'}:b).filter(Boolean)).map(b=>({k:b.k,x:cl(+b.x,0.03,0.97),y:cl(+b.y,0.05,0.95),sz:cl(+b.sz||sz,0.6,1.6),op:cl(+b.op||op,0.15,1)}))};}}catch(e){}return{op:0.6,sz:1,list:[]};})();
 function sbSave(){try{localStorage.setItem('ss-sbtn',JSON.stringify(SBC));}catch(e){}}
 const sbJa=()=>window.ssLang?window.ssLang==='ja':true;
 const SBP={id:null,k:null,sx:0,sy:0,t0:0,fired:false,el:null};
-let SBDV=false;   // ドライブのボタンで振っている間だけ、高い球でもスマッシュにせずドライブにする
 function sbDia(b){return Math.round(Math.min(innerWidth,innerHeight)*0.2*((b&&b.sz)||SBC.sz));}
 function sbHTML(b,n,d,edit,sel){const K=SBK[b.k],fs=Math.max(11,Math.round(d*(sbJa()?0.17:0.2)));
  return '<div class="sbB" data-n="'+n+'" style="position:absolute;left:'+Math.round(b.x*innerWidth-d/2)+'px;top:'+Math.round(b.y*innerHeight-d/2)+'px;width:'+d+'px;height:'+d+'px;box-sizing:border-box;border-radius:50%;'+
@@ -2477,9 +2476,9 @@ function sbUp(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
 function sbFire(dx,dy,held,tap){SBP.fired=true;const K=SBK[SBP.k];if(!K||P[0].ai)return;if(phase!=='serve'&&phase!=='rally')return;
  const L=Math.hypot(dx,dy)||1,ax=tap?0:cl(dx/L*1.4,-1,1),power=tap?0.5:cl(L/Math.min(innerWidth,innerHeight)/0.45,0.15,1);   // はじく向き＝左右のコース（画面の右へはじけば右へ）。深さ＝はじく長さ（長くはじくほど奥。上下どちらへはじいても同じ）
  let g=K.g;if(SBP.k==='drop'&&held)g='hdown';   // ドロップを押さえてからはじくと、遅いドロップ（ネット前ならスピンのヘアピン）
- SBDV=!!K.dv;try{gesture(0,g,ax,power);}finally{SBDV=false;}SBP.sw=!tap;
+ gesture(0,g,ax,power);SBP.sw=!tap;
  if(SBP.el){const el=SBP.el;el.style.transform='scale(1.08)';setTimeout(()=>{if(el!==SBP.el)el.style.transform='';},90);}}
-{const st0=shotType;shotType=function(g,c,h){const t=st0(g,c,h);return SBDV&&t==='smash'?'drive':t;};}
+
 
 /* 設定：打ち方ボタンの配置。足す・外す・指で動かす・大きさ・透明度 */
 function sbEdit(){if($('sbEd'))return;const E=document.createElement('div');E.id='sbEd';E.dataset.nt='1';
@@ -3155,7 +3154,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
