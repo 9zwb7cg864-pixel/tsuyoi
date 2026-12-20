@@ -145,3 +145,64 @@ test('ダブルスの旧方式に戻った再戦で、前の試合の通知も�
   await g.rk2Send(first,true,0,1);
   assert.match(text(),/1000 → 1016\+16/);
 });
+
+for(const action of ['rate','rate2','rff'])test(action+' の返事が再戦後に届いてもアカウントだけ更新する',async()=>{
+  const reply=Promise.withResolvers();
+  const {g,start,text,messages}=refereeGame(a=>{assert.equal(a,action);return reply.promise;});
+  g.W={id:'me',rt:1485};
+  if(action==='rate2'){
+    Object.assign(g.NET,{multi:true,dq:{code:first,n:0}});
+    g.rk2Send(first,true,0,0);
+  }else if(action==='rate')g.rkSend(first,true);
+  else assert.ok(g.ssFf(g.NET));
+  start(next);g.showResult(false);
+  const result={id:'me',m:first,rt:1500,drt:1510,d:15};
+  reply.resolve(result);await flush();
+  assert.equal(g.W,result);assert.equal(g.__rtLast,null);
+  assert.equal(text(),'');assert.deepEqual(messages,[]);
+});
+
+test('控えの送り直しでホームのレートを更新し、今の試合には表示しない',async()=>{
+  const {g,start,run,text,messages}=game(async()=>loss);
+  g.W={id:'me',rt:1485};
+  vm.runInContext("rkqAdd('"+first+"',false,'op')",g);
+  start(next);g.showResult(true);
+  run(3000);run(3000);await flush();
+  assert.equal(g.W.rt,1460);assert.equal(text(),'');assert.deepEqual(messages,[]);
+});
+
+for(const switched of [true,false])test(switched?'送信後にアカウントを切り替えたら反映しない':'返答のアカウントが異なれば反映しない',async()=>{
+  const reply=Promise.withResolvers();
+  const {g,text,messages}=game(()=>reply.promise);
+  g.showResult(false);
+  const pending=g.rkSend(first,false);
+  if(switched)g.A={id:'other'};
+  const current=g.W={id:g.A.id,rt:1600};
+  reply.resolve({...loss,id:switched?'me':'other'});await pending;
+  assert.equal(g.W,current);assert.equal(text(),'');assert.deepEqual(messages,[]);
+});
+
+for(const [name,a,b,expected] of [
+  ['サーバー時刻が古い',{tnow:10},{tnow:11},1500],
+  ['サーバー時刻が新しい',{xmas:{now:12}},{xmas:{now:11}},1460],
+  ['同じ秒',{tnow:11},{tnow:11},1500],
+  ['時刻なし',{},{},1500]
+])test('返事が逆順でも新しい残高を保つ・'+name,async()=>{
+  const reply=Promise.withResolvers();
+  const {g,start,text}=game((_,x)=>x.m===first?reply.promise:{id:'me',m:next,rt:1500,d:20,...b});
+  const pending=g.rkSend(first,false);
+  start(next);g.showResult(true);await g.rkSend(next,true);
+  reply.resolve({...loss,...a});await pending;
+  assert.equal(g.W.rt,expected);assert.match(text(),/1480 → 1500\+20/);
+});
+
+test('審判が確定したレートを確定前の通信で戻さない',async()=>{
+  const reply=Promise.withResolvers();
+  const {g,start,text}=refereeGame(()=>reply.promise);
+  g.W={id:'me',rt:1485,tnow:10};
+  const pending=g.rkSend(first,false);
+  start(next);g.refStart(g.NET,next);g.phase='over';g.showResult(true);
+  g.socket.onmessage({data:JSON.stringify({m:next,d:15,rt:1500})});
+  reply.resolve({...loss,tnow:11});await pending;
+  assert.equal(g.W.rt,1500);assert.match(text(),/1485 → 1500\+15/);
+});
