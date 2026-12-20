@@ -3054,7 +3054,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20and';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20and2';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5826,7 +5826,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  window.ssAdLive=()=>live()||(pgLive()&&pgReady());   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
  /* iPhoneアプリ：AdMob のリワード広告（2026-12-14〜）。広告の部品が入っている版のアプリだけ。追跡の許可は求めない（その人向けでない広告） */
  const ADAND=(()=>{try{return window.Capacitor.getPlatform()==='android';}catch(e){return false;}})();
- const ADU=ADAND?'':'ca-app-pub-7697290378023391/1093153338';   // Android 用の広告枠はまだ作っていない（空の間は Android アプリでは広告の入口を出さない）
+ const ADU=ADAND?'ca-app-pub-7697290378023391/3867250205':'ca-app-pub-7697290378023391/1093153338';   // Android は AdMob の Android 用アプリ（~3352758232）の枠 gem100_reward（12/20 作成）。Play 以外から入れた版はテスト広告（SSEnv tf）
  //   // AdMob の広告枠（gem100_reward という名前で作った枠）。空にするとアプリでは出さない
  /* テスト用の広告にするかどうかは、アプリ自身が決める：TestFlight で入れたアプリだけ true（SSEnv）。App Store から入れたアプリは必ず本物の広告。
     分からない時（聞けなかった・古いアプリ）は本物にする。手で切り替える所は作らない */
