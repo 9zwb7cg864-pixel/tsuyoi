@@ -3054,7 +3054,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20and2';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20and3';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5826,7 +5826,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  window.ssAdLive=()=>live()||(pgLive()&&pgReady());   // テレビ（広告を見てコインGET）は、これがtrueのときだけ出す
  /* iPhoneアプリ：AdMob のリワード広告（2026-12-14〜）。広告の部品が入っている版のアプリだけ。追跡の許可は求めない（その人向けでない広告） */
  const ADAND=(()=>{try{return window.Capacitor.getPlatform()==='android';}catch(e){return false;}})();
- const ADU=ADAND?'ca-app-pub-7697290378023391/3867250205':'ca-app-pub-7697290378023391/1093153338';   // Android は AdMob の Android 用アプリ（~3352758232）の枠 gem100_reward（12/20 作成）。Play 以外から入れた版はテスト広告（SSEnv tf）
+ const ADU=ADAND?'':'ca-app-pub-7697290378023391/1093153338';   // Android 版は課金・広告なしで出す（12/20 本人の決定。Play で「事業者」にすると住所が公開されるため）。Android 用の枠は作ってある：ca-app-pub-7697290378023391/3867250205（gem100_reward）
  //   // AdMob の広告枠（gem100_reward という名前で作った枠）。空にするとアプリでは出さない
  /* テスト用の広告にするかどうかは、アプリ自身が決める：TestFlight で入れたアプリだけ true（SSEnv）。App Store から入れたアプリは必ず本物の広告。
     分からない時（聞けなかった・古いアプリ）は本物にする。手で切り替える所は作らない */
@@ -6475,7 +6475,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function mountHome(){const H=$('vH');if(!H)return false;if($('uGem'))return true;if(!$('uEn'))return false;
   const e=document.createElement('div');e.id='uGem';e.className='up ua ud uc tp';e.style.cssText='top:10px;height:40px;padding:0 12px 0 9px;gap:6px;border-radius:20px;font-size:19px';
   e.innerHTML=gemI(20)+'<span class="uo2" id="uGemN">0</span><span class="up uy uc" style="width:22px;height:22px;border-radius:50%;border-width:2.5px;font-size:16px;color:'+INK+';box-shadow:none;margin-right:-6px">+</span>';
-  e.addEventListener('click',ev=>{ev.stopPropagation();open('gem');});H.appendChild(e);
+  e.addEventListener('click',ev=>{ev.stopPropagation();open(window.SSAND?'shop':'gem');});H.appendChild(e);
   const b=document.createElement('div');b.className='up ua ug ucl tp uL';b.id='uShop';b.style.cssText='top:234px;width:80px;height:66px';
   b.innerHTML='<div style="height:38px;display:flex;align-items:center"><img src="ui/ic_cart.webp?v=1" style="width:42px;height:42px"></div><span class="uo2" style="font-size:12px;line-height:16px">ショップ</span>';
   b.addEventListener('click',ev=>{ev.stopPropagation();open('shop');});H.appendChild(b);
@@ -7043,7 +7043,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const iapN=(m,o)=>{const C=window.Capacitor;if(C&&C.Plugins&&C.Plugins.SSIAP&&typeof C.Plugins.SSIAP[m]==='function')return C.Plugins.SSIAP[m](o||{});if(C&&C.nativePromise)return C.nativePromise('SSIAP',m,o||{});return Promise.reject(new Error('noiap'));};
  // 一部の商品だけ届いた場合は、表示中の価格を保ったまま不足分だけ再取得する。
  async function iapLoad(){
-  if(!APP||iapLoading||Date.now()<iapLoadAfter)return;
+  if(!APP||window.SSAND||iapLoading||Date.now()<iapLoadAfter)return;
   const keys=Object.keys(IAPID).filter(k=>!IAPP?.[k]);if(!keys.length)return;
   iapLoading=true;iapLoadAfter=Date.now()+10000;
   try{
@@ -7179,11 +7179,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   finally{if(el)el.style.opacity='';iapUnlock();}
  }
  window.ssIapBuy=iapBuy;
- if(APP){window.ssIapTick=iapTick;setTimeout(iapTick,6000);window.addEventListener('ssIapUpdate',iapTick);}
- function tabs(){const T=[['shop','ショップ'],['ch','キャラ'],['ga','ガチャ'],['gr','すべてのギア'],['gem','ジェム・月パス']].map(t=>APP&&t[0]==='gem'?['gem','ジェム']:t);   // アプリでは月パスをまだ売らない（ジェムとパスのアップグレードは Apple のアプリ内課金）
+ if(APP&&!window.SSAND){window.ssIapTick=iapTick;setTimeout(iapTick,6000);window.addEventListener('ssIapUpdate',iapTick);}
+ function tabs(){const T=[['shop','ショップ'],['ch','キャラ'],['ga','ガチャ'],['gr','すべてのギア'],['gem','ジェム・月パス']].map(t=>APP&&t[0]==='gem'?['gem','ジェム']:t).filter(t=>!(window.SSAND&&t[0]==='gem'));   // Android 版はジェムを売らない（12/20 本人の決定）   // アプリでは月パスをまだ売らない（ジェムとパスのアップグレードは Apple のアプリ内課金）
   $('spTabs').innerHTML=T.map(([k,n])=>'<div class="up '+(tab===k?'uy':'ug')+' uc tp" data-k="t:'+k+'" style="flex:1;max-width:150px;height:38px;font-size:16px;'+(tab===k?'color:'+INK:'')+'"><span class="'+(tab===k?'':'uo2')+'">'+n+'</span></div>').join('')+
    '<span style="flex:1"></span>';}
- function body(){if(!$('vSp'))return;if(APP&&tab==='pass')tab='gem';if(APP)iapTick();$('spG').textContent=W?(W.gem|0).toLocaleString():'-';tabs();{const T=$('spHd'),S=$('spTabs'),B0=$('spB');if(T)T.textContent=gm?'ガチャ':'ショップ';if(S)S.style.display=gm?'none':'flex';if(B0)B0.style.top=gm?'60px':'108px';}const B=$('spB');let h='';
+ function body(){if(!$('vSp'))return;if(APP&&tab==='pass')tab='gem';if(window.SSAND&&tab==='gem')tab='shop';if(APP&&!window.SSAND)iapTick();$('spG').textContent=W?(W.gem|0).toLocaleString():'-';tabs();{const T=$('spHd'),S=$('spTabs'),B0=$('spB');if(T)T.textContent=gm?'ガチャ':'ショップ';if(S)S.style.display=gm?'none':'flex';if(B0)B0.style.top=gm?'60px':'108px';}const B=$('spB');let h='';
   if(!W){B.innerHTML='<div class="uo2" style="text-align:center;margin-top:60px">読み込み中…</div>';return;}
   const foot='<div style="display:flex;justify-content:center;gap:18px;margin-top:14px"><span class="uo1 tp" data-k="law" style="font-size:11px;text-decoration:underline">特定商取引法に基づく表記</span><span class="uo1 tp" data-k="odds" style="font-size:11px;text-decoration:underline">ガチャの確率</span><span class="uo1 tp" data-k="limit" style="font-size:11px;text-decoration:underline">年齢と上限</span></div>';
   if(tab==='shop'){const OF=W.of||[],O=W.chars||[],now=new Date(Date.now()+9*3600e3),left=86400-((now.getUTCHours()*3600+now.getUTCMinutes()*60+now.getUTCSeconds())),hh=Math.floor(left/3600),mm=Math.floor(left%3600/60);
@@ -7270,9 +7270,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let useTk=0;if(k==='gtk'){if(!W||!(W.gtk>0))return;k='ga:1';useTk=1;}   // ガチャチケットで1回
  // 2026-12-19：ジェムで引く前に確認を出す（キャラやギアをジェムで買う時と同じ形）。押すとすぐ引かれ、気づかないうちにジェムが減ったという報告があった。チケットは確認なし
  let sure=0;if(k.startsWith('gy:')){k='ga:'+(k.slice(3)==='10'?10:1);sure=1;close();}
- if(k.startsWith('ga:')&&!useTk&&!sure){const n=+k.slice(3)===10?10:1,cost=n===10?400:40;if(!W)return;if((W.gem|0)<cost){toast('ジェムが足りません');tab='gem';body();return;}
+ if(k.startsWith('ga:')&&!useTk&&!sure){const n=+k.slice(3)===10?10:1,cost=n===10?400:40;if(!W)return;if((W.gem|0)<cost){toast('ジェムが足りません');if(!window.SSAND)tab='gem';body();return;}
    modal('<div class="uo3" style="font-size:20px">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0"><span class="uo3" style="font-size:20px">'+(n===10?'10連':'1回')+'</span>'+gemI(22)+'<span class="uo3" style="font-size:22px">'+cost+'</span></div>'+btn('引く','gy:'+n,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
- if(k.startsWith('ga:')){const n=+k.slice(3),g=gk;if(!W)return;if(!useTk&&(W.gem|0)<(n===10?400:40)){toast('ジェムが足りません');tab='gem';body();return;}
+ if(k.startsWith('ga:')){const n=+k.slice(3),g=gk;if(!W)return;if(!useTk&&(W.gem|0)<(n===10?400:40)){toast('ジェムが足りません');if(!window.SSAND)tab='gem';body();return;}
    const own0=g==='rk'?Object.assign({},(PRF.rk&&PRF.rk.own)||{}):(__grDbg.inv(),Object.assign({},PRF.gr[g].own));
    const j=await call('gacha',useTk?{kind:g,n,tk:1}:{kind:g,n});if(!j.id){toast(j.err==='gem'?'ジェムが足りません':j.err==='tk'?'チケットがありません':'うまくいきませんでした');return;}
    W=j;const L=g==='rk'?(window.RKD||[]):__grDbg.LIST[g],DP={N:35,R:105,SR:280},seen={};let coin=0;
@@ -8557,7 +8557,7 @@ if(m&&m.t==='ffend'){try{
   {const e=$('bpBg'),u=bdg(t);if(e&&!e.src.endsWith(u))e.src=u;}$('bpLv').textContent=(t>=N?'50段（最後まで到達）':t+'段　次の段まで '+(PER-B.p%PER)+'ポイント');
   $('bpBar').style.width=(t>=N?100:100*(B.p%PER)/PER)+'%';
   const left=Math.max(0,seaEnd(B.s)-now()),dd=Math.floor(left/86400e3),hh=Math.floor(left%86400e3/3600e3);$('bpTm').textContent='シーズン'+B.s+'　あと'+(dd?dd+'日':'')+hh+'時間';
-  $('bpUp').innerHTML=U?'<span class="uo2">アップグレード済み</span>':IM('ic2_star',26)+'<span>アップグレード　'+(window.SSAPP?((window.__iapP&&window.__iapP.bp960)||''):'960円')+'</span>';$('bpUp').className='up '+(U?'ugy':'uy')+' uc tp';
+  $('bpUp').innerHTML=U?'<span class="uo2">アップグレード済み</span>':IM('ic2_star',26)+'<span>アップグレード　'+(window.SSAPP?((window.__iapP&&window.__iapP.bp960)||''):'960円')+'</span>';$('bpUp').className='up '+(U?'ugy':'uy')+' uc tp';if(window.SSAND&&!U)$('bpUp').style.display='none';   // Android 版はパスのアップグレードを売らない
   {const n=tierClaimable(),e=$('bpAll');e.style.display=n&&tab==='pass'?'flex':'none';e.innerHTML='<span class="uo2">まとめて受け取る（'+n+'）</span>';}
   const body=$('bpBody');
   if(tab==='pass'){const n=claimable();
