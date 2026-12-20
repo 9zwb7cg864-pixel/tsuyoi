@@ -95,6 +95,9 @@ public class SSIAPPlugin extends Plugin implements PurchasesUpdatedListener {
     public void purchase(final PluginCall call) {
         final String id = call.getString("id");
         if (id == null) { call.reject("id"); return; }
+        // サーバーが渡したこの人の番号（iPhone 版の appAccountToken と同じもの）。購入に付けておき、サーバーが Google に聞いて同じ人か確かめる
+        final String token = call.getString("appAccountToken");
+        if (token == null || !token.matches("[0-9a-fA-F-]{36}")) { call.reject("appAccountToken"); return; }
         if (buying != null) { call.reject("busy"); return; }
         ready(ok -> {
             if (!ok) { call.reject("billing"); return; }
@@ -102,6 +105,7 @@ public class SSIAPPlugin extends Plugin implements PurchasesUpdatedListener {
                 List<ProductDetails> L = res.getProductDetailsList();
                 if (br.getResponseCode() != BillingClient.BillingResponseCode.OK || L.isEmpty()) { call.reject("noproduct"); return; }
                 BillingFlowParams fp = BillingFlowParams.newBuilder()
+                    .setObfuscatedAccountId(token)
                     .setProductDetailsParamsList(Collections.singletonList(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(L.get(0)).build()))
                     .build();
                 getActivity().runOnUiThread(() -> {
