@@ -5,8 +5,15 @@
 name: ss-android
 on:
   workflow_dispatch:
+    inputs:
+      publish_aab:
+        description: '署名つき AAB をブランチ playstore-aab に置く（Play Console に上げるため）'
+        type: boolean
+        default: false
   push:
     paths: ['ss-app/android/**', 'ss-app/package.json', 'ss-app/capacitor.config.json', '.github/workflows/ss-android.yml']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -47,3 +54,14 @@ jobs:
         with:
           name: sausage-smash-android-aab-${{ github.run_number }}
           path: ss-app/android/app/build/outputs/bundle/release/*.aab
+      - name: 署名つき AAB をブランチ playstore-aab に置く（手動実行で publish_aab のときだけ）
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_aab }}
+        env:
+          KS_B64: '${{ secrets.ANDROID_KS_B64 }}'
+        run: |
+          [ -n "$KS_B64" ] || { echo "鍵が無いので置きません"; exit 0; }
+          D=$(mktemp -d); cp android/app/build/outputs/bundle/release/app-release.aab "$D/sausage-smash-${{ github.run_number }}.aab"
+          cd "$D"; git init -q; git checkout -q -b playstore-aab
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "AAB run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" playstore-aab
