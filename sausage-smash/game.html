@@ -2128,7 +2128,7 @@ let MSQ=0,RSH=0;
 function resLater(f,ms){const q=MSQ;return setTimeout(()=>{if(q===MSQ)f();},ms);}
 function startMatch(sv){
  MSQ++;RSH=0;
- window.__rkCur=null;window.__rtLast=null;   // 前の試合の結果の送り直しの答えを、この試合の結果の欄に出さない（2026-12-18）
+ window.__rkCur=null;window.__rtLast=null;window.__rtWin=null;   // 前の試合の結果の送り直しの答えを、この試合の結果の欄に出さない（2026-12-18）
  if(NET&&!NET.multi){
   NET.jMatch=window.__RP?(__RP.d.net?.jMatch||0):(NET.jMatch||0)+1;
   NET.judge=false;
@@ -3059,7 +3059,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20g';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20h';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7988,13 +7988,27 @@ if(m&&m.t==='ffend'){try{
   /* 2026-12-19：部屋を作った側の結果画面が4秒より遅れて「試合の番号（rmid）」が届くと（相手の端末が止まっていた・すぐ別のアプリに移った等）、番号が rkPend に残り、
      次に入った側で遊んだ試合の終わりに、その古い番号で今の試合の結果を送っていた（今の試合の結果は送られず、結果の欄には前の試合のレートの増減が出る。勝っても −5 など）。
      使う時に今の試合の番号（NET.fm）と同じかを見て、違う古い番号は使わない */
-  if(m&&m.t==='rmid'){const k=String(m.m||'');if(rkLast&&Date.now()-rkLast.t<20000){rkSend(k,rkLast.win);rkLast=null;}else rkPend=k;return;}return on0.apply(this,arguments);};
+  if(m&&m.t==='rmid'){const k=String(m.m||'');
+   if(!k||!NET||(NET.fm&&NET.fm!==k))return;
+   if(rkLast&&rkLast.q===MSQ&&Date.now()-rkLast.t<20000){rkSend(k,rkLast.win);rkLast=null;}else rkPend={m:k,q:MSQ};return;}return on0.apply(this,arguments);};
  /* 試合ごとのレートの増減：結果画面に「レート 1000 → 1016（+16）」と残す（届くのが結果画面より前でも後でも出る） */
- function rtShow(){try{const L=window.__rtLast,G=$('rG2')||$('rGain'),R=$('res');if(!L||!G||Date.now()-L.t>60000)return;if(!$('rG2')&&(!R||R.classList.contains('hide')))return;const old=$('rRate');if(old)old.remove();const ow=$('rWhy');if(ow)ow.remove();
+ // 再送の通信は続けても、結果欄には今の試合の返事だけを渡す。
+ function rtCurrent(m){
+  return !!m && (NET?.multi?dqKey(NET):NET?.fm||window.__rkCur)===m && (!window.__rkCur||window.__rkCur===m);
+ }
+ function rtRecord(j,m,why){
+  if(!rtCurrent(m)||j.m!==m||!Number.isFinite(j.d)||!Number.isFinite(j.rt))return;
+  window.__rtLast={m,d:j.d,rt:j.rt,t:Date.now(),why};
+  if(window.__rtWin!=null)rtShow();
+ }
+ function rtShow(){try{const L=window.__rtLast,G=$('rG2')||$('rGain'),R=$('res');if(!L||!G||window.__rtWin==null||!rtCurrent(L.m)||Date.now()-L.t>60000)return;if(!$('rG2')&&(!R||R.classList.contains('hide')))return;const old=$('rRate');if(old)old.remove();const ow=$('rWhy');if(ow)ow.remove();
    const up=L.d>0,e=document.createElement('div');e.id='rRate';e.style.cssText='display:flex;align-items:center;gap:10px';
+   if(L.d&&up!==window.__rtWin){e.innerHTML='<span class="uo2" style="font-size:14px;width:76px">レート</span><span class="uo1">確認中…</span>';G.appendChild(e);return;}
    e.innerHTML='<span class="uo2" style="font-size:14px;width:76px">レート</span><span class="uo1" style="flex:1;font-size:13px;color:#e4dcff">'+(L.rt-L.d)+' → '+L.rt+'</span><span class="uo2" style="font-size:15px;color:'+(up?'#ffe066':'#ff8a7a')+';min-width:56px;text-align:right">'+(up?'+':'')+L.d+'</span>';G.appendChild(e);
    if(L.why){const w=document.createElement('div');w.id='rWhy';w.className='uo1';w.style.cssText='font-size:12px;line-height:1.35;color:#ffd0c8;white-space:normal;margin-top:3px';w.textContent=L.why;if(G.id==='rG2'){G.style.height='auto';G.style.minHeight='124px';}G.appendChild(w);}}catch(e){}}   // 通信が切れて負けた時の理由（2026-12-15）
- try{const sr0=showResult;showResult=function(){const L0=window.__rtLast;if(L0&&Date.now()-L0.t>8000)window.__rtLast=null;const r=sr0.apply(this,arguments);setTimeout(rtShow,0);setTimeout(rtShow,400);return r;};}catch(e){}
+ try{const sr0=showResult;showResult=function(win){
+  window.__rtWin=!!win;
+  const r=sr0.apply(this,arguments);resLater(rtShow,0);resLater(rtShow,400);return r;};}catch(e){}
  /* 相手の結果がサーバーに届いていない時（負けた相手がすぐ閉じた等）は「待ち」が返る。22秒おきに2回まで聞き直すと、サーバーが片方の結果だけで決める。ホームに戻っていても聞き直せるよう、相手の番号は最初に覚えておく */
  /* 2026-12-17：結果を送っている途中で画面を開き直す・閉じる（「ほかの端末のデータと合わせました」の読み込み直しなど）と、送り直しの時計ごと消えていた。
     送る結果を端末に控え（ss-rkq、最新10件）、届いて答えが来たら消す。次に開いた時、10分以内の控えは同じ試合の番号で送り直す（サーバーは同じ試合を二重に数えない） */
@@ -8008,7 +8022,9 @@ if(m&&m.t==='ffend'){try{
    for(const x of rkqGet()){if(!x||!(now-x.t<600000)){if(x)rkqDel(x.m);continue;}if(x.a!==A.id||RKA.has(x.m))continue;/* 別のアカウントの控えは消さずに残す（そのアカウントで開いた時に送る） */RKA.add(x.m);setTimeout(()=>{rkSend(x.m,x.win,0,1,x.op,0).catch(()=>{RKA.delete(x.m);});},3000);}}catch(e){}}
  setTimeout(rkqFlush,3000);setInterval(rkqFlush,15000);
  /* 送り直しは、送る直前に控えを確かめる（控えが無い・別のアカウント・最初に送ってから10分を過ぎた時は送らない。サーバーが同じ試合を二重に数えないのは15分まで）。結果の欄とお知らせは、いま見ている試合の答えの時だけ出す（2026-12-18） */
- async function rkSend(m,win,solo,k,op0,nr){const op=op0||(NET&&NET.opId)||'';if(!A||(!solo&&!op)||(!NET&&!op0))return;if(!solo){const fresh=!(k|0)&&!(nr|0),e0=rkqGet().find(x=>x&&x.m===m);if(!fresh&&(!e0||e0.a!==A.id||!(Date.now()-e0.t<600000))){if(e0&&e0.a===A.id)rkqDel(m);RKA.delete(m);return;}if(fresh&&e0&&e0.a!==A.id)return;if(fresh)window.__rkCur=m;rkqAdd(m,win,op);RKA.add(m);}const j=await call('rate',solo?{m,solo:1,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()}:{m,op,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});
+ async function rkSend(m,win,solo,k,op0,nr){const op=op0||(NET&&NET.opId)||'';if(!A||(!solo&&!op)||(!NET&&!op0))return;const q=MSQ,fresh=!(k|0)&&!(nr|0);
+  if(fresh){if(!m||(NET?.fm&&NET.fm!==m))return;window.__rkCur=m;}
+  if(!solo){const e0=rkqGet().find(x=>x&&x.m===m);if(!fresh&&(!e0||e0.a!==A.id||!(Date.now()-e0.t<600000))){if(e0&&e0.a===A.id)rkqDel(m);RKA.delete(m);return;}if(fresh&&e0&&e0.a!==A.id)return;rkqAdd(m,win,op);RKA.add(m);}const j=await call('rate',solo?{m,solo:1,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()}:{m,op,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});
   /* 2026-12-17：サーバーの更新の直後など、数分のあいだ結果がサーバーに届かない時があり（21:12・22:28 ごろ）、前は1回失敗するとそのままで「勝ったのにレートが入らない」になっていた。
      通信の失敗・サーバーの失敗（5xx）の時は、同じ試合の番号で間をあけて送り直す（約4分まで）。サーバーは同じ試合の結果を二重に数えない（rm・rd で返す）。
      相手のいない記録（solo）は番号で二重を防げないので送り直さない */
@@ -8017,7 +8033,10 @@ if(m&&m.t==='ffend'){try{
   if(!solo&&j&&!jNet&&!(j.wait&&(k|0)<2))rkqDel(m);   // 届いて答えが来た（決まった・断られた）：控えを消す。待ち（相手の結果を待っている）の間は残す。通信の失敗のまま送り直しを使い切った時も残す（10分以内なら次の見回り・次に開いた時に送る）
   if(!solo&&!(j&&j.wait&&(k|0)<2))RKA.delete(m);
   if(j&&j.wait&&!solo&&(k|0)<2){setTimeout(()=>{rkSend(m,win,0,(k|0)+1,op).catch(()=>{});},22000);}
-  if(j.id){W=j;if(j.d&&(solo||m===window.__rkCur)){window.__rtLast={d:j.d,rt:j.rt,t:Date.now()};rtShow();}if(j.d&&(solo||m===window.__rkCur))toast('レート '+(j.d>0?'+':'')+j.d+'（'+j.rt+'）');else if(j.cap)toast('同じ相手とは1日5回までレートが動きます');}}
+  if(j.id&&q===MSQ&&rtCurrent(m)&&j.m===m){
+   W=j;
+   if(j.d)rtRecord(j,m);
+   if(j.d&&(j.d>0)===(window.__rtWin??!!win))toast('レート '+(j.d>0?'+':'')+j.d+'（'+j.rt+'）');else if(j.cap)toast('同じ相手とは1日5回までレートが動きます');}}
  /* 画面を点けたままにする（2026-12-13）：部屋で相手を待つ・相手を探す・観戦の間は画面に触らないので、自動でロックされて部屋が消えたり相手を待たせたりしていた。
     試合中・部屋にいる間・相手を探している間だけ点けたままにし、ホームに戻ったら放す。使えないブラウザでは何もしない */
  {let wl=null,wlB=0;const want=()=>{try{return !document.hidden&&((typeof phase!=='undefined'&&phase!=='menu')||!!NET||!!(window.srOn&&window.srOn())||!!document.getElementById('dqPill'));}catch(e){return false;}};
@@ -8085,11 +8104,11 @@ if(m&&m.t==='ffend'){try{
      if(!ready){ready=true;for(const p of history.values())if(p.n>j.n)send(p);if(ended)ref.end();}
      return;
     }
-    if(j.m!==m||!Number.isFinite(j.d)||!Number.isFinite(j.rt))return;
+    if(j.m!==m||!rtCurrent(m)||!Number.isFinite(j.d)||!Number.isFinite(j.rt))return;
     ref.result=j;stop();
     if(W)W[n.multi?'drt':'rt']=j.rt;
-    window.__rtLast={d:j.d,rt:j.rt,t:Date.now()};
-    if(phase==='over'){rtShow();return;}
+    rtRecord(j,m);
+    if(phase==='over')return;
     if(phase==='menu')return;
     clearTimeout(n.ffT45);n.ffMsg='';n.ffEnd=1;
     phase='over';B.live=false;
@@ -8141,12 +8160,11 @@ if(m&&m.t==='ffend'){try{
     結果（rate）が届く前に、まだ試合中の相手が「止まった」と申し出ると、勝った側が「抜けた判定」で負けになっていた（サーバーは fin かリードを見て、結果を少し待つ） */
  /* ダブルスのランダム：試合が終わった時の点数も送る（最後の合図から終わりまでに点が動いていても、相手チームの結果だけで決められるように） */
  window.ssHbFin=()=>{try{if(NET&&NET.multi&&NET.dq)hbSend(1);}catch(e){}};
- window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn;n.ok=false;
+ window.ssFf=function(n,told){try{if(!n||n.self||!n.rand||n.multi||n.stub||!A||n.ffd||!n.started||(typeof phase!=='undefined'&&phase==='over'))return false;n.ffd=1;const m=n.fm,cn=n.conn,seq=MSQ;n.ok=false;
    /* 2026-12-15：この時点では、どちらの通信が切れたかは分からない。前は「相手が抜けました」と出していて、自分の通信がとぎれて負けになった人が「相手に切られて負けた」と受け取っていた */
    n.ffAt=Date.now();n.ffMsg='通信が切れました。結果を確認しています…';say(n.ffMsg,10000);
    {const at=n.ffAt,live=()=>NET===n&&n.ffd&&n.ffAt===at&&phase!=='over'&&phase!=='menu';n.ffT45=setTimeout(()=>{try{if(live()){n.ffMsg='';say('通信が切れました',3000);setTimeout(()=>{try{if(live())goHome();}catch(e){}},3000);}}catch(e){}},45000);}   // 試合は止めてあるので、45秒たっても決着が届かない時（サーバーに届かない）は、知らせてホームへ戻す
-   const win=(d,rt)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}if(d)window.__rtLast={d,rt,t:Date.now()};if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れた試合は、あなたの勝ちになりました',1800);const q=MSQ;setTimeout(()=>{try{if(q===MSQ)showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d)toast('通信が切れた試合は勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
-   const solo=async()=>{const j=await call('rate',{m:rid12(),solo:1,win:true,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j&&j.id)W=j;if(j&&j.d>0)win(j.d,j.rt);else undecided();};
+   const win=j=>{const {d,rt}=j;try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}rtRecord(j,j.m);if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れた試合は、あなたの勝ちになりました',1800);resLater(()=>{try{showResult(true);}catch(e){}if(d)toast('レート +'+d+'（'+rt+'）');},1600);}else if(d&&window.__rtWin!==false)toast('通信が切れた試合は勝ちになりました　レート +'+d+'（'+rt+'）');try{draw();}catch(e){}};
    /* 12/17：サーバーで勝ち負けが決まらなかった時。前は別の試合として自分の勝ちを送り直していて、元の試合が負けで決まっていると「勝ち +8」と出ても実際はレートが減っていた。今は勝ち・負けを出さずにホームへ戻す */
    const undecided=()=>{if(n.ffEnd)return;n.ffEnd=1;clearTimeout(n.ffT45);n.ffMsg='';   // 決まっていないので、相手に「終わった」の合図（ffend）は送らない
    if(NET===n&&phase!=='over'&&phase!=='menu'){say('通信が切れました。この試合の結果は確認できませんでした',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}else toast('通信が切れた試合の結果は確認できませんでした');};
@@ -8154,10 +8172,17 @@ if(m&&m.t==='ffend'){try{
    /* 2026-12-15：負けた理由をサーバーの決め方に合わせて出す。前はどの理由でも「その時の点数で負けになりました」で、点数で勝っていたのに自分の通信がとぎれて負けた人には不具合に見えた。
       gap＝自分の合図が10秒より長く止まっていた／away＝試合の画面を離れていた／done＝相手の勝ちで試合が終わっていた／score＝どちらが切ったか分からず点数で決めた。結果の画面にも、レートの行の下に残す（rtShow） */
    const whyTx=y=>y==='gap'?'あなたの通信が10秒以上とぎれたため、負けになりました':y==='away'?'試合の画面を離れていたため、負けになりました':y==='done'?'試合は相手の勝ちで終わっていました':y==='score'?'通信が切れました。その時の点数で負けになりました':'通信が切れたため、負けになりました';
-   const lose=(d,rt,y)=>{try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}const tx=whyTx(y);window.__rtLast={d:-d,rt,t:Date.now(),why:tx};if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say(tx,2200);resLater(()=>{try{showResult(false);}catch(e){}},1600);}else toast(tx+'　レート -'+d+'（'+rt+'）');try{draw();}catch(e){}};
-   const go=async k=>{if(n.ffEnd)return;const j=await call('rff',{m:n.fm||m,sc:sc0,sv:sv0});if(n.ffEnd)return;if(j&&(j.wait||j.err==='net')&&k<8){setTimeout(()=>go(k+1),3000);return;}   // 待ち・通信の失敗は聞き直す
-    if(j&&j.id&&j.d>0){W=j;win(j.d,j.rt);}
-    else if(j&&j.id&&j.d<0){W=j;lose(-j.d,j.rt,j.why);}
+   const lose=j=>{const d=-j.d,rt=j.rt;try{if(cn&&cn.open)cn.send({t:'ffend'});}catch(e){}const tx=whyTx(j.why);rtRecord(j,j.m,tx);if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say(tx,2200);resLater(()=>{try{showResult(false);}catch(e){}},1600);}else if(window.__rtWin!==true)toast(tx+'　レート -'+d+'（'+rt+'）');try{draw();}catch(e){}};
+   const go=async k=>{
+    const key=m||n.fm;
+    const current=()=>!n.ffEnd&&seq===MSQ&&NET===n&&rtCurrent(key);
+    if(!current())return;
+    const j=await call('rff',{m:key,sc:sc0,sv:sv0});
+    if(!current())return;
+    if(j?.id&&j.m!==key)return undecided();
+    if(j&&(j.wait||j.err==='net')&&k<8){setTimeout(()=>go(k+1),3000);return;}   // 待ち・通信の失敗は聞き直す
+    if(j&&j.id&&j.d>0){W=j;win(j);}
+    else if(j&&j.id&&j.d<0){W=j;lose(j);}
     else if(j&&j.id&&j.prot){W=j;if(NET===n&&phase!=='over'){phase='over';try{B.live=false;}catch(e){}say('通信が切れました。レートとランクは減りません',2600);const q=MSQ;setTimeout(()=>{try{if(q===MSQ){window.SS_PROT=1;showResult(false);}}catch(e){}window.SS_PROT=0;},1800);}else toast('通信が切れた試合は、レートが減りません');}   // どちらが切ったか分からない時：残った側のレートは守る
     else if(j&&j.void){n.ffMsg='';say(j.self?'通信が切れました':'通信が切れたため、この試合は無効になりました',3500);setTimeout(()=>{try{if(NET===n&&phase!=='over'&&phase!=='menu')goHome();}catch(e){}},3600);}   // 試合は止めてあるので、知らせてからホームへ戻す
     else undecided();};   // 同じ試合の番号で決まらない時は、別の試合として送り直さない（二重に数えたり、表示と結果が食い違ったりするため）
@@ -8295,18 +8320,19 @@ if(m&&m.t==='ffend'){try{
     else rkSend(n.fm,win,0,0,n.opId);
    };
    if(n.referee)n.referee.end(report);else{hbSend(1);report();}
-   rtShow();lxFinish(win);return r;
+   lxFinish(win);return r;
   }
-  try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(rid12(),win,1);}
+  try{if(rated()&&!NET.opId&&!(Date.now()-(NET.soloAt||0)<20000)){NET.soloAt=Date.now();rkSend(NET.fm||rid12(),win,1);}
    else if((rated()||ratedEnd())&&NET.opId){
    if(NET.host){const m=NET.fm||rid12();try{NET.send({t:'rmid',m});}catch(e){}rkSend(m,win);}
-   else if(rkPend&&(!NET.fm||rkPend===NET.fm)){rkSend(rkPend,win);rkPend=null;}else{rkPend=null;rkLast={t:Date.now(),win};const fm=NET.fm,op=NET.opId,me=rkLast;if(fm)setTimeout(()=>{try{if(rkLast===me){rkLast=null;rkSend(fm,win,0,0,op).catch(()=>{});}}catch(e){}},4000);}}   // 部屋を作った側から試合の番号が4秒届かない時（相手がすぐ閉じた）：試合の始めに受け取った番号で送る
+   else if(rkPend&&rkPend.q===MSQ&&(!NET.fm||rkPend.m===NET.fm)){rkSend(rkPend.m,win);rkPend=null;}else{rkPend=null;rkLast={t:Date.now(),win,q:MSQ};const fm=NET.fm,op=NET.opId,me=rkLast;if(fm)setTimeout(()=>{try{if(rkLast===me){rkLast=null;rkSend(fm,win,0,0,op).catch(()=>{});}}catch(e){}},4000);}}   // 部屋を作った側から試合の番号が4秒届かない時（相手がすぐ閉じた）：試合の始めに受け取った番号で送る
    if(A&&NET&&NET.multi&&NET.dq&&!NET.dq.off&&NET.ok&&!NET.stub&&!window.__RP&&!window.SCR&&!window.DEMO&&!NET.dq.sent){NET.dq.sent=1;try{window.ssHbFin&&ssHbFin();}catch(e){}rk2Send(NET.dq.code,win,0,NET.dq.n|0);}}catch(e){}lxFinish(win);return r;};
- async function rk2Send(code,win,k,n){const j=await call('rate2',{code,n:n|0,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});if(j.id)W=j;
+ async function rk2Send(code,win,k,n){const j=await call('rate2',{code,n:n|0,win:!!win,nm:(typeof PRF!=='undefined'&&PRF.name)||'',ch:chEq()});
   if(j.wait&&k<8){setTimeout(()=>rk2Send(code,win,k+1,n),4000);return;}
-  if(NET?.refLegacy===code+(n?'r'+n:'')&&Number.isFinite(j.d)){
-   window.__rtLast={d:j.d,rt:j.drt,t:Date.now()};rtShow();
-  }
+  const m=code+(n?'r'+n:'');
+  if(j.m!==m||!rtCurrent(m))return;
+  if(j.id)W=j;
+  if(NET?.refLegacy===m)rtRecord({...j,rt:j.drt},m);
   if(j.d&&!(k===0&&j.wait))toast('ダブルスのレート '+(j.d>0?'+':'')+j.d+'（'+(j.drt||j.rt)+'）');}
  const mt=()=>{if(!mountHome()){setTimeout(mt,500);return;}mount();draw();if(!lxPreview())boot();};mt();
  /* 年齢を選ぶ窓。next＝選んだ後に続ける操作（buy:◯◯＝その商品の購入、bpup＝パスのアップグレード） */
