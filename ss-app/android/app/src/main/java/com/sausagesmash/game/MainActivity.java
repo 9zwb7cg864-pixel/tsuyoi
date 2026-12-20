@@ -15,7 +15,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SSEnvPlugin.class);
         registerPlugin(SSKeyPlugin.class);
         registerPlugin(SSAuthPlugin.class);
-        registerPlugin(SSIAPPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         hideBars();
