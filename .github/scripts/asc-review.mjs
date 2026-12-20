@@ -69,6 +69,16 @@ if (mode === 'prepare') {
   { const r = await api('appStoreVersions/' + v.id + '/relationships/build', 'PATCH', { data: { type: 'builds', id: b.id } }); if (!r.ok) die('ビルドを選べません', r); console.log('OK  ビルド' + bno + ' を選びました'); }
   for (const l of await locs(v.id)) { const t = WN[l.locale] || WN['*']; if (!t) { console.log('  [' + l.locale + '] の文が whatsnew に無いので、そのまま'); continue; }
     const r = await api('appStoreVersionLocalizations/' + l.id, 'PATCH', { data: { type: 'appStoreVersionLocalizations', id: l.id, attributes: { whatsNew: t } } }); if (!r.ok) die('[' + l.locale + '] の文を入れられません', r); console.log('OK  [' + l.locale + '] の文を入れました'); }
+  { const sf = new URL('./subtitle.json', import.meta.url); if (fs.existsSync(sf)) {   // アプリ名の下の一言（サブタイトル）。言語ごと。審査に出す版と一緒にしか変えられない
+    const SUB = JSON.parse(fs.readFileSync(sf, 'utf8')), ai = await api('apps/' + app.id + '/appInfos?fields[appInfos]=appStoreState,state&limit=10'); if (!ai.ok) die('アプリの情報が読めません', ai);
+    const info = (ai.d || []).find(x => !['READY_FOR_SALE', 'READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO'].includes(x.attributes.state || x.attributes.appStoreState)); if (!info) die('直せるアプリの情報がありません（サブタイトル）');
+    const L = await api('appInfos/' + info.id + '/appInfoLocalizations?fields[appInfoLocalizations]=locale,name,subtitle&limit=50'); if (!L.ok) die('サブタイトルが読めません', L);
+    for (const [loc, sub] of Object.entries(SUB)) { if (sub.length > 30) die('[' + loc + '] のサブタイトルが30文字を超えています');
+      const x = (L.d || []).find(y => y.attributes.locale === loc);
+      if (x && x.attributes.subtitle === sub) { console.log('OK  [' + loc + '] のサブタイトルは入っています'); continue; }
+      const r = x ? await api('appInfoLocalizations/' + x.id, 'PATCH', { data: { type: 'appInfoLocalizations', id: x.id, attributes: { subtitle: sub } } })
+                  : await api('appInfoLocalizations', 'POST', { data: { type: 'appInfoLocalizations', attributes: { locale: loc, name: app.attributes.name, subtitle: sub }, relationships: { appInfo: { data: { type: 'appInfos', id: info.id } } } } });
+      if (!r.ok) die('[' + loc + '] のサブタイトルを入れられません', r); console.log('OK  [' + loc + '] のサブタイトルを入れました: ' + sub); } } }
   { const nf = new URL('./reviewnotes-' + ver + '.txt', import.meta.url); if (fs.existsSync(nf)) {   // 審査メモ（App Review への説明）。連絡先などはログに出さない
     const notes = fs.readFileSync(nf, 'utf8').trim(); const g = await api('appStoreVersions/' + v.id + '/appStoreReviewDetail');
     if (g.ok && g.d && g.d.id) { const r = await api('appStoreReviewDetails/' + g.d.id, 'PATCH', { data: { type: 'appStoreReviewDetails', id: g.d.id, attributes: { notes } } }); if (!r.ok) die('審査メモを入れられません', r); console.log('OK  審査メモを入れました（' + notes.length + '文字）'); }
