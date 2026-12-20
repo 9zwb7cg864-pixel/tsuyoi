@@ -3059,7 +3059,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20e';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20f';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -8040,13 +8040,18 @@ if(m&&m.t==='ffend'){try{
   const stop=()=>{clearTimeout(deadline);clearInterval(timer);clearTimeout(retry);const w=socket;socket=null;try{w?.close();}catch(e){}};
   const send=b=>{try{if(ready&&socket?.readyState===1)socket.send(JSON.stringify({m,...b}));}catch(e){}};
   ref.point=()=>{
-   if(!current()||ref.result||window.__RP||phase==='menu')return;
+   if(!current()||ended||ref.result||window.__RP||phase==='menu')return;
    const k=pts[0]+pts[1];if(!k)return;
    const p={n:k,s:[pts[0],pts[1]],sv:(server&1)===0?1:0};
    if(history.get(k)?.s[0]===p.s[0])return;
    history.set(k,p);send(p);
   };
-  ref.end=resume=>{if(resume)ref.resume=resume;ended=true;send({end:1});};
+  ref.end=resume=>{
+   if(resume)ref.resume=resume;
+   // 初回の終了時の通番を固定。再接続時にも同じ上限を送る。
+   if(!ended)ended={end:1,lastN:Math.max(0,...history.keys())};
+   send(ended);
+  };
   // 片側だけ旧方式に移らないよう、審判が入室不足を確定してから両者が同じ番号を使う。
   const legacy=j=>{
    if(!current()||j.m!==m||joined||ref.result)return;
@@ -8096,7 +8101,7 @@ if(m&&m.t==='ffend'){try{
   timer=setInterval(()=>{
    if(!current()||phase==='menu')return stop();
    if(socket&&Date.now()-last>12000){socket.close();connect();}
-   else send(ended?{end:1}:{});
+   else send(ended||{});
   },5000);
   connect();
  }
