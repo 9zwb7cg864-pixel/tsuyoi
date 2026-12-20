@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+// 通信・時計・描画先だけを差し替え、配布する HTML の関数をそのまま実行する。
+const html = readFileSync(new URL('../sausage-smash/game.html', import.meta.url), 'utf8');
+function part(a,b) {
+  const i=html.indexOf(a), j=html.indexOf(b,i);
+  assert.ok(i>=0 && j>i,a);
+  return html.slice(i,j);
+}
+const code = part('let MSQ=0,RSH=0;', ' if(NET&&!NET.multi){') + '}\n' +
+  part(' /* 試合ごとのレートの増減：',' /* 画面を点けたままにする') +
+  part(' window.ssFf=function(n,told)', ' /* ダブルスのランダム：部屋を作った人が試合の途中で抜けた');
+const first='first1234567', next='second123456';
+const loss={id:'me',m:first,why:'done',rt:1460,d:-25};
+function game(call) {
+  let now=1000000;
+  const jobs=[], nodes={}, store=new Map(), messages=[];
+  const g=vm.createContext({
+    call, A:{id:'me'}, W:null, chEq:()=>'', B:{}, say(){}, draw(){}, toast:x=>messages.push(x),
+    Date:{now:()=>now}, setInterval(){}, clearTimeout(){},
+    setTimeout(fn,ms){jobs.push({fn,ms});},
+    localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
+    document:{createElement:()=>({style:{},remove(){delete nodes[this.id];}})},
+    $:k=>nodes[k], showResult(win){g.title=win?'WIN':'LOSE';delete nodes.rRate;},
+  });
+  nodes.rG2={style:{},appendChild:e=>nodes[e.id]=e};
+  g.window=g;
+  vm.runInContext(code,g);
+  const start=m=>{
+    g.NET={fm:m,opId:'op',rand:true,started:true,ok:true};
+    g.phase='play';g.pts=[4,10];g.startMatch();
+  };
+  const run=ms=>{const i=jobs.findIndex(x=>x.ms===ms);assert.ok(i>=0,'timer '+ms);jobs.splice(i,1)[0].fn();};
+  start(first);
+  return {g,start,run,messages,advance:ms=>now+=ms,
+    text:()=>[nodes.rRate?.innerHTML,nodes.rRate?.textContent].join('').replace(/<[^>]+>/g,'')};
+}
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('先に相手が勝ちを申告。4分遅れの途中抜けの負けを次の WIN 11–9 に出さない',async()=>{
+  const reply=Promise.withResolvers();
+  const {g,start,advance,run,text,messages}=game((action,b)=>{
+    assert.equal(action,'rff');assert.equal(b.m,first);assert.deepEqual([...b.sc],[4,10]);return reply.promise;
+  });
+  assert.equal(g.ssFf(g.NET),true);
+  advance(240000);start(next);g.pts=[11,9];g.phase='over';
+  g.resLater(()=>g.showResult(true),1600);
+  reply.resolve(loss);await flush();
+  run(1600);run(0);run(400);
+  assert.equal(g.title,'WIN');
+  assert.doesNotMatch(text(),/1485|1460|-25/);
+  assert.equal(g.__rtLast,null);assert.deepEqual(messages,[]);
+});
+test('22秒後の聞き直しは元の番号で行い、次の試合の増減を保持する',async()=>{
+  const sent=[];
+  const {g,start,advance,run,text}=game(async(_,b)=>{
+    sent.push(b.m);
+    return sent.length===1?{id:'me',wait:1,m:first}:b.m===first?loss:{id:'me',m:next,d:20,rt:1500};
+  });
+  await g.rkSend(first,false);start(next);g.showResult(true);
+  await g.rkSend(next,true);advance(22000);run(22000);await flush();
+  assert.deepEqual(sent,[first,next,first]);assert.match(text(),/\+20/);assert.equal(g.__rtLast.d,20);
+});
+for(const win of [true,false])test((win?'WIN':'LOSE')+' と反対の増減は確認中にする',async()=>{
+  const {g,text,messages}=game(async()=>({...loss,d:win?-25:25}));
+  g.showResult(win);await g.rkSend(first,win);
+  assert.match(text(),/確認中/);assert.doesNotMatch(text(),/25|1460/);assert.deepEqual(messages,[]);
+});
+test('別番号と番号なしの rate は表示を更新しない',async()=>{
+  for(const m of [next,undefined]){
+    const {g,text}=game(async()=>({...loss,m}));
+    g.showResult(false);await g.rkSend(first,false);
+    assert.equal(g.__rtLast,null);assert.doesNotMatch(text(),/-25/);
+  }
+});
+test('同じ試合の途中抜けは結果画面が後から開いても表示する',async()=>{
+  const {g,run,text}=game(async()=>loss);
+  g.ssFf(g.NET);await flush();run(1600);run(0);
+  assert.equal(g.title,'LOSE');assert.match(text(),/1485 → 1460-25/);
+});
+test('途中抜けの返事自体が別番号なら勝敗とレートを上書きしない',async()=>{
+  const {g,text}=game(async()=>({...loss,m:next}));
+  g.ssFf(g.NET);await flush();
+  assert.equal(g.__rtLast,null);assert.equal(g.phase,'play');assert.equal(text(),'');
+});
+test('相手の番号がない旧版との試合も、遅れた返事を別の試合に出さない',async()=>{
+  const reply=Promise.withResolvers();
+  const {g,start,text,messages}=game(()=>reply.promise);
+  const pending=g.rkSend(first,false,1);
+  start(next);g.showResult(true);reply.resolve(loss);await pending;
+  assert.equal(g.__rtLast,null);assert.equal(text(),'');assert.deepEqual(messages,[]);
+});
+test('22秒後に同じ試合の勝ちが確定したら表示する',async()=>{
+  let count=0;
+  const {g,advance,run,text}=game(async()=>++count===1?{id:'me',wait:1,m:first}:{id:'me',m:first,d:20,rt:1500});
+  g.showResult(true);await g.rkSend(first,true);
+  advance(22000);run(22000);await flush();
+  assert.match(text(),/1480 → 1500\+20/);
+});
