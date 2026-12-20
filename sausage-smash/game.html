@@ -2465,7 +2465,7 @@ setInterval(sbVis,200);addEventListener('resize',()=>{const L=$('sbtns');if(L&&L
 function sbReset(){if(SBP.el)SBP.el.style.transform='';SBP.id=null;SBP.el=null;}
 function sbDown(e){e.stopPropagation();e.preventDefault();if(P[0]&&P[0].ai)return;try{initAudio();}catch(_){}const el=e.currentTarget;try{el.setPointerCapture(e.pointerId);}catch(_){}
  const b=SBC.list[+el.dataset.n];if(!b)return;SBP.id=e.pointerId;SBP.k=b.k;SBP.sx=e.clientX;SBP.sy=e.clientY;SBP.t0=e.timeStamp||performance.now();SBP.fired=false;SBP.el=el;el.style.transform='scale(.9)';
- if(SBK[b.k].jump){SBP.fired=true;SBP.steer=false;window.__sbLast={k:b.k,t:performance.now()};if(phase==='rally')doJump(P[0]);}}   // ジャンプ：押した瞬間に跳ぶ（空中でもう一度押すと二段ジャンプ。持っているキャラだけ）
+ if(SBK[b.k].jump){SBP.fired=true;SBP.steer=false;if(phase==='rally')doJump(P[0]);}}   // ジャンプ：押した瞬間に跳ぶ（空中でもう一度押すと二段ジャンプ。持っているキャラだけ）
 function sbMove(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
  if(SBK[SBP.k]&&SBK[SBP.k].jump){const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy,L=Math.hypot(dx,dy),pl=P[0];if(!SBP.steer&&L>=16&&pl.jmp&&!pl.jmp.side&&(e.timeStamp||performance.now())-SBP.t0<200){SBP.steer=true;jSteer(pl,[dx/L,-dy/L]);}return;}   // 押したまま素早く動かすと、その向きへ跳ぶ（左のダブルタップからなぞるのと同じ）
  const dx=e.clientX-SBP.sx,dy=e.clientY-SBP.sy,len=Math.hypot(dx,dy);
@@ -2477,8 +2477,7 @@ function sbUp(e){if(e.pointerId!==SBP.id)return;e.stopPropagation();
 function sbFire(dx,dy,held,tap){SBP.fired=true;const K=SBK[SBP.k];if(!K||P[0].ai)return;if(phase!=='serve'&&phase!=='rally')return;
  const L=Math.hypot(dx,dy)||1,ax=tap?0:cl(dx/L*1.4,-1,1),power=tap?0.5:cl(L/Math.min(innerWidth,innerHeight)/0.45,0.15,1);   // はじく向き＝左右のコース（画面の右へはじけば右へ）。深さ＝はじく長さ（長くはじくほど奥。上下どちらへはじいても同じ）
  let g=K.g;if(SBP.k==='drop'&&held)g='hdown';   // ドロップを押さえてからはじくと、遅いドロップ（ネット前はふつうのネット）
- window.__sbLast={k:SBP.k,held,tap,t:performance.now()};   // 打ち方ボタンのチュートリアルが「どのボタンで打ったか」を見る
- gesture(0,g,ax,power);SBP.sw=!tap;
+ const sw0=P[0].sw;gesture(0,g,ax,power);if(P[0].sw&&P[0].sw!==sw0)P[0].sw.sbk={k:SBP.k,tap};   // このスイングがどのボタンからか（ボタンのチュートリアルが打った時に見る。打点まで待つ間も消えない）SBP.sw=!tap;
  if(SBP.el){const el=SBP.el;el.style.transform='scale(1.08)';setTimeout(()=>{if(el!==SBP.el)el.style.transform='';},90);}}
 
 
@@ -3174,7 +3173,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap2';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap3';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -3682,7 +3681,7 @@ requestAnimationFrame(frame);
   {t:'プッシュ',a:PC?'浮いた球は、押したまま上へ動かす':'ネット前で浮いた球は、右の親指を上にはじく',b:'低く速く押し込む。もっと高ければ叩き（スマッシュ）',n:2,on:'push',f:PUSHF},
   {t:'止める',a:PC?'動かさずに、左クリックだけ':'右の親指で、軽くタップする',b:'ネット前でぽとっと止める。スマッシュならブロック',n:2,on:'stop',f:NET},
   {t:'ジャンプスマッシュ',a:PC?'スペースで跳び、空中で上へ動かす':'左を2回トントンで跳び、空中で右を上にはじく',b:'一番速い球。決めたい時に使う',n:1,on:'js',f:REAR}];
- /* 打ち方ボタンのチュートリアル（設定の「打ち方ボタン」から）。ボタンで打った時だけ数える（__sbLast＝最後に使ったボタン） */
+ /* 打ち方ボタンのチュートリアル（設定の「打ち方ボタン」から）。ボタンで打った時だけ数える（スイングの sbk＝そのスイングを始めたボタン） */
  const SB=[
   {t:'ドライブのボタン',a:'球が来たら、ドライブのボタンを押して上へはじく',b:'高い球ならスマッシュになる。右半分をはじく操作もそのまま使える',n:3,on:'bdrive',f:REAR},
   {t:'コースを打ち分ける',a:'ボタンを押して、打ちたい向きへはじく',b:'右へはじけば右へ飛ぶ。動かさずに離すと まん中へ',n:2,on:'bcourse',f:REAR},
@@ -3712,14 +3711,14 @@ requestAnimationFrame(frame);
  function ev(kind,o){if(!window.TUT||busy||k<0||k>=SL.length)return;const on=SL[k].on;
   if(on==='move'&&kind==='move')hit();
   else if(on==='in'&&kind==='in')hit();
-  else if(kind==='shot'&&on[0]==='b'){const u=window.__sbLast,bk=u&&performance.now()-u.t<400?u.k:null;   // ボタンで打った時だけ（右半分をはじいた時は数えない）
+  else if(kind==='shot'&&on[0]==='b'){const u=o.sbk,bk=u?u.k:null;   // ボタンで打った時だけ（右半分をはじいた時は数えない）。sbk＝そのスイングを始めたボタン
    if(on==='bdrive'&&bk==='drive')hit();else if(on==='bclear'&&bk==='clear')hit();else if(on==='bdrop'&&bk==='drop')hit();
    else if(on==='bcourse'&&bk&&Math.abs(o.ax||0)>=0.6)hit();
    else if(on==='bdeep'&&bk&&!u.tap){const w=o.power||0;if(w>=0.7&&!dp.l){dp.l=1;hit();}else if(w<=0.45&&!dp.s){dp.s=1;hit();}}}   // 長く1回・短く1回
   else if(kind==='shot'){if(on==='perfect'&&o.q==='PERFECT')hit();else if(on==='clear'&&['clear','lift','highlift'].includes(o.type))hit();else if(on==='net'&&['net','drop','cut'].includes(o.type))hit();else if(on==='hairpin'&&o.type==='net'&&(o.y||0)>=0.9)hit();else if(on==='course'&&Math.abs(o.ax||0)>=0.6&&o.type!=='long'&&o.type!=='short')hit();else if(on==='push'&&(o.type==='push'||o.type==='kill'))hit();else if(on==='stop'&&['stop','block','cblock'].includes(o.type))hit();else if(on==='js'&&o.js)hit();}else if(on==='js'&&(kind==='miss'||kind==='in'))jsMiss();}
   /* ジャンプスマッシュはむずかしいので、3回うまくいかなければ完了にする（ここでやめてしまう人がいた） */
   let jsF=0;function jsMiss(){if(busy)return;jsF++;if(jsF>=3){c=SL[k].n-1;hit();C.querySelector('.b').textContent='むずかしければ、試合の中で練習しよう！';}}
- const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=inAir(P[0]);}catch(e){}ev('shot',{type,q,js,ax,y:p0&&p0.y,power});}return f0.apply(this,arguments);};
+ const f0=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(window.TUT&&i===0){let js=false;try{js=inAir(P[0]);}catch(e){}ev('shot',{type,q,js,ax,y:p0&&p0.y,power,sbk:P[0].sw&&P[0].sw.sbk});}return f0.apply(this,arguments);};
  const ff=window.footFlick;window.footFlick=function(i){const r=ff.apply(this,arguments);if(window.TUT&&i===0&&phase==='rally')ev('move');return r;};
  if(PC){addEventListener('keydown',e=>{if(window.TUT&&'wasd'.includes((e.key||'').toLowerCase())&&e.key.length===1&&!e.repeat)ev('move');});}
  const pp=window.pracPoint;window.pracPoint=function(w){if(window.TUT)ev(w===0?'in':'miss');return pp.apply(this,arguments);};
