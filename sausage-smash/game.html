@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=52;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=53;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -6977,7 +6977,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     const cell=(lab,src,item,imgCss)=>{const w=mk(g,'','display:flex;flex-direction:column;align-items:center;gap:2px;width:'+(two?S+4:58)+'px');const b=mk(w,'','width:'+S+'px;height:'+S+'px;border-radius:'+(two?9:12)+'px;border:'+(two?2:3)+'px solid '+INK+';background:'+(item&&item.r?RBG[item.r]:'#3a2f5e')+';display:grid;place-items:center;overflow:hidden;box-shadow:0 '+(two?2:3)+'px 0 '+INK);const im=document.createElement('img');im.alt='';im.src=src;im.style.cssText=imgCss||('width:'+Math.round(S*.64)+'px;height:'+Math.round(S*.64)+'px');b.append(im);if(!two)mk(w,'uo1','font-size:9px;line-height:11px;width:58px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap',item?item.n:lab);};
     const tc=typeof TECHS!=='undefined'&&TECHS.find(x=>x.id===c.tech),rk=(window.RKD||[]).find(r=>String(r.id)===c.rk);let th;try{if(rk&&window.rkThumb)th=rkThumb(rk.id);}catch(e){}
     cell('ソース','ui/sx_'+(tc?tc.id:'none')+'.webp?v=1',tc,'width:100%;height:100%;object-fit:cover');cell('ラケット',th||'ui/ic2_rackets.webp?v=1',rk,th?'max-width:96%;max-height:96%':'');
-    for(const [kk,lab] of [['sh','シューズ'],['gt','ガット'],['hd','被り物']]){const it=(window.__grDbg?.LIST?.[kk]||[]).find(x=>String(x.id)===c[kk]);cell(lab,'ui/gi_'+kk+'.webp?v=1',it&&!it.std?it:null);}}});}
+    for(const [kk,lab] of [['sh','シューズ'],['gt','ガット'],['hd','衣装']]){const it=(window.__grDbg?.LIST?.[kk]||[]).find(x=>String(x.id)===c[kk]);cell(lab,'ui/gi_'+kk+'.webp?v=1',it&&!it.std?it:null);}}});}
  function introEnd(){const I=window.INTRO;if(!I)return;window.INTRO=null;document.body.classList.remove('introOn');try{shut.visible=true;}catch(e){}try{I.wrap.classList.remove('on');setTimeout(()=>I.wrap.remove(),260);}catch(e){}}
  window.introEnd=introEnd;
  window.introGo=()=>{if(window.INTRO||introDone===window.__introK)return;introDone=window.__introK;
