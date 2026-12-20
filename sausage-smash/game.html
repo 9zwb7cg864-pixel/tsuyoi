@@ -8277,13 +8277,18 @@ if(m&&m.t==='ffend'){try{
   const stop=()=>{clearTimeout(deadline);clearInterval(timer);clearTimeout(retry);const w=socket;socket=null;try{w?.close();}catch(e){}};
   const send=b=>{try{if(ready&&socket?.readyState===1)socket.send(JSON.stringify({m,...b}));}catch(e){}};
   ref.point=()=>{
-   if(!current()||ref.result||window.__RP||phase==='menu')return;
+   if(!current()||ended||ref.result||window.__RP||phase==='menu')return;
    const k=pts[0]+pts[1];if(!k)return;
    const p={n:k,s:[pts[0],pts[1]],sv:(server&1)===0?1:0};
    if(history.get(k)?.s[0]===p.s[0])return;
    history.set(k,p);send(p);
   };
-  ref.end=resume=>{if(resume)ref.resume=resume;ended=true;send({end:1});};
+  ref.end=resume=>{
+   if(resume)ref.resume=resume;
+   // 初回の終了時の通番を固定。再接続時にも同じ上限を送る。
+   if(!ended)ended={end:1,lastN:Math.max(0,...history.keys())};
+   send(ended);
+  };
   // 片側だけ旧方式に移らないよう、審判が入室不足を確定してから両者が同じ番号を使う。
   const legacy=j=>{
    if(!current()||j.m!==m||joined||ref.result)return;
@@ -8333,7 +8338,7 @@ if(m&&m.t==='ffend'){try{
   timer=setInterval(()=>{
    if(!current()||phase==='menu')return stop();
    if(socket&&Date.now()-last>12000){socket.close();connect();}
-   else send(ended?{end:1}:{});
+   else send(ended||{});
   },5000);
   connect();
  }
