@@ -19,7 +19,7 @@ function game(call) {
   let now=1000000;
   const jobs=[], nodes={}, store=new Map(), messages=[];
   const g=vm.createContext({
-    call, A:{id:'me'}, W:null, chEq:()=>'', B:{}, say(){}, draw(){}, toast:x=>messages.push(x),
+    call, A:{id:'me'}, W:null, chEq:()=>'', B:{}, say(){}, draw(){}, toast:x=>messages.push(x), ssProtLeft:()=>0,   // アプリ 1.0.6 のランク保護の残り
     Date:{now:()=>now}, setInterval(){}, clearTimeout(){},
     setTimeout(fn,ms){jobs.push({fn,ms});},
     localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
