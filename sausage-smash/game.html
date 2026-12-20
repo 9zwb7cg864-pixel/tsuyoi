@@ -401,7 +401,7 @@ body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:no
   if(g>=100&&el>=1200)return fin();
   if(el>15000&&document.readyState!=='loading')return fin();   // ページを読み終えたのに画像や選手のモデルが届かない時も、15秒たったら消してゲームを見せる
   var cap=Math.min(97,g+15);cur=cur<g?cur+(g-cur)*0.25:Math.min(cap,cur+0.35);
-  F.style.width=cur.toFixed(1)+'%';T.textContent=W+' '+Math.floor(cur)+'%';setTimeout(tick,80);}
+  F.style.width=cur.toFixed(1)+'%';T.textContent=W+' '+Math.floor(cur)+'%';window.__opCur=cur;setTimeout(tick,80);}   // __opCur：ホームの曲を読み込みの途中から流すのに使う
  tick();})();</script>
 <script>window.__errs=[];addEventListener('error',e=>{try{__errs.push(String(e.message||'').slice(0,160)+' @'+String(e.filename||'').split('/').pop().slice(0,30)+':'+e.lineno);if(__errs.length>20)__errs.shift();}catch(x){}});addEventListener('unhandledrejection',e=>{try{__errs.push('rej '+String((e.reason&&(e.reason.message||e.reason))||'').slice(0,160));if(__errs.length>20)__errs.shift();}catch(x){}});</script>
 <script>window.__rotUpd&&__rotUpd();</script>
@@ -2127,10 +2127,11 @@ window.sfxLoad=(k,url)=>{if(!ac){try{initAudio();}catch(e){}}if(!ac||SB[k]||SB['
 window.sfxHas=k=>!!SB[k];window.sfxInit=()=>{try{initAudio();}catch(e){}};
 function sfx(k,vol,rate,delay){if(!ac||!SB[k])return;const t=ac.currentTime+(delay||0),s=ac.createBufferSource(),g=ac.createGain();s.buffer=SB[k];s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(vOut(sfxBus(k)));s.start(t);return s;}
 /* ホームの曲（12/20 ひろとさん：「これホームのBGMにして」）。ホームが出ている間だけくり返し流す。
-   試合中・オープニング・ガチャやランチボックスの演出中（それぞれの音がある）・アプリが裏に回った時は止める。音量は設定の「全体」と「BGM」に従う */
+   試合中・オープニングの前半・ガチャやランチボックスの演出中（それぞれの音がある）・アプリが裏に回った時は止める。音量は設定の「全体」と「BGM」に従う */
 (function(){const K='bgm_home',URL='ui/bgm_home.mp3?v=1',VOL=.3;let src=null,gn=null;
  const vis=e=>!!e&&getComputedStyle(e).display!=='none';
- const busy=()=>{const op=document.getElementById('op');return (op&&!op.classList.contains('out'))||!!document.getElementById('cosFx')||!!document.getElementById('lxHud')||!!document.getElementById('lxDialog')||vis(document.getElementById('kGa'));};
+ const OPAT=45;   // 12/20 ひろとさん：「もっとロードの途中ら辺から音楽流して」。オープニングのバーがここまで進んだら曲を始める
+ const busy=()=>{const op=document.getElementById('op');return (op&&!op.classList.contains('out')&&(window.__opCur||0)<OPAT)||!!document.getElementById('cosFx')||!!document.getElementById('lxHud')||!!document.getElementById('lxDialog')||vis(document.getElementById('kGa'));};
  const want=()=>{const st=document.getElementById('start');return !!st&&!st.classList.contains('hide')&&!document.hidden&&!busy();};
  function stop(f){if(!src)return;const s=src,g=gn;src=gn=null;f=f||.5;try{const t=s.context.currentTime;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+f);s.stop(t+f+.05);}catch(e){try{s.stop();}catch(_){}}}
  function play(){const b=SB[K];if(!b)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;
@@ -2138,7 +2139,8 @@ function sfx(k,vol,rate,delay){if(!ac||!SB[k])return;const t=ac.currentTime+(del
   s.loopStart=a/b.sampleRate;s.loopEnd=(z+1)/b.sampleRate;s.connect(g);g.connect(vOut('bgm'));const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(VOL,t+1.2);s.start(t,s.loopStart);src=s;gn=g;}
  addEventListener('pointerdown',()=>{if(!ac&&want())try{initAudio();}catch(e){}},{capture:true,passive:true});   // ブラウザでは、ホームで初めて画面を押した時に音の出口を作る（それまでは鳴らせない）
  const NAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());   // アプリ版は、押さなくても音を出せる作り（ブラウザだけ、押すまで鳴らせない）
- setInterval(()=>{try{if(!ac&&NAT&&want())try{initAudio();}catch(e){}if(!ac)return;if(!SB[K]){if(ac.state==='running')sfxLoad(K,URL);return;}if(src&&src.context!==ac){src=gn=null;}   // 音の出口が作り直されたら、新しい出口で鳴らし直す
+ setInterval(()=>{try{if(!ac&&NAT&&(want()||document.getElementById('op')))try{initAudio();}catch(e){}   // アプリ版はオープニングの間に曲を読み込んでおく
+  if(!ac)return;if(!SB[K]){if(ac.state==='running')sfxLoad(K,URL);return;}if(src&&src.context!==ac){src=gn=null;}   // 音の出口が作り直されたら、新しい出口で鳴らし直す
   const w=want()&&ac.state==='running';if(w&&!src)play();else if(!w&&src)stop();}catch(e){}},400);
 })();
 const pick=a=>a[Math.floor(Math.random()*a.length)],HIT_SOFT=['h1','h2','h3','h5'],HIT_HARD=['h0','h4','h7','h6'];
@@ -3220,7 +3222,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap9';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20ap10';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
