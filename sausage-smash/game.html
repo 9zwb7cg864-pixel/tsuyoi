@@ -8167,13 +8167,15 @@ if(m&&m.t==='ffend'){try{
   /* 通信の経路が変わった側を見分ける（2026-12-21 夜）：Wi-Fi を切ってモバイル回線に移るなど、自分の側のネットが変わると、対戦の線（WebRTC）の
      「自分の側の口」（選ばれている候補の local の側）が別のものに変わる。相手の側は自分の口がそのままで、向こうの口だけが変わる。
      両方ともサーバーには届く（on どうし）とぎれでも、口が変わった側を sw（とぎれた側）にする。分からない時（口が見えない・両方変わった）は今までどおり */
-  let lcK='',lcAt=0,lcBusy=0;
+  let lcK='',lcAt=0,lcBusy=0;const lcHs=[];
   const lcGet=async()=>{if(typeof window.__lcFake==='function')return String(window.__lcFake()||'');   // 手元の試験用（にせの通信には口が無い）
     const n=NET,c=n&&n.conn,pc=c&&c.peerConnection;if(!pc||!pc.getStats)return '';const st=await pc.getStats();let pr=null,tp=null;
     st.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)tp=r.selectedCandidatePairId;});
     st.forEach(r=>{if(r.type==='candidate-pair'&&((tp&&r.id===tp)||(!tp&&(r.selected||(r.nominated&&r.state==='succeeded')))))pr=r;});
     if(!pr)return '';const lc=st.get(pr.localCandidateId);if(!lc)return '';return [lc.candidateType,lc.address||lc.ip||'',lc.port|0,lc.networkType||'',lc.relayProtocol||''].join('|');};
-  const lcPoll=()=>{if(lcBusy)return;const n=NET;if(!n||n.multi||!n.started||n.stub||window.__RP||!n.ok)return;lcBusy=1;lcGet().then(k=>{lcBusy=0;if(k&&NET===n&&!frz){lcK=k;lcAt=Date.now();}},()=>{lcBusy=0;});};
+  const lcPoll=()=>{if(lcBusy)return;const n=NET;if(!n||n.multi||!n.started||n.stub||window.__RP||!n.ok)return;lcBusy=1;lcGet().then(k=>{lcBusy=0;if(k&&NET===n&&!frz){lcK=k;lcAt=Date.now();lcHs.push({k,at:lcAt});if(lcHs.length>8)lcHs.shift();}},()=>{lcBusy=0;});};
+  /* 止まる前の口：相手から最後に届いた時刻（t0）より前に見た口。止まるまでの1秒の間に見た口は、もう切りかわった後かもしれないので使わない（Codex の指摘） */
+  const lcBefore=t0=>{for(let i=lcHs.length-1;i>=0;i--){const h=lcHs[i];if(h.at<=t0)return t0-h.at<4000?h.k:'';}return '';};
   setInterval(lcPoll,1000);
   /* 戻った後に口を見直す。とぎれる前の口と違えば、自分の側がとぎれた（sw）。部屋を作った側は自分の様子を直して決め直し、入った側は dr で知らせる */
   const lcAfter=(k0,n)=>{if(!k0)return;let tries=0;const go=()=>{if(NET!==n||phase==='over'||phase==='menu')return;lcGet().then(k=>{if(NET!==n)return;
@@ -8260,7 +8262,7 @@ if(m&&m.t==='ffend'){try{
      しるしが残っている）と、入った側の「やり直して」の合図で、部屋を作った側が CPU戦・前の試合の点数に戻していた（試合が 0-8 などの途中から始まり、レートも動いた）。
      消すのは、試合を始める時（「もう一度」も）と、相手（NET）が変わった時。ホームに戻る時も消す */
   let fzN=null,fzSt=0,frzLc='';
-  const frzClr=()=>{DRU[0]=DRU[1]=0;if(lcR){clearTimeout(lcR.tm);lcR=null;}frzLc='';frz=false;sayT=0;frzAt=0;awAt=0;if(drPr)drPr.on=0;drPr=null;drH=drG=null;fz0=fzA=null;drDone=0;stSnap=null;epL=null;fzUntil=0;fzOff=false;fzT=0;fzSt=0;for(const k in rxS)delete rxS[k];};
+  const frzClr=()=>{DRU[0]=DRU[1]=0;if(lcR){clearTimeout(lcR.tm);lcR=null;}lcHs.length=0;frzLc='';frz=false;sayT=0;frzAt=0;awAt=0;if(drPr)drPr.on=0;drPr=null;drH=drG=null;fz0=fzA=null;drDone=0;stSnap=null;epL=null;fzUntil=0;fzOff=false;fzT=0;fzSt=0;for(const k in rxS)delete rxS[k];};
   {const smF=window.startMatch;window.startMatch=function(){try{frzClr();if(NET)NET.mAt=Date.now();}catch(e){}return smF.apply(this,arguments);};   // mAt＝この試合が始まった時刻
    const ghF=window.goHome;window.goHome=function(){try{frzClr();}catch(e){}return ghF.apply(this,arguments);};}
   window.step=function(dt){const pS=window.ssStAt||0,nw=Date.now();window.ssStAt=nw;try{const n=NET;
@@ -8279,7 +8281,7 @@ if(m&&m.t==='ffend'){try{
       if(frz){frz=false;if(n.host){B.live=false;toServe();window.__stSk=3;try{n.send({t:'fz',on:0});}catch(e){}say('通信が戻りました。サーブからやり直します',1600);}else if(!fzOff){try{n.send({t:'rq',d:0});}catch(e){}}}}
      else frz=false;}
     else if(frzOn()&&n&&n.ok&&n.started&&!n.stub&&!window.__RP&&(phase==='rally'||phase==='serve')&&n.rxAt){const gap=Date.now()-n.rxAt;
-     if(gap>1000){window.__stSk=1;if(!frz){frz=true;frzLc=(Date.now()-lcAt<4000)?lcK:'';frzAt=Date.now()-gap;sayT=0;const ral=phase==='rally';let had=false;if(n.host&&epL&&epL.n===n&&epL.t>n.rxAt){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;had=true;try{updScore();}catch(e){}}
+     if(gap>1000){window.__stSk=1;if(!frz){frz=true;frzAt=Date.now()-gap;frzLc=lcBefore(frzAt);sayT=0;const ral=phase==='rally';let had=false;if(n.host&&epL&&epL.n===n&&epL.t>n.rxAt){pts[0]=epL.p[0];pts[1]=epL.p[1];server=epL.sv;epL=null;had=true;try{updScore();}catch(e){}}
        if(n.host)fz0=(fzA&&Date.now()-fzA.t<3000)?fzA.f:{rally:ral||had,p:[pts[0],pts[1]],sv:server,lw:drLand(n.rxAt),rc:drRcv(n.rxAt)};drProbe();}try{netStep(dt);}catch(e){}sayT-=dt;if(sayT<=0){sayT=1.5;say('通信を待っています…',1500);}return;}
      if(frz){const ds=drStat();frz=false;lcAfter(frzLc,n);frzLc='';if(n.host){B.live=false;toServe();window.__stSk=3;/* 3＝このコマの計算の前にサーブからやり直した（記録の h。リプレイも同じコマでやり直す） */try{n.send({t:'rs'});}catch(e){}svHold();say('通信が戻りました。サーブからやり直します',1600);drH={s:ds,t:Date.now(),fz:fz0};fz0=null;drJudge();}else{try{n.send({t:'rq',d:Math.max(0,Math.min(Date.now()-(frzAt||Date.now()),Date.now()-(n.mAt||0)-400)),dr:ds});}catch(e){}}}}   // d＝止まっていた長さ。試合が始まる前までは さかのぼらない（部屋を作った側が古い版でも、始まる前の CPU戦の点数に戻させない）
     else frz=false;}catch(e){}
