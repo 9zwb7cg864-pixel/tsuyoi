@@ -8157,6 +8157,7 @@ if(m&&m.t==='ffend'){try{
     let w;const bh=B.hitter,bs=B.svc;try{B.hitter=s.h;B.svc=s.svc;w=judgeLanding(L).w;}finally{B.hitter=bh;B.svc=bs;}
     if(w!==0&&w!==1)return -1;if(w!==s.h)return w;   // アウト・ネット・フォルト：受ける側の点
     const r=1-s.h,rx=s.q[r*2],rz=s.q[r*2+1],sd=s.sd[r],a=s.tr.pts,pr=P[r];
+    try{if(window.CHF&&CHF.canSave&&CHF.canSave(L,r))return -1;}catch(e){return -1;}   // 輪切りで跳ね上がるかもしれない球は、決まっていない（Codex の指摘）
     /* 実際の返球で認めている伸び（ジャンプの読み0.55・横跳び0.45・受ける球0.35・壁の型・スライディング0.95＋靴など・トッピングの＋1）を全部足した、いちばん遠い届き（Codex の指摘） */
     let RR=REACH+0.55+0.45+0.35+0.95;try{RR+=(sxOf(pr)==='kabe'?SXC.kabeR*(pr.sx||0):0)+(bdMod(pr,'slideR')||0)+(pr.bld&&pr.bld.t?1:0);}catch(e){RR+=2;}
     for(let k=Math.max(0,Math.floor(s.bt*120));k<a.length;k++){const p=a[k];if(!p||p.t>L.t)break;if(p.z*sd<NETMIN||p.y<0.15||p.y>3.3)continue;
@@ -8336,6 +8337,7 @@ if(m&&m.t==='ffend'){try{
    if(NET&&NET.ok&&(pl===P[0]||(NET.multi&&NET.host&&pl.ai)))NET.send({t:'j',q:NET.host?P.indexOf(pl):NET.seat,sd:fs||0,d:dir||null});
    try{spend(pl,STC.jump);}catch(e){}return true;},
   /* ボロニア：球が輪切りの近くに落ちる時、輪切りが1回だけ真上に跳ね上げる（返しはしない。自分で走って打つ）。ジャンプスマッシュも跳ね上げる */
+  canSave(L,r){try{const pl=P[r];if(!pl||cid(pl)!==4)return false;const s=S(pl);return !!(s&&s.sl&&s.sl.some(q=>Math.hypot(q.x-L.x,q.z-L.z)<CHC.bR));}catch(e){return true;}},   // 輪切りで跳ね上がるかもしれない球か（消費しない。通信がとぎれた時の「決まっていた球」の判定で使う）
   save(L){if(!B.live||B.svc||B.hitter<0)return false;const h=P[B.hitter];if(!h||L.z*h.side>0||Math.abs(L.x)>HW+0.02||Math.abs(L.z)>HL+0.02)return false;
    for(let i=0;i<P.length;i++){const pl=P[i];if(!pl||cid(pl)!==4||(i&1)===(B.hitter&1))continue;if(NET&&NET.ok&&pl!==P[0])continue;const s=S(pl);
     const again=B.bpTr&&B.traj===B.bpTr;let bi=-1,bd=CHC.bR;s.sl.forEach((q,k)=>{if(again&&T-(q.t||T)<CHC.bAgeT)return;const d=Math.hypot(q.x-L.x,q.z-L.z);if(d<bd){bd=d;bi=k;}});if(bi<0)continue;
