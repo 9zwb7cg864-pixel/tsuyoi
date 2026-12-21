@@ -630,7 +630,7 @@ const SAUM={};function sauLoad(){sauLoadK('sausage');}
 function sauLoadK(k){const ce=cosE(k);if(ce&&!ce.glb){let M=SAUM[k];if(M)return M;M=SAUM[k]={ready:false,cbs:[],k};const B=sauLoadK(ce.ch);   // コードの衣装：元のキャラの体をそのまま使う
   const go=()=>{const cb=M.cbs;Object.assign(M,B,{k,b:B,cs:ce,ready:true,cbs:[],st:null,loading:0,cpf:null});cb.forEach(f=>f());};if(B.ready)go();else B.cbs.push(go);return M;}
  const M=SAUM[k]||(SAUM[k]=k==='sausage'?SAU:{ready:false,cbs:[],k});if(M.loading)return M;M.loading=1;
- fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'c583':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'c584':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
    return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
   const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null,B2=pr.attributes._BONE2!=null?acc(pr.attributes._BONE2):null,BW=pr.attributes._BW!=null?acc(pr.attributes._BW):null;   // _BONE2/_BW：肩あて・ケープなど、胴と腕のあいだで少しずつ動く点（2つ目の骨と、1つ目の骨の重み）   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
@@ -1383,9 +1383,11 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
  const rot=U.rot||(U.rot=Array.from({length:11},()=>new THREE.Matrix3()));
  const tmp=U.rotTmp||(U.rotTmp=new THREE.Matrix4());
  for(let b=0;b<rot.length;b++)rot[b].setFromMatrix4(tmp.makeRotationFromQuaternion(U.q[b]));
+ // 袴（骨12）：胴について動き、ひざ・足首の位置へずれるだけ（回らない）→広いすそが脚と一緒に回って皿のように開かない
+ const hkO=[cur[5][1].clone().sub(bodyPt(A[6])),anC[0].clone().sub(bodyPt(A[9])),cur[7][1].clone().sub(bodyPt(A[8])),anC[1].clone().sub(bodyPt(A[10]))];
  const gw=0.016+0.055*Math.min(1,Math.max(0,U.gk||0)),capeLift=cw?Math.hypot(cw.x,cw.z)*0.45:0;
  const xf=(bone,i,res,rn)=>{
-  const b=bone===11?0:bone,a=A[b],k=i*3;
+  const b=bone>=11?0:bone,a=A[b],k=i*3;
   res.set(P0[k]-a[0],P0[k+1]-a[1],P0[k+2]-a[2]);
   rn.set(N0[k],N0[k+1],N0[k+2]);
   if(bone===11&&cw){
@@ -1398,6 +1400,8 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
   }
   if(b===0&&bent)bend(res,rn);
   res.multiplyScalar(S).applyMatrix3(rot[b]).add(U.o3[b]);
+  if(bone===12){const y=P0[k+1],t0=cl((P0[k]/0.07+1)/2,0,1),s=t0*t0*(3-2*t0),u0=cl((0.335-y)/0.107,0,1),wk=u0*u0*(3-2*u0),wa=cl((0.228-y)/0.228,0,1)*0.8;
+   for(let j=0;j<3;j++){const c='xyz'[j],kn=hkO[0][c]+(hkO[2][c]-hkO[0][c])*s,an=hkO[1][c]+(hkO[3][c]-hkO[1][c])*s;res[c]+=kn*wk+(an-kn)*wa;}}
   rn.applyMatrix3(rot[b]);
  };
  const r1=V(0,0,0),n1=V(0,0,0),r2=V(0,0,0),n2=V(0,0,0);
