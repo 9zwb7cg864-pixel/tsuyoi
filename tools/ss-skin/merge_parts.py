@@ -4,6 +4,12 @@ from PIL import Image
 parts=list(np.load('/tmp/v5/parts.npy',allow_pickle=True))
 drop=set(sys.argv[2].split(',')) if len(sys.argv)>2 and sys.argv[2] else set()
 parts=[q for q in parts if q['name'] not in drop]
+# 目の部品を捨てたとき：Tripoが頭の絵に描いた目のあと（オレンジでない所）を頭のオレンジで塗る
+if 'tripo_part_7' in drop:
+    for q in parts:
+        if q['name']=='tripo_part_8':
+            im=q['img'].astype(int); med=np.median(im.reshape(-1,3),0)
+            bad=np.abs(im-med).sum(2)>90; im[bad]=med; q['img']=im.astype(np.uint8); print('head repaint px',bad.sum())
 A=4096
 def target(q):
     s=q['img'].shape[0]
