@@ -8156,9 +8156,11 @@ if(m&&m.t==='ffend'){try{
     const L=s.tr.land,tl=(L.t-s.bt)/BS;if(!(tl>=0&&tl<=0.6))return -1;
     let w;const bh=B.hitter,bs=B.svc;try{B.hitter=s.h;B.svc=s.svc;w=judgeLanding(L).w;}finally{B.hitter=bh;B.svc=bs;}
     if(w!==0&&w!==1)return -1;if(w!==s.h)return w;   // アウト・ネット・フォルト：受ける側の点
-    const r=1-s.h,rx=s.q[r*2],rz=s.q[r*2+1],sd=s.sd[r],a=s.tr.pts;
+    const r=1-s.h,rx=s.q[r*2],rz=s.q[r*2+1],sd=s.sd[r],a=s.tr.pts,pr=P[r];
+    /* 実際の返球で認めている伸び（ジャンプの読み0.55・横跳び0.45・受ける球0.35・壁の型・スライディング0.95＋靴など・トッピングの＋1）を全部足した、いちばん遠い届き（Codex の指摘） */
+    let RR=REACH+0.55+0.45+0.35+0.95;try{RR+=(sxOf(pr)==='kabe'?SXC.kabeR*(pr.sx||0):0)+(bdMod(pr,'slideR')||0)+(pr.bld&&pr.bld.t?1:0);}catch(e){RR+=2;}
     for(let k=Math.max(0,Math.floor(s.bt*120));k<a.length;k++){const p=a[k];if(!p||p.t>L.t)break;if(p.z*sd<NETMIN||p.y<0.15||p.y>3.3)continue;
-     const ta=Math.max(0,(p.t-s.bt)/BS);if(Math.hypot(p.x-rx,p.z-rz)-REACH<=6.5*ta+0.15)return -1;}   // いちばん速く走っても（秒速6.5m。試合の中の最高はおよそ6m）届く所が1つでもあれば、決まっていない
+     const ta=Math.max(0,(p.t-s.bt)/BS);if(Math.hypot(p.x-rx,p.z-rz)-RR<=6.5*ta+0.15)return -1;}   // いちばん速く走っても（秒速6.5m。試合の中の最高はおよそ6m）届く所が1つでもあれば、決まっていない
     return s.h;}catch(e){return -1;}};
   window.__drLand=(at,dbg)=>{if(!dbg)return drLand(at);let s=null;for(let k=DRS.length-1;k>=0;k--)if(DRS[k].t<=at){s=DRS[k];break;}return s&&{t:at-s.t,ph:s.ph,live:s.live,h:s.h,tl:s.tr&&s.tr.land?(s.tr.land.t-s.bt)/BS:null,q:s.q,land:s.tr&&s.tr.land&&[s.tr.land.x,s.tr.land.z],n:DRS.length};};
   const drUnk=()=>{const n=NET,now=Date.now();if(!n||!n.host||n.multi||!drH||!drG||now-drH.t>5000||now-drG.t>5000||drWho()>=0)return -1;const f=drH.fz;return f&&f.rally&&(f.lw===0||f.lw===1)?f.lw:-1;};
