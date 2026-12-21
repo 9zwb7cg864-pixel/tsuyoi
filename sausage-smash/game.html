@@ -630,7 +630,7 @@ const SAUM={};function sauLoad(){sauLoadK('sausage');}
 function sauLoadK(k){const ce=cosE(k);if(ce&&!ce.glb){let M=SAUM[k];if(M)return M;M=SAUM[k]={ready:false,cbs:[],k};const B=sauLoadK(ce.ch);   // コードの衣装：元のキャラの体をそのまま使う
   const go=()=>{const cb=M.cbs;Object.assign(M,B,{k,b:B,cs:ce,ready:true,cbs:[],st:null,loading:0,cpf:null});cb.forEach(f=>f());};if(B.ready)go();else B.cbs.push(go);return M;}
  const M=SAUM[k]||(SAUM[k]=k==='sausage'?SAU:{ready:false,cbs:[],k});if(M.loading)return M;M.loading=1;
- fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k==='cos_sausage_montsuki'?'motion1':k.startsWith('cos_')?'c590':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k==='cos_sausage_montsuki'?'motion2':k.startsWith('cos_')?'c590':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
    return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
   const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null,B2=pr.attributes._BONE2!=null?acc(pr.attributes._BONE2):null,BW=pr.attributes._BW!=null?acc(pr.attributes._BW):null;   // _BONE2/_BW：肩あて・ケープなど、胴と腕のあいだで少しずつ動く点（2つ目の骨と、1つ目の骨の重み）   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
@@ -660,8 +660,8 @@ function sauBind(M){M=M||SAU;const P0=M.P0,n=P0.length/3,bi=new Uint8Array(n*2),
   M.IX=new Uint32Array(keep);}
  M.montsuki=M.k==='cos_sausage_montsuki'&&M.BN&&M.BN.includes(30);
  if(M.montsuki){
-  M.hem=[[],[]];
-  for(let i=0;i<n;i++)if(M.BN[i]===33||M.BN[i]===34)M.hem[M.BN[i]-33].push(3*i);
+  M.hem={30:[],31:[],32:[],33:[],34:[],39:[],40:[]};
+  for(let i=0;i<n;i++)M.hem[M.BN[i]]?.push(3*i);
  }
  {const L=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);M.len=[0,L(SAUB.sh[0],SAUB.el[0]),L(SAUB.el[0],SAUB.wr[0]),L(SAUB.sh[1],SAUB.el[1]),L(SAUB.el[1],SAUB.wr[1]),L(SAUB.hip[0],SAUB.kn[0]),L(SAUB.kn[0],SAUB.an[0]),L(SAUB.hip[1],SAUB.kn[1]),L(SAUB.kn[1],SAUB.an[1]),0,0];}
  M.A=[SAUB.pel,SAUB.sh[0],SAUB.el[0],SAUB.sh[1],SAUB.el[1],SAUB.hip[0],SAUB.kn[0],SAUB.hip[1],SAUB.kn[1],SAUB.an[0],SAUB.an[1]];
@@ -1353,7 +1353,7 @@ function cosStep(U,W,WB){const now=performance.now()/1000,dt=Math.min(.1,Math.ma
 // 紋付袴v5。模様をまたぐ三角形はすべて同じ座標系で動かす。
 // 腕・脚の長さ合わせは無地の芯だけ。肩と腰で重ねた布は関節の向きだけを受け取る。
 function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
- const frame=U.mont||(U.mont=Array.from({length:9},()=>({rot:new THREE.Matrix3(),origin:V(0,0,0)})));
+ const frame=U.mont||(U.mont=Array.from({length:13},()=>({rot:new THREE.Matrix3(),origin:V(0,0,0)})));
  const mat=new THREE.Matrix4(),pel=U.o3[0],base=V(...SAUB.pel);
  const torso=Qb.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(BF,0,BS,'ZXY')));
  const body=p=>p.clone().sub(base).multiplyScalar(S).applyQuaternion(torso).add(pel);
@@ -1362,15 +1362,39 @@ function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
   f.rot.setFromMatrix4(mat.makeRotationFromQuaternion(q));
   f.origin.copy(p).multiplyScalar(-S).applyMatrix3(f.rot).add(target);
  }
- set(30,torso,base,pel);
- frame[7]=frame[8]=frame[0];
+ // 振り遅れは回転だけ。選手ごとに持ち、試合の切替や座標の飛びでリセットする。
+ const now=performance.now()*.001;
+ const prev=U.swing,dt=prev?now-prev.time:0;
+ const reset=!prev||dt<0||dt>.12||prev.p.distanceToSquared(pel)>1;
+ const swing=reset?(U.swing={p:pel.clone(),angles:[]}):prev;
+ const speed=dt>0?pel.clone().sub(swing.p).multiplyScalar(1/(dt*S)).applyQuaternion(torso.clone().invert()):V(0,0,0);
+ swing.time=now;swing.p.copy(pel);
+ function follow(k,target,rate){
+  const a=swing.angles[k]||(swing.angles[k]={x:target,v:0});
+  // 減衰ばね。低いフレームレートでも発散させない。
+  const count=reset?0:Math.ceil(dt*120);
+  for(let j=0;j<count;j++){
+   const h=dt/count;
+   a.v+=((target-a.x)*rate*rate-1.5*rate*a.v)*h;
+   a.x+=a.v*h;
+  }
+  return a.x;
+ }
+ const rx=follow(0,cl(speed.z*.03,-.14,.14),16),rz=follow(1,cl(-speed.x*.03,-.14,.14),16);
+ const collar=V(0,.66,0);
+ const coat=torso.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,rz)));
+ set(30,coat,collar,body(collar));
+ set(37,torso,base,pel);
+ frame[8]=frame[7];
  // 地面の下に裾を落とさない。布全体を動かせば下端の縞だけが潰れない。
  const M=U.M;
  function clearFloor(id){
   const f=frame[id-30],e=f.rot.elements,p=M.P0;
   let low=Infinity;
-  for(const k of M.hem[id-33])low=Math.min(low,e[1]*p[k]+e[4]*p[k+1]+e[7]*p[k+2]);
-  f.origin.y=Math.max(f.origin.y,.045-S*low);
+  for(const k of M.hem[id])low=Math.min(low,e[1]*p[k]+e[4]*p[k+1]+e[7]*p[k+2]);
+  const y0=f.origin.y;
+  f.origin.y=Math.max(y0,.039-S*low);
+  return f.origin.y-y0;
  }
  function point(id,x,y,z){
   const f=frame[id-30];
@@ -1382,30 +1406,51 @@ function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
   U.k[b]=d.length()/(S*SAU.len[b]);
   U.q[b].setFromUnitVectors(U.d[b].clone().applyQuaternion(Qb),d.normalize()).multiply(Qb);
  }
+ clearFloor(30);
  const inv=torso.clone().invert();
  for(let i=0;i<2;i++){
   const side=i?1:-1,arm=1+2*i,leg=5+2*i;
-  // 肘を主に、手首も少し使う。上げた腕でたもとが裏返らないよう回転量を抑える。
-  const reach=cur[arm][1].clone().lerp(cur[arm+1][1],.32).sub(cur[arm][0]).normalize().applyQuaternion(inv);
-  const yaw=-side*Math.atan2(reach.z,Math.max(.42,side*reach.x))*.88;
-  const lift=side*reach.y*(reach.y>0?.66:.13);
+  // 袖山は上腕の向きまで持ち上げる。肘が身体の内側に入る時は手首も使う。
+  const reach=cur[arm][1].clone().lerp(cur[arm+1][1],.48).sub(cur[arm][0]).normalize().applyQuaternion(inv);
+  const yaw=-side*Math.atan2(reach.z,Math.max(.24,side*reach.x));
+  const rise=cl(reach.y,0,1);
+  const lift=side*cl(Math.asin(cl(reach.y,-1,1))*1.12,-.42,1.49);
   const sleeve=torso.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,lift,'YXZ')));
-  const shoulder=V(side*.132,.682,-.03);
-  set(31+i,sleeve,shoulder,body(shoulder).add(V(-side*.024,0,0).applyQuaternion(torso).multiplyScalar(S)));
-  // 袴の左右を股下で開く。深い踏み込みでも膝と足首の角度をそのまま裾に掛けない。
-  const down=cur[leg][1].clone().lerp(cur[leg+1][1],.24).sub(cur[leg][0]).normalize();
-  const skirt=Qf.clone().slerp(torso,.22);
-  const tilt=new THREE.Quaternion().setFromUnitVectors(V(0,-1,0).applyQuaternion(skirt),down);
-  skirt.premultiply(new THREE.Quaternion().slerp(tilt,.39));
-  const waist=V(0,.34,.01);
-  set(33+i,skirt,waist,body(waist).add(V(-side*.009,0,0).applyQuaternion(Qf).multiplyScalar(S)));
-  clearFloor(33+i);
-  // 袖口と裾から無地の手足を出す。手・靴とラケットの位置はゲームのIKのまま。
+  const shoulder=V(side*.132,.666,-.04);
+  set(41+i,sleeve,shoulder,body(V(side*.109,.682,-.043)).addScaledVector(V(side,0,0).applyQuaternion(sleeve),rise*.08*S));
+  // たもとの上端を袖山の内側に重ねる。下端は重力方向に残し、止まった時に少し振り返す。
+  const fall=Qf.clone().slerp(torso,.45);
+  const turn=follow(2+i,yaw,21),tip=follow(4+i,lift,17);
+  fall.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,.48*turn+.28*yaw,.16*tip+.15*lift+rz,'YXZ')));
+  set(31+i,fall,V(side*.225,.566,-.015),point(41+i,side*.243,.594,-.015));
+  clearFloor(31+i);
+
+  // 腰から足首への線に膝の位置を混ぜる。上下のヒダを同じ方向へ向け、
+  // 歩幅が大きいほど内側のヒダを裾から出す。布の長さはどちらも固定。
+  const foot=cur[leg+1][1],hip=cur[leg][0];
+  const delta=foot.clone().sub(hip);
+  const length=delta.length()/S;
+  const axis=delta.clone().lerp(cur[leg][1].clone().sub(hip),.14);
+  axis.y=Math.min(axis.y,-.115*S);
+  axis.normalize();
+  const skirt=Qf.clone().slerp(torso,.12);
+  const tilt=new THREE.Quaternion().setFromUnitVectors(V(0,-1,0).applyQuaternion(skirt),axis);
+  // 床近くへの踏み込みでは膝で少し曲げ、足首側のひだを下向きにする。
+  const bend=cl((axis.y+.85)*.48,0,.24)*cl((length-.30)/.12,0,1);
+  const lower=skirt.clone().premultiply(new THREE.Quaternion().slerp(tilt,.97-bend*.64));
+  skirt.premultiply(new THREE.Quaternion().slerp(tilt,.97+bend*.36));
+  const waist=V(side*.071,.352,.023);
+  set(33+i,skirt,waist,hip.clone().add(V(0,0,.028*S).applyQuaternion(Qf)));
+  const drop=cl(length-.29,0,.179);
+  // 回転の支点を常に重なりの中央に置き、膝に隙間を作らない。
+  const pivot=(.12+.348-drop)*.5;
+  set(39+i,lower,V(side*.071,pivot+drop,.023),point(33+i,side*.071,pivot,.023));
+  const dy=clearFloor(39+i);
+  frame[3+i].origin.y+=dy;
   set(35+i,U.q[arm+1],V(...SAUB.wr[i]),cur[arm+1][1]);
-  limb(arm+1,point(31+i,side*.286,.664,-.065),cur[arm+1][1]);
-  const hem=point(33+i,side*.075,.102,.001),foot=cur[leg+1][1];
-  const knee=hem.clone().lerp(foot,.3).lerp(cur[leg][1],.44);
-  knee.y=Math.min(knee.y,hem.y);
+  limb(arm+1,point(41+i,side*.305,.664,-.065),cur[arm+1][1]);
+  const hem=point(39+i,side*.075,.102,.023);
+  const knee=hem.clone().lerp(foot,.42);
   limb(leg,hem,knee);
   limb(leg+1,knee,foot);
  }
@@ -3180,12 +3225,22 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20f';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20g';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
  // シャトル
  const shown=drawShuttlePosition(raw);const v=V(B.vel.x,B.vel.y,B.vel.z);if(v.lengthSq()>0.01)shut.quaternion.setFromUnitVectors(UP,v.normalize());
+ // 得点後、足の間に残ったシャトルが袴の切れ端のように見えるのを防ぐ。
+ // 着地直後の表示と飛行中の球には触れない。
+ const underHakama=!B.live&&phase==='point'&&endT>.12&&shown.y<.12&&P.some(pl=>{
+  const u=pl.rig?.sau;
+  if(!u?.M?.montsuki)return false;
+  const a=u.o3[9],b=u.o3[10],x=b.x-a.x,z=b.z-a.z;
+  const t=cl(((shown.x-a.x)*x+(shown.z-a.z)*z)/(x*x+z*z+.0001),0,1);
+  return Math.hypot(shown.x-a.x-t*x,shown.z-a.z-t*z)<.42;
+ });
+ shut.visible=shShadow.visible=!underHakama;
  const shadowPos=B.live?shown:B.pos;shShadow.position.x=shadowPos.x;shShadow.position.z=shadowPos.z;shShadow.material.opacity=0.3*cl(1-shadowPos.y/7,0.25,1);
  if(B.live){hist.unshift({x:shown.x,y:shown.y,z:shown.z});if(hist.length>trail.length*2)hist.pop();}
  const fastB=Math.hypot(B.vel.x,B.vel.y,B.vel.z);

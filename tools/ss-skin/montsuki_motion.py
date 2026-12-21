@@ -43,7 +43,7 @@ dy = p[:, 1].max() - 1
 p[(u < 4096) & ~hands, 1] -= dy
 rows = np.column_stack((p, n, uv))
 # game.html の montsukiStep と共通。30 身頃、31/32 袖、33/34 袴、
-# 35/36 手袋、37 頭、38 襟と飾り。1〜10は従来の手足。
+# 35/36 手袋、37 頭、38 襟・腰板・飾り、39/40 袴のひだ、41/42 袖山。1〜10は従来の手足。
 vertices, indices, cache = [], [], {}
 dark = (0.002, 0.002)  # アトラスの黒地
 
@@ -96,8 +96,8 @@ for f in tri:
         for i, side in enumerate((-1, 1)):
             seam = side * .132
             if np.max(p[f, 0] * side) > .132:
-                polygon(clip(poly, seam, side, 31+i, (.49, 0)), 31+i)
-                poly = clip(poly, seam, -side, 30, (.49, 0))
+                polygon(clip(poly, seam, side, 31+i, (.48, .016)), 31+i)
+                poly = clip(poly, seam, -side, 30, (.48, .016))
             if not poly:
                 break
         polygon(poly, 30)
@@ -151,7 +151,73 @@ for i, side in enumerate((-1, 1)):
             for k in range(10):
                 polygon([low[k-1], low[k], high[k], high[k-1]], bone)
 
+# 同じ柄の面を伸ばさずに、重なりの深さで丈を変える。
+# 39/40は袴の内側のヒダ。41/42は腕と回る袖山、31/32は下に垂れるたもと。
+def horizontal(poly, y, above):
+    out = []
+    for r, s in zip(poly, poly[1:] + poly[:1]):
+        inside = (r[1] >= y) == above
+        if inside:
+            out.append(r)
+        if inside != ((s[1] >= y) == above):
+            lo, hi = (r, s) if r[1] < s[1] else (s, r)
+            t = lo + (hi - lo) * ((y - lo[1]) / (hi[1] - lo[1]))
+            t[1] = y
+            t[3:6] /= max(np.linalg.norm(t[3:6]), 1e-8)
+            out.append(t)
+    return out
+
+
+source = np.asarray(vertices)
+triangles = indices
+vertices, indices, cache = [], [], {}
+for ids in triangles:
+    bone = int(source[ids[0], 8])
+    poly = list(source[list(ids), :8])
+    if bone == 30:
+        # 背中側は袴の厚みの分だけ、肩から後ろへ開いて仕立てる。
+        # 袴の付け根が羽織の金の波を突き抜けないようにする。
+        for r in poly:
+            t = np.clip((.055-r[2]) / .105, 0, 1)
+            angle = .31 * t*t*(3-2*t)
+            if r[1] < .63:
+                c, s = np.cos(angle), np.sin(angle)
+                y, z = r[1]-.63, r[2]+.065
+                r[1], r[2] = .63+c*y-s*z, -.065+s*y+c*z
+                r[4], r[5] = c*r[4]-s*r[5], s*r[4]+c*r[5]
+        polygon(poly, bone)
+    elif bone in (31, 32):
+        polygon(horizontal(poly, .51, True), bone + 10)
+        # 重なった面がちらつかないよう、たもとの上端を袖の中に入れる。
+        tail = horizontal(poly, .608, False)
+        for r in tail:
+            w = np.clip((r[1] - .49) / .118, 0, 1)
+            r[0] += (np.sign(r[0]) * .225 - r[0]) * w * .18
+            r[2] += (-.018 - r[2]) * w * .22
+        polygon(tail, bone)
+    elif bone in (33, 34):
+        # 腰板は胴に残し、左右に開く脚の付け根を隠す。
+        cx = -.071 if bone == 33 else .071
+        polygon(horizontal(poly, .324, True), 38)
+        outer = horizontal(horizontal(poly, .349, False), .12, True)
+        for r in outer:
+            w = .87 + .13 * np.clip((r[1] - .12) / .15, 0, 1)
+            r[0] = (r[0]-cx)*w + cx
+            r[2] = (r[2]-.023)*w*.87 + .023
+            r[3:6] *= np.clip((r[1]-.12)/.075, 0, 1)
+        polygon(outer, bone)
+        pleat = horizontal(poly, .348, False)
+        for r in pleat:
+            w = .91 + .035 * np.clip((r[1] - .10) / .20, 0, 1)
+            r[0] = (r[0]-cx)*w + cx
+            r[2] = (r[2]-.023)*w*.87 + .023
+            r[3:6] *= np.clip((.245-r[1])/.10, 0, 1)
+        polygon(pleat, bone + 6)
+    else:
+        polygon(poly, bone)
+
 vtx = np.asarray(vertices)
+assert set(range(30, 43)).issubset(vtx[:, 8])
 assert np.isfinite(vtx).all() and vtx[:, 1].max() == 1 and vtx[:, 1].min() == 0
 # 袖と胴、袴の左右など別々に動く部分をつなぐ面は作らない。
 assert np.all(np.ptp(vtx[np.asarray(indices), 8], axis=1) == 0)

@@ -33,8 +33,10 @@ export async function measure(pg, before, count) {
         const [x,y,z]=gram(m.P0,i,j,k), det=x*y-z*z;
         if (det <= 0) continue; // 元の面積ゼロ
         const u=m.UV[a*2]*6144, v=m.UV[a*2+1]*4096;
-        const cloth=m.montsuki ? m.BN[a]>=30 && m.BN[a]<=34 :
-          (u<2560 && v<2560) || (u>=2560 && u<4096 && v<1536);
+        // 袴の腰板は飾りと一緒に動く。袖山・内側のひだと切り口の裏地も含める。
+        const atlasCloth=(u<2560 && v<2560) || (u>=2560 && u<4096 && v<1536);
+        const cloth=m.montsuki ? (m.BN[a]>=30 && m.BN[a]<=34) ||
+          (m.BN[a]>=39 && m.BN[a]<=42) || (m.BN[a]===38 && atlasCloth) : atlasCloth;
         faces.push({i,j,k,x,y,z,det,cloth});
       }
       const all = new Float64Array(n*faces.length);
