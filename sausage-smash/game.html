@@ -3231,16 +3231,6 @@ function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const 
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
  // シャトル
  const shown=drawShuttlePosition(raw);const v=V(B.vel.x,B.vel.y,B.vel.z);if(v.lengthSq()>0.01)shut.quaternion.setFromUnitVectors(UP,v.normalize());
- // 得点後、足の間に残ったシャトルが袴の切れ端のように見えるのを防ぐ。
- // 着地直後の表示と飛行中の球には触れない。
- const underHakama=!B.live&&phase==='point'&&endT>.12&&shown.y<.12&&P.some(pl=>{
-  const u=pl.rig?.sau;
-  if(!u?.M?.montsuki)return false;
-  const a=u.o3[9],b=u.o3[10],x=b.x-a.x,z=b.z-a.z;
-  const t=cl(((shown.x-a.x)*x+(shown.z-a.z)*z)/(x*x+z*z+.0001),0,1);
-  return Math.hypot(shown.x-a.x-t*x,shown.z-a.z-t*z)<.42;
- });
- shut.visible=shShadow.visible=!underHakama;
  const shadowPos=B.live?shown:B.pos;shShadow.position.x=shadowPos.x;shShadow.position.z=shadowPos.z;shShadow.material.opacity=0.3*cl(1-shadowPos.y/7,0.25,1);
  if(B.live){hist.unshift({x:shown.x,y:shown.y,z:shown.z});if(hist.length>trail.length*2)hist.pop();}
  const fastB=Math.hypot(B.vel.x,B.vel.y,B.vel.z);
