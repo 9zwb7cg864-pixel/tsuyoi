@@ -7991,7 +7991,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     return;
    }
    if(m&&m.t==='rq'){try{if(window.ssRq)ssRq(m.d,m.dr);}catch(e){}return;}
-   if(m&&m.t==='dr'){try{if(window.ssDr)ssDr(m.s);}catch(e){}return;}   // 相手が「自分の側がとぎれた」と知らせてきた
+   if(m&&m.t==='dr'){try{if(window.ssDr)ssDr(m.s);}catch(e){}return;}
+   if(m&&m.t==='lc'){try{if(window.ssLc&&NET&&NET.host&&!NET.multi)ssLc(m.c?1:0);}catch(e){}return;}   // 入った側の、戻った後の口の見直しの答え（1＝変わった）   // 相手が「自分の側がとぎれた」と知らせてきた
    if(m&&m.t==='dp'){try{if(NET&&!NET.host&&!NET.multi&&NET.started&&phase!=='over'&&phase!=='menu'&&Array.isArray(m.p)){pts[0]=m.p[1]|0;pts[1]=m.p[0]|0;server=m.sv?0:1;B.live=false;try{updScore();}catch(e){}say(m.k===2?(m.l===1?'この試合で2回目の通信のとぎれのため、相手の得点になりました':'相手の通信がこの試合で2回とぎれたため、あなたの得点になりました'):m.k?(m.l===1?'通信がとぎれる前に決まっていた球なので、相手の得点になりました':'通信がとぎれる前に決まっていた球なので、あなたの得点になりました'):m.l===1?'通信がとぎれたため、相手の得点になりました':'相手の通信がとぎれたため、あなたの得点になりました',2200);endPoint(m.l===1?1:0);}}catch(e){}return;}   // とぎれた側の失点（部屋を作った側が決めて知らせる）
    if(m&&m.t==='rs'){try{if(window.ssFrz&&NET&&!NET.host&&!NET.multi&&NET.started&&(phase==='rally'||phase==='serve')){B.live=false;toServe();try{window.ssSvHold&&ssSvHold();}catch(e){}say('通信が戻りました。サーブからやり直します',1600);}}catch(e){}return;}   // 通信がとぎれた後のやり直し（部屋を作った側からの合図）
   /* 点数のずれ直し：部屋を作った側の点数を正とする。受けた側は点数・サーバーを合わせ、立ち位置がずれていたら並び直す */
@@ -8176,8 +8177,17 @@ if(m&&m.t==='ffend'){try{
   setInterval(lcPoll,1000);
   /* 戻った後に口を見直す。とぎれる前の口と違えば、自分の側がとぎれた（sw）。部屋を作った側は自分の様子を直して決め直し、入った側は dr で知らせる */
   const lcAfter=(k0,n)=>{if(!k0)return;let tries=0;const go=()=>{if(NET!==n||phase==='over'||phase==='menu')return;lcGet().then(k=>{if(NET!==n)return;
-    if(k&&k!==k0){try{window.ssFlog&&ssFlog('lcsw');}catch(e){}if(n.host){if(drH&&Date.now()-drH.t<4500&&!drBad(drH.s)&&drDone<drH.t){drH.s='sw';drJudge();}}else{try{n.send({t:'dr',s:'sw'});}catch(e){}}return;}
-    if(++tries<4)setTimeout(go,300);},()=>{});};setTimeout(go,150);};
+    const fin=c=>{if(c){try{window.ssFlog&&ssFlog('lcsw');}catch(e){}}if(n.host)lcSet('h',c);else{try{n.send({t:'lc',c});}catch(e){}}};
+    if(k&&k!==k0){fin(1);return;}
+    if(++tries<4)setTimeout(go,300);else fin(0);},()=>{if(++tries<4)setTimeout(go,300);else fin(0);});};lcBeg();setTimeout(go,150);};
+  /* 両方の見直しがそろってから決める（先に終わった側だけで決めると、両方変わった時に早い者勝ちになる。Codex の指摘）。h＝部屋を作った側、g＝入った側。片方だけ変わった時だけ、その側を sw にする。入った側の答えが来ない（古い版など）時は 2.6秒で打ち切る */
+  let lcR=null;
+  const lcBeg=()=>{const now=Date.now();if(lcR&&now-lcR.t<5000)return;if(lcR)clearTimeout(lcR.tm);lcR={t:now,h:null,g:null,tm:setTimeout(()=>lcFin(1),2600)};};
+  const lcSet=(w,c)=>{const n=NET;if(!n||!n.host||n.multi)return;lcBeg();lcR[w]=c?1:0;lcFin(0);};
+  const lcFin=to=>{const r=lcR;if(!r||r.h===null&&!to||r.g===null&&!to)return;clearTimeout(r.tm);lcR=null;
+    const who=r.h===1&&r.g!==1?0:r.g===1&&r.h!==1?1:-1;if(who<0||!drH||Date.now()-drH.t>4500||drDone>=drH.t)return;
+    if(who===0){if(drBad(drH.s))return;drH.s='sw';}else{if(!drG)drG={s:'on',t:drH.t};if(drBad(drG.s))return;drG={s:'sw',t:Date.now()};}drJudge();};
+  window.ssLc=c=>{try{lcSet('g',c);}catch(e){}};
   const drProbe=()=>{if(drPr)drPr.on=0;const p={ok:0,ng:0,on:1},pn=NET;drPr=p;const go=()=>{if(!p.on||!frz||NET!==pn||phase==='menu'){p.on=0;return;}   /* その試合の間だけ確かめる（前は、試合が結果の画面なしで終わると、ホームでも0.5秒おきに送り続けていた） */if(navigator.onLine===false){p.ng++;setTimeout(go,500);return;}
     let ac=null,tm=0;try{ac=new AbortController();tm=setTimeout(()=>{try{ac.abort();}catch(e){}},900);}catch(e){}
     fetch(API+'ping',{method:'POST',body:'{}',cache:'no-store',signal:ac?ac.signal:undefined}).then(()=>{clearTimeout(tm);if(p.on&&frz)p.ok++;},()=>{clearTimeout(tm);if(p.on)p.ng++;}).then(()=>{if(p.on)setTimeout(go,500);});};go();};
@@ -8250,7 +8260,7 @@ if(m&&m.t==='ffend'){try{
      しるしが残っている）と、入った側の「やり直して」の合図で、部屋を作った側が CPU戦・前の試合の点数に戻していた（試合が 0-8 などの途中から始まり、レートも動いた）。
      消すのは、試合を始める時（「もう一度」も）と、相手（NET）が変わった時。ホームに戻る時も消す */
   let fzN=null,fzSt=0,frzLc='';
-  const frzClr=()=>{DRU[0]=DRU[1]=0;frzLc='';frz=false;sayT=0;frzAt=0;awAt=0;if(drPr)drPr.on=0;drPr=null;drH=drG=null;fz0=fzA=null;drDone=0;stSnap=null;epL=null;fzUntil=0;fzOff=false;fzT=0;fzSt=0;for(const k in rxS)delete rxS[k];};
+  const frzClr=()=>{DRU[0]=DRU[1]=0;if(lcR){clearTimeout(lcR.tm);lcR=null;}frzLc='';frz=false;sayT=0;frzAt=0;awAt=0;if(drPr)drPr.on=0;drPr=null;drH=drG=null;fz0=fzA=null;drDone=0;stSnap=null;epL=null;fzUntil=0;fzOff=false;fzT=0;fzSt=0;for(const k in rxS)delete rxS[k];};
   {const smF=window.startMatch;window.startMatch=function(){try{frzClr();if(NET)NET.mAt=Date.now();}catch(e){}return smF.apply(this,arguments);};   // mAt＝この試合が始まった時刻
    const ghF=window.goHome;window.goHome=function(){try{frzClr();}catch(e){}return ghF.apply(this,arguments);};}
   window.step=function(dt){const pS=window.ssStAt||0,nw=Date.now();window.ssStAt=nw;try{const n=NET;
