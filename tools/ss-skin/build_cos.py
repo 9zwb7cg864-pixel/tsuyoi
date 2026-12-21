@@ -166,6 +166,72 @@ def cap_bottom(P, I, UV):
     print(f'下の穴 {k}個をふさいだ')
     return np.concatenate(tris).astype(I.dtype), np.concatenate(newP), np.concatenate(newUV).astype(UV.dtype)
 
+def tri_raster(uv2, W, H):
+    """UVの三角形(3,2)が覆う画素の (列, 行, 重心座標3) を返す"""
+    px = uv2 * [W, H]
+    x0, y0 = np.floor(px.min(0)).astype(int); x1, y1 = np.ceil(px.max(0)).astype(int)
+    x0 = max(x0, 0); y0 = max(y0, 0); x1 = min(x1, W - 1); y1 = min(y1, H - 1)
+    if x1 < x0 or y1 < y0: return None
+    gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+    a, b, c = px
+    d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+    if abs(d) < 1e-12: return None
+    l0 = ((b[1] - c[1]) * (gx - c[0]) + (c[0] - b[0]) * (gy - c[1])) / d
+    l1 = ((c[1] - a[1]) * (gx - c[0]) + (a[0] - c[0]) * (gy - c[1])) / d
+    l2 = 1 - l0 - l1
+    m = (l0 > -0.02) & (l1 > -0.02) & (l2 > -0.02)
+    if not m.any(): return None
+    return (gx[m] - 0.5).astype(int), (gy[m] - 0.5).astype(int), np.c_[l0[m], l1[m], l2[m]]
+
+
+def face_paint(img, P, I, UV, bP, bI, bUV, bimg, skin_fix=True, dy=0.13):
+    """Tripoが顔を描かなかった頭に、sausage3の顔（目・まゆ・口）を正面から写す。頭のオレンジはsausage3の肌色へ"""
+    t = np.asarray(img).copy(); H, W = t.shape[:2]
+    bt = np.asarray(bimg); bh, bw = bt.shape[:2]
+    skin = np.array([186, 83, 44], float)
+    if skin_fix:   # Tripoの明るいオレンジ → sausage3の肌（明るさの比は残す）
+        f = t.astype(float)
+        om = (f[..., 0] > 150) & (f[..., 1] > 35) & (f[..., 1] < 125) & (f[..., 2] < 70) & (f[..., 0] > f[..., 1] * 1.9)
+        k = np.clip(f[..., 0] / 235.0, 0.3, 1.2)[om]
+        t[om] = np.clip(skin[None] * k[:, None], 0, 255).astype(np.uint8)
+    # sausage3 の正面の地図（x,y → 一番手前のUV）
+    R = 0.0015; X0, X1, Y0, Y1 = -0.11, 0.11, 0.55, 1.02
+    gw, gh = int((X1 - X0) / R), int((Y1 - Y0) / R)
+    zb = np.full((gh, gw), -9.0); muv = np.zeros((gh, gw, 2))
+    for tri in bI:
+        q = bP[tri]
+        if (np.abs(q[:, 0]) > 0.105).any() or q[:, 1].max() < Y0: continue
+        g = tri_raster(np.c_[(q[:, 0] - X0) / (X1 - X0), (q[:, 1] - Y0) / (Y1 - Y0)], gw, gh)
+        if g is None: continue
+        cx, cy, l = g; z = l @ q[:, 2]; uv = l @ bUV[tri]
+        w_ = z > zb[cy, cx]; zb[cy[w_], cx[w_]] = z[w_]; muv[cy[w_], cx[w_]] = uv[w_]
+    bc = bt[np.clip((muv[..., 1] * bh).astype(int), 0, bh - 1), np.clip((muv[..., 0] * bw).astype(int), 0, bw - 1)].astype(float)
+    feat = np.clip((np.linalg.norm(bc - skin, axis=-1) - 45) / 40, 0, 1) * (zb > -9)
+    # 対応：腕より上は縦にのばして頭のてっぺんを合わせる、横は頭の幅を合わせる
+    head = P[:, 1] > ARM_Y + 0.08
+    top = P[:, 1].max(); ky = (top - ARM_Y) / (bP[:, 1].max() - ARM_Y)
+    cw = np.percentile(np.abs(P[head, 0]), 99); bwid = np.percentile(np.abs(bP[(bP[:, 1] > ARM_Y + 0.08) & (np.abs(bP[:, 0]) < 0.105), 0]), 99)
+    kx = bwid / cw
+    n = 0
+    for tri in I:
+        q = P[tri]
+        if q[:, 1].max() < ARM_Y - 0.02 + dy * 0.5: continue
+        fn_ = np.cross(q[1] - q[0], q[2] - q[0]); ln = np.linalg.norm(fn_)
+        if ln < 1e-12 or fn_[2] / ln < 0.2: continue
+        g = tri_raster(UV[tri].astype(np.float64), W, H)
+        if g is None: continue
+        cx, cy, l = g; p3 = l @ q
+        xb = p3[:, 0] * kx; yb = p3[:, 1] - dy
+        gi = np.clip(((xb - X0) / R).astype(int), 0, gw - 1); gj = np.clip(((yb - Y0) / R).astype(int), 0, gh - 1)
+        al = feat[gj, gi][:, None]
+        cur = t[cy, cx].astype(float)
+        isskin = np.linalg.norm(cur - skin, axis=1) < 60    # 服の上には描かない
+        al = al * isskin[:, None]
+        t[cy, cx] = (cur * (1 - al) + bc[gj, gi] * al).astype(np.uint8); n += int((al > 0.5).sum())
+    print(f'顔を写した画素 {n}  （横{kx:.2f}倍・{dy}上へ）')
+    return Image.fromarray(t)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('dst')
@@ -185,8 +251,11 @@ def main():
     ap.add_argument('--crotchw', type=float, default=0.075, help='押しつぶす幅（真ん中から）。半ズボンのすそから脚が切れて見えたら広げる（アメフト0.16）')
     ap.add_argument('--hem', type=float, nargs=3, default=None, metavar=('Y0', 'Y1', 'YT'), help='すそY0をY1まで下げる（YTより上は動かさない）。短パンのすそが高くて脚が切れて見えたら（アメフト 0.447 0.31 0.6）')
     ap.add_argument('--hembone', action='store_true', help='--hem でのばしたすそを、ももについて動かす（短パンの筒）')
+    ap.add_argument('--hakama', action='store_true', help='足首までの袴・ズボン：腰より下の布を残し（--cape と同じ）、左右それぞれ もも→すねについて動かす。真ん中と腰の近くは胴と混ぜて裂けないように（紋付袴 12/21）')
+    ap.add_argument('--face', type=float, default=None, help='Tripoの頭に顔が無いとき（値＝顔を元の位置から上へずらす量。えりで隠れるので 紋付袴0.13）：sausage3の目・まゆ・口を正面から写し、頭のオレンジを肌色に（紋付袴 12/21）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
+    if a.hakama: a.cape = True; a.novfix = True     # 形は長いマントと同じ扱い（脚とくつだけ捨てる）。背中のすき間閉じ・V字塗りはしない
 
     tmp = tempfile.mkdtemp()
     plain = os.path.join(tmp, 'plain.glb')
@@ -313,7 +382,7 @@ def main():
         gy = np.array([np.abs(P[cb & (np.abs(P[:, 1] - y0) < 0.02), 0]).min() if (cb & (np.abs(P[:, 1] - y0) < 0.02)).any() else np.nan for y0 in ys])
         gy = np.where(np.isnan(gy), np.nanmedian(gy) if np.isfinite(gy).any() else 0, gy)
         g = float(np.max(gy)) if len(gy) else 0.0
-        if g > 0.004:
+        if g > 0.004 and not a.hakama:      # 袴は脚のあいだが分かれているのが正しい
             R = 0.2; ax_ = np.abs(P[:, 0]); m = bk & (ax_ < R)
             gv = np.minimum(np.interp(P[:, 1], ys, gy), R - 0.02)   # 高さごとのすき間の半幅
             fade = sm((TOP - P[:, 1]) / 0.04)          # 腰より上へは少しずつ戻す
@@ -398,7 +467,25 @@ def main():
     if a.hembone and not a.cape:   # 腰より下にのばしたすそ（短パンの筒）は、もも（骨5/7）について動く
         hb = (P[:, 1] < HIP_Y - 0.005) & (np.abs(P[:, 0]) > 0.012)
         BN[hb] = 5 + sd[hb] * 2
-    if a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
+    if a.hakama:
+        # 袴：左右の筒を もも(5/7)・すね(6/8) について動かす。ひざのまわりは もも と すね を混ぜる。
+        #   真ん中(|x|<0.06)と腰のすぐ下は胴(0)を混ぜる：左右の骨の点を1枚の面がまたぐとゲームが面を消すので、
+        #   真ん中の点は胴を1つ目の骨にして、脚の骨を2つ目に（裂け目・穴が出ない）
+        KN = 0.228
+        if B2 is None: B2 = np.zeros(len(P), np.float32); BW = np.ones(len(P), np.float32)
+        lo = P[:, 1] < HIP_Y + 0.01
+        ax_ = np.abs(P[:, 0]); sd_ = (P[:, 0] > 0).astype(int); y_ = P[:, 1]
+        thigh = 5 + sd_ * 2; shin = 6 + sd_ * 2
+        wl = sm(ax_ / 0.06) * sm((HIP_Y + 0.01 - y_) / 0.07)       # 脚の骨の効き（真ん中・腰の近くは小さい）
+        lb = np.where(y_ > KN, thigh, shin)
+        full = lo & (wl > 0.999)
+        mix = lo & ~full
+        BN[full] = lb[full]; BW[full] = 1; B2[full] = 0
+        kb = full & (np.abs(y_ - KN) < 0.04)                       # ひざ：もも と すね を混ぜる
+        BN[kb] = thigh[kb]; B2[kb] = shin[kb]; BW[kb] = sm((y_[kb] - (KN - 0.04)) / 0.08)
+        BN[mix] = 0; B2[mix] = lb[mix]; BW[mix] = 1 - wl[mix]
+        print(f'袴：脚について動く {full.sum()}点・胴と混ぜる {mix.sum()}点')
+    elif a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
     N = smooth_normals(P, I, a.smooth)
 
     # 足：sausage3の y<0.335 にかかる面ぜんぶ（ももの面は上の端が胴の中 y≤0.42 にあり、その点は胴=0として付いていく）
@@ -412,6 +499,7 @@ def main():
     LB = np.where(LP[:, 1] > 0.228, 5, np.where(LP[:, 1] > 0.075, 6, 9)) + np.where(LP[:, 1] > 0.075, lsd * 2, lsd)
     LB = np.where(LP[:, 1] >= HIP_Y, 0, LB)
 
+    if a.face is not None: img = face_paint(img, P, I, UV, bP, base_I, base_A['TEXCOORD_0'], base_img, dy=a.face)
     # 5) テクスチャ：左 2048×2048＝Tripo、右 1024×2048＝足の部分を切り抜いて拡大
     W = 3072; H = 2048
     atlas = Image.new('RGB', (W, H), (255, 255, 255))
