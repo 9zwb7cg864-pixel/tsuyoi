@@ -8419,10 +8419,10 @@ if(m&&m.t==='ffend'){try{
   setInterval(lcPoll,1000);
   /* 戻った後に口を見直す。とぎれる前の口と違えば、自分の側がとぎれた（sw）。部屋を作った側は自分の様子を直して決め直し、入った側は dr で知らせる */
   const lcAfter=(k0,n)=>{if(!k0){if(n&&!n.multi){if(n.host)lcSet('h',2);else{try{n.send({t:'lc',c:2});}catch(e){}}}return;}   // 止まる前の口が分からない＝2（分からない）として答える
-    let tries=0;const go=()=>{if(NET!==n||phase==='over'||phase==='menu')return;lcGet().then(k=>{if(NET!==n)return;
+    let tries=0,same=0;const go=()=>{if(NET!==n||phase==='over'||phase==='menu')return;lcGet().then(k=>{if(NET!==n)return;
     const fin=c=>{if(c){try{window.ssFlog&&ssFlog('lcsw');}catch(e){}}if(n.host)lcSet('h',c);else{try{n.send({t:'lc',c});}catch(e){}}};
-    if(k&&k!==k0){fin(1);return;}
-    if(++tries<4)setTimeout(go,300);else fin(0);},()=>{if(++tries<4)setTimeout(go,300);else fin(0);});};lcBeg();setTimeout(go,150);};
+    if(k&&k!==k0){fin(1);return;}if(k===k0)same=1;
+    if(++tries<4)setTimeout(go,300);else fin(same?0:2);},()=>{if(++tries<4)setTimeout(go,300);else fin(same?0:2);});};   /* 戻った後の口が一度も取れなかったら 2（分からない）。Codex の指摘 */lcBeg();setTimeout(go,150);};
   /* 両方の見直しがそろってから決める（先に終わった側だけで決めると、両方変わった時に早い者勝ちになる。Codex の指摘）。h＝部屋を作った側、g＝入った側。片方だけ変わった時だけ、その側を sw にする。答えが2.6秒来ない（古い版など）時はやり直し */
   let lcR=null;
   const lcBeg=()=>{const now=Date.now();if(lcR&&now-lcR.t<5000)return;if(lcR)clearTimeout(lcR.tm);lcR={t:now,h:null,g:null,tm:setTimeout(()=>lcFin(1),2600)};};
