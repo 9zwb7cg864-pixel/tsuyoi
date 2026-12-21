@@ -36,7 +36,7 @@ export async function measure(pg, before, count) {
         // 袴の腰板は飾りと一緒に動く。袖山・内側のひだと切り口の裏地も含める。
         const atlasCloth=(u<2560 && v<2560) || (u>=2560 && u<4096 && v<1536);
         const cloth=m.montsuki ? (m.BN[a]>=30 && m.BN[a]<=34) ||
-          (m.BN[a]>=39 && m.BN[a]<=42) || (m.BN[a]===38 && atlasCloth) : atlasCloth;
+          (m.BN[a]>=39 && m.BN[a]<=44) || (m.BN[a]===38 && atlasCloth) : atlasCloth;
         faces.push({i,j,k,x,y,z,det,cloth});
       }
       const all = new Float64Array(n*faces.length);
