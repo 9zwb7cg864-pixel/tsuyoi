@@ -630,7 +630,7 @@ const SAUM={};function sauLoad(){sauLoadK('sausage');}
 function sauLoadK(k){const ce=cosE(k);if(ce&&!ce.glb){let M=SAUM[k];if(M)return M;M=SAUM[k]={ready:false,cbs:[],k};const B=sauLoadK(ce.ch);   // コードの衣装：元のキャラの体をそのまま使う
   const go=()=>{const cb=M.cbs;Object.assign(M,B,{k,b:B,cs:ce,ready:true,cbs:[],st:null,loading:0,cpf:null});cb.forEach(f=>f());};if(B.ready)go();else B.cbs.push(go);return M;}
  const M=SAUM[k]||(SAUM[k]=k==='sausage'?SAU:{ready:false,cbs:[],k});if(M.loading)return M;M.loading=1;
- fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'c586':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'c587':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
    return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
   const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null,B2=pr.attributes._BONE2!=null?acc(pr.attributes._BONE2):null,BW=pr.attributes._BW!=null?acc(pr.attributes._BW):null;   // _BONE2/_BW：肩あて・ケープなど、胴と腕のあいだで少しずつ動く点（2つ目の骨と、1つ目の骨の重み）   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
@@ -658,7 +658,7 @@ function sauBind(M){M=M||SAU;const P0=M.P0,n=P0.length/3,bi=new Uint8Array(n*2),
  {const side=k=>[1,2,5,6,9].includes(k)?0:[3,4,7,8,10].includes(k)?1:-1,IX=M.IX,keep=[];   // 左右の靴などがくっついている面は消す
   for(let t=0;t<IX.length;t+=3){const s3=[side(bi[IX[t]*2]),side(bi[IX[t+1]*2]),side(bi[IX[t+2]*2])];if(s3.includes(0)&&s3.includes(1))continue;keep.push(IX[t],IX[t+1],IX[t+2]);}
   M.IX=new Uint32Array(keep);}
- if(M.k==='cos_sausage_montsuki')montsukiBind(M);
+ if(M.k==='cos_sausage_montsuki'&&window.__mb)montsukiBind(M);
  {const L=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);M.len=[0,L(SAUB.sh[0],SAUB.el[0]),L(SAUB.el[0],SAUB.wr[0]),L(SAUB.sh[1],SAUB.el[1]),L(SAUB.el[1],SAUB.wr[1]),L(SAUB.hip[0],SAUB.kn[0]),L(SAUB.kn[0],SAUB.an[0]),L(SAUB.hip[1],SAUB.kn[1]),L(SAUB.kn[1],SAUB.an[1]),0,0];}
  M.A=[SAUB.pel,SAUB.sh[0],SAUB.el[0],SAUB.sh[1],SAUB.el[1],SAUB.hip[0],SAUB.kn[0],SAUB.hip[1],SAUB.kn[1],SAUB.an[0],SAUB.an[1]];
  M.Bp=[null,SAUB.el[0],SAUB.wr[0],SAUB.el[1],SAUB.wr[1],SAUB.kn[0],SAUB.an[0],SAUB.kn[1],SAUB.an[1],null,null];}
@@ -1458,7 +1458,7 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
  const fq=(y,pt)=>Qf.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pt||0,y||0,0,'YXZ')));const qR=xp.fyR||xp.fpR?fq(xp.fyR*BSG[2],xp.fpR*BSG[3]):Qf,qL=xp.fyL||xp.fpL?fq(xp.fyL*BSG[2],xp.fpL*BSG[3]):Qf;U.q[9].copy(qR);U.o3[9].copy(anC[0]);U.q[10].copy(qL);U.o3[10].copy(anC[1]);pl.toe=[anC[0].clone().add(V(0,0,0.22).applyQuaternion(qR)),anC[1].clone().add(V(0,0,0.22).applyQuaternion(qL))];pl.bmid=bodyPt([SAUB.pel[0],SAUB.pel[1]+BH*0.6,SAUB.pel[2]]);
  const M=U.M||SAU,P0=M.P0,N0=M.N0,bi=M.bi,bw=M.bw,n=P0.length/3,pos=U.pos,nor=U.nor,op=U.opos,A=SAU.A;
  // マント（骨11）：胴について動き、すそは動きと逆へなびいてばねで揺れる
- const cloth=M.k==='cos_sausage_montsuki'?montsukiStep(U,J.pel):null;
+ const cloth=M.k==='cos_sausage_montsuki'&&window.__mb?montsukiStep(U,J.pel):null;
  let cw=null;if(!cloth&&(M.cape||M.hang)){const now=performance.now()/1000,dt=Math.min(.05,Math.max(.004,now-(U.mt||now-.016)));U.mt=now;const p=J.pel;if(!U.mp)U.mp=p.clone();const vel=p.clone().sub(U.mp).divideScalar(dt);U.mp.copy(p);if(vel.lengthSq()>400)vel.set(0,0,0);vel.applyQuaternion(Qb.clone().invert()).multiplyScalar(1/S);
   const c=U.mc||(U.mc={x:0,z:0,vx:0,vz:0}),tx=cl(-vel.x*0.09,-0.16,0.16),tz=cl(-vel.z*0.09,-0.2,0.04);c.vx+=((tx-c.x)*70-c.vx*9)*dt;c.vz+=((tz-c.z)*70-c.vz*9)*dt;c.x+=c.vx*dt;c.z+=c.vz*dt;cw={x:c.x,z:c.z,t:now};}
  // 各骨の回転は毎コマ一度だけ行列に変換し、全頂点で使う。

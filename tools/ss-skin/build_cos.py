@@ -245,6 +245,62 @@ def face_paint(img, P, I, UV, bP, bI, bUV, bimg, skin_fix=True, dy=0.13, project
     return Image.fromarray(t)
 
 
+def hakama_tubes(a, P, N, UV, BN, B2, BW, I, bP):
+    """袴を左右2本の筒にする（紋付袴v3 12/21）。Tripoの袴は1本のスカートで、ゲームの大きく開いた脚を包めず箱のように見えた。
+    筒は sausage3 の脚の芯にそって置き、もも(5/7)→すね(6/8)について動く（ひざは混ぜる、上の端は胴と混ぜる）。"""
+    ycut, r0, r1 = a.hakamatube
+    KN = 0.228
+    drop = (P[I, 1].mean(1) < ycut) | (P[I, 1].min(1) < ycut - 0.03)   # すそから下へのびた細い面（Tripoの脚の残り）も
+    I = I[~drop]
+    if B2 is None: B2 = np.zeros(len(P), np.float32); BW = np.ones(len(P), np.float32)
+    u0, v0, u1, v1 = a.hkuv
+    ytop, ybot = HIP_Y - 0.005, 0.082
+    ys = np.linspace(ytop, ybot, 16)
+    NS = 32
+    th = np.linspace(0, 2 * np.pi, NS + 1)
+    TP, TN, TU, TB, T2, TW, TI = [], [], [], [], [], [], []
+    for sd in (0, 1):
+        sg = 1 if sd else -1
+        for ri, y in enumerate(ys):
+            m = (np.abs(bP[:, 1] - y) < 0.012) & (bP[:, 0] * sg > 0.005)
+            cx, cz = (bP[m, 0].mean(), bP[m, 2].mean()) if m.any() else (sg * 0.06, 0.0)
+            t = (ytop - y) / (ytop - ybot)
+            r = r0 + (r1 - r0) * t
+            rz = r * 1.1
+            # 上の端は真ん中で左右がふれるように、内側を寄せる
+            for k, a_ in enumerate(th):
+                ca, sa = np.cos(a_), np.sin(a_)
+                TP.append((cx + r * ca, y, cz + rz * sa))
+                TN.append((ca, 0.0, sa))
+                uu = (k / NS * 2) % 1.0 if k < NS // 2 else 1 - ((k / NS * 2) % 1.0)
+                if k == NS: uu = 0.0
+                if k == NS // 2: uu = 1.0
+                TU.append((u0 + (u1 - u0) * uu, v0 + (v1 - v0) * t))
+                if y > KN + 0.04:
+                    b, b2, w = 5 + sd * 2, 0, 1.0
+                    wt = sm((y - (HIP_Y - 0.05)) / 0.045)   # 腰のすぐ下は胴と混ぜる（羽織の中に隠れる）
+                    if wt > 0: b, b2, w = 0, 5 + sd * 2, wt
+                elif y < KN - 0.04:
+                    b, b2, w = 6 + sd * 2, 0, 1.0
+                else:
+                    b, b2, w = 5 + sd * 2, 6 + sd * 2, float(sm((y - (KN - 0.04)) / 0.08))
+                TB.append(b); T2.append(b2); TW.append(w)
+        base = len(P) + len(TP) - 16 * (NS + 1) * 1
+        for ri in range(15):
+            for k in range(NS):
+                p0 = base + ri * (NS + 1) + k; p1 = p0 + 1; q0 = p0 + NS + 1; q1 = q0 + 1
+                TI.append((p0, p1, q0)); TI.append((p1, q1, q0))
+    TP = np.array(TP); TN = np.array(TN); nT = len(TP)
+    TI = np.array(TI)
+    # 内側（すその中から見える面）：同じ点を複製して裏向きに
+    allP = np.r_[P, TP]; allN = np.r_[N, TN]
+    allUV = np.r_[UV, np.array(TU)]
+    allB = np.r_[BN, TB]; allB2 = np.r_[B2, T2].astype(np.float32); allW = np.r_[BW, TW].astype(np.float32)
+    I = np.r_[I, TI]
+    print(f'袴の筒：Tripoの面を {int(drop.sum())} 捨て、筒 {len(TI)}面')
+    return allP, allN, allUV, allB, allB2, allW, I
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('dst')
@@ -269,9 +325,17 @@ def main():
     ap.add_argument('--facesmooth', type=int, default=20, help='--face のとき頭の彫りをならす回数')
     ap.add_argument('--sleevehang', action='store_true', help='振袖・紋付の広いそで：腕より下の布をゲームで真下へ垂らす（骨21〜24）')
     ap.add_argument('--vuni', action='store_true', help='足元〜腕の芯を一様にのばす（袴・長いすそで柄が縦にのびるのを減らす）')
+    ap.add_argument('--hakamaleg', action='store_true', help='--hakama で、袴を骨12でなく もも・すねに付ける（すそが細い袴。紋付袴v3）')
+    ap.add_argument('--hkx', type=float, default=0.02, help='--hakamaleg：真ん中から脚へ移る幅')
+    ap.add_argument('--hky', type=float, default=0.04, help='--hakamaleg：腰から脚へ移る高さ')
+    ap.add_argument('--skin', action='store_true', help='Tripoの明るいオレンジの肌を sausage3 の肌色に（顔は描かない）')
     ap.add_argument('--face', type=float, default=None, help='Tripoの頭に顔が無いとき（値＝顔を元の位置から上へずらす量。えりで隠れるので 紋付袴0.13）：sausage3の目・まゆ・口を正面から写し、頭のオレンジを肌色に（紋付袴 12/21）')
+    ap.add_argument('--hakamatube', type=float, nargs=3, default=None, metavar=('YCUT', 'R0', 'R1'),
+                    help='袴を左右2本の筒に作り直す（紋付袴v3 12/21）：Tripoの YCUT より下（袴のすそ・くつ）を捨て、もも・すねについて動く筒（上の半径R0→すそR1）を足す。柄は --hkuv の縞を貼る')
+    ap.add_argument('--hkuv', type=float, nargs=4, default=None, metavar=('U0', 'V0', 'U1', 'V1'), help='--hakamatube の筒に貼るTripoのテクスチャの範囲（0〜1）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
+    if a.hakamatube: a.hakama = True
     if a.hakama: a.cape = True; a.novfix = True     # 形は長いマントと同じ扱い（脚とくつだけ捨てる）。背中のすき間閉じ・V字塗りはしない
 
     tmp = tempfile.mkdtemp()
@@ -491,12 +555,33 @@ def main():
         # 袴：左右の筒を もも(5/7)・すね(6/8) について動かす。ひざのまわりは もも と すね を混ぜる。
         #   真ん中(|x|<0.06)と腰のすぐ下は胴(0)を混ぜる：左右の骨の点を1枚の面がまたぐとゲームが面を消すので、
         #   真ん中の点は胴を1つ目の骨にして、脚の骨を2つ目に（裂け目・穴が出ない）
-        #   12/21「すその動きがおかしすぎる」：もも・すねに付けると広いすそが脚と一緒に回って皿のように開いた
-        #   → 腰より下はぜんぶ骨12。ゲーム（sauStep）が胴について動かし、ひざ・足首の位置へずらすだけ（回さない）
-        lo = P[:, 1] < HIP_Y
-        BN[lo] = 12
-        if B2 is not None: B2[lo] = 0; BW[lo] = 1
-        full = lo; mix = lo & False
+        if a.hakamatube:
+            # 袴は筒で作り直すので、Tripoの腰より下（羽織のすそ・中の袴の上）は胴について動く
+            lo = P[:, 1] < HIP_Y
+            BN[lo] = 0
+            if B2 is not None: B2[lo] = 0; BW[lo] = 1
+            full = lo; mix = lo & False
+        elif a.hakamaleg:
+            # 細い袴（紋付袴 v3 12/21）：左右それぞれ もも→すね について動く。真ん中・腰の近くは胴と混ぜて裂けないように
+            KN = 0.228
+            if B2 is None: B2 = np.zeros(len(P), np.float32); BW = np.ones(len(P), np.float32)
+            lo = P[:, 1] < HIP_Y + 0.01
+            ax_ = np.abs(P[:, 0]); sd_ = (P[:, 0] > 0).astype(int); y_ = P[:, 1]
+            thigh = 5 + sd_ * 2; shin = 6 + sd_ * 2
+            wl = sm(ax_ / a.hkx) * sm((HIP_Y + 0.01 - y_) / a.hky)
+            lb = np.where(y_ > KN, thigh, shin)
+            full = lo & (wl > 0.999); mix = lo & ~full
+            BN[full] = lb[full]; BW[full] = 1; B2[full] = 0
+            kb = full & (np.abs(y_ - KN) < 0.04)
+            BN[kb] = thigh[kb]; B2[kb] = shin[kb]; BW[kb] = sm((y_[kb] - (KN - 0.04)) / 0.08)
+            BN[mix] = 0; B2[mix] = lb[mix]; BW[mix] = 1 - wl[mix]
+        else:
+            #   12/21「すその動きがおかしすぎる」：もも・すねに付けると広いすそが脚と一緒に回って皿のように開いた
+            #   → 腰より下はぜんぶ骨12。ゲーム（sauStep）が胴について動かし、ひざ・足首の位置へずらすだけ（回さない）
+            lo = P[:, 1] < HIP_Y
+            BN[lo] = 12
+            if B2 is not None: B2[lo] = 0; BW[lo] = 1
+            full = lo; mix = lo & False
         print(f'袴：脚について動く {full.sum()}点・胴と混ぜる {mix.sum()}点')
     elif a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
     if a.sleevehang:
@@ -518,6 +603,8 @@ def main():
             Q += (0.5 if it % 2 == 0 else -0.53) * wq * (acc / deg - Q)
         P = Q[inv]
     N = smooth_normals(P, I, a.smooth)
+    if a.hakamatube:
+        P, N, UV, BN, B2, BW, I = hakama_tubes(a, P, N, UV, BN, B2, BW, I, bP)
 
     # 足：sausage3の y<0.335 にかかる面ぜんぶ（ももの面は上の端が胴の中 y≤0.42 にあり、その点は胴=0として付いていく）
     lo = bP[:, 1] < HIP_Y
@@ -551,6 +638,7 @@ def main():
         LI = np.r_[LI, HI + len(LP)]; LP = np.r_[LP, HP]; LN = np.r_[LN, HN]; LUV = np.r_[LUV, HUV]; LB = np.r_[LB, np.zeros(len(HP), LB.dtype)]
         img = face_paint(img, P, I, UV, bP, base_I, base_A['TEXCOORD_0'], base_img, project=False)   # 残ったTripoの肌（えりの間）を同じ色に
         print(f'頭を差し替え：Tripoの面 {int(drop.sum())} を捨て、sausage3の頭 {len(HI)}面（縦{k:.2f}倍・横{hx / bwd:.2f}倍）')
+    if a.skin and a.face is None: img = face_paint(img, P, I, UV, bP, base_I, base_A['TEXCOORD_0'], base_img, project=False)
     if a.face is not None: img = face_paint(img, P, I, UV, bP, base_I, base_A['TEXCOORD_0'], base_img, dy=a.face)
     # 5) テクスチャ：左 2048×2048＝Tripo、右 1024×2048＝足の部分を切り抜いて拡大
     W = 3072; H = 2048
