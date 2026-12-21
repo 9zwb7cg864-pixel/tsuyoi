@@ -218,7 +218,7 @@ def face_paint(img, P, I, UV, bP, bI, bUV, bimg, skin_fix=True, dy=0.13, project
     bc = bt[np.clip((muv[..., 1] * bh).astype(int), 0, bh - 1), np.clip((muv[..., 0] * bw).astype(int), 0, bw - 1)].astype(float)
     feat = np.clip((np.linalg.norm(bc - skin, axis=-1) - 45) / 40, 0, 1) * (zb > -9)
     # 対応：腕より上は縦にのばして頭のてっぺんを合わせる、横は頭の幅を合わせる
-    head = P[:, 1] > ARM_Y + 0.08
+    head = (P[:, 1] > ARM_Y + 0.08) & (np.abs(P[:, 0]) < 0.15)     # 頭（腕・そでの先は入れない）
     top = P[:, 1].max(); ky = (top - ARM_Y) / (bP[:, 1].max() - ARM_Y)
     cw = np.percentile(np.abs(P[head, 0]), 99); bwid = np.percentile(np.abs(bP[(bP[:, 1] > ARM_Y + 0.08) & (np.abs(bP[:, 0]) < 0.105), 0]), 99)
     kx = bwid / cw
@@ -268,6 +268,7 @@ def main():
     ap.add_argument('--basehead', type=float, nargs=2, default=None, metavar=('CUT', 'BOT'), help='Tripoの頭（肌色でCUTより上）を捨てて sausage3 の頭（顔つき）に差し替える。sausage3のBOT〜てっぺんを CUT-0.02〜Tripoのてっぺんへ合わせる（紋付袴 0.76 0.62、12/21「顔に変な線」）')
     ap.add_argument('--facesmooth', type=int, default=20, help='--face のとき頭の彫りをならす回数')
     ap.add_argument('--sleevehang', action='store_true', help='振袖・紋付の広いそで：腕より下の布をゲームで真下へ垂らす（骨21〜24）')
+    ap.add_argument('--vuni', action='store_true', help='足元〜腕の芯を一様にのばす（袴・長いすそで柄が縦にのびるのを減らす）')
     ap.add_argument('--face', type=float, default=None, help='Tripoの頭に顔が無いとき（値＝顔を元の位置から上へずらす量。えりで隠れるので 紋付袴0.13）：sausage3の目・まゆ・口を正面から写し、頭のオレンジを肌色に（紋付袴 12/21）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
@@ -306,6 +307,9 @@ def main():
     y = P[:, 1].copy()
     k = (ARM_Y - HIP_Y) / (ya - HIP_Y)
     P[:, 1] = np.where(y >= ya, y - ya + ARM_Y, np.where(y > HIP_Y, HIP_Y + (y - HIP_Y) * k, y))
+    if a.vuni:   # 足元〜腕を一様にのばす（袴など腰より下も服のとき。腰〜腕だけ1.5倍近くのばすと柄が縦にのびた 12/21）
+        P[:, 1] = np.where(y >= ya, y - ya + ARM_Y, y * ARM_Y / ya)
+        print(f'たて：足元〜腕を一様に {ARM_Y / ya:.2f}倍（腰〜腕だけなら {k:.2f}倍だった）')
 
     # 3) 腕：芯を骨の線に寄せて、そでを細くする（帽子 y>0.8 は腕にしない）
     arm = (np.abs(P[:, 0]) > hw) & (np.abs(P[:, 1] - ARM_Y) < 0.16) & (P[:, 1] < a.armtop)
