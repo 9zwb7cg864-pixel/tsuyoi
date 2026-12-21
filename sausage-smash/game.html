@@ -8118,7 +8118,7 @@ if(m&&m.t==='ffend'){try{
     const now=Date.now(),hit=!!(epL&&epL.n===n&&epL.t>now-(Math.min(20000,d|0)+300));dr=typeof dr==='string'?dr:'';
     if(dr){if(now-drDone<3000)return;   // たった今決めた分の、遅れて届いた知らせ
      if(frz){const ds=drStat();frz=false;drH={s:ds,t:now,fz:fz0};fz0=null;}   // こちらも止まっていて、まだ戻った処理をしていない（相手の知らせが先に届いた）：こちらの様子を今決める
-     const lw=drLand(now-(d|0)-1000),rc=drRcv(now-(d|0)-1000),fh=hit?{rally:true,p:[epL.p[0],epL.p[1]],sv:epL.sv,lw,rc}:null;   // 相手に何も届いていなかった間に入った点：とぎれ始めた時はラリー中だった。その点が入る前から数え直す
+     const lw=drLand(now-(d|0)),rc=drRcv(now-(d|0)),fh=hit?{rally:true,p:[epL.p[0],epL.p[1]],sv:epL.sv,lw,rc}:null;   // 相手に何も届いていなかった間に入った点：とぎれ始めた時はラリー中だった。その点が入る前から数え直す
      if(drH&&now-drH.t<4000){if(fh)drH.fz=fh;}
      else drH={s:'on',t:now,fz:fh||{rally:phase==='rally',p:[pts[0],pts[1]],sv:server,lw,rc}};   // 前は相手が aw/off の時だけ作っていた。相手も on（片方向だけとぎれた）の時も作り、「分からない」の数えに入れる（Codex の指摘）   // こちらは止まらなかった（相手の信号は届いていた）のに、相手が自分でとぎれたと言っている
      drG={s:dr,t:now};const k=drWho();
