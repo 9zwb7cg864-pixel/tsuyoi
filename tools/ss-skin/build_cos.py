@@ -301,6 +301,76 @@ def hakama_tubes(a, P, N, UV, BN, B2, BW, I, bP):
     return allP, allN, allUV, allB, allB2, allW, I
 
 
+def fit_montsuki(P, I, UV, top):
+    """v3 の羽織から裾まで続く表地を残す。脚・靴・裏地は別の UV 島。"""
+    keep = P[:, 1] > HIP_Y
+    while True:
+        prev = keep.sum()
+        keep[I[keep[I].any(1)]] = True
+        if keep.sum() == prev: break
+    P, UV = P[keep].copy(), UV[keep]
+    I = (np.cumsum(keep) - 1)[I[keep[I].all(1)]]
+    # 手袋と肩を基準にし、たもとを腕の中心へ吸い寄せない
+    x, y, z = P.T
+    z += .05 - .01 * sm((np.abs(x) - .1) / .1)
+    y[:] = np.minimum(y, ARM_Y) + np.maximum(y - ARM_Y, 0) * (top - ARM_Y) / (y.max() - ARM_Y)
+
+    # 左右の表地は既に別の UV 島。前後の中央の縁を探して内股を縫う。
+    seam = (np.abs(x) < .001) & (y < .24)
+    side = np.zeros(len(P))
+    for tri in I[seam[I].any(1) & (y[I].min(1) < .21)]:
+        side[tri] = np.sign(x[tri].mean())
+    seam &= side != 0
+    x[seam] = .0001 * side[seam]
+    for sign in (-1, 1):
+        edge = seam & (side == sign)
+        front, back = [np.where(edge & m)[0] for m in (z > -.025, z <= -.025)]
+        f, g, h = front[y[front].argsort()]
+        b, t = back[y[back].argsort()]
+        # 裏は後ろの縞を横へ延長。表と法線を共有して縁取りの割れを防ぐ
+        outer = np.where((side == sign) & ~seam & (y < .11) & (z < -.09))[0]
+        j = outer[np.argmin(abs(x[outer]))]
+        delta = (UV[j] - UV[b]) * 5
+        # 縞の長手方向にずれないよう、幅方向の成分だけ使う
+        along = UV[t] - UV[b]
+        delta -= along * (delta @ along) / (along @ along)
+        a = len(P)
+        P = np.r_[P, P[[b, t, f, g, h]]]
+        inner = np.array([UV[b], UV[t], UV[b]+delta, (UV[b]+UV[t])/2+delta, UV[t]+delta])
+        UV = np.r_[UV, inner.clip(.002, .998)]
+        faces = a + np.array([[0, 2, 3], [0, 3, 1], [1, 3, 4]])
+        I = np.r_[I, faces if sign > 0 else faces[:, ::-1]]
+
+    P[P[:, 1] < .1, 1] = .092
+    # 長辺を二等分。同じ辺の中点は共有し、UV の境界でも同じ位置で分ける。
+    verts = np.c_[P, UV].tolist()
+    mids, faces = {}, []
+    def split(a, b, c):
+        tri = (a, b, c)
+        ys = [verts[j][1] for j in tri]
+        if min(ys) < .39 and max(ys) - min(ys) > .034:
+            k = max(range(3), key=lambda j: abs(ys[j] - ys[j-1]))
+            a, b, c = tri[k-1], tri[k], tri[(k+1)%3]
+            key = tuple(sorted((a, b)))
+            if key not in mids:
+                mids[key] = len(verts)
+                verts.append([(u+v)/2 for u, v in zip(verts[a], verts[b])])
+            m = mids[key]
+            split(a, m, c)
+            split(m, b, c)
+        else:
+            faces.append(tri)
+    for tri in I: split(*tri)
+    data = np.asarray(verts)
+    P = data[:, :3]
+    x, y, z = P.T
+    # 裾へ広がるひだ。前後の面に凹凸を付け、松と波の上では消す
+    flare = sm((.235-y)/.145)
+    z += np.sign(z+.025) * sm((abs(z+.025)-.035)/.03) * flare * .006 * np.cos(235*x)
+    x *= 1 + .24*flare
+    return P, np.asarray(faces), data[:, 3:]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('dst')
@@ -320,6 +390,7 @@ def main():
     ap.add_argument('--crotchw', type=float, default=0.075, help='押しつぶす幅（真ん中から）。半ズボンのすそから脚が切れて見えたら広げる（アメフト0.16）')
     ap.add_argument('--hem', type=float, nargs=3, default=None, metavar=('Y0', 'Y1', 'YT'), help='すそY0をY1まで下げる（YTより上は動かさない）。短パンのすそが高くて脚が切れて見えたら（アメフト 0.447 0.31 0.6）')
     ap.add_argument('--hembone', action='store_true', help='--hem でのばしたすそを、ももについて動かす（短パンの筒）')
+    ap.add_argument('--montsuki-v3', action='store_true', help='紋付袴v3専用。頭頂を基準に合わせ、袴の表地を細分化して股下を縫う')
     ap.add_argument('--hakama', action='store_true', help='足首までの袴・ズボン：腰より下の布を残し（--cape と同じ）、骨12にする（ゲームが胴について動かし、ひざ・足首の位置へずらす。回さないので広いすそが開かない。紋付袴 12/21）')
     ap.add_argument('--basehead', type=float, nargs=2, default=None, metavar=('CUT', 'BOT'), help='Tripoの頭（肌色でCUTより上）を捨てて sausage3 の頭（顔つき）に差し替える。sausage3のBOT〜てっぺんを CUT-0.02〜Tripoのてっぺんへ合わせる（紋付袴 0.76 0.62、12/21「顔に変な線」）')
     ap.add_argument('--facesmooth', type=int, default=20, help='--face のとき頭の彫りをならす回数')
@@ -335,6 +406,11 @@ def main():
     ap.add_argument('--hkuv', type=float, nargs=4, default=None, metavar=('U0', 'V0', 'U1', 'V1'), help='--hakamatube の筒に貼るTripoのテクスチャの範囲（0〜1）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
+    if a.montsuki_v3:
+        if a.hakamatube or a.hakamaleg:
+            ap.error('--montsuki-v3 では袴の表地をそのまま使います')
+        a.hakama = a.vuni = a.skin = a.sleevehang = True
+        a.hw, a.shoulder = .123, .098
     if a.hakamatube: a.hakama = True
     if a.hakama: a.cape = True; a.novfix = True     # 形は長いマントと同じ扱い（脚とくつだけ捨てる）。背中のすき間閉じ・V字塗りはしない
 
@@ -379,6 +455,9 @@ def main():
     arm = (np.abs(P[:, 0]) > hw) & (np.abs(P[:, 1] - ARM_Y) < 0.16) & (P[:, 1] < a.armtop)
     armlow = (P[:, 1] < a.armbot) & (np.abs(P[:, 0]) > hw + 0.04) & ((a.armbotside == 0) | (np.sign(P[:, 0]) == a.armbotside))     # 腕の下になびく飾り（パイロットのマフラーなど）は胴について動く
     arm &= ~armlow
+    if a.montsuki_v3:
+        P, I, UV = fit_montsuki(P, I, UV, bP[:, 1].max())
+        arm = np.zeros(len(P), bool)
     for sd in (-1, 1):
         m = arm & (np.sign(P[:, 0]) == sd)
         if not m.any(): continue
@@ -439,7 +518,7 @@ def main():
                 uvk[(P[k, 2] > zc) == fr] = UV[best]
             P = np.r_[P, P[k]]; UV = np.r_[UV, uvk]; I[T] = nm[I[T]]
             print(f'底の {len(T)}面を服の色に')
-    if a.cape:
+    if a.cape and not a.montsuki_v3:
         # 長いマント：脚とくつ（sausage3の脚の芯のまわり）だけ捨てて、ほかの腰より下（マントのすそ）は残す
         lg = bP[(bP[:, 1] > 0.10) & (bP[:, 1] < 0.30)]
         cen = [np.median(lg[np.sign(lg[:, 0]) == sd][:, [0, 2]], axis=0) for sd in (-1, 1)]
@@ -592,7 +671,7 @@ def main():
         f = arm & (h > 0)
         B2[f] = BN[f] + 20; BW[f] = 1 - h[f]
         print(f'たもと：垂らす点 {int(f.sum())}')
-    if a.face is not None:
+    if a.face is not None or a.montsuki_v3:
         # Tripoは顔の無い頭にも目のくぼみ・ほおのふくらみを彫る→縁取りの線が顔に出た（12/21「顔に変な線」）。首から上を縮まないならし方（Taubin）で平らに
         _, inv = np.unique(np.round(P, 5), axis=0, return_inverse=True); inv = inv.ravel(); nv = inv.max() + 1
         Q = np.zeros((nv, 3)); np.add.at(Q, inv, P); Q /= np.bincount(inv, minlength=nv)[:, None]
@@ -602,6 +681,8 @@ def main():
             acc = np.zeros_like(Q); np.add.at(acc, e[:, 0], Q[e[:, 1]]); np.add.at(acc, e[:, 1], Q[e[:, 0]])
             Q += (0.5 if it % 2 == 0 else -0.53) * wq * (acc / deg - Q)
         P = Q[inv]
+        if a.montsuki_v3:  # 平滑化後にも頭頂を合わせる
+            P[:, 1] += sm((P[:, 1] - .8)/.15) * (bP[:, 1].max() - P[:, 1].max())
     N = smooth_normals(P, I, a.smooth)
     if a.hakamatube:
         P, N, UV, BN, B2, BW, I = hakama_tubes(a, P, N, UV, BN, B2, BW, I, bP)
@@ -611,11 +692,17 @@ def main():
     bI = base_I[lo[base_I].any(1)]
     knot = (bP[:, 1] > 0.25) & (bP[:, 2] > 0.012)              # sausage3のお尻の結び目は持ってこない（脚だけ）
     bI = bI[~knot[bI].any(1)]
+    if a.montsuki_v3:  # 袴の中の脚は非表示。足首と靴は元の骨で動かす
+        bI = bI[bP[bI, 1].min(1) < .09]
     bu = np.unique(bI); br = -np.ones(len(bP), int); br[bu] = np.arange(len(bu))
     LP = bP[bu]; LN = base_A['NORMAL'][bu]; LUV = base_A['TEXCOORD_0'][bu].astype(np.float64); LI = br[bI]
     lsd = (LP[:, 0] > 0).astype(int)
     LB = np.where(LP[:, 1] > 0.228, 5, np.where(LP[:, 1] > 0.075, 6, 9)) + np.where(LP[:, 1] > 0.075, lsd * 2, lsd)
     LB = np.where(LP[:, 1] >= HIP_Y, 0, LB)
+
+    if a.montsuki_v3:
+        LP[:, 1] = np.minimum(LP[:, 1], .123)
+        LB = 9 + lsd
 
     HP = HN = HUV = HI = None
     if a.basehead:

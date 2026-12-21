@@ -621,7 +621,7 @@ function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const mx=l
  return{mid:a.clone().addScaledVector(n,a1).addScaledVector(pp,h),end:a.clone().add(d)};}
 /* 見た目の候補：manq＝デッサン人形、low＝ローポリ、chibi＝ちびキャラ */
 /* ---------- ソーセージ（Tripoで作ったモデルを、棒人間の関節に合わせて動かす。手足は伸ばさず関節で回すだけ） ---------- */
-const SAUHW={bologna:0.142,frank:0.11,cos_sausage_santa:0.155,cos_frank_santa:0.131,cos_wiener_santa:0.113,cos_chorizo_santa:0.148,cos_frank_ousama:0.2,cos_frank_blackcoat:0.142,cos_frank_samurai:0.16,cos_frank_hoodie:0.15,cos_frank_wizard:0.16,cos_frank_adventurer:0.18,cos_frank_chef:0.14,cos_frank_aloha:0.18,cos_sausage_baseball:0.141,cos_sausage_pilot:0.19,cos_sausage_explorer:0.155,cos_chorizo_firefighter:0.127,cos_chorizo_football:0.144,cos_chorizo_rock:0.156,cos_chorizo_snowboard:0.16,cos_wiener_happi:0.13,cos_wiener_basket:0.117,cos_wiener_diver:0.13,cos_wiener_matador:0.13,cos_sausage_knight:0.13,cos_sausage_detective:0.22,cos_chorizo_boxer:0.2,cos_chorizo_cowboy:0.15,cos_chorizo_ninja:0.16,cos_sausage_montsuki:0.15};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
+const SAUHW={bologna:0.142,frank:0.11,cos_sausage_santa:0.155,cos_frank_santa:0.131,cos_wiener_santa:0.113,cos_chorizo_santa:0.148,cos_frank_ousama:0.2,cos_frank_blackcoat:0.142,cos_frank_samurai:0.16,cos_frank_hoodie:0.15,cos_frank_wizard:0.16,cos_frank_adventurer:0.18,cos_frank_chef:0.14,cos_frank_aloha:0.18,cos_sausage_baseball:0.141,cos_sausage_pilot:0.19,cos_sausage_explorer:0.155,cos_chorizo_firefighter:0.127,cos_chorizo_football:0.144,cos_chorizo_rock:0.156,cos_chorizo_snowboard:0.16,cos_wiener_happi:0.13,cos_wiener_basket:0.117,cos_wiener_diver:0.13,cos_wiener_matador:0.13,cos_sausage_knight:0.13,cos_sausage_detective:0.22,cos_chorizo_boxer:0.2,cos_chorizo_cowboy:0.15,cos_chorizo_ninja:0.16,cos_sausage_montsuki:0.123};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
 (function(){if(Q.get('edit')==='1'||Q.get('pose')||Q.get('demo'))return;const c=document.createElement('div');c.id='ldc';c.textContent='LOADING';c.style.cssText='position:fixed;inset:0;z-index:90;background:#1a0b33;display:flex;align-items:center;justify-content:center;color:#fff;font:400 30px "PKF","LIL",system-ui,sans-serif;letter-spacing:4px;text-shadow:0 3px 0 #170a2e';
  const put=()=>{if(document.body)document.body.appendChild(c);else setTimeout(put,30);};put();const t0=Date.now();
  const iv=setInterval(()=>{const im=[...document.querySelectorAll('#u2 img')],ok=SAU.ready&&im.length>0&&im.every(x=>x.complete);if(ok||Date.now()-t0>9000){clearInterval(iv);c.remove();}},120);})();
@@ -630,7 +630,7 @@ const SAUM={};function sauLoad(){sauLoadK('sausage');}
 function sauLoadK(k){const ce=cosE(k);if(ce&&!ce.glb){let M=SAUM[k];if(M)return M;M=SAUM[k]={ready:false,cbs:[],k};const B=sauLoadK(ce.ch);   // コードの衣装：元のキャラの体をそのまま使う
   const go=()=>{const cb=M.cbs;Object.assign(M,B,{k,b:B,cs:ce,ready:true,cbs:[],st:null,loading:0,cpf:null});cb.forEach(f=>f());};if(B.ready)go();else B.cbs.push(go);return M;}
  const M=SAUM[k]||(SAUM[k]=k==='sausage'?SAU:{ready:false,cbs:[],k});if(M.loading)return M;M.loading=1;
- fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'c588':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'c589':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
    return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
   const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null,B2=pr.attributes._BONE2!=null?acc(pr.attributes._BONE2):null,BW=pr.attributes._BW!=null?acc(pr.attributes._BW):null;   // _BONE2/_BW：肩あて・ケープなど、胴と腕のあいだで少しずつ動く点（2つ目の骨と、1つ目の骨の重み）   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
@@ -1346,59 +1346,18 @@ function cosStep(U,W,WB){const now=performance.now()/1000,dt=Math.min(.1,Math.ma
  v.applyQuaternion(U.q[0].clone().invert());const k=Math.min(1,dt*6);U.cvx=(U.cvx||0)+(v.x/SAU.S-(U.cvx||0))*k;U.cvz=(U.cvz||0)+(v.z/SAU.S-(U.cvz||0))*k;
  const d={t:now,vx:U.cvx,vz:U.cvz,sp:Math.hypot(U.cvx,U.cvz)};const wb={},WBc=b=>wb[b]||(wb[b]=WB(b)),ID=v=>v;d.WB=WBc;d.W=W;for(const a of U.att)a.upd(d,a.b==='w'?ID:a.b?WBc(a.b):W);}
 (function cv(){requestAnimationFrame(cv);try{if(typeof P==='undefined')return;for(const pl of P){const U=pl&&pl.rig&&pl.rig.sau;if(U&&U.att)for(const a of U.att)for(const m of a.ms)m.visible=!!U.m.visible;}}catch(e){}})();   // 見えているかを体に合わせる
-// 紋付袴専用（build_cos --vuni で足元〜腕を1.2倍にした形に合わせた高さ）。元の裾は前後とも中央の列で左右がつながっている。
-// 股下だけ列を複製し、内股の面を足す。腰の列は左右で共有する。
+// v3 の股下と内股の面は作成時に分割済み。そでの下端まで腕に結ぶ。
 function montsukiBind(M){
- const p=M.P0,ix=Array.from(M.IX),n=p.length/3,copy=[],dup=new Map(),rows=[[],[],[]];
- for(let i=0;i<n;i++){
-  const x=p[3*i],y=p[3*i+1],z=p[3*i+2];
-  if(M.bi[i*2]!==12||Math.abs(x)>.01||y>.342||y>.252&&y<.324)continue;
-  const row=y>.252?0:y>.18?1:2,face=z>0?1:0;
-  const old=rows[row][face];
-  if(old==null||Math.abs(z)>Math.abs(p[old*3+2]))rows[row][face]=i;
-  if(row){dup.set(i,n+copy.length);copy.push(i);}
+ const p=M.P0;
+ for(let i=0;i<p.length/3;i++){
+  const x=p[i*3],a=Math.abs(x),y=p[i*3+1];
+  if(y<.55||y>.69||a<.105||a>.32)continue;
+  const w=cl((a-.105)/.038,0,1),h=cl((.69-y)/.06,0,1);
+  const arm=1+(x>0?2:0)+(a>=.21?1:0);
+  M.bi[2*i]=w<1?0:arm;
+  M.bi[2*i+1]=20+arm;
+  M.bw[i]=1-w*w*(3-2*w)*h*h*(3-2*h);
  }
- if(rows.some(r=>r[0]==null||r[1]==null))return;
- for(let t=0;t<ix.length;t+=3){
-  let x=0;
-  for(let j=t;j<t+3;j++)x+=p[ix[j]*3];
-  if(x>0)for(let j=t;j<t+3;j++)ix[j]=dup.get(ix[j])??ix[j];
- }
- // 内股は法線と模様の向きが違うので、同じ位置に別の頂点を置く
- const lining=n+copy.length;
- for(const side of [-1,1]){
-  const start=n+copy.length;
-  for(const row of rows)copy.push(...row);
-  for(let a=start;a<start+4;a+=2){
-   if(side<0)ix.push(a,a+1,a+2,a+2,a+1,a+3);
-   else ix.push(a,a+2,a+1,a+2,a+3,a+1);
-  }
- }
- for(const [key,size] of [['P0',3],['N0',3],['UV',2],['bi',2],['bw',1]]){
-  const src=M[key],dst=new src.constructor((n+copy.length)*size);dst.set(src);
-  copy.forEach((i,j)=>dst.set(src.subarray(i*size,i*size+size),(n+j)*size));M[key]=dst;
- }
- M.IX=new Uint32Array(ix);
- for(let i=lining;i<lining+12;i++){
-  // 背面の縦縞が続いている範囲を内股にも貼る
-  const j=(i-lining)%6;
-  M.UV.set([j%2 ? .405 : .327,[.804,.86,.901][j>>1]],i*2);
-  M.N0.set([i<lining+6?1:-1,0,0],i*3);
- }
- // たもとの下半分が胴・袴に割り当てられている。脇から外へ徐々に腕に移す。
- for(let i=0;i<n;i++){
-  const x=p[3*i],a=Math.abs(x),y=p[3*i+1],b=M.bi[2*i];
-  if((b===0||b===12)&&y>.252&&y<=.618&&a>.12){
-   const w=cl((a-.12)/.055,0,1);
-   M.bi[2*i+1]=21+(x>0?2:0)+(a>=.21?1:0);M.bw[i]=1-w*w*(3-2*w);
-  }
- }
- // 中央列の表裏・UVの境目は同じ位置へ。脚の左右を符号で保持する。
- for(const [i,j] of dup)for(const k of [i,j]){
-  const r=rows[p[3*i+1]>.18?1:2][p[3*i+2]>0?1:0];
-  M.P0.set(p.subarray(3*r,3*r+3),3*k);M.P0[3*k]=k===i?-.001:.001;
- }
- for(let i=lining;i<lining+12;i++)if((i-lining)%6>=2)M.P0[i*3]=i<lining+6?-.001:.001;
 }
 
 // 描画用の布だけを世界座標で積分。動かした直後は慣性で残り、静止時は重力方向に垂れる形に戻る。
@@ -1409,7 +1368,7 @@ function montsukiStep(U,pel){
  c.time=now;c.pel.copy(pel);
  const steps=reset?1:Math.max(1,Math.ceil(dt*90)),h=reset?0:dt/steps;
  return (r,k,loose,sleeve)=>{
-  const p=c.p,v=c.v,limit=loose*(sleeve ? .19 : .075),freq=(sleeve?23:32)-loose*9;
+  const p=c.p,v=c.v,limit=loose*(sleeve ? .105 : .043),freq=(sleeve?26:35)-loose*9;
   // 減衰ばねの陰的オイラー法。脚・腕から離れ過ぎたら布を押し戻す
   const d=1/(1+h*freq*(1.25+h*freq));
   let x=p[k]-r.x,y=p[k+1]-r.y,z=p[k+2]-r.z;
@@ -1479,33 +1438,36 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
    res.x+=cw.x*w;res.z+=(cw.z+0.006*Math.sin(cw.t*2.6+P0[k]*9))*w;res.y+=capeLift*w;
   }
   if(cloth&&bone===12){
-   const x=P0[k],y=P0[k+1],z=P0[k+2],side=cl(.5+x/.14,0,1);
-   const leg=y<.252?(x<0?0:1):side*side*(3-2*side);
-   // 腰から膝、足首へ。筒の断面は水平に保ち、ひざの曲げで裾を回転させない
-   const u=cl((.402-y)/.174,0,1),v=cl((.228-y)/.12,0,1);
+   const x=P0[k],y=P0[k+1],z=P0[k+2];
+   // 羽織の裾は両膝をまたぐ。股下で徐々に左右に分かれ、裾は足首の周りに広がる。
+   const u=cl((.341-y)/.16,0,1),v=cl((.218-y)/.126,0,1);
+   const split=cl((.231-y)/.126,0,1),side=cl(.5+x/.29,0,1);
+   const leg=side+((x<0?0:1)-side)*split;
    if(bent)bend(res,rn);
    res.multiplyScalar(S).applyMatrix3(rot[0]).add(J.pel);
    const center=clothCenter.copy(cur[5][1]).lerp(cur[7][1],leg);
    const foot=clothFoot.copy(anC[0]).lerp(anC[1],leg);
-   // 深い踏み込みでも、膝から裾までに縦の余裕を残す
-   center.lerp(clothOffset.copy(J.pel).lerp(foot,.55),.23);
-   center.y=Math.max(center.y,foot.y+.18);
-   const offset=clothOffset.set(x-(leg-.5)*.15,0,z+.035).multiplyScalar(S).applyMatrix3(rotF);
-   // 脚が押す側だけ少し持ち上げる。反対側は垂らし、開脚時の反り返りを抑える
+   center.lerp(clothOffset.copy(J.pel).lerp(foot,.55),.34);
+   center.y=Math.max(center.y+.042-.048*(1-Math.abs(leg*2-1)),foot.y+.19);
+   const offset=clothOffset.set((x-(leg-.5)*.147)*(1+.27*split),0,(z+.025)*1.14).multiplyScalar(S).applyMatrix3(rotF);
    const push=(foot.x-center.x)*offset.x+(foot.z-center.z)*offset.z;
-   offset.y=v*cl(push*.8,-.022,.038);
+   offset.y=v*(-.009+cl(push*.33,-.015,.02));
    center.lerp(foot,v);
-   res.lerp(center.add(offset),u);
+   res.lerp(center.add(offset),u*u*(3-2*u));
    rn.applyMatrix3(rotF);return;
   }
   if(cloth&&bone>=21){
-   const depth=cl((.684-P0[k+1])/.43,0,1),a=Math.abs(P0[k]);
-   // 肘で布が折れ切らないよう、腕に沿う位置と肩〜手首の間を混ぜる
+   const depth=cl((.69-P0[k+1])/.11,0,1),a=Math.abs(P0[k]);
    const arm=b<=2?1:3,t=cl((a-.1)/.297,0,1);
    res.copy(cur[b][0]).lerp(cur[b][1],b===arm?(a-.1)/.11:(a-.21)/.187);
-   res.lerp(clothCenter.copy(cur[arm][0]).lerp(cur[arm+1][1],t),depth*.65);
-   const off=clothOffset.set(Math.sign(P0[k])*.085*depth,P0[k+1]-.707+.14*depth*depth,P0[k+2]+.07-.03*t-.06*depth*depth);
-   res.addScaledVector(off.applyMatrix3(rotF),S);rn.applyMatrix3(rotF);return;
+   res.lerp(clothCenter.copy(cur[arm][0]).lerp(cur[arm+1][1],t),depth*.8);
+   // たもとの下辺は腕を曲げても幅を保ち、手首と肩の間から垂らす
+   const mid=clothCenter.copy(cur[arm][0]).lerp(cur[arm+1][1],.46);
+   const off=clothOffset.set(Math.sign(P0[k])*(a-.19),-.195,P0[k+2]+.07-.03*t);
+   mid.addScaledVector(off.applyMatrix3(rotF),S);
+   const edge=cl((a-.106)/.06,0,1)*depth;
+   off.set(Math.sign(P0[k])*.035*depth,P0[k+1]-.707-.025*depth,P0[k+2]+.07-.03*t);
+   res.addScaledVector(off.applyMatrix3(rotF),S).lerp(mid,edge*.85);rn.applyMatrix3(rotF);return;
   }
   let fo=null;
   if(bone>=21){const d=U.d[b],t=res.dot(d);fo=res.clone().addScaledVector(d,-t);res.copy(d).multiplyScalar(t);}   // そでのたもと：腕の芯の点から真下へ垂らす
@@ -1527,7 +1489,7 @@ function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
  const r1=V(0,0,0),n1=V(0,0,0),r2=V(0,0,0),n2=V(0,0,0);
  for(let i=0;i<n;i++){const a=bi[i*2],b=bi[i*2+1],w=bw[i];xf(a,i,r1,n1);if(b!==a&&w<1){xf(b,i,r2,n2);r1.lerp(r2,1-w);n1.lerp(n2,1-w).normalize();}
   if(cloth&&(a===12||b>=21)){
-   const y=P0[i*3+1],loose=b>=21?cl((.684-y)/.42,0,1)*(1-w):cl((.402-y)/.276,0,1);
+   const y=P0[i*3+1],loose=b>=21?cl((.69-y)/.115,0,1)*(1-w):cl((.335-y)/.24,0,1);
    cloth(r1,i*3,loose,b>=21);
   }
   pos[i*3]=r1.x;pos[i*3+1]=r1.y;pos[i*3+2]=r1.z;nor[i*3]=n1.x;nor[i*3+1]=n1.y;nor[i*3+2]=n1.z;
@@ -3188,7 +3150,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20e';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20f';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）

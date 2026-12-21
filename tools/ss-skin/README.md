@@ -76,3 +76,16 @@ python3 register.py frank_pirate 海賊 --hw <skin.shが出した値> [--price 3
 - `--novfix`：`--cape` で片側だけのマント（冒険者）に黒い穴が出るとき、背中のV字塗り・折れ目ならしをしない
 - `--crotch 0`：すその長い服（コック）で後ろに四角い切れ込みが出るとき
 - `--hw` を変えたら game.html の SAUHW も同じ値に（ゲームはここを見て腕を決める）
+
+### 紋付袴 v3 の再生成
+
+`tools/ss-skin` で実行。既存の v3 素材だけを使う。
+
+```sh
+python3 build_cos.py src/sausage_montsuki_v3.glb ../../sausage-smash/cos_sausage_montsuki.glb --montsuki-v3
+node shoot.mjs check sausage_montsuki
+FY=1.075 node shoot.mjs close sausage_montsuki
+node shoot.mjs spin sausage_montsuki
+```
+
+`--montsuki-v3` は `--hakama --vuni --skin --sleevehang` を含む。v3 の目と眉を残し、頭をならした後で頭頂を sausage3 に合わせる。袴の表地は中央の UV 境界で左右に分かれているので、内股の面を加えてから長辺を分割する。別のモデルに差し替えるときは前後の縁の頂点数と位置を確認する。
