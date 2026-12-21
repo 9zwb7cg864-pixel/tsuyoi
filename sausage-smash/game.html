@@ -8120,7 +8120,7 @@ if(m&&m.t==='ffend'){try{
      if(frz){const ds=drStat();frz=false;drH={s:ds,t:now,fz:fz0};fz0=null;}   // こちらも止まっていて、まだ戻った処理をしていない（相手の知らせが先に届いた）：こちらの様子を今決める
      const lw=drLand(now-(d|0)-1000),rc=drRcv(now-(d|0)-1000),fh=hit?{rally:true,p:[epL.p[0],epL.p[1]],sv:epL.sv,lw,rc}:null;   // 相手に何も届いていなかった間に入った点：とぎれ始めた時はラリー中だった。その点が入る前から数え直す
      if(drH&&now-drH.t<4000){if(fh)drH.fz=fh;}
-     else if(drBad(dr))drH={s:'on',t:now,fz:fh||{rally:phase==='rally',p:[pts[0],pts[1]],sv:server,lw,rc}};   // こちらは止まらなかった（相手の信号は届いていた）のに、相手が自分でとぎれたと言っている
+     else drH={s:'on',t:now,fz:fh||{rally:phase==='rally',p:[pts[0],pts[1]],sv:server,lw,rc}};   // 前は相手が aw/off の時だけ作っていた。相手も on（片方向だけとぎれた）の時も作り、「分からない」の数えに入れる（Codex の指摘）   // こちらは止まらなかった（相手の信号は届いていた）のに、相手が自分でとぎれたと言っている
      drG={s:dr,t:now};const k=drWho();
      if(k>=0){B.live=false;toServe();n.send({t:'rs'});drApply(k);return;}
      const u=drUnk();if(u>=0){B.live=false;toServe();n.send({t:'rs'});drApply(1-u,drK);return;}}
@@ -8172,7 +8172,7 @@ if(m&&m.t==='ffend'){try{
     let w;const bh=B.hitter,bs=B.svc;try{B.hitter=s.h;B.svc=s.svc;w=judgeLanding(L).w;}finally{B.hitter=bh;B.svc=bs;}return w===s.h?1-s.h:-1;}catch(e){return -1;}};
   const drUnk=()=>{const n=NET,now=Date.now();if(!n||!n.host||n.multi||!drH||!drG||now-drH.t>5000||now-drG.t>5000||drWho()>=0)return -1;const f=drH.fz;if(!f||!f.rally)return -1;
     drK=1;if(f.lw===0||f.lw===1)return f.lw;
-    if(DRU_ON&&(f.rc===0||f.rc===1)){if(DRU[f.rc]>=1){drK=2;return 1-f.rc;}DRU[f.rc]++;}return -1;};
+    if(DRU_ON&&(f.rc===0||f.rc===1)){if(DRU[f.rc]>=1){drK=2;return 1-f.rc;}DRU[f.rc]++;drH=drG=null;}return -1;};   // 1回目を数えたら、このとぎれの様子は消す（次の知らせで同じとぎれを2回目に数えない。Codex の指摘）
   const drJudge=()=>{const k=drWho();if(k>=0){drApply(k);return true;}const u=drUnk();if(u<0)return false;drApply(1-u,drK);return true;};
   /* 「サーブからやり直し」の直後は、1.5秒サーブを打てない（2026-12-21）。前はすぐ打てたので、相手の画面がまだ戻りきっていない（止まっている・やり直しの合図が届いていない）うちにサーブで点を取れた。
      相手の信号が0.7秒より長く届いていない時も打てない。入力の入口で止めるので、記録とリプレイには入らない */
