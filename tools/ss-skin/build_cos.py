@@ -267,6 +267,7 @@ def main():
     ap.add_argument('--hakama', action='store_true', help='足首までの袴・ズボン：腰より下の布を残し（--cape と同じ）、骨12にする（ゲームが胴について動かし、ひざ・足首の位置へずらす。回さないので広いすそが開かない。紋付袴 12/21）')
     ap.add_argument('--basehead', type=float, nargs=2, default=None, metavar=('CUT', 'BOT'), help='Tripoの頭（肌色でCUTより上）を捨てて sausage3 の頭（顔つき）に差し替える。sausage3のBOT〜てっぺんを CUT-0.02〜Tripoのてっぺんへ合わせる（紋付袴 0.76 0.62、12/21「顔に変な線」）')
     ap.add_argument('--facesmooth', type=int, default=20, help='--face のとき頭の彫りをならす回数')
+    ap.add_argument('--sleevehang', action='store_true', help='振袖・紋付の広いそで：腕より下の布をゲームで真下へ垂らす（骨21〜24）')
     ap.add_argument('--face', type=float, default=None, help='Tripoの頭に顔が無いとき（値＝顔を元の位置から上へずらす量。えりで隠れるので 紋付袴0.13）：sausage3の目・まゆ・口を正面から写し、頭のオレンジを肌色に（紋付袴 12/21）')
     ap.add_argument('--report', default=None, help='数字をJSONで書き出す先')
     a = ap.parse_args()
@@ -494,6 +495,14 @@ def main():
         full = lo; mix = lo & False
         print(f'袴：脚について動く {full.sum()}点・胴と混ぜる {mix.sum()}点')
     elif a.cape: BN[P[:, 1] < HIP_Y - 0.005] = 11          # 腰より下のマント＝11（ゲームで胴について動き、さらに揺れる）
+    if a.sleevehang:
+        # 広いそでのたもと（腕の芯より下に垂れた布）：ゲームで腕の芯から真下へ垂らす（骨20+腕。12/21「全然自然じゃない」板のように腕と回っていた）
+        if B2 is None: B2 = np.zeros(len(P), np.float32); BW = np.ones(len(P), np.float32)
+        arm = (BN >= 1) & (BN <= 4) & (BW >= 0.999)
+        h = sm((ARM_Y - 0.03 - P[:, 1]) / 0.06)
+        f = arm & (h > 0)
+        B2[f] = BN[f] + 20; BW[f] = 1 - h[f]
+        print(f'たもと：垂らす点 {int(f.sum())}')
     if a.face is not None:
         # Tripoは顔の無い頭にも目のくぼみ・ほおのふくらみを彫る→縁取りの線が顔に出た（12/21「顔に変な線」）。首から上を縮まないならし方（Taubin）で平らに
         _, inv = np.unique(np.round(P, 5), axis=0, return_inverse=True); inv = inv.ravel(); nv = inv.max() + 1
