@@ -35,6 +35,22 @@ const show = async () => { const V = await versions(); console.log('--- 版'); f
   const I = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50&fields[inAppPurchases]=productId,state'); if (I.ok) { console.log('--- アプリ内課金'); for (const x of I.d) console.log(' ', x.attributes.productId, x.attributes.state); }
   return { V, Bs, S }; };
 if (mode === 'status') { await show(); process.exit(0); }
+// reviews … 新しいレビューを見るだけ（題名・星・日付・返事の有無。本文は先頭だけ）
+// reply   … review-reply.json の題名（title）と本文の書き出し（starts）が合うレビュー1件に、body の文で返事を出す。もう返事があれば出さない（12/21）
+if (mode === 'reviews' || mode === 'reply') {
+  const r = await api('apps/' + app.id + '/customerReviews?sort=-createdDate&limit=50&include=response'); if (!r.ok) die('レビューが読めません', r);
+  const resp = new Set((r.j.included || []).filter(x => x.type === 'customerReviewResponses').map(x => x.id));
+  const has = x => !!(x.relationships && x.relationships.response && x.relationships.response.data);
+  if (mode === 'reviews') { for (const x of r.d) { const a = x.attributes; console.log('--- ' + a.createdDate + ' 星' + a.rating + ' [' + a.territory + '] ' + JSON.stringify(a.title) + (has(x) ? ' （返事あり）' : '') + '\n    ' + JSON.stringify(String(a.body || '').slice(0, 80))); } process.exit(0); }
+  const R = JSON.parse(fs.readFileSync(new URL('./review-reply.json', import.meta.url), 'utf8'));
+  const hit = r.d.filter(x => x.attributes.title === R.title && String(x.attributes.body || '').startsWith(R.starts));
+  if (hit.length !== 1) die('合うレビューが ' + hit.length + ' 件（1件の時だけ返事を出す）');
+  const x = hit[0]; if (has(x)) { console.log('このレビューにはもう返事があります。出しません'); process.exit(0); }
+  const w = await api('customerReviewResponses', 'POST', { data: { type: 'customerReviewResponses', attributes: { responseBody: R.body }, relationships: { review: { data: { type: 'customerReviews', id: x.id } } } } });
+  if (!w.ok) die('返事を出せません', w);
+  console.log('OK  返事を出しました（状態：' + (w.d.attributes.state || '') + '）。App Store の審査の後に表示されます');
+  process.exit(0);
+}
 if (mode === 'listing') {   // 言語ごとのストアの文（説明・キーワード・宣伝文・URL・サブタイトル）を見るだけ。どれも App Store に公開される文なので、ログに出してよい
   const V = await versions(), v = V.find(x => x.v === ver) || V[0];
   const r = await api('appStoreVersions/' + v.id + '/appStoreVersionLocalizations?limit=50'); if (!r.ok) die('言語ごとの文が読めません', r);
