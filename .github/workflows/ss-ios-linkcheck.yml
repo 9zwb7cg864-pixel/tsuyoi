@@ -8,10 +8,11 @@ on:
 jobs:
   build:
     runs-on: macos-latest
-    strategy: { fail-fast: false, matrix: { fix: [uikit] } }
+    strategy: { fail-fast: false, matrix: { fix: [none, uikit] } }
     defaults: { run: { working-directory: ss-app } }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.fix == 'none' && '6d9ee03b6e8c2710b6722ecf2ef2cf59daac88f3' || github.sha }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci
@@ -47,8 +48,8 @@ jobs:
         with: { name: 'app-sim-${{ matrix.fix }}', path: '${{ runner.temp }}/app-sim.zip', retention-days: 3 }
   run17:
     needs: build
-    runs-on: macos-14
-    strategy: { fail-fast: false, matrix: { fix: [uikit] } }
+    runs-on: macos-15
+    strategy: { fail-fast: false, matrix: { fix: [none, uikit] } }
     steps:
       - uses: actions/download-artifact@v4
         with: { name: 'app-sim-${{ matrix.fix }}' }
@@ -56,6 +57,7 @@ jobs:
         run: |
           unzip -q app-sim.zip
           xcrun simctl list runtimes
+          if ! xcrun simctl list runtimes | grep -qE 'iOS 1[67]\.'; then xcodebuild -downloadPlatform iOS -buildVersion 17.5 2>&1 | tail -5; xcrun simctl list runtimes; fi
           RT=$(xcrun simctl list runtimes | grep -E 'iOS 1[67]\.' | tail -1 | sed -E 's/.* - (com\.apple[^ ]+).*/\1/')
           echo "runtime=$RT"
           DT=$(xcrun simctl list devicetypes | grep -E 'iPhone 1[45] \(' | head -1 | sed -E 's/.*\((com\.apple[^)]+)\).*/\1/')
