@@ -630,7 +630,7 @@ const SAUM={};function sauLoad(){sauLoadK('sausage');}
 function sauLoadK(k){const ce=cosE(k);if(ce&&!ce.glb){let M=SAUM[k];if(M)return M;M=SAUM[k]={ready:false,cbs:[],k};const B=sauLoadK(ce.ch);   // コードの衣装：元のキャラの体をそのまま使う
   const go=()=>{const cb=M.cbs;Object.assign(M,B,{k,b:B,cs:ce,ready:true,cbs:[],st:null,loading:0,cpf:null});cb.forEach(f=>f());};if(B.ready)go();else B.cbs.push(go);return M;}
  const M=SAUM[k]||(SAUM[k]=k==='sausage'?SAU:{ready:false,cbs:[],k});if(M.loading)return M;M.loading=1;
- fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k==='cos_sausage_montsuki'?'motion6':k.startsWith('cos_')?'c590':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k==='cos_sausage_montsuki'?'geta3':k.startsWith('cos_')?'c590':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
    return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
   const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null,B2=pr.attributes._BONE2!=null?acc(pr.attributes._BONE2):null,BW=pr.attributes._BW!=null?acc(pr.attributes._BW):null;   // _BONE2/_BW：肩あて・ケープなど、胴と腕のあいだで少しずつ動く点（2つ目の骨と、1つ目の骨の重み）   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
@@ -643,7 +643,7 @@ const SAUB=(()=>{const s=[-1,1],lx=[-.04,.05],m=f=>s.map(f);return{sh:m(s=>[s*.1
  hip:[[lx[0],.35,-.025],[lx[1],.35,-.025]],kn:[[lx[0],.228,-.025],[lx[1],.228,-.025]],an:[[lx[0],.075,-.02],[lx[1],.075,-.02]],pel:[0,.36,0]};})();
 // ゲームでの長さ（モデルの筒を長さ方向にだけ伸ばして合わせる）
 const SAUL={arm1:+(Q.get('sa1')||0.3),arm2:+(Q.get('sa2')||0.32),leg1:+(Q.get('sleg')||0.38),leg2:+(Q.get('sleg')||0.38)};
-function cosArtVersion(x,v){return x.k==='sausage_montsuki'?'tsuru4':v;}
+function cosArtVersion(x,v){return x.k==='sausage_montsuki'?'geta1':v;}
 function sauBind(M){M=M||SAU;const P0=M.P0,n=P0.length/3,bi=new Uint8Array(n*2),bw=new Float32Array(n);
  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  for(let i=0;i<n;i++){const x=P0[i*3],y=P0[i*3+1],ax=Math.abs(x),sd=x<0?0:1;let a=0;
@@ -1573,7 +1573,7 @@ function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
 const BSG=[1,1,1,1];
 // 羽子板：紋付袴を着ている間はラケットの見た目だけ羽子板にする（当たり判定・長さはラケットのまま）
 const HAGO={M:null,go:0};
-function hagoLoad(){if(HAGO.go)return;HAGO.go=1;fetch('hagoita.glb?v=6').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+function hagoLoad(){if(HAGO.go)return;HAGO.go=1;fetch('hagoita.glb?v=7').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
  const acc=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],o=b0+(v.byteOffset||0)+(a.byteOffset||0),n=a.count*({SCALAR:1,VEC2:2,VEC3:3}[a.type]);return a.componentType===5125?new Uint32Array(buf.slice(o,o+n*4)):new Float32Array(buf.slice(o,o+n*4));};
  const pr=j.meshes[0].primitives[0],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3));g.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2));g.setIndex(new THREE.BufferAttribute(acc(pr.indices),1));g.computeVertexNormals();
  const iv=j.bufferViews[j.images[0].bufferView],img=new Image();img.onload=()=>{const t=new THREE.Texture(img);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;

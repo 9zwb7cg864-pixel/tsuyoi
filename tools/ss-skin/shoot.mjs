@@ -118,6 +118,19 @@ if (mode === 'spin') {
     files.map((_, i) => `[${i}:v]crop=600:600:150:150,scale=360:360[v${i}]`).join(';') + ';' +
     `[v0][v1][v2][v3]hstack=4[t];[v4][v5][v6][v7]hstack=4[b];[t][b]vstack=2`, '-q:v', '3', out]);
   console.log('wrote', out);
+} else if (mode === 'feet') {
+  // 足元を大きく（下駄・くつ）：前・斜め・横・後ろ。上：元のキャラ　下：衣装
+  const views = [0, 40, 90, 180].map(yaw => ({ yaw, d: +(process.env.FD || 2.6), y: +(process.env.FYY || 0.4), ly: +(process.env.FLY || 0.12), fov: +(process.env.FF || 26) }));
+  const files = [];
+  for (const [row, cos] of [['a', null], ['b', key]]) {
+    await wear(cos);
+    for (let i = 0; i < views.length; i++) { const f = path.join(tmp, `${row}${i}.png`); fs.writeFileSync(f, await shot(views[i], '#d8dde8')); files.push(f); }
+  }
+  const out = path.join(outDir, `${key}${tag}_feet.jpg`);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...files.flatMap(f => ['-i', f]), '-filter_complex',
+    files.map((_, i) => `[${i}:v]crop=600:600:150:150,scale=360:360[v${i}]`).join(';') + ';' +
+    `[v0][v1][v2][v3]hstack=4[t];[v4][v5][v6][v7]hstack=4[b];[t][b]vstack=2`, '-q:v', '3', out]);
+  console.log('wrote', out);
 } else if (mode === 'check') {
   const views = [{ yaw: 0 }, { yaw: 40 }, { yaw: 90 }, { yaw: 180 }].map(v => Object.assign({ d: 4.6, y: 1.3, ly: 0.95, fov: 28 }, v));
   const files = [];

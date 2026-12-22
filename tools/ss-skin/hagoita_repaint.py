@@ -79,7 +79,7 @@ SC=3;AH=max(fh,bh)*SC;AW=(fw+bw)*SC
 atlas=Image.new('RGB',(AW,AH),(0,0,0))
 atlas.paste(Image.fromarray(fa).resize((fw*SC,fh*SC),Image.LANCZOS),(0,0));atlas.paste(Image.fromarray(ba).resize((bw*SC,bh*SC),Image.LANCZOS),(fw*SC,0))
 fn=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
-cy=P[I][:,:,1].mean(1);back=(fn[:,1]<-0.5)|((abs(fn[:,1])<=0.5)&(cy<0));side=np.zeros(len(I),bool)
+side=abs(fn[:,1])<=0.5;back=(fn[:,1]<-0.5)
 fv=np.unique(I[~back&~side]);bv=np.unique(I[back]);sv=np.unique(I[side])
 P2=np.vstack([P[fv],P[bv],P[sv]]);rf=-np.ones(len(P),int);rf[fv]=np.arange(len(fv));rb=-np.ones(len(P),int);rb[bv]=np.arange(len(bv))+len(fv);rs=-np.ones(len(P),int);rs[sv]=np.arange(len(sv))+len(fv)+len(bv)
 I2=np.where(back[:,None],rb[I],np.where(side[:,None],rs[I],rf[I]))
