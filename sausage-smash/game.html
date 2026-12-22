@@ -1443,8 +1443,7 @@ function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
   limb(leg,shin,joint);
   limb(leg+1,joint,foot);
  }
- // 腰の輪から足首を囲む一つの楕円へ。長軸を歩幅方向へ広げ、
- // 足が交差しても左右を入れ替えず、前後とも谷を閉じたままにする。
+ // 足を交差させても表のひだはねじらず、内側の襠だけを足の間へ移す。
  const waist=body(V(0,.355,.015)),right=cur[6][1],left=cur[8][1];
  const mid=right.clone().lerp(left,.5),span=left.clone().sub(right).multiplyScalar(.5/S);
  const lag=(i,v)=>cl(follow(i,v,25)-v,-.024,.024);
@@ -1456,16 +1455,45 @@ function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
  const sag=air*cl(.345-(waist.y-mid.y),0,.195);
  const loop=M.hem[33],uv=U.m.geometry.attributes.uv;
  const dir=V(),top=V(),hem=V(),p=V(),normal=V(),last=V();
- // 裾だけが歩幅の変化と腰の加速を追う。隣り合う谷では同じばねを共有する。
- const ripple=swing.ripple||(swing.ripple=new Float32Array(120));
- for(let j=0;j<120;j++){
-  const k=loop[960+j],x=M.N0[k],z=M.N0[k+2];
-  const col=4*Math.floor(j/5)+j%5;
-  if(j%5===4)continue;
-  const push=cl(-.009*(speed.x*x+speed.z*z)+flare*.14,-.045,.045);
-  ripple[j]=cl(follow(9+col,push,15+4*z+2*x),-.019,.019);
+ // 前後の谷を股下で縫い合わせ、幅のある二つの裾口に分ける。
+ // 同じ衣装を着た二人が別々に動けるよう、表地のインデックスは選手ごとに持つ。
+ const geo=U.m.geometry;
+ if(!U.gusset){
+  const ix=new Uint32Array(M.IX.length+18);
+  ix.set(M.IX);
+  geo.setIndex(new THREE.BufferAttribute(ix,1));
+  U.gusset=ix.subarray(M.IX.length);
  }
- for(let j=4;j<120;j+=5)ripple[j]=ripple[(j+1)%120];
+ const local=axis.clone().applyQuaternion(Qf.clone().invert());
+ const valley=(Math.round(-Math.atan2(local.z,local.x)*12/Math.PI)+12)%12;
+ if(valley!==U.valley){
+  U.valley=valley;
+  for(let row=5;row<8;row++){
+   const a=120*row+5*valley,b=a+60;
+   U.gusset.set([loop[a],loop[b],loop[b+120],loop[a],loop[b+120],loop[a+120]].map(k=>k/3),6*(row-5));
+  }
+  geo.index.updateRange.offset=M.IX.length;
+  geo.index.updateRange.count=U.gusset.length;
+  geo.index.needsUpdate=true;
+ }
+ // 膝が腰と足首の線から突き出した分だけ、同じ側のひだを押し出す。
+ const pressure=(k,ankle)=>{
+  const d=cur[k][1].clone().sub(waist.clone().lerp(ankle,.5));
+  d.y=0;
+  return d.clampLength(0,.31).multiplyScalar(display?0:.29/S);
+ };
+ const pr=pressure(5,right),pl=pressure(7,left);
+ const open=display?0:cl(flare/.15,0,1);
+ // 接地した瞬間に布が足元にたまり、重みで折り目が下へ戻る。
+ const ground=cl((.16-Math.min(left.y,right.y))/.08,0,1);
+ const land=display?0:Math.max(0,ground-follow(9,ground,18));
+ // 4ひだずつ束ね、隣の束との間は連続させる。
+ const waves=swing.waves||(swing.waves=new Float32Array(6));
+ for(let i=0;i<6;i++){
+  const k=loop[i*20],x=M.N0[k],z=M.N0[k+2];
+  const wind=cl(-.008*(speed.x*x+speed.z*z),-.023,.023);
+  waves[i]=follow(10+i,wind,13);
+ }
  // 表地の実寸で縞を引き出す。山を固定し、余った縞は谷の中に畳む。
  // 各列は生成時と同じ 24 ひだ × (谷・山・中央・山・谷)。
  for(let row=0;row<=8;row++){
@@ -1476,19 +1504,30 @@ function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
    const x=M.N0[k],z=M.N0[k+2];
    const fold=x*(M.P0[k]-x*(.10+.073*t))+z*(M.P0[k+2]-.015-z*(.082+.048*t));
    dir.set(x,0,z).applyQuaternion(Qf);
-   const along=dir.dot(axis);
+   const along=dir.dot(axis),side=cl(.5+along*1.35,0,1);
+   const push=Math.max(0,dir.dot(pr)*(1-side)+dir.dot(pl)*side);
+   const bundle=Math.floor(j/20),blend=((Math.floor(j/5)%4)+j%5/4)/4;
+   const ripple=display?Math.min(.019,flare*.14):waves[bundle]*(1-blend)+waves[(bundle+1)%6]*blend;
+   const center=Math.exp(-18*along*along),slack=1-along*along;
+   const reach=along*(1+.38*open*slack);
+   const gather=open*(.061*center-.018*slack);
    top.set(x*(.10+fold),0,z*(.082+fold)).applyQuaternion(torso).multiplyScalar(S).add(waist);
-   hem.set(x*(.157+.018*tuck+fold),0,z*(.126+.026*tuck+fold)).applyQuaternion(Qf).addScaledVector(axis,along*flare).multiplyScalar(S).add(mid);
-   hem.y=Math.max(.064,Math.min(waist.y-.115,mid.y+S*(.032+along*tilt+.003*Math.sin(7*x+4*z))));
+   hem.set(x*(.157+.018*tuck+fold),0,z*(.126+.026*tuck+fold)).applyQuaternion(Qf).addScaledVector(axis,reach*flare).multiplyScalar(S).add(mid);
+   hem.y=Math.max(.064,Math.min(waist.y-.115,mid.y+S*(.032+(display?along:2*side-1)*tilt+.003*Math.sin(7*x+4*z))));
    // 足首の高い側では、甲が裾を突き抜ける前に布を持ち上げる。
-   hem.y=Math.max(hem.y-sag*(1-.84*along*along),Math.max(left.y,right.y)+.016-.065*(1-Math.sign(span.y)*along));
+   // 左右の裾丈はそれぞれの足で決める。余りは股下の両脇に落とす。
+   const drop=open*(.023*slack-.044*center);
+   hem.y-=sag*(1-.84*along*along)+S*drop;
+   hem.y=Math.max(.062,right.y+.013-.16*side,left.y+.013-.16*(1-side),hem.y);
    // 山を低く、谷を高く切り、ひだの角を裾のシルエットに出す。
    const ridge=j%5,edge=ridge===0||ridge===4;
    const cut=edge ? .014 : ridge===2 ? .002 : 0;
-   hem.y+=S*(cut+.32*ripple[j]);
-   hem.addScaledVector(dir,S*ripple[j]*t);
+   hem.y+=S*(cut+.32*ripple+land*.021);
+   hem.addScaledVector(dir,S*(ripple*t-gather*t+push*.38));
    p.copy(top).lerp(hem,w);
    p.y=top.y+(hem.y-top.y)*t;
+   const bend=4*t*(1-t);
+   p.addScaledVector(dir,S*bend*(push*t+.041*land*t*t));
    p.toArray(U.pos,k);
    // 谷で反転ハルがひげ状に出ないよう裾の端では実体の黒い折り返しに渡す。
    normal.copy(dir).multiplyScalar(1.24-.86*t**6);normal.y=-.48*t*t;normal.toArray(U.nor,k);
@@ -3339,7 +3378,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/20l';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/22a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
