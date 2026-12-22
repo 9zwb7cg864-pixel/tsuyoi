@@ -1,12 +1,37 @@
-# 羽子板の絵の貼り替え（形はそのまま、クレジット不要）
-# 使い方: python3 hagoita_repaint.py <今のhagoita.glb> <表の絵> <裏の絵> <出力glb>
-#  絵：白い帯の上に羽子板1本を真正面から描いたもの（ChatGPTの案をそのまま切り出し）。
+# 羽子板の絵の貼り替え：形はそのまま（Tripoの形でも可）、表と裏に元の絵を平らに貼る（クレジット不要）
+# 使い方: python3 hagoita_repaint.py <ゲーム座標のhagoita.glb> <表の絵> <裏の絵> <出力glb>
+#  Tripoの1本は先に hagoita_single.py でゲーム座標へ。浮き彫りは平らにつぶし、大きな三角形は割る。
 #  高さは 上端・肩の始まり・首・下端 の4点、横は高さごとの左右の端で合わせる。
 import sys,io,json,struct,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from hagoita_glb import load
 import numpy as np
 from PIL import Image, ImageDraw
 j,o=load(sys.argv[1]);P,UV,I,_=o[0]
+# 大きな三角形を細かく割る（絵の位置合わせは高さごとに曲がるので、頂点が粗いと絵がゆがむ）
+def subdiv(P,I,thr=0.025):
+    P=[tuple(p) for p in P];I=[tuple(t) for t in I]
+    for _ in range(8):
+        mid={};out=[];ch=False
+        def m(a,b):
+            k=(min(a,b),max(a,b))
+            if k not in mid: P.append(tuple((np.array(P[a])+np.array(P[b]))/2));mid[k]=len(P)-1
+            return mid[k]
+        for a,b,c in I:
+            L=max(np.linalg.norm(np.subtract(P[a],P[b])),np.linalg.norm(np.subtract(P[b],P[c])),np.linalg.norm(np.subtract(P[c],P[a])))
+            if L>thr:
+                ab,bc,ca=m(a,b),m(b,c),m(c,a);out+=[(a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca)];ch=True
+            else: out.append((a,b,c))
+        I=out
+        if not ch: break
+    return np.array(P),np.array(I)
+# 表と裏を平らに（Tripoが彫った浮き彫りがあると、ゲームの縁取りが黒いしみになって出る）
+fn0=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);fn0/=np.linalg.norm(fn0,axis=1,keepdims=True)+1e-12
+P=P.copy();ft=P[:,1].max();bt=P[:,1].min()
+P[:,1]=np.where(P[:,1]>=0,ft,bt)   # 全頂点を表か裏の面にのせる（浮き彫りの壁はつぶれて消える）
+fn0=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);ar0=np.linalg.norm(fn0,axis=1);fn0/=ar0[:,None]+1e-12
+fy=P[I][:,:,1];flat=((fy==ft).all(1)|(fy==bt).all(1))&(abs(fn0[:,1])<0.5)
+bad=flat|(ar0<1e-10);I=I[~bad];print('dropped',bad.sum())
+P,I=subdiv(P,I);print('subdiv',len(P),len(I))
 # model silhouette extent per z
 S=1000;W=int(0.26*S);H=int(0.79*S)
 sil=Image.new('L',(W,H),0);d=ImageDraw.Draw(sil)
@@ -22,12 +47,8 @@ def prep(path):
     x0,x1=cols.min()+8,cols.max()-8;a=a[:,x0:x1+1].copy()
     obj=a.astype(int).min(-1)<215
     ys=np.nonzero(obj.sum(1)>20)[0];top,bot=ys.min(),ys.max()
-    wid=np.array([obj[y].sum() for y in range(len(obj))])
-    full=wid[top+5:top+60].max()
-    # shoulder start: first row (from top) where width drops fast; neck: where width reaches grip width
-    gw=np.median(wid[bot-80:bot-20])
-    sh=top+np.argmax(np.diff(wid[top:bot].astype(float))< -2)
-    nk=sh+np.argmax(wid[sh:bot]<=gw*1.25)
+    ex=np.array([(np.ptp(np.nonzero(obj[y])[0]) if obj[y].any() else 0) for y in range(len(obj))])
+    sh,nk=keys_from_widths(ex[top:bot+1]);sh+=top;nk+=top
     # cursor fix: mirror grip's left half onto right half near the bottom
     cx=int(np.median([np.nonzero(obj[y])[0].mean() for y in range(nk+20,bot-20)]))
     for y in range(bot-60,bot+1):
@@ -36,7 +57,14 @@ def prep(path):
     ext=[(np.nonzero(obj[y])[0].min(),np.nonzero(obj[y])[0].max()+1) if obj[y].any() else (0,1) for y in range(a.shape[0])]
     print(path,'top',top,'shoulder',sh,'neck',nk,'bot',bot,'size',a.shape)
     return a,ext,(top+4,sh,nk,bot-3)
-KZ=[0.71,0.25,0.14,-0.072]
+def keys_from_widths(w):
+    # w: width per row from top. shoulder = first row where width falls >4% of max within 20 rows; neck = first row after that with width <= grip*1.15
+    n=len(w);mx=w[:n//4].max();gw=np.median(w[int(n*0.75):int(n*0.95)])
+    sh=next(i for i in range(n//4,n-20) if w[i]-w[i+20]>mx*0.04)
+    nk=next(i for i in range(sh,n) if w[i]<=gw*1.15)
+    return sh,nk
+_zs=np.arange(0.71,-0.072,-0.001);_w=np.array([mext(z)[1]-mext(z)[0] for z in _zs])
+_s,_n=keys_from_widths(_w);KZ=[0.71,_zs[_s],_zs[_n],-0.072];print('model keys',KZ)
 def tomap(img,ext,keys,Pv,mirror):
     ys=np.interp(-Pv[:,2],[-k for k in KZ],list(keys))
     u=np.zeros(len(Pv));v=ys
@@ -51,12 +79,13 @@ SC=3;AH=max(fh,bh)*SC;AW=(fw+bw)*SC
 atlas=Image.new('RGB',(AW,AH),(0,0,0))
 atlas.paste(Image.fromarray(fa).resize((fw*SC,fh*SC),Image.LANCZOS),(0,0));atlas.paste(Image.fromarray(ba).resize((bw*SC,bh*SC),Image.LANCZOS),(fw*SC,0))
 fn=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
-back=fn[:,1]<-0.15
-fv=np.unique(I[~back]);bv=np.unique(I[back])
-P2=np.vstack([P[fv],P[bv]]);rf=-np.ones(len(P),int);rf[fv]=np.arange(len(fv));rb=-np.ones(len(P),int);rb[bv]=np.arange(len(bv))+len(fv)
-I2=np.where(back[:,None],rb[I],rf[I])
+cy=P[I][:,:,1].mean(1);back=(fn[:,1]<-0.5)|((abs(fn[:,1])<=0.5)&(cy<0));side=np.zeros(len(I),bool)
+fv=np.unique(I[~back&~side]);bv=np.unique(I[back]);sv=np.unique(I[side])
+P2=np.vstack([P[fv],P[bv],P[sv]]);rf=-np.ones(len(P),int);rf[fv]=np.arange(len(fv));rb=-np.ones(len(P),int);rb[bv]=np.arange(len(bv))+len(fv);rs=-np.ones(len(P),int);rs[sv]=np.arange(len(sv))+len(fv)+len(bv)
+I2=np.where(back[:,None],rb[I],np.where(side[:,None],rs[I],rf[I]))
 u1,v1=tomap(fa,fe,fk,P[fv],False);u2,v2=tomap(ba,be,bk,P[bv],True)
-UV2=np.vstack([np.stack([u1*SC/AW,v1*SC/AH],1),np.stack([(fw+u2)*SC/AW,v2*SC/AH],1)])
+ImageDraw.Draw(atlas).rectangle([AW-16,AH-16,AW,AH],fill=(28,22,20))
+UV2=np.vstack([np.stack([u1*SC/AW,v1*SC/AH],1),np.stack([(fw+u2)*SC/AW,v2*SC/AH],1),np.tile([(AW-8)/AW,(AH-8)/AH],(len(sv),1))])
 G=P2.astype(np.float32)
 buf=io.BytesIO();atlas.save(buf,'JPEG',quality=92);jp=buf.getvalue()
 pos=G.tobytes();uv=UV2.astype(np.float32).tobytes();ix=I2.astype(np.uint32).tobytes()
