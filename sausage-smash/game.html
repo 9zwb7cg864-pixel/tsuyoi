@@ -3020,7 +3020,7 @@ async function srLoop(){
  while(SR.on){let m=null,qok=!!(window.__spDbg&&__spDbg.A);
   if(qok){while(SR.on){const j=await srLate(sqCall({}),15000);if(j&&j.late)continue;if(j&&j.m){m=j.m;window.__casQ=ssCas();break;}if(j&&j.err==='lv'&&!j.cs0){await srSleep(400);continue;}   /* ランク戦を断られた（サーバーのレベルが5未満）：カジュアルで探し直す。古い探し方に切りかえない */
    if(j&&('w' in j))window.__sqOk=1;
-   if(!j||j.err||!('w' in j)){if(window.__sqOk||ssCas()){await srSleep(2500);continue;}qok=false;window.__casQ=false;break;}await srSleep(1800);}   /* 12/20：列で探せるサーバーと話せた後・カジュアルの時は、通信の失敗で古い探し方に切りかえない（古い探し方はランク戦とカジュアルを分けられない）。聞き直す */
+   if(!j||j.err||!('w' in j)){await srSleep(2500);continue;}await srSleep(1800);}   /* 12/22：列の問い合わせが失敗しても、古い待ち合わせ部屋（r0〜r5）に切りかえず聞き直す。古い部屋で会った試合はサーバーに組んだ記録が無く、1.0.6 のサーバーでは勝ってもレートも勝ち数も残らなかった。12/20：列で探せるサーバーと話せた後・カジュアルの時は、通信の失敗で古い探し方に切りかえない（古い探し方はランク戦とカジュアルを分けられない）。聞き直す */
    if(!SR.on){sqCall({x:1});return;}
    if(m){if(m.host){
      /* 組まれた相手が、知らせを受け取りに来ているかをサーバーに聞く（2026-12-13）。探すのをやめた直後の人・閉じた人と組まれると、前は来ない相手を20秒待っていた。6秒たっても来なければ並び直す */
@@ -3247,7 +3247,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/22b';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/22d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
