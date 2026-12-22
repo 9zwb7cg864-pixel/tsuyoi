@@ -1,0 +1,72 @@
+# 調べるだけ（上げない）：iOS 16・17 で起動直後に落ちる件。
+# 1) 組み立てたアプリが、iOS 18 からの部品（SwiftUICore）を必須でつないでいないか、どの記号を使っているかを見る
+# 2) シミュレーター用に組み立て、iOS 17 のシミュレーター（macos-14 の Mac にある）で本当に起動するかを見る。直しの案（weak）と比べる
+name: ss-ios-linkcheck
+on:
+  push:
+    branches: ['diag/ios16-*']
+jobs:
+  build:
+    runs-on: macos-latest
+    strategy: { fail-fast: false, matrix: { fix: [uikit] } }
+    defaults: { run: { working-directory: ss-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: node scripts/copy-web.mjs
+      - run: npx cap sync ios
+      - name: 組み立て（シミュレーター用・端末用）
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          EXTRA=""
+          [ "${{ matrix.fix }}" = weak ] && EXTRA='OTHER_LDFLAGS=$(inherited) -weak_framework SwiftUICore'
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dds" \
+            CODE_SIGNING_ALLOWED=NO ${EXTRA:+"$EXTRA"} build | tail -15
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/ddd" \
+            CODE_SIGNING_ALLOWED=NO ${EXTRA:+"$EXTRA"} build | tail -15
+      - name: SwiftUICore のつなぎ方と使う記号・それを使う部品
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/ddd/Build/Products/Release-iphoneos/App.app)
+          otool -l "$APP/App" | grep -B1 -A3 SwiftUICore | grep -E 'cmd|name' || true
+          echo "---- imports from SwiftUICore"
+          xcrun dyld_info -imports "$APP/App" 2>/dev/null | awk '/SwiftUICore/{f=1;print;next} /^ *\[/{} f&&/^[^ ]/{f=0} f' | head -80 || true
+          xcrun dyld_info -imports "$APP/App" | grep -i -A2000 'SwiftUICore' | head -5 || true
+          echo "---- objects that reference SwiftUICore-only symbols (by name)"
+          for o in $(find "$RUNNER_TEMP/ddd/Build/Intermediates.noindex" -name '*.o' | grep -v '\.swiftmodule'); do
+            n=$(nm -u "$o" 2>/dev/null | grep -cE 'ZIndexTraitKey|combineExplicit|FixedSizeLayout|Never.*View|s7SwiftUI') ; [ "$n" -gt 0 ] && echo "$n $o"
+          done | sort -rn | head -30
+      - name: シミュレーター用のアプリを渡す
+        run: |
+          cd "$RUNNER_TEMP/dds/Build/Products/Release-iphonesimulator" && ditto -c -k --keepParent App.app "$RUNNER_TEMP/app-sim.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'app-sim-${{ matrix.fix }}', path: '${{ runner.temp }}/app-sim.zip', retention-days: 3 }
+  run17:
+    needs: build
+    runs-on: macos-14
+    strategy: { fail-fast: false, matrix: { fix: [uikit] } }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: 'app-sim-${{ matrix.fix }}' }
+      - name: iOS 17 のシミュレーターで起動して、10秒後も動いているか
+        run: |
+          unzip -q app-sim.zip
+          xcrun simctl list runtimes
+          RT=$(xcrun simctl list runtimes | grep -E 'iOS 1[67]\.' | tail -1 | sed -E 's/.* - (com\.apple[^ ]+).*/\1/')
+          echo "runtime=$RT"
+          DT=$(xcrun simctl list devicetypes | grep -E 'iPhone 1[45] \(' | head -1 | sed -E 's/.*\((com\.apple[^)]+)\).*/\1/')
+          UD=$(xcrun simctl create t "$DT" "$RT"); xcrun simctl boot "$UD"; sleep 20
+          xcrun simctl install "$UD" App.app
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' App.app/Info.plist)
+          xcrun simctl launch --console-pty "$UD" "$BID" > launch.log 2>&1 &
+          sleep 15
+          echo "---- launch log"; head -60 launch.log
+          echo "---- running?"; xcrun simctl spawn "$UD" launchctl list | grep -i "$BID" || echo "NOT RUNNING"
+          xcrun simctl io "$UD" screenshot shot.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'shot-${{ matrix.fix }}', path: 'shot.png', retention-days: 3 }
