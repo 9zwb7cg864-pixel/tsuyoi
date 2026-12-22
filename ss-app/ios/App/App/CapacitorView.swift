@@ -6,10 +6,9 @@ import AuthenticationServices
 
 // アプリの中だけで使う部品（アプリ内課金）をゲームの画面につなぐ
 class SSViewController: CAPBridgeViewController {
-    // 画面の端でフリックしても、ホームに戻る操作がすぐ効かないようにする（2回スワイプで効く）。ホームのバーも隠す
-    // （前は SwiftUI の .defersSystemGestures(on: .all) と .persistentSystemOverlays(.hidden) でしていた）
+    // 画面の端でフリックしても、ホームに戻る操作がすぐ効かないようにする（2回スワイプで効く）
+    // （前は SwiftUI の .defersSystemGestures(on: .all) でしていた。ホームのバーを隠すのは capacitor.config.json の SystemBars.hidden）
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
 
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SSIAPPlugin())
