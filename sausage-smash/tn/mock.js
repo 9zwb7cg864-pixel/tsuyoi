@@ -19,14 +19,14 @@ const sum=t=>({id:t.id,th:t.th,n:t.n,sg:t.sg,cap:t.cap,cnt:cnt(t),st:t.st,t0:t.t
 const view=t=>JSON.parse(JSON.stringify({...sum(t),ds:t.ds,pair:t.pair,min:t.min,seed:t.seed,bo:t.bo,third:t.third,fixed:t.fixed,deadlines:t.deadlines,wait:t.wait,watch:t.watch,split:t.split,play:t.play,teams:t.teams,ranks:t.ranks,changes:t.changes,players:t.players,matches:t.matches,me:meK(t),next:mine(t),got:t.got||0}));
 const at=(d,h)=>{const x=new Date();x.setDate(x.getDate()+d);x.setHours(h,0,0,0);return Math.floor(x/1000);};
 mk({n:'年末ソーセージ杯',th:0,off:1,host:'運営',cap:32,min:8,c:21,pz:500,split:[60,30,10],third:1,t0:at(6,20),bo:[1,1,1,1,2],watch:4,ds:'今年最後の公式大会です。準決勝からは1試合ずつ、みんなで観戦します。'});
-const T1=mk({n:'初心者だけの大会',th:3,cap:8,min:4,c:6,joined:1,pz:100,split:[50,30,20],third:1,rtMax:1200,t0:now()+754,bo:[1,1,2],ds:'始めたばかりの人どうしで楽しくやりましょう！'});
+const mk1=()=>mk({n:'初心者だけの大会',th:3,cap:8,min:4,c:6,joined:1,pz:100,split:[50,30,20],third:1,rtMax:1200,t0:now()+754,bo:[1,1,2],ds:'始めたばかりの人どうしで楽しくやりましょう！'}),T1=mk1();
 mk({n:'夜のペア大会',th:5,sg:0,cap:16,min:4,c:10,pw:'yoru',t0:at(0,22)<now()?at(1,22):at(0,22),host:'ドロップ姫',ds:'ペアで申し込んでください。合言葉は配信で言います。'});
 mk({n:'部活の人あつまれ',th:1,cap:16,c:9,pz:50,t0:at(1,19),host:'バド部2年'});
 mk({n:'雪の日カップ',th:6,cap:32,c:3,pz:300,split:[70,30,0],t0:at(3,21),host:'しろくま'});
 mk({n:'レート1100まで',th:4,cap:16,c:8,rtMax:1100,t0:at(1,21),host:'ふくろう'});
 mk({n:'1週間でゆっくり大会',th:2,cap:16,c:12,t0:at(1,0),deadlines:[at(3,0),at(5,0),at(7,0),at(9,0)],host:'こたつ',ds:'回戦ごとに2日あります。都合のいい時間にどうぞ。'});
 const T2=mk({n:'決勝だけみんなで見る会',th:7,cap:16,c:16,pz:200,watch:4,host:'ラリー好き',t0:now()-1500});draw(T2);R(T2).forEach(m=>play(m,m.a));T2.matches.length&&(()=>{const mm=R(T2);round(T2,mm.map(m=>m.win),[]);R(T2).forEach(m=>play(m,m.a));const n=R(T2);round(T2,n.map(m=>m.win),[]);const s=R(T2);play(s[0],s[0].a);s[1].playing=1;s[1].games=[];})();
-const T3=mk({n:'クランのみんなで',th:7,cap:8,c:7,joined:1,mine:1,host:U.nm,pz:60,split:[60,40,0],third:0,t0:now()-600,watch:0});draw(T3);R(T3).forEach((m,i)=>{if(m.win==null&&i!==0)i===1?(m.playing=1):play(m,m.a);});
+const mk3=()=>{const T3=mk({n:'クランのみんなで',th:7,cap:8,c:7,joined:1,mine:1,host:U.nm,pz:60,split:[60,40,0],third:0,t0:now()-600,watch:0});draw(T3);R(T3).forEach((m,i)=>{if(m.win==null&&i!==0)i===1?(m.playing=1):play(m,m.a);});return T3;},T3=mk3();
 const T4=mk({n:'先週のソーセージ杯',th:0,cap:8,c:7,joined:1,pz:200,split:[60,30,10],third:1,host:'運営',off:1,t0:now()-7*day});draw(T4);while(T4.st==='live'){R(T4).forEach(m=>m.win==null&&play(m,[m.a,m.b].includes(myT(T4))?myT(T4):m.a));next(T4);}
 const T5=mk({n:'朝活バドミントン',th:1,cap:16,min:8,c:3,joined:1,st:'cancel',t0:now()-day,host:'むぎちゃ'});
 const wait=(x,ms=220)=>new Promise(r=>setTimeout(()=>r(x),ms));
@@ -34,11 +34,13 @@ window.TN_U=U;window.TN_IDS={wait:T1.id,live:T2.id,host:T3.id,done:T4.id,cancel:
 // 途中経過はこの端末に覚えておく（読み込み直しても続きから。1日たったら最初から）
 const SK='tnTry2';try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&now()-s.t<day&&s.nm===U.nm){DB.clear();for(const t of s.db)DB.set(t.id,t);seq=s.seq;Object.assign(U,s.u,{ch:U.ch,fig:U.fig});}}catch(e){}
 const keep=()=>{try{localStorage.setItem(SK,JSON.stringify({t:now(),nm:U.nm,db:[...DB.values()],seq,u:U}));}catch(e){}};
+// 試験用：「初心者だけの大会」と「クランのみんなで」は、終わったら新しいものを自動で作る（何回でも試せるように）
+const again=()=>{let ch=0;for(const [k,n,st,f] of [['wait','初心者だけの大会','open',mk1],['host','クランのみんなで','live',mk3]]){let t=[...DB.values()].reverse().find(x=>x.n===n&&x.st===st);if(!t){t=f();ch=1;}TN_IDS[k]=t.id;}if(ch)keep();};again();
 window.TN_RESET=()=>{try{localStorage.removeItem(SK);}catch(e){}location.reload();};
-window.TN_API=async(a,b={})=>{const r=await call(a,b);if(!['tnls','tnget'].includes(a))keep();return r;};
+window.TN_API=async(a,b={})=>{if(a==='tnls')again();const r=await call(a,b);if(!['tnls','tnget'].includes(a))keep();return r;};
 const call=async(a,b)=>{const t=DB.get(b.id);
  if(a==='tnls'){const l=[...DB.values()].map(sum).filter(x=>!b.q||x.n.includes(b.q)).sort((x,y)=>y.off-x.off||x.t0-y.t0);return wait({list:l});}
- if(a==='tnmk'){if(U.made)return wait({err:'daily'});if(b.pz>U.gem)return wait({err:'gem'});U.gem-=b.pz;U.made=1;const x=mk({...b,host:U.nm,mine:1,st:'open',players:[],joined:b.play});return wait({id:x.id});}
+ if(a==='tnmk'){if(b.pz>U.gem)return wait({err:'gem'});U.gem-=b.pz;U.made=1;const x=mk({...b,host:U.nm,mine:1,st:'open',players:[],joined:b.play});return wait({id:x.id});}
  if(!t)return wait({err:'id'});
  if(a==='tnget')return wait(view(t),60);
  if(a==='tnjoin'){if(t.pw&&b.pw!==t.pw)return wait({err:'pw'});if(t.rtMax&&(t.sg?U.rt:U.drt)>t.rtMax)return wait({err:'rate'});if(cnt(t)>=t.cap)return wait({err:'full'});add(t,U.nm);if(!t.sg&&t.pair)add(t,'ドロップ姫');return wait({ok:1});}
