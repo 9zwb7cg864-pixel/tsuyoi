@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=63;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=64;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -6406,7 +6406,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      if(j&&j._s===401){markDead(k);await akDB('del');A=null;try{localStorage.removeItem(AK);}catch(e){}return boot();}
      if(!j||!j.id){A=null;try{localStorage.removeItem(AK);}catch(e){}return setTimeout(boot,30000);}}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lxReceive(A,j.lunch);xmSync();lastSave='';push(true);}
-  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast('このデータは別の端末に引き継がれました');if(APP)kcDrop(A);markDead(A);await akDB('del');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
+  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);markDead(A);await akDB('del');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   akDB('set',{id:A.id,sec:A.sec});
   xmSync();if(pull())return;
   {const m=cutMsg(1);if(m)setTimeout(()=>{try{toast(m);}catch(e){}},1800);}   // 増えすぎ止めで通らなかった分があって読み込み直した：開き直した後にも理由を出す（12/19）
@@ -7151,10 +7151,15 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(!sameAccount(delAccount)){delError({err:'verify'});return;}
   if(W&&(W.passRenewing??(W.pass&&!W.passCancel))){cancelFirst();return;}
   confirmDelete();};
- function confirmDelete(){
-  modal('<div class="uo3" style="font-size:20px;text-align:center">アカウントを削除</div>'+
+ /* 12/22：本人が消すつもりでなくても消える道をふさぐ（そっけさん＝960円のパスを買った8時間後に削除されていた）。
+    前は「削除する」を2回押すだけで、すばやい2回押し（ダブルタップ）でも消えた。確認の文字を入れないと押せないようにし、開いてすぐの押しは受け付けない。消える物（ジェム・今季の有料パス）も数で出す */
+ let delOpenT=0;
+ function confirmDelete(){delOpenT=Date.now();
+  const gm=W?(W.gem|0):0,lost='<div class="uo2" style="font-size:14px;line-height:20px;color:#ffe066;margin:4px 0;white-space:normal;text-align:center"><span>消える物：</span><span>ジェム'+gm+'</span>'+(W&&W.bpu?'<span>・今季の有料バトルパス</span>':'')+(W&&W.pass?'<span>・月パス</span>':'')+'</div>';
+  modal('<div class="uo3" style="font-size:20px;text-align:center">アカウントを削除</div>'+lost+
    '<div class="uo1" style="font-size:13px;line-height:19px;color:#e4dcff;margin:8px 0;white-space:normal;text-align:left">レベル・コイン・ジェム・ギア・キャラ・レート・フレンドなど、このアカウントのデータがすべて消えます。クランからも抜けます。<br><b style="color:#ff8a8a">消したデータは元に戻せません。</b>お客様都合での削除による返金はありません。月パスの残り期間も利用できなくなります。'+(APP?'<br>'+appleRefund:'')+'<br><b>'+cancelText+'</b><br><b style="color:#ff8a8a">'+(APP?'引き継ぎのコードを使っても戻せません。':'Googleでログインしても、引き継ぎのコードを使っても戻せません。')+'</b></div>'+
-   '<div style="display:flex;gap:10px;justify-content:center">'+btn('削除する','delGo','ur',150,42,15)+btn('やめる','x','ugy',110,42,15)+'</div>',450);}
+   '<div class="uo1" style="font-size:13px;text-align:center">本当に消す時は、下に「削除」と入れてください</div><input id="delTx" type="text" placeholder="削除" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:200px;height:34px;margin:6px 0;border:3px solid '+INK+';border-radius:10px;padding:0 10px;font-size:16px;text-align:center"><div class="uo1" id="delMsg" style="font-size:12px;color:#ffb0b0;min-height:16px"></div>'+
+   '<div style="display:flex;gap:10px;justify-content:center">'+btn('やめる','x','ugy',150,42,15)+btn('削除する','delGo','ur',110,42,15)+'</div>',450);}
  window.ssBug=function(){if(!A){toast('少したってからもう一度お試しください');return;}
   modal('<div class="uo3" style="font-size:20px;text-align:center">不具合を報告</div>'+
    '<div class="uo1" style="font-size:12px;color:#e4dcff;margin:6px 0;white-space:normal;line-height:1.4">どんなことが起きたか、なるべくくわしく書いてください（いつ・どの画面で・何をしたら）</div>'+
@@ -7669,8 +7674,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const account=delAccount,check=k==='delCheck';
    if(!sameAccount(account)){delError({err:'verify'});return;}
    if(!check){
-    const button=document.querySelector('[data-k="delGo"]');if(!button)return;
-    if(!button.dataset.ok){button.dataset.ok='1';(button.querySelector('span')||button).textContent='もう一度押すと削除します';return;}}
+    const tx=$('delTx'),v=((tx&&tx.value)||'').trim(),msg=$('delMsg');
+    if(Date.now()-delOpenT<1500||!(/^(削除|さくじょ)$/.test(v)||(tx&&v&&v.toLowerCase()===String(tx.placeholder||'').toLowerCase()))){if(msg)msg.textContent='消す時は「削除」と入れてから押してください';return;}}   // 12/22：入力なし・開いてすぐ（連打）の押しは消さない
    delBusy=true;
    const j=await call(check?'passcheck':'adel');
    delBusy=false;
