@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=59;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=60;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -8801,20 +8801,43 @@ if(m&&m.t==='ffend'){try{
  const got=(row,t)=>{const B=bp(),w=W(),srv=w&&w.bpc&&w.bpc[row]||[];return !!(B[row==='f'?'cf':'cp'][t]||srv.includes(t));};
  const can=(row,t)=>t<=tier()&&!got(row,t)&&(row==='f'||upg());
  let busy=0;
- async function claim(row,t){if(busy||!can(row,t))return;const r=rew(row,t);busy=1;
-  try{let J0=null;if(r.gem||r.ct||r.tkt||r.gr){const j=await call('bpc',{t,row});J0=j;if(j&&j.err==='locked'){toast('アップグレードすると受け取れます');return;}
-    if(!(j&&j.id)&&!(j&&j.err==='have')){toast('うまくいきませんでした。もう一度押してください');return;}
-    try{if(j.id)Object.assign(W(),j);}catch(e){}}
-   const B=bp();B[row==='f'?'cf':'cp'][t]=1;
+ /* 12/22：受け取りの途中で「ほかの端末のデータと合わせました」の読み込み直し（__pfLock）が始まると、サーバーで配る分（ジェム・チケット・シューズ・受け取りの印）は付くのに、
+    端末で足す分（コイン・経験値・レアラケットなど）が書けないまま開き直して消えていた。受け取りの印はサーバーにあるので、もう一度は受け取れなかった（あられさん 12/22、無料30段のコイン300。試合の直後に受け取ると起きやすい）。
+    ・読み込み直しの間は受け取りを始めない
+    ・サーバーに頼んだ後で読み込み直しが始まった時は、その段を ss-bppend（預けない・アカウントとシーズンつき）に覚え、開き直した後に端末で足す分だけを足す（サーバーの分は二度は付かない） */
+ const PK='ss-bppend',locked=()=>!!window.__pfLock;
+ const pendGet=()=>{try{const o=JSON.parse(localStorage.getItem(PK)||'null');return o&&typeof o==='object'&&Array.isArray(o.L)?o:null;}catch(e){return null;}};
+ function pendAdd(row,t,J0){try{const w=W();if(!w||!w.id)return;let o=pendGet();if(!o||o.id!==w.id||o.s!==bp().s)o={id:w.id,s:bp().s,L:[]};
+   if(!o.L.some(x=>x.row===row&&x.t===t))o.L.push({row,t,at:Date.now(),gg:J0&&Array.isArray(J0.gg)?J0.gg.slice(0,2):null,gc:J0&&J0.gc|0});localStorage.setItem(PK,JSON.stringify(o));}catch(e){}}
+ // 端末で足す分（サーバーの受け取りが済んだ後）。J0＝サーバーの返事（gg：当たったシューズ・ガット、gc：全部持っていた時のかわりのコイン）
+ function grantLocal(row,t,r,J0){const B=bp();B[row==='f'?'cf':'cp'][t]=1;
    if(r.coin)PRF.coin+=r.coin;
    if(r.xp){try{addXp(r.xp);}catch(e){}}
    if(r.gr&&J0){if(J0.gg){const[k,id]=J0.gg;try{__grDbg.inv();PRF.gr[k].own[id]=1;}catch(e){}(B.gg=B.gg||{})[row+t]=[k,id];try{const x=__grDbg.LIST[k].find(y=>String(y.id)===String(id));r.gn=x&&x.n;}catch(e){}}else if(J0.gc){PRF.coin+=J0.gc;r.rc=J0.gc;}}
    if(r.rr){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};const L=(window.RKD||[]).filter(x=>x.r==='R'&&!x.lim&&!PRF.rk.own[x.id]);
     if(L.length){const x=L[Math.floor(Math.random()*L.length)];PRF.rk.own[x.id]=1;(B.rr=B.rr||{})[row+t]=x.id;r.rn=x.n;try{window.rkOwn&&rkOwn();}catch(e){}}else{PRF.coin+=500;r.rc=500;}}
    if(r.rk!=null){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};PRF.rk.own[r.rk]=1;try{window.rkOwn&&rkOwn();}catch(e){}}
-   if(r.cos){B.cos=1;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};PRF.cos.eq=PRF.cos.eq||{};for(const x of (window.COSD||[]).filter(y=>y&&/_santa$/.test(y.k))){PRF.cos.own[x.k]=1;if(!PRF.cos.eq[x.ch])PRF.cos.eq[x.ch]=x.k;}}   // 限定の衣装（サーバーにも記録される）
+   if(r.cos){B.cos=1;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};PRF.cos.eq=PRF.cos.eq||{};for(const x of (window.COSD||[]).filter(y=>y&&/_santa$/.test(y.k))){PRF.cos.own[x.k]=1;if(!PRF.cos.eq[x.ch])PRF.cos.eq[x.ch]=x.k;}}}   // 限定の衣装（サーバーにも記録される）
+ async function claim(row,t){if(busy||!can(row,t))return;if(locked()){toast('データを読み込み直しています');return;}const r=rew(row,t);busy=1;
+  try{let J0=null;if(r.gem||r.ct||r.tkt||r.gr){const j=await call('bpc',{t,row});J0=j;if(j&&j.err==='locked'){toast('アップグレードすると受け取れます');return;}
+    if(!(j&&j.id)&&!(j&&j.err==='have')){toast('うまくいきませんでした。もう一度押してください');return;}
+    if(locked()){pendAdd(row,t,j);toast('データを読み込み直しています。開き直した後に'+t+'段のごほうびを受け取ります');return;}   // 待つ間に読み込み直しが始まった：端末の分は開き直した後に
+    try{if(j.id)Object.assign(W(),j);}catch(e){}}
+   grantLocal(row,t,r,J0);
    try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}
    toast(t+'段のごほうび：'+txt(r));}finally{busy=0;draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}}
+ // 開き直した後：覚えておいた段のうち、サーバーで受け取りずみで、端末の印がまだの段に、端末で足す分を足す
+ // サーバーの受け取りがまだ見えない段（このタブの W が古い・ほかのタブ）は消さずに残し、次に最新の W で見る（Codex の指摘）。1日たった覚えは捨てる。
+ // 足す前に、その段を覚えから外して書き戻す（2つのタブが同じ段を二度足さないように）
+ function pendRun(){try{const o=pendGet();if(!o||busy||locked()||!sure())return;const w=W();if(!w||!w.id)return;
+   if(o.id!==w.id||o.s!==bp().s){localStorage.removeItem(PK);return;}   // ほかのアカウント・前のシーズンの覚え：捨てる
+   const B=bp(),keep=[],go=[],now=Date.now();
+   for(const x of o.L){const srv=w.bpc&&w.bpc[x.row]||[];if(!(x.t>=1&&x.t<=N)||B[x.row==='f'?'cf':'cp'][x.t]||now-(x.at||0)>864e5)continue;(srv.includes(x.t)?go:keep).push(x);}
+   if(keep.length)localStorage.setItem(PK,JSON.stringify({id:o.id,s:o.s,L:keep}));else localStorage.removeItem(PK);
+   if(!go.length)return;const done=[];
+   for(const x of go){const r=rew(x.row,x.t);grantLocal(x.row,x.t,r,{gg:x.gg,gc:x.gc});done.push(x.t+'段：'+txt(r));}
+   try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}toast('受け取りの続き　'+done.join('／'));draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}catch(e){}}
+ setInterval(pendRun,3000);
  async function claimAll(){for(let t=1;t<=tier();t++){for(const row of ['f','p'])if(can(row,t))await claim(row,t);}draw();}   // パスの段のごほうびだけを一度に
  const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装「サンタ」（ソーセージ・チョリソー・フランク・ウインナー用。ショップのキャラで着替えられます）':''].filter(Boolean).join('・');
 
