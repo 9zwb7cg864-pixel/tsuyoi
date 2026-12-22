@@ -1,0 +1,33 @@
+# 調べるだけ（上げない）：iOS 16 で起動直後に落ちる件。組み立てたアプリが、iOS 17 以降にしか無い部品を「必須」でつないでいないかを見る。
+name: ss-ios-linkcheck
+on:
+  push:
+    branches: ['diag/ios16-*']
+jobs:
+  check:
+    runs-on: macos-latest
+    defaults: { run: { working-directory: ss-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: node scripts/copy-web.mjs
+      - run: npx cap sync ios
+      - name: 組み立て（署名なし）
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive | tail -30
+      - name: つないでいる部品と最低の iOS
+        run: |
+          APP="$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          ls "$APP" "$APP/Frameworks" || true
+          for B in "$APP/App" "$APP"/Frameworks/*.framework/*; do
+            [ -f "$B" ] && file "$B" | grep -q Mach-O || continue
+            echo "===== $B"
+            otool -l "$B" | grep -A4 LC_BUILD_VERSION | grep -E 'minos|sdk'
+            otool -l "$B" | awk '/cmd LC_LOAD_DYLIB|cmd LC_LOAD_WEAK_DYLIB/{c=$2} /name /{if(c){print c, $2; c=""}}' | grep -v '/usr/lib/' 
+          done
