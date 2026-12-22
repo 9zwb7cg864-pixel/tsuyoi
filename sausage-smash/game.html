@@ -7044,7 +7044,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const introSnd=()=>{try{window.sfxLoad?.('si_start','ui/si_start.mp3?v=1');window.sfxLoad?.('si_card','ui/si_card.mp3?v=1');}catch(e){}};window.introSnd=introSnd;
  const introMine=()=>{const g=PRF.gr||{},e=o=>String((o&&o.eq)??0);return {rtx:(W&&(W.rtx||W.rt))|0,drtx:(W&&(W.drtx||W.drt))|0,rk:e(PRF.rk),sh:e(g.sh),gt:e(g.gt),hd:e(g.hd),tech:String((PRF.tech||[])[0]||'')};};
  window.introOp=(c,i)=>{try{if(!c||typeof c!=='object'||!(i>=1&&i<=3))return;const d=v=>String(v??'0').replace(/[^0-9a-z_]/gi,'').slice(0,12),n=v=>Math.max(0,Math.min(9999,v|0));introC[i]={rtx:n(c.rtx),drtx:n(c.drtx),rk:d(c.rk),sh:d(c.sh),gt:d(c.gt),hd:d(c.hd),tech:d(c.tech)};const I=window.INTRO;if(I&&I.seg>=0&&I.segs[I.seg].includes(i))introCard(I.seg);}catch(e){}};
- const introName=i=>{if(i===0)return String(PRF.name||'YOU');const N=typeof NET!=='undefined'&&NET&&NET.ok?NET:null;if(N&&N.multi){const q=(i+(N.seat|0))%4;return (N.human||[])[q]?String((N.roster||[])[q]||'RIVAL'):'CPU';}if(N)return N.opNm||'RIVAL';return P[i]&&P[i].ai?'CPU':'RIVAL';};
+ const introName=i=>{if(i===0)return String(PRF.name||'YOU');const N=typeof NET!=='undefined'&&NET&&NET.ok?NET:null;if(N&&N.multi){const q=(i+(N.seat|0))%4;return (N.human||[])[q]?String((N.roster||[])[q]||'RIVAL'):'CPU';}if(N)return N.opNm||'RIVAL';return P[i]&&P[i].ai?(window.tnName&&tnName(i))||'CPU':'RIVAL';};
  function introCard(k){const I=window.INTRO;if(!I)return;const el=I.el,ids=I.segs[k],two=ids.length>1,mineSide=ids.includes(0);
   el.textContent='';el.className='introC '+(k?'r':'l');
   const mk=(par,cls,css,tx)=>{const d=document.createElement('div');if(cls)d.className=cls;if(css)d.style.cssText=css;if(tx!=null)d.textContent=tx;par.append(d);return d;};
@@ -8951,4 +8951,5 @@ if(m&&m.t==='ffend'){try{
     if(on){poll();if(phase==='over'){send();on=false;}else if(phase==='menu')on=false;}}catch(e){}},25);}catch(e){}
 })();
 </script>
+<script>if(/\.pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]tn\b/.test(location.search)){try{localStorage.setItem('ssTut','1');}catch(e){}const s=document.createElement('script');s.src='tn/try.js';document.body.appendChild(s);}   /* 大会の試験（プレビューで ?tn を付けた時だけ） */</script>
 </body></html>
