@@ -64,10 +64,14 @@ jobs:
           UD=$(xcrun simctl create t "$DT" "$RT"); xcrun simctl boot "$UD"; sleep 20
           xcrun simctl install "$UD" App.app
           BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' App.app/Info.plist)
-          xcrun simctl launch --console-pty "$UD" "$BID" > launch.log 2>&1 &
+          echo "bundle=$BID"
+          xcrun simctl launch "$UD" "$BID" 2>&1 | tee launch.log || true
           sleep 15
-          echo "---- launch log"; head -60 launch.log
-          echo "---- running?"; xcrun simctl spawn "$UD" launchctl list | grep -i "$BID" || echo "NOT RUNNING"
+          echo "---- launchctl (UIKitApplication)"; xcrun simctl spawn "$UD" launchctl list | grep -i "uikitapp" || true
+          echo "---- running?"; if xcrun simctl spawn "$UD" launchctl list | grep -i "$BID"; then echo "RESULT: RUNNING"; else echo "RESULT: NOT RUNNING"; fi
+          echo "---- crash reports"; ls -la ~/Library/Logs/DiagnosticReports/ 2>/dev/null | tail -20 || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/App*.ips 2>/dev/null | head -2); do echo "== $f"; grep -oE '"(type|signal|indicator|namespace|code|reasons|details)"[^,]{0,300}' "$f" | head -20; grep -oE 'Library not loaded[^"]{0,300}|Symbol not found[^"]{0,300}' "$f" | head -5; done
+          echo "---- log (dyld / App)"; xcrun simctl spawn "$UD" log show --last 1m --style compact --predicate 'process == "App" OR eventMessage CONTAINS[c] "dyld" OR eventMessage CONTAINS[c] "SwiftUICore"' 2>/dev/null | tail -40 || true
           xcrun simctl io "$UD" screenshot shot.png || true
       - uses: actions/upload-artifact@v4
         if: always()
