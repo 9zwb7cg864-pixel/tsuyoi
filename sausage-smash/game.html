@@ -643,7 +643,7 @@ const SAUB=(()=>{const s=[-1,1],lx=[-.04,.05],m=f=>s.map(f);return{sh:m(s=>[s*.1
  hip:[[lx[0],.35,-.025],[lx[1],.35,-.025]],kn:[[lx[0],.228,-.025],[lx[1],.228,-.025]],an:[[lx[0],.075,-.02],[lx[1],.075,-.02]],pel:[0,.36,0]};})();
 // ゲームでの長さ（モデルの筒を長さ方向にだけ伸ばして合わせる）
 const SAUL={arm1:+(Q.get('sa1')||0.3),arm2:+(Q.get('sa2')||0.32),leg1:+(Q.get('sleg')||0.38),leg2:+(Q.get('sleg')||0.38)};
-function cosArtVersion(x,v){return x.k==='sausage_montsuki'?'motion5':v;}
+function cosArtVersion(x,v){return x.k==='sausage_montsuki'?'hago1':v;}
 function sauBind(M){M=M||SAU;const P0=M.P0,n=P0.length/3,bi=new Uint8Array(n*2),bw=new Float32Array(n);
  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  for(let i=0;i<n;i++){const x=P0[i*3],y=P0[i*3+1],ax=Math.abs(x),sd=x<0?0:1;let a=0;
@@ -1516,7 +1516,19 @@ function montsukiStep(U,cur,Qb,Qf,BF,BS,S){
  return frame;
 }
 const BSG=[1,1,1,1];
+// 羽子板：紋付袴を着ている間はラケットの見た目だけ羽子板にする（当たり判定・長さはラケットのまま）
+const HAGO={M:null,go:0};
+function hagoLoad(){if(HAGO.go)return;HAGO.go=1;fetch('hagoita.glb?v=1').then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ const acc=i=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],o=b0+(v.byteOffset||0)+(a.byteOffset||0),n=a.count*({SCALAR:1,VEC2:2,VEC3:3}[a.type]);return a.componentType===5125?new Uint32Array(buf.slice(o,o+n*4)):new Float32Array(buf.slice(o,o+n*4));};
+ const pr=j.meshes[0].primitives[0],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(acc(pr.attributes.POSITION),3));g.setAttribute('uv',new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0),2));g.setIndex(new THREE.BufferAttribute(acc(pr.indices),1));g.computeVertexNormals();
+ const iv=j.bufferViews[j.images[0].bufferView],img=new Image();img.onload=()=>{const t=new THREE.Texture(img);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;
+  const og=g.clone(),pa=og.attributes.position,nr=og.attributes.normal;for(let i=0;i<pa.count;i++)pa.setXYZ(i,pa.getX(i)+nr.getX(i)*.009,pa.getY(i)+nr.getY(i)*.009,pa.getZ(i)+nr.getZ(i)*.009);
+  HAGO.M={g,og,mat:new THREE.MeshBasicMaterial({map:t}),ink:new THREE.MeshBasicMaterial({color:0x140a1e,side:THREE.BackSide})};};
+ img.src=URL.createObjectURL(new Blob([new Uint8Array(buf,b0+(iv.byteOffset||0),iv.byteLength)],{type:j.images[0].mimeType}));});}
+function hagoSync(R,on){const h=R.rhead;if(!h)return;let k=h.userData.hago;if(on&&!k){hagoLoad();if(!HAGO.M)return;k=new THREE.Group();k.add(new THREE.Mesh(HAGO.M.g,HAGO.M.mat),new THREE.Mesh(HAGO.M.og,HAGO.M.ink));h.userData.hago=k;h.children.forEach(c=>c.visible=false);h.add(k);}
+ else if(!on&&k){h.remove(k);h.userData.hago=null;h.children.forEach(c=>c.visible=true);}}
 function sauStep(pl,R,J){const U=R.sau,S=SAU.S;if(!U)return;
+hagoSync(R,R.sauK==='cos_sausage_montsuki');
  const up=J.chest.clone().sub(J.pel).normalize(),sx=J.shR.clone().sub(J.shL).add(J.hipR.clone().sub(J.hipL)).normalize(),X=sx.addScaledVector(up,-sx.dot(up)).normalize(),Z=new THREE.Vector3().crossVectors(up,X);
  const Qb=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,up,Z).multiply(new THREE.Matrix4().makeBasis(V(-1,0,0),V(0,1,0),V(0,0,1))));
  const xp=pl.xp||{},BF=(xp.bf||0)*BSG[0],BS=((xp.bs||0)+(xp.tilt||0)*0.5)*BSG[1],BH=SAUB.sh[0][1]-SAUB.pel[1],bent=Math.abs(BF)+Math.abs(BS)>1e-4;
