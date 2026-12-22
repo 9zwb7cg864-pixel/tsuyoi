@@ -2949,7 +2949,9 @@ function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent)
  $('rGain').innerHTML='経験値 +'+xp+(up?'　<b style="color:var(--acc)">レベルアップ！ Lv'+PRF.lv+'</b>':'')+'　コイン +'+coin+(lpd?'<br>'+LG[lg1][0]+'　'+(lpd>0?'+':'')+lpd+' LP（'+PRF.lp+'）'+(lg1>lg0?'　<b style="color:var(--acc)">昇格！</b>':lg1<lg0?'　降格':''):'')+(PROT?'<br>通信が切れた試合のため、ランクは減りません':'');
  if(CLV)$('rGain').innerHTML='途中で抜けた試合なので、経験値・コイン・ミッションはふえません';else if(CAS)$('rGain').insertAdjacentHTML('beforeend','<br>カジュアル：レートとランクは変わりません');
  $('res').classList.remove('hide');}
-function homePose(){const q=P[0];if(!q)return;q.jmp=null;q.buf=null;q.sld=null;q.dip=q.dipD=0;q.lvx=q.lvz=q.vx=q.vz=0;q.sta=1;resetPl(q);q.tx=q.x;q.tz=q.z;}   // ホームではいつもコートの決まった位置で構えて立つ
+function homePose(){const q=P[0];if(!q)return;q.jmp=null;q.buf=null;q.sld=null;q.dip=q.dipD=0;q.lvx=q.lvz=q.vx=q.vz=0;q.sta=1;q.split=q.hop=q.dipA=0;q.landT=q.jsLastT=q.stepGT=q.glowT=q.znT=q.zn=q.stk=q.sx=q.sxB=q.sxCls=q.sxNetP=0;q.jsLast=q.dv=q.og=q.tgt=q.prepC=q.autoSJ=null;
+ resetPl(q);q.tx=q.x;q.tz=q.z;try{shake=camKick=slowT=stopT=0;window.chHome&&chHome(q);
+  Object.assign(B.pos,{x:0,y:1,z:0});Object.assign(B.vel,{x:0,y:0,z:0});B.live=false;hist.length=0;landM.visible=hitFx.visible=false;for(const m of BOOM)m.visible=false;}catch(e){console.error(e);}}   // ホームではいつもコートの決まった位置で、決まった構えで立つ。ホームでは試合の時計（T）が止まるので、「少したてば消える」物（着地の姿勢・跳んだ姿勢のなごり・ゾーンの光・はね）は自分では消えない。最後に落ちた所のシャトルも、カメラの前に大きく映るので、最初の場所（カメラの後ろ）に戻す。ここで全部消す（12/22）
 function sgClear(){for(const q of P.concat(PX||[])){if(q)q.sgL=0;if(q&&q.sg)for(const G of q.sg){G.t=-9;G.m.visible=false;G.m.material.opacity=0;}}}   // ダッシュの白い残像を消す（ホームでは時計が止まり、ダブルスの2人は描かれなくなるので、残像が出たまま残っていた）
 function goHome(){try{sgClear();}catch(e){}homePose();if(PX)for(const q of PX){q.ai=true;q.isNet=false;q.netPos=null;}dblSet(false);RM=0;if(NET){NET.close();NET=null;}P[1].ai=true;P[1].isNet=false;P[1].netPos=null;phase='menu';B.live=false;$('res').classList.add('hide');$('score').classList.add('hide');$('hint').classList.add('hide');$('nst').textContent='';homeDraw();$('start').classList.remove('hide');$('start').classList.add('hs');document.body.classList.add('menu');}
 /* ランダムマッチの「もう一度」：全員が押したら始まる（ダブルスはチームごとに1人。パーティはリーダーが押す）。決めるのは部屋を作った側
@@ -3245,7 +3247,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/21w3';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/22a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -8594,6 +8596,7 @@ if(m&&m.t==='ffend'){try{
  const bAir=pl=>{const s=S(pl),i=P.indexOf(pl);if(!s.sl.length||!B.live||B.svc||B.hitter<0||phase!=='rally'||(i&1)===(B.hitter&1))return;if(NET&&NET.ok&&(NET.multi||pl!==P[0]))return;
   const q0=B.pos;if(!q0||q0.y>CHC.bH||q0.z*pl.side<=0)return;const again=B.bpTr&&B.traj===B.bpTr;let bi=-1,bd=CHC.bR;s.sl.forEach((q,k)=>{if(again&&T-(q.t||T)<CHC.bAgeT)return;const d=Math.hypot(q.x-q0.x,q.z-q0.z);if(d<bd){bd=d;bi=k;}});if(bi<0)return;
   const t0=s.sl[bi].t;s.sl.splice(bi,1);s.cut=s.sl.length;slOn(pl);slSend(pl);bPopDo(i,pl,s,{x:q0.x,y:Math.max(0.25,q0.y),z:q0.z},t0);};
+ window.chHome=pl=>{const s=pl&&pl.chS;if(!s)return;s.heat=s.lv=s.j=s.burnt=s.cut=s.spk=s.thk=0;s.sl=[];slOff(pl);};   // ホームに戻った時：焼き加減・肉汁・置いた輪切りを消す
  G.tick=function(pl){O.tick(pl);const s=S(pl);if(!B.live&&phase!=='rally'){if(s.heat||s.j||s.sl.length||s.burnt||s.cut){s.heat=0;s.j=0;s.burnt=0;s.lv=0;s.cut=0;s.spk=0;s.thk=0;slOff(pl);s.sl=[];}}
   /* ボロニア：輪切りは拾えない。コートに置けるのは同時に bMax 枚まで、跳ね上げに使った分はまた置ける */
   else if(cid(pl)===4&&s.sl.length&&mineB(pl)){bAir(pl);}};
