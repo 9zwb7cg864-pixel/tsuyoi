@@ -20,6 +20,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(HERE, '../../sausage-smash');
 const [mode = 'check', key = 'sausage_santa', glbDir0 = GAME, outDir = '/tmp/skin-shots', tag = ''] = process.argv.slice(2);
 const glbDir = path.resolve(glbDir0);
+const formalThumb = mode === 'thumb' && key === 'sausage_montsuki';
 const ch = key.split('_')[0];
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -69,8 +70,17 @@ await pg.evaluate(() => {
       const R = P[0].rig, keep = new Set([R.sau.m, R.sau.o, R.rhead, R.shaft && R.shaft.g, R.sau.hat].filter(Boolean));
       const hid = [];
       for (const o of s.children) if (o.visible && !keep.has(o) && !o.isLight) { o.visible = false; hid.push(o); }
-      const bg = s.background, fog = s.fog; s.background = new THREE.Color(window.__ONLY); s.fog = null;
-      r0(s, c);
+      const bg = s.background, fog = s.fog; s.fog = null;
+      if (window.__ONLY === 'transparent') {
+        // ガットの半透明部分にも背景色を残さない。
+        const out = window.__alpha || (window.__alpha = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }));
+        if (out.domElement.width !== 900) out.setSize(900, 900);
+        s.background = null;
+        out.render(s, c);
+      } else {
+        s.background = new THREE.Color(window.__ONLY);
+        r0(s, c);
+      }
       hid.forEach(o => o.visible = true); s.background = bg; s.fog = fog; return;
     }
     r0(s, c);
@@ -79,7 +89,7 @@ await pg.evaluate(() => {
 const shot = async (view, only) => {
   await pg.evaluate(([v, o]) => { window.__VIEW = v; window.__ONLY = o; }, [view, only || null]);
   await pg.waitForTimeout(350);
-  const url = await pg.evaluate(() => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); });   // 描いてすぐ読む（preserveDrawingBufferが無いので）
+  const url = await pg.evaluate(() => { renderer.render(scene, camera); return (window.__alpha || renderer).domElement.toDataURL('image/png'); });   // 描いてすぐ読む（preserveDrawingBufferが無いので）
   return Buffer.from(url.split(',')[1], 'base64');
 };
 
@@ -124,12 +134,13 @@ if (mode === 'spin') {
   await wear(key);
   const G = '#ff00ff';   // マゼンタで抜く（緑だとラケットのふちまで抜けた）
   const raw = path.join(tmp, 'g.png');
-  fs.writeFileSync(raw, await shot({ yaw: -10, d: 5.4, y: 1.25, ly: 0.8, fov: 26 }, G));
+  const pose = formalThumb ? { yaw: 9, d: 5.8, y: .88, ly: .73, fov: 26 } : { yaw: -10, d: 5.4, y: 1.25, ly: 0.8, fov: 26 };
+  fs.writeFileSync(raw, await shot(pose, formalThumb ? 'transparent' : G));
   // 背景色を抜いて、まわりを切って正方形に
   for (const [name, px] of [[`cos_${key}.webp`, 160], [`cos_${key}_big.webp`, 480]]) {
     const out = path.join(outDir, name);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-vf',
-      `colorkey=0xff00ff:0.28:0.06,crop=640:640:130:110,scale=${px}:${px}:flags=lanczos`, '-c:v', 'libwebp', '-lossless', '0', '-q:v', '90', out]);
+      (formalThumb ? '' : 'colorkey=0xff00ff:0.28:0.06,') + `crop=640:640:130:110,scale=${px}:${px}:flags=lanczos`, '-c:v', 'libwebp', '-lossless', '0', '-q:v', '90', out]);
     console.log('wrote', out);
   }
 }

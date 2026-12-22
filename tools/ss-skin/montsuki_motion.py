@@ -1,4 +1,4 @@
-"""紋付袴v5専用。後ろ身頃を脇まで一枚にし、v5の背紋と波を写す。
+"""紋付袴v5専用。通常の頭、ひだの連なる袴、脇まで一枚の後ろ身頃を組み合わせる。
 
 tools/ss-skin で実行（生成時のみ追加で python3 -m pip install scipy jpeglib==1.0.2）
 mkdir -p /tmp/v5
@@ -8,7 +8,6 @@ EYECAP=1 python3 merge_parts.py /tmp/v5/m.glb tripo_part_11,tripo_part_7
 SKIN_DUMP=/tmp/v5/raw.npz python3 build_cos.py /tmp/v5/m.glb /tmp/v5/v5.glb --hakama --hakamaleg --hw 0.15 --armx 0.39 --sleeve 1 --face 0.13
 python3 montsuki_motion.py /tmp/v5/v5.glb /tmp/v5/raw.npz ../../sausage-smash/cos_sausage_montsuki.glb
 """
-import io
 import json
 import struct
 import sys
@@ -17,9 +16,11 @@ from tempfile import TemporaryDirectory
 
 import jpeglib
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
+from scipy.sparse.csgraph import connected_components
+from scipy.sparse import csr_matrix
 from scipy.ndimage import distance_transform_edt, map_coordinates
-from build_cos import load_glb, write_glb, smooth_normals, EL, WR
+from build_cos import load_glb, write_glb, smooth_normals, EL, WR, BASE
 
 src, dump, dst = sys.argv[1:]
 a, faces, _ = load_glb(src)
@@ -43,12 +44,12 @@ tri = raw['I']
 tri = tri[(coat | pants)[tri[:, 0]]]
 n = a['NORMAL'].copy()
 n[cloth] = smooth_normals(p, tri, 12)[cloth]
-# 頭と襟を一緒に下げ、顔の縦横比を保つ。足・手はゲームの関節に合わせる。
+# v5 の襟を元の基準位置に合わせる。足・手はゲームの関節に合わせる。
 dy = p[:, 1].max() - 1
 p[(u < 4096) & ~hands, 1] -= dy
 rows = np.column_stack((p, n, uv))
-# game.html の montsukiStep と共通。30 背中、43 前身頃、31/32 袖、33/34 袴、
-# 35/36 手袋、37 頭、38 襟・腰板・飾り、39/40 袴のひだ、41/42 袖山。1〜10は従来の手足。
+# game.html の montsukiStep と共通。30 背中、43 前身頃、31/32 袖、33 袴、
+# 35/36 手袋、37 頭、38 襟・腰板・飾り、41/42 袖山。1〜10は従来の手足。
 vertices, indices, cache = [], [], {}
 dark = (0.002, 0.002)  # アトラスの黒地
 lining_uv = (.11169434, .5116272)  # v5の背紋の下の黒地
@@ -107,30 +108,32 @@ for f in tri:
             if not poly:
                 break
         polygon(poly, 30)
-    elif raw['P'][f, 1].min() >= .10:  # 元の靴・脚を除く
-        for i, side in enumerate((-1, 1)):
-            polygon(clip(poly, 0, side, 33+i, (.22, .02)), 33+i)
+    elif p[f, 1].max() >= .324:
+        polygon(poly, 33)  # 腰板のみ後で切り出す
 
 for f in faces:
     j = f[0]
     if coat[j] or pants[j]:
         continue
-    if u[j] >= 4096:
-        if p[f, 1].max() > .075:
-            continue
-        bone = 9 + int(p[f, 0].mean() > 0)
+    if u[j] >= 4096 or head[j]:
+        continue
     elif hands[j]:
         side = np.sign(p[j, 0])
         bone = 35 + int(side > 0)
         polygon(clip(list(rows[f]), side*.36, side, bone, (.675, -.06)), bone)
         continue
-    elif head[j]:
-        bone = 37
     elif p[f, 1].max() < .08 or abs(p[j, 0]) > .25:
         continue  # 靴と手首の小片
     else:
         bone = 38
     polygon(rows[f], bone)
+
+native, nf, skin = load_glb(BASE)
+assert skin.size == (1024, 1024)
+# 靴・頭と同じ原画から手足の無地を採る。
+shade = np.asarray(skin.resize((128, 128)), float)
+sy, sx = np.unravel_index(np.linalg.norm(shade-[75, 37, 24], axis=2).argmin(), (128, 128))
+plain = ((2052+sx*8)/3072, (4+sy*8)/2048)
 
 # 袖・袴の内側から手首・足首まで、無地の手足を関節ごとに重ねる。
 for i, side in enumerate((-1, 1)):
@@ -151,14 +154,12 @@ for i, side in enumerate((-1, 1)):
             ring = []
             for angle in np.arange(10) * np.pi / 5:
                 normal = e*np.cos(angle) + np.cross(d, e)*np.sin(angle)
-                ring.append(np.r_[center + normal*radius*scale, d*tip if tip else normal, .79628, .20338])
+                ring.append(np.r_[center + normal*radius*scale, d*tip if tip else normal, *plain])
             rings.append(ring)
         for low, high in zip(rings, rings[1:]):
             for k in range(10):
                 polygon([low[k-1], low[k], high[k], high[k-1]], bone)
 
-# 同じ柄の面を伸ばさずに、重なりの深さで丈を変える。
-# 39/40は袴の内側のヒダ。41/42は腕と回る袖山、31/32は下に垂れるたもと。
 def cut_plane(poly, value, above, axis=1):
     out = []
     for r, s in zip(poly, poly[1:] + poly[:1]):
@@ -207,24 +208,8 @@ for ids in triangles:
             r[0] += (np.sign(r[0]) * .225 - r[0]) * w * .18
             r[2] += (-.018 - r[2]) * w * .22
         polygon(tail, bone)
-    elif bone in (33, 34):
-        # 腰板は胴に残し、左右に開く脚の付け根を隠す。
-        cx = -.071 if bone == 33 else .071
+    elif bone == 33:
         polygon(cut_plane(poly, .324, True), 38)
-        outer = cut_plane(cut_plane(poly, .349, False), .12, True)
-        for r in outer:
-            w = .87 + .13 * np.clip((r[1] - .12) / .15, 0, 1)
-            r[0] = (r[0]-cx)*w + cx
-            r[2] = (r[2]-.023)*w*.87 + .023
-            r[3:6] *= np.clip((r[1]-.12)/.075, 0, 1)
-        polygon(outer, bone)
-        pleat = cut_plane(poly, .348, False)
-        for r in pleat:
-            w = .91 + .035 * np.clip((r[1] - .10) / .20, 0, 1)
-            r[0] = (r[0]-cx)*w + cx
-            r[2] = (r[2]-.023)*w*.87 + .023
-            r[3:6] *= np.clip((.245-r[1])/.10, 0, 1)
-        polygon(pleat, bone + 6)
     else:
         polygon(poly, bone)
 
@@ -233,9 +218,9 @@ for ids in triangles:
 def back_panel():
     # 肩から裾の断面。高さ、半幅、背中心の奥行き、脇の奥行き。
     profile = np.array([
-        [.713, .116, -.067, -.003],
-        [.676, .145, -.093,  .019],
-        [.617, .151, -.114,  .033],
+        [.713, .116, -.134, -.003],
+        [.676, .145, -.137,  .019],
+        [.617, .151, -.141,  .033],
         [.535, .157, -.144,  .045],
         [.440, .164, -.159,  .058],
         [.351, .174, -.181,  .061],
@@ -287,8 +272,8 @@ back_panel()
 
 # 大きく前屈して背中が浮いた時も、脇と股の奥に向こう側の景色が透けないようにする。
 last = []
-for y, width, depth, z in [(.68, .082, .04, .006), (.56, .106, .05, .012), (.37, .108, .066, .012),
-                           (.29, .097, .062, .012), (.255, .056, .045, .01), (.249, 0, 0, .01)]:
+for y, width, depth, z in [(.54, .063, .038, .0), (.47, .098, .05, .012), (.37, .108, .066, .012),
+                           (.334, .070, .040, .012), (.326, 0, 0, .01)]:
     ring = [np.array([width*np.cos(a), y, z+depth*np.sin(a), 0, 0, 0, *dark])
             for a in np.arange(16)*np.pi/8]
     if last:
@@ -296,7 +281,83 @@ for y, width, depth, z in [(.68, .082, .04, .006), (.56, .106, .05, .012), (.37,
             polygon([last[j-1], last[j], ring[j], ring[j-1]], 38)
     last = ring
 
+# 胴と結び目は通常のソーセージの原寸・原色。肩につながる腕は連結成分で除く。
+np0 = native['POSITION']
+q, rev = np.unique(np0.round(5), axis=0, return_inverse=True)
+ix = rev.ravel()[nf]
+graph = csr_matrix((np.ones(ix.size), (ix.ravel(), np.roll(ix, 1, axis=1).ravel())), shape=(len(q), len(q)))
+count, component = connected_components(graph, directed=False)
+radius = np.zeros(count)
+np.maximum.at(radius, component, abs(q[:, 0]))
+skin_uv = (native['TEXCOORD_0']*1024+[2048, 0])/[3072, 2048]
+native_rows = np.column_stack((np0, native['NORMAL'], skin_uv))
+for f, central in zip(nf, radius[component[ix[:, 0]]] < .12):
+    if central and np0[f, 1].max() > .546:
+        poly = cut_plane(list(native_rows[f]), .546, True)
+        polygon(poly, 37)
+    elif np0[f, 1].max() < .075:
+        polygon(native_rows[f], 9 + int(np0[f, 0].mean() > 0))
+
+# ひだ1本を谷・山・表・山・谷の順に並べる。谷の両岸は同位置でUVだけ分ける。
+# game.html の montsukiStep と同じ行順。試着など静止状態でも一枚の袴になる。
+start = len(vertices)
+for row, t in enumerate(np.linspace(0, 1, 9)):
+    for pleat in range(24):
+        for k, phase in enumerate([0, .18, .5, .88, 1]):
+            a0 = ((pleat+phase) % 24)*np.pi/12
+            x, z = np.sin(a0), np.cos(a0)
+            fold = [-.009, .002, .005, .002, -.009][k]
+            j = len(vertices)
+            vertices.append((x*(.10+.073*t+fold), .355-.262*t, .015+z*(.082+.048*t+fold),
+                             x, -.25*t, z, (1648+(phase-.5)*(31+24*t))/3072,
+                             [846, 1040, 1130, 1030, 846][k]/2048, 33))
+            if row and k:
+                indices.extend([(j-121, j-1, j), (j-121, j, j-120)])
+assert len(vertices)-start == 1080
+# 裾を内側へ折る。下から見たときに縁が途切れないようにする。
+for j in range(120):
+    x, y, z, nx, ny, nz = vertices[start+960+j][:6]
+    for h, inset in [(0, 0), (-.006, .003), (.012, .024)]:
+        i = len(vertices)
+        vertices.append((x-inset*nx, y+h, z-inset*nz, 0, 0, 0, *lining_uv, 33))
+        if j % 5 and inset:
+            indices.extend([(i-4, i-3, i), (i-4, i, i-1)])
+# 白い半襟を首の前に沿わせ、Vの下端を着物の衿に収める。
+iy, ix = np.unravel_index(shade.min(2).argmax(), (128, 128))
+ivory = ((2052+ix*8)/3072, (4+iy*8)/2048)
+for side in (-1, 1):
+    prev = None
+    for a0 in np.linspace(0, 1, 11):
+        x0 = side*.089*a0
+        y0 = .616+.092*a0
+        z0 = .139-.078*a0*a0
+        band = [np.array([x0+side*dx, y0-dy, z0+dz, 0, 0, 0, *color])
+                for dx, dy, dz, color in [(0, 0, 0, ivory), (.004, .006, .001, ivory),
+                                          (.004, .006, .001, lining_uv), (.012, .033, .002, lining_uv)]]
+        if prev:
+            for k in [0, 2]:
+                polygon([prev[k], prev[k+1], band[k+1], band[k]], 38)
+        prev = band
+# 両方の衿の重なり。旧モデルで頭部の色が焼き込まれていた下襟を黒い衿で覆う。
+for i, side in enumerate((-1, 1)):
+    prev = None
+    for t in np.linspace(-.24, 1, 12):
+        z0 = .136-.078*t*t + .001*i
+        x0 = side*.089*t
+        y0 = .616+.092*t
+        edge = [np.array([x0+side*dx, y0-dy, z0, 0, 0, 0, *lining_uv])
+                for dx, dy in [(.004, .008), (.025, .044)]]
+        if prev:
+            polygon([*prev, *edge[::-1]], 38)
+        prev = edge
 vtx = np.asarray(vertices)
+# 襟の前を下げ、通常の目の輪郭を出す。脇・背中と袖は元の位置を保つ。
+x, y, z = vtx[:, :3].T
+front = (np.arange(len(vtx)) < start) * np.isin(vtx[:, 8], [38, 43]) * np.clip((z+.016)/.10, 0, 1) * np.clip((.14-abs(x))/.054, 0, 1)
+y -= .062 * front * np.clip((y-.39)/.35, 0, 1)
+neck = (vtx[:, 8] == 37) * np.clip((.70-y)/.092, 0, 1)
+x *= 1-.42*neck
+z *= 1-.59*neck
 # 出力精度で面積がほぼゼロになる切り口の三角形を除く。
 indices = np.asarray(indices)
 xyz = vtx[:, :3].astype(np.float32).astype(float)
@@ -304,15 +365,19 @@ va, vb, vc = xyz[indices].transpose(1, 0, 2)
 area2 = np.linalg.norm(np.cross(vb-va, vc-va), axis=1)
 cut_coat = np.isin(vtx[indices[:, 0], 8], [30, 43])
 indices = indices[~cut_coat | (area2 > 1e-12)]
-assert set(range(30, 44)).issubset(vtx[:, 8])
+assert (set(range(30, 44)) - {34, 39, 40}).issubset(vtx[:, 8])
 assert np.isfinite(vtx).all() and vtx[:, 1].max() == 1 and vtx[:, 1].min() == 0
-# 袖と胴、袴の左右など別々に動く部分をつなぐ面は作らない。
+# 袖と胴、袴と足など別々に動く部分をつなぐ面は作らない。
 assert np.all(np.ptp(vtx[indices, 8], axis=1) == 0)
+# ゲームはこの連続した領域だけを足首に合わせて更新する。
+assert np.array_equal(np.flatnonzero(vtx[:, 8] == 33), np.arange(start, start+1440))
+grid = vtx[start:start+1080, :3].reshape(9, 24, 5, 3)
+assert np.array_equal(grid[:, :, -1], np.roll(grid[:, :, 0], -1, axis=1))
 
 
 def back_texture():
     # v5 の背中の模様を正面投影で一枚に展開する。元のUVの継ぎ目は新しい面に持ち込まない。
-    atlas = np.array(Image.open(io.BytesIO(jpg)))
+    atlas = raw['img']
     w, h = 464, 840
     depth = np.full((h, w), 1.)
     coords = np.zeros((h, w, 2))
@@ -337,7 +402,7 @@ def back_texture():
         take = (weights.min(2) >= -1e-8) & (z < depth[y, x])
         depth[y[take], x[take]] = z[take]
         coords[y[take], x[take]] = weights[take] @ uv[face]
-    sample = (coords * [atlas.shape[1], atlas.shape[0]] - .5).transpose(2, 0, 1)[::-1]
+    sample = (coords * [6144, 4096] - .5).transpose(2, 0, 1)[::-1]
     colors = np.stack([map_coordinates(c, sample, order=1) for c in atlas.transpose(2, 0, 1)], axis=2)
     # 元のメッシュに面がない箇所は反対側の生地を優先し、残りは近傍から写す。
     holes = depth > -.01
@@ -345,15 +410,16 @@ def back_texture():
     colors[mirror] = colors[:, ::-1][mirror]
     gaps = holes & ~mirror
     colors = colors[tuple(distance_transform_edt(gaps, return_distances=False, return_indices=True))]
-    # 左右の脇には同じ生地を折り返す。既存の顔や着物の画素は変更しない。
-    assert atlas.shape == (2048, 3072, 3)
+    # 左右の脇には同じ生地を折り返す。
+    assert atlas.shape == (4096, 4096, 3)
     assert not np.any((uv[:, 0] > 2/3) & (uv[:, 1] > .51))
     # 脇の端にわずかに写り込んだ袖の松が折り返しで二重にならないようにする。
     for edge in (colors, colors[:, ::-1]):
         edge[355:560, :36] = edge[355:560, 71:35:-1]
+    colors = np.asarray(Image.fromarray(colors).filter(ImageFilter.UnsharpMask(2, 110, 3)))
     patch = np.pad(colors, ((0, 0), (120, 120), (0, 0)), mode='reflect')
-    # v5 の空き領域だけを JPEG のブロック単位で差し替える。
-    # 顔と既存の衣装の係数は再圧縮せず、サイズも 3072×2048 のまま。
+    # 背中・通常モデル・縞の領域だけを JPEG のブロック単位で差し替える。
+    # 残りの羽織や袖は再圧縮せず、サイズも 3072×2048 のまま。
     with TemporaryDirectory() as tmp:
         src = Path(tmp) / 'v5.jpg'
         part = Path(tmp) / 'back.jpg'
@@ -362,13 +428,19 @@ def back_texture():
         base = jpeglib.read_dct(str(src))
         assert np.array_equal(base.samp_factor, [[2, 2], [1, 1], [1, 1]])
         patch = np.pad(patch, ((16, 24), (24, 24), (0, 0)), mode='edge')
-        Image.fromarray(patch).save(part, qtables=base.qt.reshape(2, 64).tolist(), subsampling=2)
-        tile = jpeglib.read_dct(str(part))
-        assert np.array_equal(base.qt, tile.qt)
-        for channel, block in [('Y', 8), ('Cb', 16), ('Cr', 16)]:
-            y, x = 1088//block, 2160//block
-            piece = getattr(tile, channel)
-            getattr(base, channel)[y:y+piece.shape[0], x:x+piece.shape[1]] = piece
+        # v5 正面の銀糸と黒地を一周期採り、谷の陰から山の光までを縦に格納。
+        stripe = atlas[1300, 3072:3136].astype(float)
+        weave = np.tile(stripe, (1, 11, 1))
+        weave = (weave * np.linspace(.32, 1.13, 416)[:, None, None]).clip(0, 255).astype('uint8')
+        for left, top, image in [(2160, 1088, Image.fromarray(patch)), (2048, 0, skin),
+                                 (1296, 800, Image.fromarray(weave))]:
+            image.save(part, qtables=base.qt.reshape(2, 64).tolist(), subsampling=2)
+            tile = jpeglib.read_dct(str(part))
+            assert np.array_equal(base.qt, tile.qt)
+            for channel, block in [('Y', 8), ('Cb', 16), ('Cr', 16)]:
+                y, x = top//block, left//block
+                piece = getattr(tile, channel)
+                getattr(base, channel)[y:y+piece.shape[0], x:x+piece.shape[1]] = piece
         base.write_dct(str(out))
         return out.read_bytes()
 

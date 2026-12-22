@@ -33,7 +33,7 @@ export async function measure(pg, before, count) {
         const [x,y,z]=gram(m.P0,i,j,k), det=x*y-z*z;
         if (det <= 0) continue; // 元の面積ゼロ
         const u=m.UV[a*2]*6144, v=m.UV[a*2+1]*4096;
-        // 袴の腰板は飾りと一緒に動く。袖山・内側のひだと切り口の裏地も含める。
+        // 袴の腰板は飾りと一緒に動く。袖山・裾の折り返しと切り口の裏地も含める。
         const atlasCloth=(u<2560 && v<2560) || (u>=2560 && u<4096 && v<1536);
         const cloth=m.montsuki ? (m.BN[a]>=30 && m.BN[a]<=34) ||
           (m.BN[a]>=39 && m.BN[a]<=44) || (m.BN[a]===38 && atlasCloth) : atlasCloth;
@@ -62,13 +62,38 @@ export async function measure(pg, before, count) {
         result: () => ({ all: report(all,ai), cloth: report(cloth,ci) })
       };
     }
+    // 袴は面が開く分だけUVも広がる。面の伸びとは別に、実際の縞の横幅を
+    // 各段の布に沿って測る。隣のひだとの境界は同位置、別UV。
+    const loop=current.hem[33];
+    const widths=new Float64Array(n*9*24*4);
+    let wi=0, gap=0;
+    function measurePleats({pos,m}) {
+      const uv=m.geometry.attributes.uv;
+      for(let row=0;row<9;row++)for(let j=0;j<120;j++){
+        const a=loop[120*row+j], b=loop[120*row+(j+1)%120];
+        const distance=Math.hypot(pos[a]-pos[b],pos[a+1]-pos[b+1],pos[a+2]-pos[b+2]);
+        if(j%5===4){
+          gap=Math.max(gap,distance);
+        }else{
+          const pixels=(uv.getX(b/3)-uv.getX(a/3))*3072;
+          if(!(pixels>0))throw Error('袴のUVの順序が不正です');
+          widths[wi++]=distance*2800/(pixels*SAU.S);
+        }
+      }
+    }
     const a=meter(old), b=meter(current);
     window.measureFrame = () => {
       if (!ready || P[0].rig.sau.M!==current) throw Error('試合の姿勢が取得できません');
       a.add(previous.sau.pos);
       b.add(P[0].rig.sau.pos);
+      measurePleats(P[0].rig.sau);
       ready=false;
     };
-    window.stretchReport = () => ({ frames:n, before:a.result(), after:b.result() });
+    window.stretchReport = () => {
+      if(wi!==widths.length || !Number.isFinite(gap))throw Error('袴の測定に失敗しました');
+      widths.sort();
+      return { frames:n, before:a.result(), after:b.result(), maxSeamGap:gap,
+        stripePitch:{min:widths[0],p95:widths[Math.ceil(wi*.95)-1],max:widths[wi-1]} };
+    };
   }, count);
 }
