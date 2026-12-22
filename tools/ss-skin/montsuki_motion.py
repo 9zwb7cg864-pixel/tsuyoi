@@ -303,23 +303,30 @@ for f, central in zip(nf, radius[component[ix[:, 0]]] < .12):
 start = len(vertices)
 for row, t in enumerate(np.linspace(0, 1, 9)):
     for pleat in range(24):
-        for k, phase in enumerate([0, .18, .5, .88, 1]):
+        # 深い主ひだと浅い返しを交互に配し、左右で折りの向きを反転。
+        side = pleat if pleat < 12 else 23-pleat
+        deep = side % 2 == 0
+        for k, phase in enumerate([0, .16, .52, .84, 1]):
             a0 = ((pleat+phase) % 24)*np.pi/12
             x, z = np.sin(a0), np.cos(a0)
-            fold = [-.009, .002, .005, .002, -.009][k]
+            ridge = k if pleat < 12 else 4-k
+            fold = ([-.016, .012, .009, .003, -.016] if deep else
+                    [-.016, -.002, .002, .006, -.016])[ridge] * (.42+.58*t)
+            light = ([0, 1, .82, .54, 0] if deep else [0, .28, .44, .68, 0])[ridge]
+            light *= .64 + .36*min(1, t*2.5)
             j = len(vertices)
             vertices.append((x*(.10+.073*t+fold), .355-.262*t, .015+z*(.082+.048*t+fold),
                              x, -.25*t, z, (1648+(phase-.5)*(31+24*t))/3072,
-                             [846, 1040, 1130, 1030, 846][k]/2048, 33))
+                             (824+light*360)/2048, 33))
             if row and k:
                 indices.extend([(j-121, j-1, j), (j-121, j, j-120)])
 assert len(vertices)-start == 1080
 # 裾を内側へ折る。下から見たときに縁が途切れないようにする。
 for j in range(120):
     x, y, z, nx, ny, nz = vertices[start+960+j][:6]
-    for h, inset in [(0, 0), (-.006, .003), (.012, .024)]:
+    for h, inset in [(0, 0), (-.011, .001), (.012, .024)]:
         i = len(vertices)
-        vertices.append((x-inset*nx, y+h, z-inset*nz, 0, 0, 0, *lining_uv, 33))
+        vertices.append((x-inset*nx, y+h, z-inset*nz, 0, 0, 0, 1968/3072, 832/2048, 33))
         if j % 5 and inset:
             indices.extend([(i-4, i-3, i), (i-4, i, i-1)])
 # 白い半襟を首の前に沿わせ、Vの下端を着物の衿に収める。
@@ -350,6 +357,50 @@ for i, side in enumerate((-1, 1)):
         if prev:
             polygon([*prev, *edge[::-1]], 38)
         prev = edge
+# 袴紐と腰板。羽織紐の房の下に平たい十文字を結び、縁だけ金糸で拾う。
+# 縞のタイルの右端に帯の色見本を確保する。
+silk = [(18, 17, 26), (41, 42, 53), (78, 80, 89), (151, 151, 148),
+        (193, 149, 74), (251, 217, 146), (101, 67, 36)]
+def silk_face(points, color):
+    polygon([np.array([*p, 0, 0, 0, 1968/3072, (832+48*color)/2048]) for p in points], 38)
+
+
+def ribbon(path, half, colors):
+    # 幅方向に折ってから曲げる。斜めから見ても結び目に厚みを残す。
+    prev = None
+    for i, (x, y, z) in enumerate(path):
+        dx, dy = np.subtract(path[min(i+1, len(path)-1)][:2], path[max(i-1, 0)][:2])
+        scale = half/np.hypot(dx, dy)
+        band = [(x-dy*scale*u, y+dx*scale*u, z+h)
+                for u, h in [(-1, -.003), (-.82, 0), (.20, .002), (.76, .001), (1, -.002)]]
+        if prev:
+            for j, tone in enumerate(colors):
+                silk_face([prev[j], prev[j+1], band[j+1], band[j]], tone)
+        prev = band
+
+
+# 腰板は背の内側に収める。左右の帯は腰骨に沿って前に回す。
+for side in [-1, 1]:
+    prev = None
+    for a0 in np.linspace(0, np.pi, 25):
+        x0, z0 = side*.116*np.sin(a0), .012+.121*np.cos(a0)
+        rise = .048*max(0, -np.cos(a0))**5
+        band = [(x0, y+h*rise, z0) for y, h in
+                [(.317, 0), (.323, 0), (.330, 0), (.345, 0), (.352, 0), (.36, 1), (.365, 1)]]
+        if prev:
+            for j, tone in enumerate([0, 2, 1, 2, 1, 3]):
+                silk_face([prev[j], prev[j+1], band[j+1], band[j]], tone)
+        prev = band
+    ribbon([(side*x, y, z) for x, y, z in
+            [(.077, .355, .106), (.048, .343, .135), (.019, .338, .148), (0, .337, .15)]],
+           .011, [0, 2, 1, 4])
+    ribbon([(0, .337, .151), (side*.026, .321, .158), (side*.046, .296, .16)],
+           .010, [0, 1, 2, 3])
+ribbon([(-.043, .342, .154), (-.034, .34, .165), (0, .337, .161),
+        (.034, .34, .165), (.043, .342, .154)], .012, [0, 2, 3, 1])
+ribbon([(0, .321, .161), (0, .327, .172), (0, .347, .172), (0, .352, .16)],
+       .010, [6, 4, 5, 6])
+
 vtx = np.asarray(vertices)
 # 襟の前を下げ、通常の目の輪郭を出す。脇・背中と袖は元の位置を保つ。
 x, y, z = vtx[:, :3].T
@@ -431,7 +482,12 @@ def back_texture():
         # v5 正面の銀糸と黒地を一周期採り、谷の陰から山の光までを縦に格納。
         stripe = atlas[1300, 3072:3136].astype(float)
         weave = np.tile(stripe, (1, 11, 1))
-        weave = (weave * np.linspace(.32, 1.13, 416)[:, None, None]).clip(0, 255).astype('uint8')
+        # 谷の紺墨、面の中間色、山の銀の三段を近い距離では細くつなぐ。
+        light = np.interp(np.arange(416), [0, 52, 96, 157, 176, 256, 278, 355, 381],
+                          [.12, .14, .29, .34, .52, .59, .87, .97, 1.18])[:, None, None]
+        weave = (weave*light + [3, 4, 8] + light*[14, 15, 16]).clip(0, 255).astype('uint8')
+        for i, color in enumerate(silk):
+            weave[8+i*48:56+i*48, -64:] = color
         for left, top, image in [(2160, 1088, Image.fromarray(patch)), (2048, 0, skin),
                                  (1296, 800, Image.fromarray(weave))]:
             image.save(part, qtables=base.qt.reshape(2, 64).tolist(), subsampling=2)
