@@ -6167,6 +6167,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   let j={};try{j=await r.json();}catch(e){return {_s:0,err:'net'};}j._s=r.status;
   try{const sn=+(j.tnow||(j.xmas&&j.xmas.now));if(sn>0&&window.ssNowSet)ssNowSet(sn*1000);}catch(e){}   // サーバーの時計に合わせる（12/19。日付で決まる物を端末の日付に左右されないようにする）。tnow が無いサーバーの間は、イベントの表示用の時刻で合わせる
   // 起動・保存の再同期を含め、購入の反映前に始めた me は残高やパスを巻き戻さない。
+  if(a==='me'&&r.status===401&&j.err==='out'&&account&&account===A){outGo(account);return j;}   // 外された端末（12/22）：どの me で知っても同じ扱い
   if(a==='me'&&(epoch!==iapEpoch||account!==A))return {_s:0,err:'superseded'};
   if(a==='me'&&j.lunch)lxReceive(account,j.lunch);
   try{const P2=a==='rff'?j.rateProt:j.prot;if(P2&&typeof P2==='object')window.__protObj={s:P2.s|0,d:P2.d|0};}catch(e){}   // 調整の後のレート保護の残り（12/19）
@@ -6349,6 +6350,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   setTimeout(()=>{try{if(typeof phase!=='undefined'&&phase!=='menu')return;modal('<div class="uo3" style="font-size:18px;text-align:center">前に遊んだことがある人へ</div><div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:center;white-space:normal;margin-top:6px">ホーム画面のアイコンは、Safari とはデータの置き場が別です。Safari で遊んだデータは、消えずに Safari の方に残っています。<br>ログインするか、Safari の「引き継ぎ・連携」でコードを出してここに入れると、前のデータで遊べます。</div><div style="display:flex;flex-direction:column;align-items:center">'+btn('ログイン・引き継ぎ','hikitsugi','ub',240,44,15)+btn('はじめて遊ぶ','x','ugy',240,36,14)+'</div>',380);}catch(e){}},2500);}
  function migNote(){let n='';try{n=sessionStorage.getItem('ssMigNote')||'';sessionStorage.removeItem('ssMigNote');}catch(e){}const m=n.match(/^(keep|swap):(\d+)$/);if(!m)return;
   setTimeout(()=>toast('古いアドレスのデータ（Lv'+m[2]+'）は「引き継ぎ・連携」の「前のアカウントに戻す」から使えます'),5000);}
+ function outGo(acc){if(!acc||acc!==A||window.__outGo)return;window.__outGo=1;toast('ほかの端末からログアウトされました。この端末は初めからになります');reloading=true;window.__pfLock=1;if(APP)kcDrop(acc);try{const pv=prevList().filter(x=>x.id!==acc.id);localStorage.clear();if(pv.length)prevSave(pv);}catch(e){}setTimeout(()=>location.reload(),1800);}   // 12/22：「ほかの端末をログアウト」で外された端末は、手元のデータを残さない（鍵を外された人の手元に持ち物が残らないように）。起動の時だけでなく、復帰・見回りの me でも（call から）
  async function boot(){if(skipMode())return;
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}   // ブラウザが空きを作る時に、このサイトのデータを消さないように頼む
   if(APP){await kcLoad();
@@ -6360,7 +6362,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      return setTimeout(boot,30000);}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   const fresh=!A&&!((typeof PRF!=='undefined'&&PRF.games)|0);migNote();
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lxReceive(A,j.lunch);xmSync();lastSave='';push(true);}
-  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401&&j.err==='out'){toast('ほかの端末からログアウトされました。この端末は初めからになります');reloading=true;window.__pfLock=1;if(APP)kcDrop(A);try{const pv=prevList().filter(x=>x.id!==A.id);localStorage.clear();if(pv.length)prevSave(pv);}catch(e){}setTimeout(()=>location.reload(),1800);return;}   // 12/22：「ほかの端末をログアウト」で外された端末は、手元のデータを残さない（鍵を外された人の手元に持ち物が残らないように）
+  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401&&j.err==='out'){outGo(A);return;}   // 12/22：「ほかの端末をログアウト」で外された端末は、手元のデータを残さない（鍵を外された人の手元に持ち物が残らないように）
    if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   xmSync();if(pull())return;
   {const m=cutMsg(1);if(m)setTimeout(()=>{try{toast(m);}catch(e){}},1800);}   // 増えすぎ止めで通らなかった分があって読み込み直した：開き直した後にも理由を出す（12/19）
