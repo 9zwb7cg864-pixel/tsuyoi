@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=58;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=59;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3247,7 +3247,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/22d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/22e';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4964,6 +4964,7 @@ requestAnimationFrame(frame);
   '#vGr .gstr,#gGa .gstr{background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(23,10,46,.55) 6px 8px),repeating-linear-gradient(90deg,transparent 0 6px,rgba(23,10,46,.55) 6px 8px)}'+
   '#vGr .gtab{height:36px;padding:0 14px;font-size:15px}#vGr .gtab.on{background:linear-gradient(180deg,#ffe066,#ffb21f);color:'+INK+'}'+
   '#vGr .gslot{position:absolute;width:138px;height:calc((100% - 88px)/3 - 7px);box-sizing:border-box;border:3px solid '+INK+';border-radius:14px;box-shadow:0 4px 0 '+INK+';display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:4px;overflow:hidden}#vGr .gslot img{position:absolute;left:47px;top:15px;width:42px;height:42px;filter:drop-shadow(0 0 2px rgba(255,255,255,.85))}#vGr .gslot .lb{position:absolute;left:0;top:0;padding:0 7px;font-size:10px;line-height:16px;background:'+INK+';color:#fff;border-radius:0 0 9px 0}'+
+  '#vGr .pi{position:relative;width:32px;height:32px;flex:none;border:2px solid '+INK+';border-radius:9px;background:rgba(23,10,46,.45);overflow:hidden}#vGr .pi>span{position:absolute;left:0;top:0;width:78px;height:70px;transform:scale(.36);transform-origin:0 0}#vGr .pi .no{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:44px;line-height:46px;opacity:.6}#vGr .pf{width:42px;height:42px;flex:none;border:2.5px solid '+INK+';border-radius:12px;background:#2a1260;overflow:hidden;display:flex;align-items:center;justify-content:center}#vGr .pf img{width:100%;height:100%;object-fit:contain}'+
   '#vGr .gslot .gic{left:50px;top:17px;width:38px!important;height:38px!important;font-size:20px!important}'+
   '#vGr .scard{flex:1;min-width:0;border-radius:12px;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}#vGr .scard .sbar i{height:9px;border-width:1.5px;border-radius:3px}#vGr .scard .sbtn{width:34px;height:28px;font-size:18px}'+
   '#vGr .srow{display:flex;align-items:center;gap:10px;height:46px}#vGr .sbar{flex:1;display:flex;gap:3px}#vGr .sbar i{flex:1;height:16px;border:2px solid '+INK+';border-radius:4px;background:#1a0d33}'+
@@ -5705,6 +5706,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     '<span style="flex:1"></span><div class="up ud uc" id="gCoin" style="height:36px;padding:0 12px 0 7px;gap:6px;border-radius:18px;font-size:16px"><i class="ucn"></i><span class="uo2 uco">0</span></div>'+
     '</div>'+
    '<div class="ua" id="gRow" style="left:calc(max(14px,var(--sal)) + 324px);right:max(14px,var(--sar));top:110px;height:40px;display:flex;align-items:center"><span class="uo2" id="gHave" style="font-size:13px"></span><span style="flex:1"></span>'+'<div class="up ug uy uc tp" id="gGb" data-k="gacha" style="display:none;height:40px;padding:0 14px;gap:6px;font-size:16px;color:'+INK+'"><span>ガチャ</span><i class="ucn" style="width:20px;height:20px"></i><span>'+GACHA+'</span></div><div class="up uk uc tp" id="gCg" data-k="cgacha" style="display:none;height:40px;padding:0 14px;gap:6px;font-size:16px;margin-left:8px;box-shadow:0 0 12px #ff7ad9aa,0 4px 0 '+INK+'"><span class="uo2">衣装ガチャ</span></div></div>'+'<div class="ua" id="gR" style="left:calc(max(14px,var(--sal)) + 320px);right:max(14px,var(--sar));top:154px;bottom:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 4px 10px"></div>');
+  {const b=document.createElement('div');b.id='gPb';b.className='up ua ug uy uc tp uR';b.dataset.k='t:ps';b.style.cssText='top:10px;height:40px;padding:0 14px;font-size:16px;color:'+INK;b.innerHTML='<span>プリセット</span>';V.appendChild(b);}
   Y.parentNode.appendChild(V);
   {let bt=0;for(const ev of ['pointerdown','touchstart','mousedown','click'])V.addEventListener(ev,e=>{if(tab==='st'||!e.target.closest||!e.target.closest('[data-a="go:H"]'))return;e.stopPropagation();e.preventDefault();const n=Date.now();if(n-bt>500){bt=n;setTimeout(()=>{tab='st';draw();},ev==='click'?0:120);}else if(ev==='click')bt=n;},true);}
   V.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.stopPropagation();act(b.dataset.k);});
@@ -5715,7 +5717,8 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  function draw(){const I=inv(),st=tab==='st';
   for(const e of document.querySelectorAll('.uco'))e.textContent=PRF.coin;$('gM').style.display=st?'':'none';$('gL').style.display=st?'none':'flex';$('gR').style.display=st?'none':'';$('gRow').style.display=st?'none':'flex';$('gGb').style.visibility=tab==='it'?'hidden':'visible';{const cb=$('gCg');if(cb)cb.style.display=tab==='hd'&&window.ssGo()?'flex':'none';}$('gTt').textContent=st?'':KN[tab];$('gHd').style.display=st?'none':'flex';   /* 12/17：ビルドの最初の画面ではコインの行を出さない（切り欠きのあるiPhoneでスキンの枠に重なり、押しても行に吸われていた。ひろとさん「スキン欄が押しずらい」） */
   
-  const L=$('gL'),R=$('gR');
+  const L=$('gL'),R=$('gR'),ps=tab==='ps';{const a=$('gPa');if(a)a.remove();const T=$('vGr').children[1];if(T)T.textContent=ps?'プリセット':'ビルド';$('gPb').style.display=st?'':'none';const B=$('gPs');if(B)B.style.display=ps?'grid':'none';}
+  if(ps){for(const e of ['gL','gR','gRow','gHd'])$(e).style.display='none';pstDraw();return;}
   if(st){const s=I.st,left=TOTAL-s.reduce((a,b)=>a+b,0),sh=SH[I.sh.eq],gt=GT[I.gt.eq],hd=HD[I.hd.eq],rk=window.RKD&&RKD[rkEqId()];
    if(rk)slot('rk','ラケット',rk.n,rk.r,'<img src="'+rkThumb(rk.id)+'">');slot('gt','ガット',gt.n,gt.r,icon('gt',gt));slot('sh','シューズ',sh.n,sh.r,icon('sh',sh));{const ci=cosMine(chMine()),cx=ci&&COSD[ci];if(cx)slot('hd','スキン',cx.n,cosR(cx),cosIc(cx));else slot('hd','スキン',hd.n,hd.r,icon('hd',hd));}
    {const so=typeof tkMine==='function'&&tkMine()[0],sq=so&&typeof TECHS!=='undefined'&&TECHS.find(x=>x.id===so);slot('so','ソース',sq?sq.n:'なし','N',sq?'<img src="ui/sx_'+sq.id+'.webp?v=2" style="filter:none">':'<div class="uo3" style="position:absolute;top:18px;font-size:24px;opacity:.6">×</div>');$('gS_so').style.background=sq?'linear-gradient(180deg,#ff8a5a,#e0482a)':'';}
@@ -5861,7 +5864,45 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  // 埋め込みから押された時：確率の画面だけは上に重ねて出し、「もどる」で閉じる
  window.cgAct=k=>{const G=cgEl();if(k==='odds'){G.dataset.inl='1';G.style.display='flex';}return cgAct(k);};
  function msg(t){const E=$('gGb');const h=E.innerHTML;E.innerHTML='<span style="font-size:12px">'+t+'</span>';setTimeout(()=>{E.innerHTML=h;},1800);}
+ /* ---------- プリセット：キャラ・衣装・ギア・ソース・ステータスをまとめて6つまで保存する（12/22）。PRF.pst＝[null か {n:名前,ch,cs:衣装のキー,hd,st,sh,gt,it,rk,sp:予備のラケット,so:ソース}]。プロフィールと一緒にサーバーへ保存される */
+ const PSN=6,pstE=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const pstL=()=>{const L=Array.isArray(PRF.pst)?PRF.pst:[];PRF.pst=Array.from({length:PSN},(_,i)=>{const q=L[i];return q&&typeof q==='object'&&Array.isArray(q.st)&&q.st.length===5&&q.st.every(v=>v>=0&&v<=MAX)&&q.st.reduce((a,b)=>a+b,0)<=TOTAL?q:null;});return PRF.pst;};
+ const pstNow=()=>{const I=inv(),c=chMine(),ci=cosMine0(c),R=PRF.rk||{};return{ch:CHK[c],cs:ci?COSD[ci].k:'',hd:I.hd.eq|0,st:I.st.map(v=>v|0),sh:I.sh.eq|0,gt:I.gt.eq|0,it:I.it.eq|0,rk:rkEqId()|0,sp:R.sp==null?null:R.sp|0,so:(typeof tkMine==='function'&&tkMine()[0])||null};};
+ const pstSame=(a,b)=>['ch','cs','hd','sh','gt','it','rk','sp','so'].every(k=>(a[k]??'')===(b[k]??''))&&a.st.every((v,i)=>v===b.st[i]);
+ const pstPush=()=>{save();try{__spDbg.push&&__spDbg.push(true);}catch(e){}};
+ // 使う：持っている物だけ付ける（なくなった物は今のまま）。付けられなかった物があれば true
+ function pstUse(q){const I=inv();let miss=false;
+  const i=CHK.indexOf(q.ch),chOk=i===0||(i>0&&!!(PRF.ch&&PRF.ch.own&&PRF.ch.own[q.ch]));
+  if(chOk){if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};PRF.ch.eq=q.ch;const x=q.cs&&COSD.find(y=>y&&y.k===q.cs);
+   if(!q.cs||(x&&x.ch===q.ch&&cosHave(x)&&!x.wip)){if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};PRF.cos.eq=PRF.cos.eq||{};PRF.cos.eq[q.ch]=q.cs||'';}else miss=true;}else miss=true;
+  for(const k of ['sh','gt','hd','it'])if(LIST[k][q[k]]&&I[k].own[q[k]])I[k].eq=q[k];else miss=true;
+  I.st=q.st.slice();
+  const R=PRF.rk;if(R&&R.own){if((window.RKD||[])[q.rk]&&R.own[q.rk]){R.eq=q.rk;if(q.sp==null)R.sp=null;else if(R.own[q.sp]&&q.sp!==q.rk)R.sp=q.sp;else{R.sp=null;miss=true;}try{rkUse(P[0],q.rk);}catch(e){}}else miss=true;}
+  if(!q.so||TECHS.some(x=>x.id===q.so))PRF.tech=q.so?[q.so]:[];else miss=true;
+  try{bdHome();}catch(e){}pstPush();return miss;}
+ function pstDraw(){let B=$('gPs');if(!B){B=document.createElement('div');B.id='gPs';B.className='ua';B.style.cssText='left:max(14px,var(--sal));right:max(14px,var(--sar));top:60px;bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(0,270px));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;justify-content:center';$('vGr').appendChild(B);}
+  const now=pstNow(),tile=h=>'<span class="pi"><span>'+h+'</span></span>',im=u=>'<img class="gim" src="'+u+'">',SC=['#ff6b7a','#ffd23f','#7fe3ff','#7dff9a','#c08aff'];
+  B.innerHTML=pstL().map((q,i)=>{if(!q)return '<div class="up ud ucl tp" data-k="pz:'+i+'" style="gap:4px;border-style:dashed;border-color:#7a62c8;box-shadow:none"><span class="uo3" style="font-size:30px;line-height:32px;opacity:.8">＋</span><span class="uo2" style="font-size:14px">今のビルドを保存</span></div>';
+   const on=pstSame(q,now),x=q.cs&&COSD.find(y=>y&&y.k===q.cs),so=q.so&&TECHS.find(y=>y.id===q.so),it=IT[q.it]||IT[0],rk=(window.RKD||[])[q.rk];
+   return '<div class="up ug" style="display:flex;flex-direction:column;justify-content:space-between;padding:7px 9px 8px;'+(on?'border-color:#7dff9a;':'')+'">'+
+    '<div style="display:flex;align-items:center;gap:7px"><span class="pf"><img src="'+(x&&x.glb?'ui/cos_'+x.k+'.webp?v=2':'ui/ch_'+(CHK.includes(q.ch)?q.ch:'sausage')+'.webp?v=1')+'"></span><div style="flex:1;min-width:0"><div class="uo2" '+(q.n?'data-nt="1" ':'')+'style="font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(q.n?pstE(q.n):'ビルド'+(i+1))+'</div><div class="uo1" style="font-size:11px;line-height:14px;color:#ffe066;white-space:nowrap">'+grType({st:q.st})+'</div></div>'+
+     '<div class="up ud uc tp" data-k="pn:'+i+'" style="width:34px;height:30px;border-radius:9px;box-shadow:none"><span class="uo2" style="font-size:15px">✎</span></div><div class="up ud uc tp" data-k="pd:'+i+'" style="width:34px;height:30px;border-radius:9px;box-shadow:none"><span class="uo2" style="font-size:15px">×</span></div></div>'+
+    '<div style="display:flex;align-items:center;gap:4px">'+tile(rk?im(rkThumb(rk.id)):'')+tile(icon('gt',GT[q.gt]||GT[0]))+tile(icon('sh',SH[q.sh]||SH[0]))+tile(so?im('ui/sx_'+so.id+'.webp?v=2'):'<b class="uo3 no">×</b>')+tile(it.std?'<b class="uo3 no">×</b>':im('ui/it_'+it.k+'.webp?v=2'))+
+     '<span style="flex:1"></span><span style="display:flex;gap:3px;align-items:flex-end;height:30px">'+q.st.map((v,j)=>'<i style="width:7px;height:'+(3+v/MAX*27)+'px;border-radius:2px;border:1.5px solid '+INK+';background:'+SC[j]+'"></i>').join('')+'</span></div>'+
+    '<div style="display:flex;gap:8px"><div class="up '+(on?'ud':'uy')+' uc tp" data-k="pu:'+i+'" style="flex:1;height:34px;border-radius:11px;font-size:15px;'+(on?'':'color:'+INK)+'">'+(on?'<span class="uo2" style="color:#7dff9a">使用中</span>':'<span>使う</span>')+'</div>'+(on?'':'<div class="up ugy uc tp" data-k="pw:'+i+'" style="width:84px;height:34px;border-radius:11px;font-size:13px"><span class="uo2">上書き</span></div>')+'</div></div>';}).join('');}
+ // 上書きと削除は、押しまちがえても戻せるように確かめる
+ function pstAsk(t,yes,go){let G=$('gPa');if(G)G.remove();G=document.createElement('div');G.id='gPa';G.style.cssText='position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(10,4,24,.72)';
+  G.innerHTML='<div class="up ug" style="padding:18px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:88%"><div class="uo2" style="font-size:16px;text-align:center">'+t+'</div><div style="display:flex;gap:12px"><div class="up ugy uc tp" data-y="0" style="width:130px;height:42px;font-size:15px"><span class="uo2">やめる</span></div><div class="up ur uc tp" data-y="1" style="width:130px;height:42px;font-size:15px"><span class="uo2">'+yes+'</span></div></div></div>';
+  G.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-y]');if(!b&&e.target!==G)return;G.remove();if(b&&b.dataset.y==='1')go();});$('vGr').appendChild(G);}
+ function pstAct(k){const i=+k.slice(3),L=pstL(),q=L[i],set=()=>{L[i]=Object.assign({n:q?q.n:''},pstNow());pstPush();draw();cgToast('プリセットに保存しました');};
+  if(k.startsWith('pz:')){if(!q)set();return;}if(!q)return;
+  if(k.startsWith('pu:')){if(pstSame(q,pstNow()))return;const m=pstUse(q);draw();cgToast(m?'持っていないものは変えていません':'ビルドを切り替えました');return;}
+  if(k.startsWith('pw:')){pstAsk('このプリセットを、今のビルドで上書きしますか？','上書きする',set);return;}
+  if(k.startsWith('pd:')){pstAsk('このプリセットを消しますか？','消す',()=>{L[i]=null;pstPush();draw();});return;}
+  if(k.startsWith('pn:')){const n=prompt('プリセットの名前（10文字まで）',q.n||'ビルド'+(i+1));if(n==null)return;const v=n.trim().slice(0,10);q.n=v==='ビルド'+(i+1)?'':v;pstPush();draw();}}
  function act(k){const I=inv();
+  if(/^p[zuwdn]:\d$/.test(k)){pstAct(k);return;}
+  if(k==='t:ps'){tab='ps';draw();return;}
   if(k==='o:rk'){const h=document.querySelector('#vH [data-a="go:Rk"]');if(h){h.style.display='';h.click();h.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));h.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));h.style.display='none';}return;}
   if(k==='o:so'){const h=document.querySelector('#vH [data-a="go:S"]');if(h){h.style.display='';h.click();h.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));h.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));h.style.display='none';}return;}
   if(k.startsWith('o:')){k='t:'+k.slice(2);}
