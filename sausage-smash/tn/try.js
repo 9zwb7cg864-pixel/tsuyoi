@@ -2,10 +2,15 @@
 // 大会のデータは見本（mock.js）で、サーバーには何も送らない。試合の結果はふつうの結果の画面を通さないので、レート・コイン・ミッションは動かない。
 {const $=id=>document.getElementById(id);let G=null;
 const F=document.createElement('iframe');F.id='tnF';F.title='大会';F.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:2147480000;display:none;background:#1b0b42';
-const vis=on=>{F.style.display=on?'block':'none';if(on)F.focus();};
+// 大会の画面が出ている間は、後ろのゲームの描画を止める（スマホで演出がかくつかないように）
+const Q=[],raf=window.requestAnimationFrame.bind(window);let hold=false;window.requestAnimationFrame=cb=>hold?(Q.push(cb),0):raf(cb);
+const vis=on=>{F.style.display=on?'block':'none';hold=on;if(on)F.focus();else for(const c of Q.splice(0))raf(c);};
 const LV=rt=>rt<980?0:rt<1080?1:rt<1180?2:rt<1280?3:4;   // 相手のレートから、CPUの強さを決める
 window.TNT={nm:()=>{try{return String(PRF.nm||PRF.name||'').slice(0,12);}catch(e){return'';}},ch:()=>{try{const k=PRF.ch&&PRF.ch.eq;return ['sausage','chorizo','frank','wiener','bologna'].includes(k)?k:'sausage';}catch(e){return'sausage';}},
- open(){if(!F.src){F.src='tn/index.html';document.body.appendChild(F);}else F.contentWindow.TN?.open();vis(true);},close(){vis(false);},
+ fig:()=>{try{const k=PRF.cos.eq[PRF.ch.eq||'sausage'];return k&&COSD.some(x=>x&&x.k===k&&x.glb)?k:'';}catch(e){return'';}},
+ snd(k,v,r,d){try{window.sfx?.(k,v,r,d);}catch(e){}},
+ open(){try{sfxInit();for(const[k,f]of[['si_start','si_start'],['si_card','si_card'],['lxT','lx_tap'],['lxR','lx_reveal'],['lxK','lx_rank'],['lxG','lx_rare'],['gr','ga_gr'],['gsr','ga_gsr']])sfxLoad(k,'ui/'+f+'.mp3?v=1');}catch(e){}
+ if(!F.src){F.src='tn/index.html';document.body.appendChild(F);}else F.contentWindow.TN?.open();vis(true);},close(){vis(false);},
  play(o){G={...o,g:[]};vis(false);dblSet(!!o.dbl);$('go').click();},G:()=>G};
 const l0=cpuLv,d0=cpuLvD;window.cpuLv=()=>G?LV(G.rt):l0();window.cpuLvD=()=>G?[2,LV(G.rt),LV(G.rt)]:d0();
 const w0=window.scrWin;window.scrWin=()=>G?G.pts:w0?w0():11;

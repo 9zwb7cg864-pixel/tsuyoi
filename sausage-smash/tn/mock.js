@@ -1,11 +1,11 @@
 // 見本のサーバー。返す形は大会サーバー（TOURNAMENT.md の API）に合わせてある。ゲームに入れる時は TN_API を本物の呼び出しに替える
 {
 const NM=['もちもち','ハイバック','ゆずポン','カットの鬼','しろくま','ネット前命','たこわさ','バド部2年','みそラーメン','ロブ職人','ねこぜ','ドロップ姫','サムライ','むぎちゃ','ペンギン','ナイトウ','ころっけ','エース候補','ひなた','スマ太郎','あずき','レシーブ王','ほたて','ふくろう','クリア番長','ぽんず','すずめ','ラリー好き','こたつ','くじら','いちご','だいふく'];
-const CH=['sausage','chorizo','frank','wiener','bologna'],now=()=>Math.floor(Date.now()/1000),day=86400;
-let seq=0;const DB=new Map(),U={gem:640,rt:1142,drt:1090,nm:(parent.TNT&&parent.TNT.nm())||'あなた',ch:(parent.TNT&&parent.TNT.ch())||'sausage',lv:12,made:0};
+const FIG='chorizo_boxer chorizo_cowboy chorizo_firefighter chorizo_football chorizo_ninja chorizo_rock chorizo_snowboard frank_adventurer frank_aloha frank_chef frank_ousama frank_samurai sausage_detective sausage_explorer sausage_knight sausage_pilot wiener_basket wiener_diver wiener_happi wiener_matador'.split(' '),now=()=>Math.floor(Date.now()/1000),day=86400;
+let seq=0;const DB=new Map(),U={gem:640,rt:1142,drt:1090,nm:(parent.TNT&&parent.TNT.nm())||'あなた',ch:(parent.TNT&&parent.TNT.ch())||'sausage',fig:(parent.TNT&&parent.TNT.fig())||'',lv:12,made:0};
 const mk=o=>{const id='t'+(++seq),t={id,th:0,n:'',ds:'',sg:1,pair:1,cap:8,min:4,pw:'',rtMax:0,seed:0,bo:[],third:0,fixed:0,t0:now()+3600,deadlines:[],wait:3,watch:0,pz:0,split:[100,0,0],play:1,off:0,host:'もちもち',mine:0,st:'open',players:[],teams:[],matches:[],ranks:null,changes:[],round:0,serial:0,...o};
  const c=o.c||0;for(let i=0;i<c;i++)add(t,NM[(i*7+seq*3)%32]);if(o.joined)add(t,U.nm);DB.set(id,t);return t;};
-const add=(t,nm)=>{const k=t.players.length+1;t.players.push({k,nm,rt:nm===U.nm?U.rt:900+(k*137+seq*31)%420,ch:nm===U.nm?U.ch:CH[(k+seq)%5]});return k;};
+const add=(t,nm)=>{const k=t.players.length+1;t.players.push({k,nm,rt:nm===U.nm?U.rt:900+(k*137+seq*31)%420,fig:nm===U.nm?U.fig:FIG[(k*7+seq*5)%FIG.length],ch:nm===U.nm?U.ch:FIG[(k*7+seq*5)%FIG.length].split('_')[0]});return k;};
 const cnt=t=>t.sg?t.players.length:Math.ceil(t.players.length/2),meK=t=>t.players.find(p=>p.nm===U.nm)?.k??null,myT=t=>t.teams.findIndex(x=>x.includes(meK(t)));
 const R=t=>t.matches.filter(m=>m.round===t.round),los=m=>m.b==null?null:m.win===m.a?m.b:m.a;
 const rounds=t=>Math.ceil(Math.log2(Math.max(2,t.teams.length)));
@@ -32,7 +32,7 @@ const T5=mk({n:'朝活バドミントン',th:1,cap:16,min:8,c:3,joined:1,st:'can
 const wait=(x,ms=220)=>new Promise(r=>setTimeout(()=>r(x),ms));
 window.TN_U=U;window.TN_IDS={wait:T1.id,live:T2.id,host:T3.id,done:T4.id,cancel:T5.id};
 // 途中経過はこの端末に覚えておく（読み込み直しても続きから。1日たったら最初から）
-const SK='tnTry1';try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&now()-s.t<day&&s.nm===U.nm){DB.clear();for(const t of s.db)DB.set(t.id,t);seq=s.seq;Object.assign(U,s.u,{ch:U.ch});}}catch(e){}
+const SK='tnTry2';try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&now()-s.t<day&&s.nm===U.nm){DB.clear();for(const t of s.db)DB.set(t.id,t);seq=s.seq;Object.assign(U,s.u,{ch:U.ch,fig:U.fig});}}catch(e){}
 const keep=()=>{try{localStorage.setItem(SK,JSON.stringify({t:now(),nm:U.nm,db:[...DB.values()],seq,u:U}));}catch(e){}};
 window.TN_RESET=()=>{try{localStorage.removeItem(SK);}catch(e){}location.reload();};
 window.TN_API=async(a,b={})=>{const r=await call(a,b);if(!['tnls','tnget'].includes(a))keep();return r;};
