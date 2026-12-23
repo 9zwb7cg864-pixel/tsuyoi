@@ -1,11 +1,16 @@
-// 重ねて出す画面（大会・ランキング）の訳。言葉はゲーム本体の lang/<言語>.json を使う。
-// 日本語が残る中途半端な訳にはせず、全部訳せた文だけを置きかえる。data-nt の中（名前など）は訳さない
+// 重ねて出す画面（大会・ランキング・称号・プロフィール）の訳。この画面だけの言葉は lang/tn-<言語>.json、残りはゲーム本体の訳（ssT）を使う。
+// 短い言葉が多いので、本体の辞書とは分けてある（混ぜると、本体の訳していない文の一部だけが変わってしまう）。
+// data-nt の中（名前など）は訳さない。日本語の時は何もしない
 (()=>{const T=parent.ssT,L=parent.ssLang;if(!T||!L||L==='ja')return;document.documentElement.lang=L;
-const JP=/[぀-ヿ一-鿿]/,F=new Set();let q=0;
-const fit=()=>{q=0;for(const e of F){if(!e.isConnected)continue;let b=e;for(let i=0;i<3&&b;i++,b=b.parentElement){const c=b.clientWidth,w=b.scrollWidth;if(c>30&&w>c+2){const f=parseFloat(getComputedStyle(e).fontSize);if(f)e.style.fontSize=Math.max(f*.6,f*c/w*.97).toFixed(1)+'px';break;}}}F.clear();};
-const tx=n=>{const p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)||p.closest('[data-nt]')||!JP.test(n.data))return;const t=T(n.data);if(t!==n.data&&!JP.test(t)){n.data=t;F.add(p);q||=requestAnimationFrame(fit);}};
-const el=e=>{const v=e.getAttribute&&e.getAttribute('placeholder');if(v&&JP.test(v)){const t=T(v);if(!JP.test(t))e.setAttribute('placeholder',t);}};
+const JP=/[぀-ヿ一-鿿]/,F=new Set();let q=0,D={},R=[];
+const tr=(s,n=0)=>{const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),k=m[2];if(!k||!JP.test(k))return s;let v=D[s]||D[k];
+ if(v==null&&n<4)for(const[r,o]of R){const x=r.exec(k);if(x){v=o.replace(/\$(\d)/g,(_,i)=>tr(x[i]||'',n+1));break;}}
+ return m[1]+(v??(n?k:T(k)))+m[3];};
+const fit=()=>{q=0;for(const e of F){if(!e.isConnected)continue;let b=e;for(let i=0;i<3&&b;i++,b=b.parentElement){if(/auto|scroll/.test(getComputedStyle(b).overflowX))break;const c=b.clientWidth,w=b.scrollWidth;if(c>30&&w>c+2){const f=parseFloat(getComputedStyle(e).fontSize);if(f)e.style.fontSize=Math.max(f*.6,f*c/w*.97).toFixed(1)+'px';break;}}}F.clear();};
+const tx=n=>{const p=n.parentElement;if(!p||n.__t===n.data||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)||p.closest('[data-nt]')||!JP.test(n.data))return;const t=tr(n.data);n.__t=t;if(t!==n.data){n.data=t;F.add(p);q||=requestAnimationFrame(fit);}};
+const el=e=>{const v=e.getAttribute&&e.getAttribute('placeholder');if(v&&e.__p!==v&&JP.test(v)){e.__p=tr(v);e.setAttribute('placeholder',e.__p);}};
 const scan=r=>{if(r.nodeType===3)return tx(r);if(r.nodeType!==1)return;el(r);const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode())n.nodeType===3?tx(n):el(n);};
-new MutationObserver(m=>{for(const x of m)if(x.type==='characterData')tx(x.target);else x.addedNodes.forEach(scan);}).observe(document.body,{subtree:true,childList:true,characterData:true});
-scan(document.body);let k=0;const t=setInterval(()=>{scan(document.body);if(++k>5)clearInterval(t);},1000);   // 言葉のファイルが後から届いた時のため
+const go=j=>{D=j.d||{};R=(j.r||[]).map(x=>[new RegExp(x[0]),x[1]]);scan(document.body);
+ new MutationObserver(m=>{for(const x of m)if(x.type==='characterData')tx(x.target);else x.addedNodes.forEach(scan);}).observe(document.body,{subtree:true,childList:true,characterData:true});};
+fetch('../lang/tn-'+L+'.json?v=1').then(r=>r.json()).then(go).catch(()=>go({}));
 })();
