@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=60;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=61;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -145,7 +145,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
 :root{color-scheme:dark;--ink:#f6f4ff;--sub:#c9c2e6;--acc:#ffd23f;--pn:rgba(24,12,48,.82);--ln:rgba(255,255,255,.22)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body{margin:0;height:100%;overflow:hidden;background:#3a0d1e;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;-webkit-touch-callout:none;background:#3a0d1e;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}@supports (height:100lvh){html,body{height:100lvh}#cv,#start{bottom:auto;height:100lvh}}   /* iPhoneのSafariで下のバーが隠れても、画面の下まで使う */
 @media (max-height:360px){.hfoot{display:none}.hmid{margin-top:6px}.panel{padding:6px 10px}.mh{font-size:12px;margin-bottom:3px}#msList>*{padding-top:3px!important;padding-bottom:3px!important;margin-bottom:3px!important;font-size:11px!important;min-height:0!important}.bdh{margin-top:4px}#start .bdc{padding:3px 2px 2px}#start .bdc i{width:18px;height:18px}#start .bdc em{font-size:17px;line-height:18px}}
 #score{position:fixed;z-index:5;top:max(10px,var(--sat));left:50%;transform:translateX(-50%);background:var(--pn);border:2px solid var(--ln);border-radius:14px;padding:6px 18px;font-weight:800;font-size:16px;white-space:nowrap;pointer-events:none}
@@ -2626,20 +2626,22 @@ function rpUp(e){if(!RP.on)return false;RP.on=false;const dx=e.clientX-RP.sx,dy=
  if(L>=18&&dur<400)footFlick(0,dx,dy);else if(L<18)rightStep(e);return true;}
 function ptDown(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(phase==='menu')return;initAudio();if(phase==='over')return;
  const mouse=e.pointerType==='mouse';if(mouse&&e.button===2){rightDash(e);return;}if(mouse&&e.button!==0)return;
- let left=!mouse&&e.clientX<innerWidth*0.5,band=0;const now=performance.now(),rec=mouse?null:PTS.get(e.pointerId);
+ let left=!mouse&&(e.__side?e.__side==='L':e.clientX<innerWidth*0.5),band=0;   // 生かし直した指（__side）は、取り消しの前の役（左＝動かす指・右＝振る指）のまま受ける
+ const now=performance.now(),rec=mouse?null:PTS.get(e.pointerId);
  /* 左の親指が確かに動かしている（または跳んで押したまま）間に左半分を押した2本目の指は、親指から動きを取らない（前は2本目が取ってしまい、親指は押し直すまで効かなかった。12/19）
     ・画面のまん中寄り（幅の 40% より右で、親指よりはっきり右）＝右手：はじけば振る。タップは今までどおり左のタップ（2回で跳ぶ）
     ・それ以外＝待たせる：タップは左のタップ。すぐ大きくなぞった時だけ、動かす指を移す（ptMove） */
  if(left&&LP.on&&LP.id!==e.pointerId&&ptLive(LP.id)&&(LP.jumped||lpStrong())){
   if(e.clientX>=Math.max(innerWidth*0.4,PTS.get(LP.id).x+innerWidth*0.1)){left=false;band=1;INP.m++;}
   else{INP.p++;if(rec){const c=rec.cl={k:'pend',hb:0,dt:now,ax:e.clientX,ay:e.clientY,at:now,sx:0,sy:0,t0:now,stk:false,jmp:0,steer:false};
-    if(!P[0].ai&&((P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj'))||now-(LP.lastTap||0)<320)){LP.lastTap=0;c.jmp=1;doJump(P[0]);}}return;}}
+    if(!e.__rv&&!P[0].ai&&((P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj'))||now-(LP.lastTap||0)<320)){LP.lastTap=0;c.jmp=1;doJump(P[0]);}}return;}}
  /* それ以外（置いただけの指・なぞりの小さい指が左にある時）は今までどおり、新しく押した指が動かす指になる。元の指は覚えておき、大きくなぞれば取り返せる */
  if(left){if(LP.on){if(LP.id!==e.pointerId&&ptLive(LP.id)){lpClaim('back',0);INP.s++;}STK.on=false;stkShow();}LP.on=true;LP.id=e.pointerId;LP.sx=e.clientX;LP.sy=e.clientY;LP.fired=false;LP.t0=now;LP.jumped=false;LP.steer=false;LP.conv=false;
+  if(e.__rv){LP.fired=true;LP.conv=true;return;}   // 取り消しの後に生かし直した指：押し直しではないので、跳ばない・離してもタップやはじきに数えない（12/23）
   if(P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj')&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}   // 二段ジャンプ：空中でもう1回タップ
   else if(LP.t0-(LP.lastTap||0)<320&&!P[0].ai){LP.lastTap=0;LP.jumped=true;doJump(P[0]);}return;}
- TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;TP.band=band;TP.jmp=0;TP.conv=0;
- if(band&&!P[0].ai&&((P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj'))||now-(LP.lastTap||0)<320)){LP.lastTap=0;TP.jmp=1;TP.jt0=now;TP.steer=false;doJump(P[0]);}}   // まん中寄りの指：空中のタップ（二段ジャンプ）と2回目のタップは、左の指と同じく跳ぶ
+ TP.on=true;TP.id=e.pointerId;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||performance.now();TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;TP.band=band;TP.jmp=0;TP.conv=0;TP.rv=e.__rv?1:0;
+if(!e.__rv&&band&&!P[0].ai&&((P[0].jmp&&!P[0].jmp.n2&&hasT(P[0],'dj'))||now-(LP.lastTap||0)<320)){LP.lastTap=0;TP.jmp=1;TP.jt0=now;TP.steer=false;doJump(P[0]);}}   // まん中寄りの指：空中のタップ（二段ジャンプ）と2回目のタップは、左の指と同じく跳ぶ
 function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointerType==='mouse'&&!TP.on)return;const rec=e.pointerType==='mouse'?null:PTS.get(e.pointerId);
  /* 動かす指ではない左の指（待たせている指・取られた指・まとめて解いた時の指） */
  if(rec&&rec.cl&&!rec.up&&!(LP.on&&LP.id===e.pointerId)){const c=rec.cl,now=performance.now(),pl=P[0],x=e.clientX,y=e.clientY;if(pl.ai)return;
@@ -2662,12 +2664,12 @@ function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointe
  if(TP.pts&&TP.pts.length<80)TP.pts.push([e.clientX,e.clientY]);}
 function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&e.button===2&&rpUp(e))return;if(EDIT)return;const rec=e.pointerType==='mouse'?null:PTS.get(e.pointerId);
  if(LP.on&&e.pointerId===LP.id){LP.on=false;const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy,ln=Math.hypot(dx,dy),dur=performance.now()-LP.t0;
-  if(STK.on){STK.on=false;stkShow();if(dur<220&&ln>=20&&!P[0].ai)footFlick(0,dx,dy);}
+  if(STK.on){STK.on=false;stkShow();if(dur<220&&ln>=20&&!P[0].ai&&!(rec&&rec.rv))footFlick(0,dx,dy);}   // 生かし直した指（rec.rv）は、取り消しの前から押していた指なので、はじきに数えない
   else if(LP.jumped){LP.jumped=false;}
   else if(!LP.fired&&ln>=8&&!P[0].ai)footFlick(0,dx,dy);else if(!LP.fired&&ln<8&&!P[0].ai){LP.lastTap=performance.now();}
   lpNext();return;}
- if(rec&&rec.cl){const c=rec.cl;rec.cl=null;if(c.k==='pend'&&!c.jmp&&!P[0].ai&&Math.hypot(e.clientX-rec.px,e.clientY-rec.py)<8&&performance.now()-rec.t0<350)LP.lastTap=performance.now();return;}   // 待たせた指の短いタップ：左のタップとして数える（2回で跳ぶ）
- if(!TP.on||e.pointerId!==TP.id)return;TP.on=false;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy);if(TP.jmp)return;if(TP.band&&!TP.fired&&len<10){if(!P[0].ai&&!TP.conv)LP.lastTap=performance.now();return;}   // まん中寄りの指のタップ：今までどおり左のタップ
+ if(rec&&rec.cl){const c=rec.cl;rec.cl=null;if(c.k==='pend'&&!c.jmp&&!rec.rv&&!P[0].ai&&Math.hypot(e.clientX-rec.px,e.clientY-rec.py)<8&&performance.now()-rec.t0<350)LP.lastTap=performance.now();return;}   // 待たせた指の短いタップ：左のタップとして数える（2回で跳ぶ）
+ if(!TP.on||e.pointerId!==TP.id)return;TP.on=false;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy);if(TP.jmp)return;if(TP.rv&&!TP.fired&&len<10)return;if(TP.band&&!TP.fired&&len<10){if(!P[0].ai&&!TP.conv)LP.lastTap=performance.now();return;}   // まん中寄りの指のタップ：今までどおり左のタップ
  if(!TP.fired&&len>=10&&!P[0].ai)flick(0,dx,dy,len);
  else if(!TP.fired&&len<10&&!P[0].ai&&phase==='rally'&&B.live&&tm(B.hitter)===1){if(RCV.includes(B.type))gesture(0,'tap',0,0.5);else{const I=intercept(0);if(I&&Math.abs(I.p.z)<2.1)gesture(0,'tap',0,0.5);}}}   // 単押し：ネット前はストップ、スマッシュにはブロック
 /* PC：右クリックで、マウスが指しているコート上の場所の方へステップ */
@@ -2686,16 +2688,18 @@ addEventListener('keydown',e=>{if(EDIT||e.repeat||window.__RP||window.__PZ)retur
 addEventListener('keyup',e=>{const k=kbKey(e);if(k.length===1&&'wasd'.includes(k)){KB.k[k]=0;KB.x=(KB.k.d?1:0)-(KB.k.a?1:0);KB.z=(KB.k.w?1:0)-(KB.k.s?1:0);}});
 const kbOff=()=>{KB.k={};KB.x=KB.z=0;};addEventListener('blur',kbOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)kbOff();});addEventListener('pagehide',kbOff);
 addEventListener('pointerdown',ptDown);addEventListener('pointermove',ptMove);addEventListener('pointerup',ptUp);
-addEventListener('pointercancel',e=>{RP.on=false;INP.c++;const r=PTS.get(e.pointerId);if(r)r.cl=null;if(e.pointerId===LP.id){const was=LP.on;LP.on=false;LP.jumped=false;STK.on=false;stkShow();if(was)lpNext();}if(e.pointerId===TP.id)TP.on=false;});
+function ptCancel(e){RP.on=false;INP.c++;const r=PTS.get(e.pointerId);if(!e.__rv&&r&&r.tt)try{pcxNote(e,r);}catch(_){}if(r)r.cl=null;if(e.pointerId===LP.id){const was=LP.on;LP.on=false;LP.jumped=false;STK.on=false;stkShow();if(was)lpNext();}if(e.pointerId===TP.id)TP.on=false;}
+addEventListener('pointercancel',ptCancel);
 addEventListener('contextmenu',e=>e.preventDefault());
 /* iPhone：試合の画面（キャンバス）を長押ししても拡大鏡や選択が出ないようにする。指の操作は pointer の合図で受けるので、touchstart の既定の動きを止めても操作は変わらない（12/17） */
 try{document.addEventListener('touchstart',e=>{const t=e.target;if(t&&t.id==='cv'&&e.cancelable)e.preventDefault();},{passive:false});}catch(e){}   // 描く板（canvas）を作り直した後（glFix）も効くよう、板そのものではなく document で受ける（12/19）
 /* 指を離した合図が抜けても、なぞり続けた状態で固まらないようにする */
 function ptReset(){if(LP.on||TP.on||STK.on)INP.r++;for(const q of PTS.values())if(q.cl&&q.cl.k==='pend')q.cl=null;lpClaim('own',0);LP.on=false;LP.jumped=false;LP.lastTap=0;TP.on=false;if(STK.on){STK.on=false;stkShow();}}   // 押したままの左の指は、10px 動かせばまた効く（lpClaim の 'own'）
 /* 指ごとの記録をつける（ほかの部品が合図を止めても届くよう、先に受ける）。g＝押した順の番号、ls＝最後に合図が来た順の番号、t0・px,py＝押した時刻と場所、mt＝最後に 10px 動いた時刻、mxd＝押した場所からいちばん離れた距離、cl＝左の指としての覚え */
-addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;for(const[id,r]of PTS)if(r.up)PTS.delete(id);const t=performance.now(),x=e.clientX,y=e.clientY;PTS.set(e.pointerId,{g:++ptSeq,ls:ptSeq,tt:e.pointerType==='touch',x,y,up:0,t0:t,px:x,py:y,ax:x,ay:y,mt:t,mxd:0,cl:null});},true);
-addEventListener('pointermove',e=>{const r=PTS.get(e.pointerId);if(!r||r.up)return;r.ls=++ptSeq;const x=r.x=e.clientX,y=r.y=e.clientY,d=Math.hypot(x-r.px,y-r.py);if(d>r.mxd)r.mxd=d;if(Math.hypot(x-r.ax,y-r.ay)>=10){r.ax=x;r.ay=y;r.mt=performance.now();}},true);
-{const end=e=>{const r=PTS.get(e.pointerId);if(r)r.up=1;};addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);}
+const ptRecDown=e=>{if(e.pointerType==='mouse')return;for(const[id,r]of PTS)if(r.up)PTS.delete(id);const t=performance.now(),x=e.clientX,y=e.clientY;PTS.set(e.pointerId,{g:++ptSeq,ls:ptSeq,tt:e.pointerType==='touch',x,y,up:0,t0:t,px:x,py:y,ax:x,ay:y,mt:t,mxd:0,cl:null,rv:e.__rv?1:0});};
+const ptRecMove=e=>{const r=PTS.get(e.pointerId);if(!r||r.up)return;r.ls=++ptSeq;const x=r.x=e.clientX,y=r.y=e.clientY,d=Math.hypot(x-r.px,y-r.py);if(d>r.mxd)r.mxd=d;if(Math.hypot(x-r.ax,y-r.ay)>=10){r.ax=x;r.ay=y;r.mt=performance.now();}};
+const ptRecEnd=e=>{const r=PTS.get(e.pointerId);if(r)r.up=1;};
+addEventListener('pointerdown',ptRecDown,true);addEventListener('pointermove',ptRecMove,true);addEventListener('pointerup',ptRecEnd,true);addEventListener('pointercancel',ptRecEnd,true);
 function ptDrop(id){const r=PTS.get(id);if(r){r.up=1;r.cl=null;}INP.d++;if(LP.id===id&&LP.on){LP.on=false;LP.jumped=false;if(STK.on){STK.on=false;stkShow();}lpNext();}if(TP.id===id)TP.on=false;}
 /* 指を離した合図（pointerup）が抜けても、その指だけを片づける：touchend・touchcancel の時点でまだ画面に残っている指（touches）と、覚えている指を場所で照らし合わせ、相手のいない指は、0.12秒たっても合図（離した・動いた）が来なければ離れたことにする。
    前は「全部の指が離れて、0.12秒の間に次の指が来なかった時」しか片づけられなかった */
@@ -2705,6 +2709,27 @@ const ptLate=e=>{const s0=ptSeq,live=[],ts=[];for(const[id,r]of PTS)if(r.tt&&!r.
   for(let k=0;k<live.length;k++){const r=live[k][1];if(k!==bk&&r.ls>live[bk][1].ls&&Math.hypot(r.x-ts[bi].clientX,r.y-ts[bi].clientY)<=bd+12)bk=k;}ts.splice(bi,1);live.splice(bk,1);}
  if(!live.length)return;const lost=live.map(a=>[a[0],a[1].g]);setTimeout(()=>{for(const[id,g]of lost){const r=PTS.get(id);if(r&&!r.up&&r.g===g&&r.ls<=s0)ptDrop(id);}},120);};   // 予約した後に合図が来た指（ls が進んだ）は生きているので、片づけない
 addEventListener('touchend',ptLate,{capture:true,passive:true});addEventListener('touchcancel',ptLate,{capture:true,passive:true});
+/* 指の取り消し（pointercancel）の手がかりと、取り消された後も画面に残っている指を生かし直す（12/23）
+   「プレイ中に急に指が効かなくなる」報告で、記録のある人はどれも取り消しの数（inp.c）だけが出ていた。取り消された指には、離すまで合図（pointer）が来ないので、押したままだとその指はずっと効かなかった。
+   ・取り消しの様子を inp.cx（最後の6回）に残す：[時刻, 場面, 役（1＝動かす指 2＝振る指 3＝待たせた指 0＝なし）, 押していた時間ms, なぞった距離px, 横%, 縦%, 押していた指の数, touchcancel も来た, その後も指が動いて生かし直した]。inp.v＝生かし直した回数
+   ・取り消しの後も、その指の touchmove が来る時は（ブラウザによっては来る）、その指を新しく押した指として受け直す。動かしていた親指は、元のなぞりのまま続ける */
+const PCX={c:[],rv:new Map(),n:0};
+function pcxNote(e,r){const now=performance.now(),role=e.pointerId===LP.id&&LP.on?1:e.pointerId===TP.id&&TP.on?2:r.cl&&r.cl.k==='pend'?3:0;let n=0;for(const q of PTS.values())if(!q.up||q===r)n++;
+ const E=[Date.now(),String(typeof phase==='string'?phase:'?').slice(0,2),role,Math.round(now-r.t0),Math.round(r.mxd),Math.round(r.x/innerWidth*100),Math.round(r.y/innerHeight*100),n,0,0];
+ const a=INP.cx||(INP.cx=[]);a.push(E);if(a.length>6)a.shift();
+ if(phase==='serve'||phase==='rally'||phase==='point')PCX.c.push({x:r.x,y:r.y,t:now,E,lp:role===1?{sx:LP.sx,sy:LP.sy,t0:LP.t0,stk:!!STK.on}:null});if(PCX.c.length>6)PCX.c.shift();}
+const pcxEv=(id,t)=>({pointerId:id,pointerType:'touch',clientX:t.clientX,clientY:t.clientY,timeStamp:performance.now(),button:0,isPrimary:false,__rv:1});
+const pcxNear=(t,ms)=>{const now=performance.now();PCX.c=PCX.c.filter(c=>now-c.t<ms);let bi=-1,bd=90;for(let i=0;i<PCX.c.length;i++){const c=PCX.c[i],d=Math.hypot(c.x-t.clientX,c.y-t.clientY);if(d<bd){bd=d;bi=i;}}return bi<0?null:PCX.c.splice(bi,1)[0];};
+const pcxStop=(idf,t,cancel)=>{const sid=PCX.rv.get(idf);if(sid==null)return;PCX.rv.delete(idf);const ev=pcxEv(sid,t);ptRecEnd(ev);try{if(cancel)ptCancel(ev);else ptUp(ev);}catch(_){}};
+addEventListener('touchstart',e=>{for(const t of e.changedTouches)if(PCX.rv.has(t.identifier))pcxStop(t.identifier,t,1);},{capture:true,passive:true});   // 同じ番号の新しい指（番号を使い回すブラウザ）：前の生かし直しは終わりにする
+addEventListener('touchmove',e=>{for(const t of e.changedTouches){const sid=PCX.rv.get(t.identifier);if(sid!=null){const ev=pcxEv(sid,t);ptRecMove(ev);try{ptMove(ev);}catch(_){}continue;}
+  if(!PCX.c.length||(phase!=='serve'&&phase!=='rally'&&phase!=='point'))continue;
+  let alive=false;for(const q of PTS.values())if(!q.up&&Math.hypot(q.x-t.clientX,q.y-t.clientY)<40){alive=true;break;}if(alive)continue;   // いまも合図が来ている指（すぐ近くに生きた覚えがある）は、取り消された指ではない
+  const c=pcxNear(t,1500);if(!c)continue;c.E[9]=1;INP.v=(INP.v|0)+1;const id=1e6+(++PCX.n);PCX.rv.set(t.identifier,id);const ev=pcxEv(id,t);if(c.E[2]===1||c.E[2]===3)ev.__side='L';else if(c.E[2]===2)ev.__side='R';ptRecDown(ev);try{ptDown(ev);}catch(_){}
+  if(c.lp&&c.lp.stk&&LP.on&&LP.id===id&&!P[0].ai){LP.sx=c.lp.sx;LP.sy=c.lp.sy;LP.t0=c.lp.t0;LP.fired=true;LP.conv=false;tgtNull(0);STK.on=true;STK.ox=c.lp.sx;STK.oy=c.lp.sy;STK.x=t.clientX;STK.y=t.clientY;stkShow();}}},{capture:true,passive:true});   // 動かしていた親指：元のなぞりのまま、すぐ動きを続ける
+addEventListener('touchend',e=>{for(const t of e.changedTouches)pcxStop(t.identifier,t,0);},{capture:true,passive:true});
+try{for(const ty of['gesturestart','gesturechange'])document.addEventListener(ty,e=>{if(e.cancelable)e.preventDefault();},{passive:false});}catch(e){}   // iPhone・iPad の Safari だけが出す2本指のつまみ（拡大）の合図：画面が拡大を始めると指が取り消されるので、始めさせない（12/23）
+addEventListener('touchcancel',e=>{for(const t of e.changedTouches){pcxStop(t.identifier,t,1);const c=pcxNear(t,400);if(c)c.E[8]=1;}},{capture:true,passive:true});   // touchcancel も来た指は、もう合図が来ないので生かし直さない
 /* 2回タップで跳んだ指を押したまま着地した時：指を動かさなくても、押している向きへそのまま動けるようにする */
 setInterval(()=>{if(!LP.on||!LP.jumped||STK.on||window.__RP||window.__PZ)return;const pl=P[0];if(pl.jmp||performance.now()-LP.t0<250)return;LP.jumped=false;LP.fired=true;LP.conv=true;INP.j++;
  const r=PTS.get(LP.id);if(r&&!r.up&&!pl.ai&&Math.hypot(r.x-LP.sx,r.y-LP.sy)>=10){LP.conv=false;tgtNull(0);STK.on=true;STK.ox=LP.sx;STK.oy=LP.sy;STK.x=r.x;STK.y=r.y;stkShow();}},100);
@@ -2888,7 +2913,7 @@ const MPOOL=[{id:'perf',t:'PERFECTを10回',g:10,r:60},{id:'smp',t:'スマッシ
 })();
 const jstDs=()=>{const d=new Date(ssNow()+9*3600e3);return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate();};   // 今日（日本時間）。毎日のミッションの日付
 let PRF,MODE='cpu',MS=null,RM=0;
-function pfSave(){if(window.__pfLock)return;try{localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}}   // __pfLock：サーバーのデータを読み込んで開き直すまでの間は書かない（画面が持っている古いデータで、読み込んだばかりのデータを上書きしていた。2026-12-13）
+function pfSave(){if(window.__pfLock)return;if(window.__acctGuard&&!window.__acctGuard())return;try{localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}}   // __pfLock：サーバーのデータを読み込んで開き直すまでの間は書かない（画面が持っている古いデータで、読み込んだばかりのデータを上書きしていた。2026-12-13）
 function pfLoad(){try{PRF=JSON.parse(localStorage.getItem('ss-prof')||'null');}catch(e){}PRF=Object.assign({name:'ソーセージ',lv:1,xp:0,lp:0,coin:0,wins:0,games:0},PRF||{});if(ngBad(PRF.name))PRF.name='ソーセージ';
  msRoll();pfSave();}
 /* 毎日のミッション：日付（日本時間）が変わったら入れ替える。12/19：端末の日付ではなくサーバーの時計で決める。
@@ -3257,7 +3282,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/23a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6226,6 +6251,32 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   try{const P2=a==='rff'?j.rateProt:j.prot;if(P2&&typeof P2==='object')window.__protObj={s:P2.s|0,d:P2.d|0};}catch(e){}   // 調整の後のレート保護の残り（12/19）
   if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn&&!APP)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
  const setA=a=>{A=a;try{localStorage.setItem(AK,JSON.stringify(a));}catch(e){}};
+ /* 12/23：別のタブが開いたままの時の守り（75138326 の件。サイトの保存が消えた後、開いたままのタブが進みだけを書き戻し、
+    開き直した側が鍵の無いまま新しいアカウントを作っていた＝ジェム60・レート1000から。12/21〜22 に1人で8アカウント）。
+    ・保存から鍵（ss-acct）が消えていたら、このタブが持っている鍵と端末の印（ss-dev）を書き戻す（進みだけが残って鍵が無い、を作らない）
+    ・ほかのタブで別のアカウントに切りかわった・このアカウントが削除された時は、このタブは保存をやめて開き直す（別のアカウントに進みを混ぜない） */
+ /* もう使えない鍵の印（削除した・別の端末に引き継いだ＝401）。ほかのタブがその鍵を書き戻すと、開き直した側が 401 をくり返す */
+ const DK='ss-deleted',deadL=()=>{try{const L=JSON.parse(localStorage.getItem(DK)||'[]');return Array.isArray(L)?L:[];}catch(e){return [];}};
+ const isDead=a=>!!(a&&a.id)&&deadL().includes(a.id+'.'+a.sec);
+ const markDead=a=>{if(!a||!a.id)return;try{const k=a.id+'.'+a.sec;localStorage.setItem(DK,JSON.stringify([k,...deadL().filter(x=>x!==k)].slice(0,10)));}catch(e){}};
+ /* 鍵の控え（IndexedDB。ブラウザ版だけ。アプリはキーチェーン）：localStorage だけが消えた・壊れた時に、新しいアカウントを作らずに戻す */
+ const akDB=(m,v)=>APP?Promise.resolve(null):Promise.race([new Promise(f=>setTimeout(()=>f(null),1500)),new Promise(ok=>{try{const q=indexedDB.open('ss-key',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=q.onblocked=()=>ok(null);
+  q.onsuccess=()=>{const d=q.result;try{const t=d.transaction('k',m==='get'?'readonly':'readwrite'),o=t.objectStore('k'),g=m==='set'?o.put(v,'a'):m==='del'?o.delete('a'):o.get('a');
+   t.oncomplete=()=>{d.close();ok(m==='get'?(g.result||null):1);};t.onerror=t.onabort=()=>{d.close();ok(null);};}catch(e){d.close();ok(null);}};}catch(e){ok(null);}})]);
+ /* 鍵が無い時、新しいアカウントを作る前に：開いている別のタブ→鍵の控え の順に聞く */
+ async function keyBack(ms){const rd=()=>{try{const a=JSON.parse(localStorage.getItem(AK)||'null');return a&&a.id&&a.sec&&!isDead(a)?a:null;}catch(e){return null;}};
+  if(acctBC){try{acctBC.postMessage('need');}catch(e){}for(let t=0;t<ms;t+=50){await new Promise(r=>setTimeout(r,50));const a=rd();if(a)return a;}}
+  const b=await akDB('get');return b&&b.id&&b.sec&&!isDead(b)?{id:b.id,sec:b.sec}:null;}
+ function acctGuard(){if(reloading)return false;if(!A||!A.id)return true;
+  let s=null,dead=false;try{s=JSON.parse(localStorage.getItem(AK)||'null');dead=isDead(A);}catch(e){return true;}
+  if(dead||(s&&s.id&&s.id!==A.id)){if(!dead)try{prevAdd();}catch(e){}   // 使える鍵を持ったまま開き直す時は「前のアカウントに戻す」に残す（この鍵がここにしか無いことがある）
+   reloading=true;window.__pfLock=1;try{toast('ほかのタブでアカウントが変わったので、開き直します');}catch(e){}setTimeout(()=>location.reload(),1500);return false;}
+  if(!s||!s.id){try{localStorage.setItem(AK,JSON.stringify({id:A.id,sec:A.sec}));if(DV&&!localStorage.getItem('ss-dev'))localStorage.setItem('ss-dev',DV);}catch(e){}}
+  return true;}
+ window.__acctGuard=acctGuard;
+ const acctBC=(()=>{try{return typeof BroadcastChannel==='function'?new BroadcastChannel('ss-acct'):null;}catch(e){return null;}})();
+ if(acctBC)acctBC.onmessage=e=>{try{if(e.data==='need')acctGuard();}catch(x){}};   // 開いた別のタブが「鍵が無い」と聞いてきた：持っていれば書き戻す
+ addEventListener('storage',e=>{try{if(e.storageArea===localStorage&&(e.key===null||e.key===AK||e.key===DK))acctGuard();}catch(x){}});   // 別のタブが全部消した（key が null）・鍵を変えた・削除した：すぐに確かめる
  /* iPhoneアプリ：アカウントの鍵をキーチェーンにも置く（2026-12-13）。前は鍵がアプリの中の保存にしか無く、アプリを消す・機種を変えると前のデータに二度と戻れなかった。
     d＝この端末の鍵（アプリを入れ直した時に戻す）、s＝iCloudキーチェーンで同じApple IDの端末に配られる鍵（機種を変えた時に戻す）。
     s は、空の時と、この端末の鍵と同じだった時だけ書きかえる（ほかの端末が別のアカウントで遊んでいても、最初の鍵を消さない） */
@@ -6269,7 +6320,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
 
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(const k of SAVE_KEYS){const v=localStorage.getItem(k);if(v!==null)o[k]=v;}return o;}
- async function push(force){if(!A||!W)return;try{if(!window.__pfLock&&typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
+ async function push(force){if(!A||!W)return;if(!acctGuard())return;try{if(!window.__pfLock&&typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
   if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000){try{if(!sessionStorage.getItem('ssBig')){sessionStorage.setItem('ssBig','1');toast('データが大きくなり、サーバーに保存できていません。設定の「不具合の報告」から知らせてください');}}catch(e){}return;}const B0=bOk(getB(),t),q=nextQ();const j=await call('save',Object.assign({p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}));if(j.ok){lastSave=t;setPT(j.pt);setB(o,q);if(j.cut)cutAdd(j.cut);if(j.mg)mgLoad();return o;}else if(j.err==='stale')onStale();}
  /* 12/19：サーバーの「増えすぎ止め」で通らなかった分があった時は、読み込み直しの時に本当の理由を出す。
     前は「ほかの端末のデータと合わせました」とだけ出て、コインが減ったように見えた（不具合として報告されていた）。
@@ -6413,8 +6464,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      if(j&&j._s===401){kcDrop(k);return boot();}   // もう使えない鍵（アカウントを消した・ほかへ引き継いだ）：捨てて、次の鍵か新しいアカウントへ
      return setTimeout(boot,30000);}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   const fresh=!A&&!((typeof PRF!=='undefined'&&PRF.games)|0);migNote();
+  /* 12/23：鍵が無い時は、新しいアカウントを作る前に鍵をさがす（すぐ作ると、ジェム60・レート1000の別のアカウントになる）。
+     進みも無い時（保存が全部消えた後）は、サーバーのデータを読み込んで開き直す（空の進みを預けない） */
+  if(!A&&!APP){const k=await keyBack(fresh?300:1500);if(k){setA(k);
+    if(fresh){const j=await call('me',{});
+     if(j&&j.id&&j.p){try{localStorage.setItem('ss-wel','1');}catch(e){}applySnap(j.p);adopted();setPT(j.pt);reloading=true;window.__pfLock=1;lastSave='';toast('前のデータを読み込みました');setTimeout(()=>location.reload(),1200);return;}
+     if(j&&j._s===401){markDead(k);await akDB('del');A=null;try{localStorage.removeItem(AK);}catch(e){}return boot();}
+     if(!j||!j.id){A=null;try{localStorage.removeItem(AK);}catch(e){}return setTimeout(boot,30000);}}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lxReceive(A,j.lunch);xmSync();lastSave='';push(true);}
-  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
+  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);markDead(A);await akDB('del');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
+  akDB('set',{id:A.id,sec:A.sec});
   xmSync();if(pull())return;
   {const m=cutMsg(1);if(m)setTimeout(()=>{try{toast(m);}catch(e){}},1800);}   // 増えすぎ止めで通らなかった分があって読み込み直した：開き直した後にも理由を出す（12/19）
   if(APP){kcSync();kcOther();}
@@ -6480,7 +6539,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const L=PRF.ms&&PRF.ms.list;if(L&&L.length&&L.every(m=>m.c)&&!W.mission){const j=await call('mission');if(j.id){W=j;toast('今日のミッション全部達成！ +2 ジェム');}else if(j._s===409)W.mission=1;}
    const lv=PRF.lv|0;if(lv>(W.rank|0)){const g0=W.gem|0,first=!W.rank;const j=await call('rank',{lv});if(j.id){W=j;if(!first&&(W.gem|0)>g0)toast('ランクアップ！ +'+((W.gem|0)-g0)+' ジェム');}}}
   await push(false);if(mgPend&&!reloading&&typeof phase!=='undefined'&&phase==='menu')await mgLoad();}finally{busy=false;draw();}},20000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{const B0=bOk(getB(),t),q=nextQ();fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify(Object.assign({id:A.id,sec:A.sec,p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}))});lastSave=t;}catch(e){}}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading&&acctGuard()){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{const B0=bOk(getB(),t),q=nextQ();fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify(Object.assign({id:A.id,sec:A.sec,p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}))});lastSave=t;}catch(e){}}}
   else if(document.visibilityState==='visible'){if(APP)iapResume();else if(A)refresh().then(j=>{if(j)pull();});}});
 
  /* ---- 見た目の部品 ---- */
@@ -7692,7 +7751,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(check){confirmDelete();return;}
    reloading=true;window.__pfLock=1;   // 開き直すまで削除済みのプロフィールを書き戻さない
    if(APP)kcDrop(account);
-   try{const pv=prevList().filter(x=>x.id!==account.id);localStorage.clear();if(pv.length)prevSave(pv);}catch(e){delNotice('サーバーで削除しましたが、端末のデータを消せませんでした。');return;}
+   try{const pv=prevList().filter(x=>x.id!==account.id);markDead(account);const dk=localStorage.getItem(DK);localStorage.clear();if(pv.length)prevSave(pv);if(dk)localStorage.setItem(DK,dk);await akDB('del');}catch(e){delNotice('サーバーで削除しましたが、端末のデータを消せませんでした。');return;}
    close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
