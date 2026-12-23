@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=61;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=66;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3257,7 +3257,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24r1';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24r2';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -9106,6 +9106,6 @@ if(m&&m.t==='ffend'){try{
     if(on){poll();if(phase==='over'){send();on=false;}else if(phase==='menu')on=false;}}catch(e){}},25);}catch(e){}
 })();
 </script>
-<script src="rk/names.js?v=1"></script><script src="rk/live.js?v=2"></script>
-<script>{const s=document.createElement('script');s.src=/\.pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]tn(&|$)/.test(location.search)?'tn/try.js':'tn/live.js?v=2';if(/try/.test(s.src))try{localStorage.setItem('ssTut','1');}catch(e){}document.body.appendChild(s);}   /* 大会。?tn はプレビューだけの試験（見本のデータ） */</script>
+<script src="rk/names.js?v=2"></script><script src="rk/live.js?v=3"></script>
+<script src="tn/live.js?v=3"></script>
 </body></html>
