@@ -7,7 +7,7 @@ let tab=0,peer=0,show=[null,null,null],who=null,my=null;   // 飾っている称
 const at=k=>k?TTL.at(k):-1,big=(ch,cs)=>cs?`../ui/cos_${cs}.webp`:`../ui/ch_${CHN[ch]?ch:'sausage'}.webp`,E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const spot=r=>r.pos&&r.pos<=1000?`全国 ${r.pos}位`:r.lv?`${r.lv}部${r.no?` ${r.no}組`:''}`:'まだ部がありません';
 // サーバーの prof を画面の形にする
-const conv=(v,P)=>({me:E(v.nm||'NONAME'),face:big(v.ch,v.cs),lv:v.lv||1,lg:P.lg(v.lg)||'',cl:v.cl?E(v.cl.n):'クランなし',ti:at(v.title),show:[0,1,2].map(i=>{const k=at(v.show[i]);return k<0?null:k;}),r:{s:{...v.r.s,mx:v.r.s.mx||v.r.s.rt,t:spot(v.r.s)},d:{...v.r.d,mx:v.r.d.mx||v.r.d.rt,t:spot(v.r.d)}},rec:v.rec,ch:v.topCh,bd:P.bd(v),walk:v.walk.map(x=>x[1])});
+const conv=(v,P)=>({me:'\u2060'+E(v.nm||'NONAME')+'\u2060',face:big(v.ch,v.cs),lv:v.lv||1,lg:P.lg(v.lg)||'',cl:v.cl?'\u2060'+E(v.cl.n)+'\u2060':'クランなし',ti:at(v.title),show:[0,1,2].map(i=>{const k=at(v.show[i]);return k<0?null:k;}),r:{s:{...v.r.s,mx:v.r.s.mx||v.r.s.rt,t:spot(v.r.s)},d:{...v.r.d,mx:v.r.d.mx||v.r.d.rt,t:spot(v.r.d)}},rec:v.rec,ch:v.topCh,bd:P.bd(v),walk:v.walk.map(x=>x[1])});
 const lb=(t)=>o(1,t,'font-size:11px;color:#cfc6f2');
 const rate=(k,r)=>{const n=r.w+r.l,p=n?Math.round(100*r.w/n):0;return`<div class="pr"><div class="row" style="justify-content:space-between">${o(2,k==='s'?'シングルス':'ダブルス','font-size:13px')}${o(1,r.t,'font-size:12px;color:#7fe3ff')}</div>
  <div class="row" style="gap:12px;align-items:center">${o(3,num(r.rt),'font-size:27px;line-height:30px;color:#ffd23f')}<div class="col" style="gap:0;align-items:flex-start">${lb(`今季最高 <b class="yel">${num(r.mx)}</b>`)}${o(1,`<b style="color:#7dff9a">${r.w}勝</b> <b style="color:#ff9a9a">${r.l}敗</b> ${p}%`,'font-size:12px')}</div></div></div>`;};
@@ -33,10 +33,11 @@ const slot=(i,btn)=>`<div class="mod" data-a="close"><div class="up" data-a="non
 const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s;});
 // SNSに貼る画像（1200×630）。札の文字も同じ位置に書く
 async function image(){const{face,lv,r:gs}=my,me=my.me.replace(/&(amp|lt|gt|quot);/g,(m,k)=>({amp:'&',lt:'<',gt:'>',quot:'"'}[k]));const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d'),F='"LIL","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif',J='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
- const tx=(t,X,Y,z,col,al='left',f=F)=>{x.font=`900 ${z}px ${f}`;x.textAlign=al;x.textBaseline='middle';x.lineJoin='round';x.lineWidth=z*.24;x.strokeStyle='#170a2e';x.strokeText(t,X,Y);x.fillStyle=col;x.fillText(t,X,Y);};
+ const TR=t=>window.ssTr?ssTr(t):t.replace(/\u2060/g,'');
+ const tx=(t,X,Y,z,col,al='left',f=F)=>{t=TR(t);x.font=`900 ${z}px ${f}`;x.textAlign=al;x.textBaseline='middle';x.lineJoin='round';x.lineWidth=z*.24;x.strokeStyle='#170a2e';x.strokeText(t,X,Y);x.fillStyle=col;x.fillText(t,X,Y);};
  const box=(X,Y,W,H,R,f)=>{x.beginPath();x.roundRect(X,Y,W,H,R);x.fillStyle=f;x.fill();x.lineWidth=6;x.strokeStyle='#170a2e';x.stroke();};
  const [bg,fc]=await Promise.all([load('img/bg_grp.jpg'),load(face)]);if(bg){const k=Math.max(1200/bg.width,630/bg.height);x.drawImage(bg,(1200-bg.width*k)/2,630-bg.height*k,bg.width*k,bg.height*k);}x.fillStyle='rgba(18,8,46,.5)';x.fillRect(0,0,1200,630);
- const pl=async(t,X,Y,W)=>{const i=await load(`img/tp${t.p}.webp`),H=W*163/640;if(i)x.drawImage(i,X,Y,W,H);const s=TTL.sd[t.p],n=[...t.n].length,z=Math.min(W*.092,W*(1-s[0]-s[1]-.02)/n);tx(t.n,X+W*(s[0]+(1-s[1]))/2,Y+H/2,z,'#fff3c4','center',J);};
+ const pl=async(t,X,Y,W)=>{const i=await load(`img/tp${t.p}.webp`),H=W*163/640;if(i)x.drawImage(i,X,Y,W,H);const s=TTL.sd[t.p],n=[...TR(t.n)].length*(/^[\x20-\x7e]+$/.test(TR(t.n))?.6:1),z=Math.min(W*.092,W*(1-s[0]-s[1]-.02)/n);tx(t.n,X+W*(s[0]+(1-s[1]))/2,Y+H/2,z,'#fff3c4','center',J);};
  box(50,46,1100,230,26,'#2c1666ee');if(fc){x.save();x.beginPath();x.roundRect(78,74,174,174,26);x.clip();const k=Math.max(174/fc.width,174/fc.height);x.drawImage(fc,78+(174-fc.width*k)/2,74+(174-fc.height*k)/2,fc.width*k,fc.height*k);x.restore();x.lineWidth=6;x.strokeStyle='#170a2e';x.beginPath();x.roundRect(78,74,174,174,26);x.stroke();}
  tx(me,280,122,50,'#fff');tx(`Lv ${lv}`,280,196,32,'#ffe066');if(TTL.on)await pl(TTL.on,600,96,520);
  [['シングルス','s'],['ダブルス','d']].forEach(([t,k],i)=>{const X=50+i*274;box(X,304,256,220,22,'#2c1666ee');tx(t,X+128,340,26,'#cfc6f2','center');tx(num(gs[k].rt),X+128,404,60,'#ffd23f','center');tx(gs[k].t,X+128,470,28,'#7fe3ff','center');});
