@@ -21,16 +21,16 @@ const o=(n,t,x='')=>`<span class="uo${n}" style="${x}">${t}</span>`,num=n=>n.toL
 let g=-1,sel=0,on=0,sc=0;
 const chars=t=>[...t].length;
 // 札。w＝横幅。文字は札の中央に、長さに合わせた大きさで入れる
-const plate=(x,w,c='')=>`<div class="tp p${x.p} ${[4,5,9,11].includes(x.p)&&!c.includes('lk')?'sh':''} ${c}" style="width:${w}px;height:${w*163/640|0}px;--m:url(img/tp${x.p}.webp)"><i style="background-image:var(--m)"></i><b style="left:${SD[x.p][0]*100}%;right:${SD[x.p][1]*100}%;font-size:${Math.min(w*.092,w*(1-SD[x.p][0]-SD[x.p][1]-.02)/chars(x.n)).toFixed(1)}px"><s>${x.n}</s></b></div>`;
-const row=x=>`<div class="tc ${x.i===sel?'on':''}" data-a="tsel:${x.i}">${plate(x,218,x.ok?'':'lk')}${x.ok?(x.i===on?o(1,'つけている','font-size:11px;color:#ffe066'):o(1,x.c,'font-size:10.5px;color:#d9d0fb')):x.t===1?o(1,x.c,'font-size:10.5px;color:#a99ee0'):`<div class="tb"><em><u style="width:${Math.max(3,100*x.h/x.t)}%"></u></em>${o(1,`あと ${num(x.t-x.h)}`,'font-size:11px')}</div>`}</div>`;
+const plate=(x,w,c='')=>`<div class="tp p${x.p} ${[4,5,9,11].includes(x.p)&&!c.includes('lk')?'sh':''} ${c}" style="width:${w}px;height:${w*163/640|0}px;--m:url(img/tp${x.p}.webp)"><i style="background-image:var(--m)"></i><b style="left:${SD[x.p][0]*100}%;right:${SD[x.p][1]*100}%;font-size:${Math.min(w*.092,w*(1-SD[x.p][0]-SD[x.p][1]-.045)/chars(x.n)).toFixed(1)}px"><s>${x.n}</s></b></div>`;
+const row=(x,w)=>`<div class="tc ${x.i===sel?'on':''}" data-a="tsel:${x.i}">${plate(x,w,x.ok?'':'lk')}${x.ok?(x.i===on?o(1,'つけている','font-size:11px;color:#ffe066'):o(1,x.c,'font-size:10.5px;color:#d9d0fb')):x.t===1?o(1,x.c,'font-size:10.5px;color:#a99ee0'):`<div class="tb"><em><u style="width:${Math.max(3,100*x.h/x.t)}%"></u></em>${o(1,`あと ${num(x.t-x.h)}`,'font-size:11px')}</div>`}</div>`;
 const list=()=>L.filter(x=>g<0?x.ok:x.g===g).sort((a,b)=>b.ok-a.ok||b.h/b.t-a.h/a.t);
-const html=({me,face,btn})=>{const x=L[sel],n=L.filter(q=>q.ok).length;return`<div class="bgi d" style="background-image:url(img/bg_grp.jpg)"></div>
+const html=({me,face,btn,W=844})=>{const x=L[sel],n=L.filter(q=>q.ok).length;return`<div class="bgi d" style="background-image:url(img/bg_grp.jpg)"></div>
  <div class="hd"><div class="row">${btn('◀ もどる','go:pf','ub')}${o(3,'称号','font-size:24px')}</div></div>
  <div class="tl"><div class="up uc ud tn">${o(1,`集めた称号 <b class="yel" style="font-size:17px">${n}</b> / ${L.length}`,'font-size:13px')}</div>
-  <span class="pf" style="background-image:url(${face})"></span><div class="tv">${o(3,me,'font-size:20px;line-height:24px')}${plate(x,262,x.ok?'':'lk')}</div>
+  <span class="pf" style="background-image:url(${face})"></span><div class="tv">${o(3,me,'font-size:20px;line-height:24px')}${plate(x,Math.min(262,W*.36-8)|0,x.ok?'':'lk')}</div>
   ${x.ok?o(1,x.c,'font-size:12.5px'):o(1,x.c+(x.t>1?`（${num(x.h)} / ${num(x.t)}）`:''),'font-size:12.5px;color:#cfc6f2')}
   ${x.ok?x.i===on?btn('つけている','none','','','width:200px;height:44px;opacity:.6'):btn('これをつける','tput','uy','','width:200px;height:44px;font-size:19px'):btn('まだ持っていません','none','','','width:200px;height:44px;opacity:.6;font-size:15px')}</div>
- <div class="tr"><div class="tg sc" id="tg">${[['集めた',0],...GP].map(([t],i)=>`<div class="up ${g===i-1?'uy':''}" data-a="tcat:${i-1}"><span class="uo1">${t}</span></div>`).join('')}</div><div class="tw sc" id="tw">${list().map(row).join('')}</div></div>`;};
-const got=(x,btn)=>`<div class="tgot"><div class="up ud flat tk">${o(1,'新しい称号','font-size:16px;color:#7fe3ff')}</div>${plate(x,550,'big sh')}<div class="tgc">${o(2,x.c,'font-size:18px')}</div><div class="row tgb">${btn('あとで','ttl','','l')}${btn('これをつける','tgput','uy','l')}</div></div>`;
+ <div class="tr"><div class="tg sc" id="tg">${[['集めた',0],...GP].map(([t],i)=>`<div class="up ${g===i-1?'uy':''}" data-a="tcat:${i-1}"><span class="uo1">${t}</span></div>`).join('')}</div><div class="tw sc" id="tw">${list().map(x=>row(x,Math.min(224,(W*.64-40-6-22-6)/2-10)|0)).join('')}</div></div>`;};
+const got=(x,btn,w=550)=>`<div class="tgot"><div class="up ud flat tk">${o(1,'新しい称号','font-size:16px;color:#7fe3ff')}</div>${plate(x,w|0,'big sh')}<div class="tgc">${o(2,x.c,'font-size:18px')}</div><div class="row tgb">${btn('あとで','ttl','','l')}${btn('これをつける','tgput','uy','l')}</div></div>`;
 return{L,sd:SD,plate,html,got,get g(){return g},get sel(){return sel},cat(v){g=+v;const l=list();sel=l[0]?.i??sel;sc=0;},pick(v){sel=+v;},put(){on=sel;},win(i){L[i].h=L[i].t;L[i].ok=true;sel=i;g=L[i].g;},get on(){return L[on]}};
 })();
