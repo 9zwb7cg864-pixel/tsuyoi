@@ -27,10 +27,15 @@ const list=()=>L.filter(x=>g<0?x.ok:x.g===g).sort((a,b)=>b.ok-a.ok||b.h/b.t-a.h/
 const html=({me,face,btn,W=844})=>{const x=L[sel],n=L.filter(q=>q.ok).length;return`<div class="bgi d" style="background-image:url(img/bg_grp.jpg)"></div>
  <div class="hd"><div class="row">${btn('◀ もどる','go:pf','ub')}${o(3,'称号','font-size:24px')}</div></div>
  <div class="tl"><div class="up uc ud tn">${o(1,`集めた称号 <b class="yel" style="font-size:17px">${n}</b> / ${L.length}`,'font-size:13px')}</div>
-  <span class="pf" style="background-image:url(${face})"></span><div class="tv">${o(3,me,'font-size:20px;line-height:24px')}${plate(x,Math.min(262,W*.36-8)|0,x.ok?'':'lk')}</div>
+  <span class="pf" style="background-image:url(${face})"></span><div class="tv">${o(3,me,'font-size:20px;line-height:24px')}<div data-a="tinfo:${x.i}:s" style="cursor:pointer">${plate(x,Math.min(262,W*.36-8)|0,x.ok?'':'lk')}</div></div>
   ${x.ok?o(1,x.c,'font-size:12.5px'):o(1,x.c+(x.t>1?`（${num(x.h)} / ${num(x.t)}）`:''),'font-size:12.5px;color:#cfc6f2')}
   ${x.ok?x.i===on?btn('つけている','none','','','width:200px;height:44px;opacity:.6'):btn('これをつける','tput','uy','','width:200px;height:44px;font-size:19px'):btn('まだ持っていません','none','','','width:200px;height:44px;opacity:.6;font-size:15px')}</div>
  <div class="tr"><div class="tg sc" id="tg">${[['集めた',0],...GP].map(([t],i)=>`<div class="up ${g===i-1?'uy':''}" data-a="tcat:${i-1}"><span class="uo1">${t}</span></div>`).join('')}</div><div class="tw sc" id="tw">${list().map(x=>row(x,Math.min(224,(W*.64-40-6-22-6)/2-10)|0)).join('')}</div></div>`;};
 const got=(x,btn,w=550)=>`<div class="tgot"><div class="up ud flat tk">${o(1,'新しい称号','font-size:16px;color:#7fe3ff')}</div>${plate(x,w|0,'big sh')}<div class="tgc">${o(2,x.c,'font-size:18px')}</div><div class="row tgb">${btn('あとで','ttl','','l')}${btn('これをつける','tgput','uy','l')}</div></div>`;
-return{L,sd:SD,plate,html,got,get g(){return g},get sel(){return sel},cat(v){g=+v;const l=list();sel=l[0]?.i??sel;sc=0;},pick(v){sel=+v;},put(){on=sel;},win(i){L[i].h=L[i].t;L[i].ok=true;sel=i;g=L[i].g;},get on(){return L[on]}};
+// 札を押した時の概要。by＝だれの札か（''なら自分）、bs＝下に並べるボタン
+const info=(i,by,bs,w=400)=>{const x=L[i],q=Math.min(100,100*x.h/x.t);return`<div class="mod" data-a="close"><div class="up ti" data-a="none"><div class="row" style="gap:7px"><span class="pt" style="background:#7fe3ff">${GP[x.g][0]}</span>${x.p===11?'<span class="pt" style="background:#ffd23f">この種類で いちばん難しい</span>':''}</div>
+ ${plate(x,w,!by&&!x.ok?'lk':'')}<div class="col tic">${o(1,'もらえる条件','font-size:12px;color:#cfc6f2')}${o(2,x.c,'font-size:19px;line-height:25px')}</div>
+ ${x.ok?o(1,by?'あなたも持っています':'獲得ずみ','font-size:13px;color:#7dff9a'):x.t>1?`<div class="tb" style="max-width:320px;width:320px">${o(1,by?'あなた':'いま','font-size:12px')}<em><u style="width:${Math.max(3,q)}%"></u></em>${o(1,`${num(x.h)} / ${num(x.t)}`,'font-size:12px')}</div>`:o(1,by?'あなたは まだ持っていません':'まだ持っていません','font-size:13px;color:#cfc6f2')}
+ <div class="row">${bs}</div></div></div>`;};
+return{L,sd:SD,plate,html,got,info,get g(){return g},get sel(){return sel},cat(v){g=+v;const l=list();sel=l[0]?.i??sel;sc=0;},pick(v){sel=+v;},put(){on=sel;},win(i){L[i].h=L[i].t;L[i].ok=true;sel=i;g=L[i].g;},get on(){return L[on]}};
 })();

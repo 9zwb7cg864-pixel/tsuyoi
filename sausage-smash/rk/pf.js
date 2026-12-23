@@ -24,10 +24,10 @@ const html=c=>{const{fid,btn,W=844}=c,T=TTL,q=who||mine(c),ro=who||peer,nr=W<800
   <div class="col pn"><div class="row" style="gap:8px"><span class="uo3 pnm">${q.me}</span>${ro?'':btn('名前を変える','pfname','','xs','height:28px;font-size:12px;padding:0 10px')}</div>
    <div class="row" style="gap:6px"><span class="pt" style="background:#ffd23f">Lv ${q.lv}</span><span class="pt" style="background:${q.lg==='王者'?'#ff6b9a':'#c9d3e0'}">${q.lg}</span><span class="uo1 pcl">${q.cl}</span></div>
    ${ro?'':`<div class="row" style="gap:7px">${lb('フレンド番号')}${o(2,fid,'font-size:14px;letter-spacing:1px')}${btn('コピー','pfcopy','','xs','height:26px;font-size:12px;padding:0 10px')}</div>`}</div>
-  <div class="col pv" ${ro?'':'data-a="ttl"'}>${T.plate(T.L[q.ti],w0)}${ro?'':o(1,'称号を変える ›','font-size:12px;color:#ffe066')}</div></div>
+  <div class="col pv"><div data-a="tinfo:${q.ti}:m">${T.plate(T.L[q.ti],w0)}</div>${ro?'':`<div data-a="ttl" style="padding:3px 14px">${o(1,'称号を変える ›','font-size:12px;color:#ffe066')}</div>`}</div></div>
  <div class="pw ${nr?'nr0':''}"><div class="up ud pc1">${rate('s',q.r.s)}<hr>${rate('d',q.r.d)}</div>
   <div class="up ud pc2"><div class="ptb">${TB.map(([t],i)=>`<div class="${tab===i?'on':''}" data-a="pftab:${i}">${o(1,t)}</div>`).join('')}</div>${TB[tab][1](q)}</div>
-  <div class="up ud pc3">${o(2,'自慢の称号','font-size:13px')}${[0,1,2].map(i=>{const x=T.L[q.show[i]];return`<div class="ps" ${ro?'':`data-a="pfslot:${i}"`}>${x?T.plate(x,w1):ro?'':`<div class="pe">${o(1,'＋ かざる','font-size:13px')}</div>`}</div>`;}).join('')}</div></div>
+  <div class="up ud pc3">${o(2,'自慢の称号','font-size:13px')}${[0,1,2].map(i=>{const x=T.L[q.show[i]];return`<div class="ps" ${x?`data-a="tinfo:${x.i}:${i}"`:ro?'':`data-a="pfslot:${i}"`}>${x?T.plate(x,w1):ro?'':`<div class="pe">${o(1,'＋ かざる','font-size:13px')}</div>`}</div>`;}).join('')}</div></div>
  ${ro?`<div class="pfr">${btn('フレンド申請','none','uy','','width:210px;height:42px')}</div>`:''}`;};
 const slot=(i,btn)=>`<div class="mod" data-a="close"><div class="up" data-a="none" style="width:700px"><div class="row" style="justify-content:space-between">${o(2,'かざる称号をえらぶ','font-size:17px')}<div class="row">${show[i]!=null?btn('外す',`pfset:${i}:-1`,'','xs'):''}${btn('とじる','close','','xs')}</div></div><div class="pk sc">${TTL.L.filter(x=>x.ok).map(x=>`<div class="tc ${show.includes(x.i)?'on':''}" data-a="pfset:${i}:${x.i}">${TTL.plate(x,190)}</div>`).join('')}</div></div></div>`;
 const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s;});
@@ -42,5 +42,5 @@ async function image({me,face,lv,gs}){const c=document.createElement('canvas');c
  [['シングルス','s'],['ダブルス','d']].forEach(([t,k],i)=>{const X=50+i*274;box(X,304,256,220,22,'#2c1666ee');tx(t,X+128,340,26,'#cfc6f2','center');tx(num(gs[k].rt),X+128,404,60,'#ffd23f','center');tx(`${gs[k].lv}部`,X+128,470,32,'#7fe3ff','center');});
  box(598,304,552,220,22,'#2c1666ee');const S=show.filter(i=>TTL.L[i]);for(let i=0;i<S.length;i++)await pl(TTL.L[S[i]],S.length===3?[612,880,746][i]:[612,880][i],S.length===3?(i<2?326:424):381,256);
  tx('Sausage Smash',50,580,38,'#fff');tx('sausagesmash.com',1150,580,30,'#ffe066','right');return c.toDataURL('image/png');}
-return{html,slot,image,tab(v){tab=+v;},peer(v){peer=+v;who=null;},see(q){who=q;tab=3;},set(i,v){show=show.map((q,k)=>k!==+i&&q===+v?null:q);show[+i]=+v<0?null:+v;}};
+return{html,slot,image,get ro(){return!!(who||peer)},tab(v){tab=+v;},peer(v){peer=+v;who=null;},see(q){who=q;tab=3;},set(i,v){show=show.map((q,k)=>k!==+i&&q===+v?null:q);show[+i]=+v<0?null:+v;}};
 })();
