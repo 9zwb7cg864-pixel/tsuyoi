@@ -2272,7 +2272,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
  const late=ex&&ex.late!=null?ex.late:q==='LATE',M=sig*1.3*qf*bdMod(pl,'ctrl')*RKF.ctl(pl)+(bdMod(pl,'ctrl')>1&&sc<85?0.12:0),sx=p0.x>=0?1:-1;   // ずれはくじではなく、早い＝クロス寄りで深め、遅い＝ストレート寄りで浅め
  const LN=hasT(pl,'line');let tx=ax*(HW-(LN?SXC.lineX:0.2))+(late?sx:-sx)*M,e=late?-M:M*0.7,r;if(BC.wide)tx=Math.sign(tx||ax)*Math.min(HW-0.04,Math.abs(tx)+BC.wide);
  let svZ=0;if(type==='long'||type==='short'){const b0=DBL?(type==='long'?1.4:0.6):(type==='long'?1.0:0.75);let u=b0;e=0;   // サーブは対角のサービスコートの中へ（センターライン寄り）
-  if(ex&&ex.svA){const A=BALT.sa,a=cl((ax||0)*SVC,-1,1),dz=ex.svDz||0,w=Math.max(Math.abs(a),Math.abs(dz)/(type==='long'?A.lz:A.slz)),nr=()=>window.SVRN?(Math.random()+Math.random()+Math.random()-1.5)*2:0;   // 狙った所にそのまま落とす（くじのぶれは無し。12/23d）。ぶれは、ぶれがあった頃の記録のリプレイの時だけ（同じ所に落ちるように）
+  if(ex&&ex.svA){const A=BALT.sa,a=cl((ax||0)*SVC,-1,1),dz=ex.svDz||0,w=Math.max(Math.abs(a),Math.abs(dz)/(type==='long'?A.lz:A.slz)),nr=()=>window.SVRN?(Math.random()+Math.random()+Math.random()-1.5)*2:0;   // 狙った所にそのまま落とす（くじのぶれは無し。12/24b）。ぶれは、ぶれがあった頃の記録のリプレイの時だけ（同じ所に落ちるように）
    u=a>0?b0+(HW-A.m-b0)*a:b0+(b0-A.m)*a;u+=nr()*A.sd*Math.abs(a);svZ=dz+nr()*A.sd*w*(type==='long'?1:0.6);}
   tx=SVC*u;}
  const dp=(power??0.5)-0.5;const OB=B.live&&inc(i)&&DRP(B.type)?cl((press-BALT.ob.p0)/BALT.ob.w,0,1):0;   // 調整（12/19）：ドロップ・カットをぎりぎりで取った度合い   // 前後：短く払うと浅く、長く払うと深く
@@ -3282,7 +3282,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/23d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6859,7 +6859,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const DC_URL='https://discord.gg/AusxzphP3Z';
  const NC_END=Date.parse('2026-12-14T23:59:59+09:00'),ncOpenNow=()=>Date.now()<NC_END;   // 新キャラ案の締切（12月14日 23:59）。過ぎたら「投票中」の表示に変える
  const ncLeft=()=>{const ms=NC_END-Date.now(),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d>0?'あと'+d+'日':h>0?'あと'+h+'時間':'まもなく締切';};
- function ncBan(){const H=$('vH');if(!H)return;const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;let b=$('uNc');
+ function ncBan(){const H=$('vH');if(!H)return;if(!ncOpenNow()){$('uNc')?.remove();return;}   /* 募集も投票も終わったので出さない（結果はサーバーから出す帯。12/23） */
+  const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;let b=$('uNc');
   if(!b){b=document.createElement('div');b.id='uNc';b.className='up tp';
    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#6f7cff,#4752c4);border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap';
    b.innerHTML='<img src="ui/ch_sausage.webp" style="width:36px;height:36px;border-radius:8px;object-fit:cover;flex:none;background:#fff2"><div style="display:flex;flex-direction:column;line-height:1.1"><span class="uo2" id="uNcS" style="font-size:10.5px;color:#fff">投票は公式Discordで</span><span class="uo2" id="uNcT" style="font-size:14px;color:#ffe066">新キャラの案を送る</span></div>';
