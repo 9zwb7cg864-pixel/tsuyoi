@@ -6,9 +6,11 @@ const Q=[],raf=window.requestAnimationFrame.bind(window);let hold=false;window.r
 const vis=on=>{shown=on;if(F)F.style.display=on?'block':'none';hold=on;if(on)F.focus();else for(const c of Q.splice(0))raf(c);};
 // ---- 技の数え上げ：自分（P[0]）の分だけ。1試合ごとに0から ----
 const T0=()=>({jump:0,perfect:0,counter:0,returns:0,slide:0,zone:0,rally:0,wonRally:0,broken:0,spare:0,smash:0,net:0,drop:0,serve:0});
-let TS=T0(),key='';const SENT=new Map(),live=()=>NET&&NET.started&&!window.__RP&&!window.DEMO&&!window.PRAC,SM=['smash','halfsmash'],NT=['net','spinnet','stop'],DR=['drop','sdrop','cut'];
+// SENT＝結果と一緒に送った（送る）技の数。[試合の鍵, 数] を最後の12試合ぶん、読み込み直しても残す
+let TS=T0();const SK='ss-ts',SENT=new Map((()=>{try{const v=JSON.parse(localStorage.getItem(SK)||'[]');return Array.isArray(v)?v.filter(x=>Array.isArray(x)&&x.length===2):[];}catch(e){return[];}})()),live=()=>NET&&NET.started&&!window.__RP&&!window.DEMO&&!window.PRAC,SM=['smash','halfsmash'],NT=['net','spinnet','stop'],DR=['drop','sdrop','cut'];
 const inZ=q=>{try{return znOK(q)&&(q.zn||0)>=TEC.flow.zn;}catch(e){return false;}};
-{const f=window.netStart;window.netStart=function(){TS=T0();key='';return f.apply(this,arguments);};}
+{const f=window.netStart;window.netStart=function(){if(shown)vis(false);return f.apply(this,arguments);};}   // 試合が始まる時は、開いている画面を閉じる
+{const f=window.startMatch;window.startMatch=function(){TS=T0();return f.apply(this,arguments);};}   // 「もう一度」はここから始まる。試合ごとに0から
 {const f=window.fire;window.fire=function(i,p0,type,ax,power,q,ex){if(i!==0||!live()||!MS)return f.apply(this,arguments);
  const was=B.live&&B.hitter>=0&&tm(B.hitter)===1&&SM.includes(B.type),a=[MS.shots,MS.perf,MS.jsN],z=inZ(P[0]),r=f.apply(this,arguments);
  if(MS&&MS.shots>a[0]){TS.perfect+=MS.perf-a[1];TS.jump+=MS.jsN-a[2];if(was)TS.returns++;if(ex&&ex.kind==='slide')TS.slide++;if(B.jr)TS.counter++;}
@@ -17,10 +19,12 @@ const inZ=q=>{try{return znOK(q)&&(q.zn||0)>=TEC.flow.zn;}catch(e){return false;
  const l=window.rkLose;window.rkLose=function(t){if(live()&&t===1&&phase!=='over')TS.broken++;return l.apply(this,arguments);};}
 {const f=window.endPoint;window.endPoint=function(w){if(live()&&MS){TS.rally=Math.max(TS.rally,MS.rally|0);
  if(w===0){TS.wonRally=Math.max(TS.wonRally,MS.rally|0);if(B.hitter===0){if(B.js||SM.includes(B.type)||B.type==='kill')TS.smash++;else if(NT.includes(B.type))TS.net++;else if(DR.includes(B.type))TS.drop++;else if(B.type==='long'||B.type==='short')TS.serve++;}}}return f.apply(this,arguments);};}
-// 結果を送る時に、その試合の技の数を添える。送り直しには同じ数を使う
+// 結果を送る時に、その試合の技の数を添える。初めて送る時に決めて残し、送り直しには同じ数を使う。
+// 今終わった試合の結果だと番号で確かめられない時（前の試合の送り直しなど）は、何も添えない
 const id=(a,b)=>a==='rate2'?'2:'+b.code+':'+(b.n|0):a+':'+(b.m||'');
+const mine=(a,b)=>{const n=NET;if(!n||!n.started||phase!=='over')return false;return a==='rate'?!!b.m&&!n.multi&&n.fm===b.m:a==='lunchEnd'?!!b.m&&!!n.lunch&&n.lunch.m===b.m:!!n.multi&&!!n.dq&&n.dq.code===b.code&&(n.dq.n|0)===(b.n|0);};
 const report=(a,b)=>{if(!ok||!b||b.solo||!['rate','rate2','lunchEnd'].includes(a))return b;const k=id(a,b);let t=SENT.get(k);
- if(!t&&NET&&NET.started&&phase==='over'&&(a!=='rate'||!window.__rkCur||window.__rkCur===b.m)){t={...TS,spare:P[0]&&P[0].rkS?1:0};for(const x in t)if(!t[x])delete t[x];SENT.set(k,t);if(SENT.size>12)SENT.delete(SENT.keys().next().value);}return t?{...b,ts:t}:b;};
+ if(!t&&mine(a,b)){t={...TS,spare:P[0]&&P[0].rkS?1:0};for(const x in t)if(!t[x])delete t[x];SENT.set(k,t);while(SENT.size>12)SENT.delete(SENT.keys().next().value);try{localStorage.setItem(SK,JSON.stringify([...SENT]));}catch(e){}}return t?{...b,ts:t}:b;};
 // ---- 試合の後：組の点・昇格決定・新しい称号 ----
 const got=(a,j)=>{if(!j||!j.rkd||!['rate','rff','rate2','dqff'].includes(a))return;const d=j.rkd,k=a==='rate2'||a==='dqff'?'d':'s';res={k,...d,t:Date.now()};if(d.goNew)go={k,to:d.go};pill();};
 function pill(){let b=$('rkP');const on=res&&Date.now()-res.t<9000&&phase!=='menu'&&!shown;if(!on){if(b)b.remove();return;}if(b)return;b=document.createElement('div');b.id='rkP';b.style.cssText='position:fixed;left:24%;top:62%;transform:translateX(-50%);z-index:9000;padding:7px 16px;border-radius:18px;background:rgba(23,10,46,.94);border:3px solid '+(res.goNew?'#ff6bb0':'#ffd23f')+';color:#fff;font:900 14px/1.2 sans-serif;white-space:nowrap;pointer-events:none';
