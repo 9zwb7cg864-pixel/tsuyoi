@@ -2727,6 +2727,7 @@ addEventListener('touchmove',e=>{for(const t of e.changedTouches){const sid=PCX.
   const c=pcxNear(t,1500);if(!c)continue;c.E[9]=1;INP.v=(INP.v|0)+1;const id=1e6+(++PCX.n);PCX.rv.set(t.identifier,id);const ev=pcxEv(id,t);ptRecDown(ev);try{ptDown(ev);}catch(_){}
   if(c.lp&&c.lp.stk&&LP.on&&LP.id===id&&!P[0].ai){LP.sx=c.lp.sx;LP.sy=c.lp.sy;LP.t0=c.lp.t0;LP.fired=true;LP.conv=false;tgtNull(0);STK.on=true;STK.ox=c.lp.sx;STK.oy=c.lp.sy;STK.x=t.clientX;STK.y=t.clientY;stkShow();}}},{capture:true,passive:true});   // 動かしていた親指：元のなぞりのまま、すぐ動きを続ける
 addEventListener('touchend',e=>{for(const t of e.changedTouches)pcxStop(t.identifier,t,0);},{capture:true,passive:true});
+try{for(const ty of['gesturestart','gesturechange'])document.addEventListener(ty,e=>{if(e.cancelable)e.preventDefault();},{passive:false});}catch(e){}   // iPhone・iPad の Safari だけが出す2本指のつまみ（拡大）の合図：画面が拡大を始めると指が取り消されるので、始めさせない（12/23）
 addEventListener('touchcancel',e=>{for(const t of e.changedTouches){pcxStop(t.identifier,t,1);const c=pcxNear(t,400);if(c)c.E[8]=1;}},{capture:true,passive:true});   // touchcancel も来た指は、もう合図が来ないので生かし直さない
 /* 2回タップで跳んだ指を押したまま着地した時：指を動かさなくても、押している向きへそのまま動けるようにする */
 setInterval(()=>{if(!LP.on||!LP.jumped||STK.on||window.__RP||window.__PZ)return;const pl=P[0];if(pl.jmp||performance.now()-LP.t0<250)return;LP.jumped=false;LP.fired=true;LP.conv=true;INP.j++;
