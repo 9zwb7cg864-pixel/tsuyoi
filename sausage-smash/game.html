@@ -2663,7 +2663,7 @@ function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointe
  if(TP.pts&&TP.pts.length<80)TP.pts.push([e.clientX,e.clientY]);}
 function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&e.button===2&&rpUp(e))return;if(EDIT)return;const rec=e.pointerType==='mouse'?null:PTS.get(e.pointerId);
  if(LP.on&&e.pointerId===LP.id){LP.on=false;const dx=e.clientX-LP.sx,dy=e.clientY-LP.sy,ln=Math.hypot(dx,dy),dur=performance.now()-LP.t0;
-  if(STK.on){STK.on=false;stkShow();if(dur<220&&ln>=20&&!P[0].ai)footFlick(0,dx,dy);}
+  if(STK.on){STK.on=false;stkShow();if(dur<220&&ln>=20&&!P[0].ai&&!(rec&&rec.rv))footFlick(0,dx,dy);}   // 生かし直した指（rec.rv）は、取り消しの前から押していた指なので、はじきに数えない
   else if(LP.jumped){LP.jumped=false;}
   else if(!LP.fired&&ln>=8&&!P[0].ai)footFlick(0,dx,dy);else if(!LP.fired&&ln<8&&!P[0].ai){LP.lastTap=performance.now();}
   lpNext();return;}
