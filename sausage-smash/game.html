@@ -6220,7 +6220,6 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   const signal=(a.startsWith('lunch')||(a==='save'&&lxBusy)||a==='adel'||a==='passcheck'||a==='code'||a==='peek'||a==='take'||(APP&&(a==='iap'||a==='iapchk'||a==='me')))?window.AbortSignal?.timeout?.(20000):undefined;   // 12/19：引き継ぎ（code・peek・take）も20秒まで。前は上限が無く、サーバーが混むと「確認中…」のまま止まって見えた
   const r=await fetch(API+a,{method:'POST',signal,body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});
   let j={};try{j=await r.json();}catch(e){return {_s:0,err:'net'};}j._s=r.status;
-  if(j.err==='busy'&&r.status===503&&!(b&&b.again)){await new Promise(z=>setTimeout(z,500));if(account!==A)return {_s:0,err:'net'};return call(a,{...b,again:1});}   // 大会の賞金などと同時に書こうとして見送られた時：何も減っていないので、1回だけやり直す
   try{const sn=+(j.tnow||(j.xmas&&j.xmas.now));if(sn>0&&window.ssNowSet)ssNowSet(sn*1000);}catch(e){}   // サーバーの時計に合わせる（12/19。日付で決まる物を端末の日付に左右されないようにする）。tnow が無いサーバーの間は、イベントの表示用の時刻で合わせる
   // 起動・保存の再同期を含め、購入の反映前に始めた me は残高やパスを巻き戻さない。
   if(a==='me'&&(epoch!==iapEpoch||account!==A))return {_s:0,err:'superseded'};
