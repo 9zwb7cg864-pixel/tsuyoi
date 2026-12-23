@@ -3282,7 +3282,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24a';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4400,8 +4400,10 @@ requestAnimationFrame(frame);
  function ptMsg(t){PT.msg=t;PT.msgT=Date.now();ptDraw();setTimeout(()=>{if(Date.now()-PT.msgT>=3900){PT.msg='';ptDraw();}},4000);}
  /* リーダー側：メンバーのつながり */
  function ptIn(c){c.on('data',m=>{if(!m||!m.t)return;
-   if(m.t==='pj'){if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}if(!PT.lead||PT.mem.length>=4||PT.wait){try{c.send({t:'pfull'});c.close();}catch(e){}return;}
-    const id=String(m.id||'');if(!/^\d{8}$/.test(id))return;PT.cs[id]=c;c.pid=id;PT.mem=PT.mem.filter(x=>x.id!==id);PT.mem.push({id,n:ngSafe(String(m.n||'フレンド').slice(0,12)),rk:m.rk|0,r:false});ptCast();return;}
+   if(m.t==='pj'){if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}const id=String(m.id||'');if(!/^\d{8}$/.test(id))return;
+    /* 12/24：メンバーの「入る」のつなぎ直し（同じ人の新しいつなぎ）は、満員・準備中でも前のつなぎと入れかえる。前は4人目のつなぎ直しを満員で断り、その後で前のつなぎが切れて名簿からも消えていた */
+    const re=PT.lead&&PT.mem.some(x=>x.id===id&&x.id!==ME);if(re){const o=PT.cs[id];PT.cs[id]=c;c.pid=id;if(o&&o!==c)try{o.close();}catch(e){}ptCast();return;}
+    if(!PT.lead||PT.mem.length>=4||PT.wait){try{c.send({t:'pfull'});c.close();}catch(e){}return;}PT.cs[id]=c;c.pid=id;PT.mem=PT.mem.filter(x=>x.id!==id);PT.mem.push({id,n:ngSafe(String(m.n||'フレンド').slice(0,12)),rk:m.rk|0,r:false});ptCast();return;}
    if(m.t==='pr'&&c.pid){const x=PT.mem.find(q=>q.id===c.pid);if(x&&PT.wait){x.r=!!m.v;ptCast();}return;}
    if(m.t==='prk'&&c.pid){const x=PT.mem.find(q=>q.id===c.pid);if(x){x.rk=m.rk|0;ptCast();}return;}
    if(m.t==='pdqx'&&c.pid){window.dqStop(true);return;}
