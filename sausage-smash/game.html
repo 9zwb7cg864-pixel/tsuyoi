@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=60;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=61;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2888,7 +2888,7 @@ const MPOOL=[{id:'perf',t:'PERFECTを10回',g:10,r:60},{id:'smp',t:'スマッシ
 })();
 const jstDs=()=>{const d=new Date(ssNow()+9*3600e3);return d.getUTCFullYear()+'-'+(d.getUTCMonth()+1)+'-'+d.getUTCDate();};   // 今日（日本時間）。毎日のミッションの日付
 let PRF,MODE='cpu',MS=null,RM=0;
-function pfSave(){if(window.__pfLock)return;try{localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}}   // __pfLock：サーバーのデータを読み込んで開き直すまでの間は書かない（画面が持っている古いデータで、読み込んだばかりのデータを上書きしていた。2026-12-13）
+function pfSave(){if(window.__pfLock)return;if(window.__acctGuard&&!window.__acctGuard())return;try{localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}}   // __pfLock：サーバーのデータを読み込んで開き直すまでの間は書かない（画面が持っている古いデータで、読み込んだばかりのデータを上書きしていた。2026-12-13）
 function pfLoad(){try{PRF=JSON.parse(localStorage.getItem('ss-prof')||'null');}catch(e){}PRF=Object.assign({name:'ソーセージ',lv:1,xp:0,lp:0,coin:0,wins:0,games:0},PRF||{});if(ngBad(PRF.name))PRF.name='ソーセージ';
  msRoll();pfSave();}
 /* 毎日のミッション：日付（日本時間）が変わったら入れ替える。12/19：端末の日付ではなくサーバーの時計で決める。
@@ -3257,7 +3257,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/22w';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/23a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6226,6 +6226,19 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   try{const P2=a==='rff'?j.rateProt:j.prot;if(P2&&typeof P2==='object')window.__protObj={s:P2.s|0,d:P2.d|0};}catch(e){}   // 調整の後のレート保護の残り（12/19）
   if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn&&!APP)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
  const setA=a=>{A=a;try{localStorage.setItem(AK,JSON.stringify(a));}catch(e){}};
+ /* 12/23：別のタブが開いたままの時の守り（75138326 の件。サイトの保存が消えた後、開いたままのタブが進みだけを書き戻し、
+    開き直した側が鍵の無いまま新しいアカウントを作っていた＝ジェム60・レート1000から。12/21〜22 に1人で8アカウント）。
+    ・保存から鍵（ss-acct）が消えていたら、このタブが持っている鍵と端末の印（ss-dev）を書き戻す（進みだけが残って鍵が無い、を作らない）
+    ・ほかのタブで別のアカウントに切りかわった・このアカウントが削除された時は、このタブは保存をやめて開き直す（別のアカウントに進みを混ぜない） */
+ function acctGuard(){if(reloading)return false;if(!A||!A.id)return true;
+  let s=null,del='';try{s=JSON.parse(localStorage.getItem(AK)||'null');del=localStorage.getItem('ss-deleted')||'';}catch(e){return true;}
+  if(del===A.id||(s&&s.id&&s.id!==A.id)){reloading=true;window.__pfLock=1;try{toast('ほかのタブでアカウントが変わったので、開き直します');}catch(e){}setTimeout(()=>location.reload(),1500);return false;}
+  if(!s||!s.id){try{localStorage.setItem(AK,JSON.stringify({id:A.id,sec:A.sec}));if(DV&&!localStorage.getItem('ss-dev'))localStorage.setItem('ss-dev',DV);}catch(e){}}
+  return true;}
+ window.__acctGuard=acctGuard;
+ const acctBC=(()=>{try{return typeof BroadcastChannel==='function'?new BroadcastChannel('ss-acct'):null;}catch(e){return null;}})();
+ if(acctBC)acctBC.onmessage=e=>{try{if(e.data==='need')acctGuard();}catch(x){}};   // 開いた別のタブが「鍵が無い」と聞いてきた：持っていれば書き戻す
+ addEventListener('storage',e=>{try{if(e.storageArea===localStorage&&(e.key===null||e.key===AK||e.key==='ss-deleted'))acctGuard();}catch(x){}});   // 別のタブが全部消した（key が null）・鍵を変えた・削除した：すぐに確かめる
  /* iPhoneアプリ：アカウントの鍵をキーチェーンにも置く（2026-12-13）。前は鍵がアプリの中の保存にしか無く、アプリを消す・機種を変えると前のデータに二度と戻れなかった。
     d＝この端末の鍵（アプリを入れ直した時に戻す）、s＝iCloudキーチェーンで同じApple IDの端末に配られる鍵（機種を変えた時に戻す）。
     s は、空の時と、この端末の鍵と同じだった時だけ書きかえる（ほかの端末が別のアカウントで遊んでいても、最初の鍵を消さない） */
@@ -6269,7 +6282,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
 
  /* ---- 預けるプロフィール（ss で始まる保存。持ち主の合図とリプレイは除く） ---- */
  function snap(){const o={};for(const k of SAVE_KEYS){const v=localStorage.getItem(k);if(v!==null)o[k]=v;}return o;}
- async function push(force){if(!A||!W)return;try{if(!window.__pfLock&&typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
+ async function push(force){if(!A||!W)return;if(!acctGuard())return;try{if(!window.__pfLock&&typeof pfSave==='function'&&typeof PRF!=='undefined')localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}
   if(reloading)return;const o=snap(),t=canon(o);if(!force&&t===lastSave)return;if(t.length>30000){try{if(!sessionStorage.getItem('ssBig')){sessionStorage.setItem('ssBig','1');toast('データが大きくなり、サーバーに保存できていません。設定の「不具合の報告」から知らせてください');}}catch(e){}return;}const B0=bOk(getB(),t),q=nextQ();const j=await call('save',Object.assign({p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}));if(j.ok){lastSave=t;setPT(j.pt);setB(o,q);if(j.cut)cutAdd(j.cut);if(j.mg)mgLoad();return o;}else if(j.err==='stale')onStale();}
  /* 12/19：サーバーの「増えすぎ止め」で通らなかった分があった時は、読み込み直しの時に本当の理由を出す。
     前は「ほかの端末のデータと合わせました」とだけ出て、コインが減ったように見えた（不具合として報告されていた）。
@@ -6413,6 +6426,9 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      if(j&&j._s===401){kcDrop(k);return boot();}   // もう使えない鍵（アカウントを消した・ほかへ引き継いだ）：捨てて、次の鍵か新しいアカウントへ
      return setTimeout(boot,30000);}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   const fresh=!A&&!((typeof PRF!=='undefined'&&PRF.games)|0);migNote();
+  /* 12/23：鍵が無いのに進み（試合の数）がある＝サイトの保存が消えて、別のタブが進みだけ書き戻した時など。
+     新しいアカウントを作る前に、開いている別のタブに鍵を書き戻してもらう（すぐ作ると、ジェム60・レート1000の別のアカウントになる） */
+  if(!A&&!fresh&&!APP&&acctBC){try{acctBC.postMessage('need');}catch(e){}await new Promise(r=>setTimeout(r,1500));try{const a=JSON.parse(localStorage.getItem(AK)||'null');if(a&&a.id&&a.sec)A=a;}catch(e){}}
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lxReceive(A,j.lunch);xmSync();lastSave='';push(true);}
   else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   xmSync();if(pull())return;
@@ -6480,7 +6496,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const L=PRF.ms&&PRF.ms.list;if(L&&L.length&&L.every(m=>m.c)&&!W.mission){const j=await call('mission');if(j.id){W=j;toast('今日のミッション全部達成！ +2 ジェム');}else if(j._s===409)W.mission=1;}
    const lv=PRF.lv|0;if(lv>(W.rank|0)){const g0=W.gem|0,first=!W.rank;const j=await call('rank',{lv});if(j.id){W=j;if(!first&&(W.gem|0)>g0)toast('ランクアップ！ +'+((W.gem|0)-g0)+' ジェム');}}}
   await push(false);if(mgPend&&!reloading&&typeof phase!=='undefined'&&phase==='menu')await mgLoad();}finally{busy=false;draw();}},20000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{const B0=bOk(getB(),t),q=nextQ();fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify(Object.assign({id:A.id,sec:A.sec,p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}))});lastSave=t;}catch(e){}}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&A&&W&&!reloading&&acctGuard()){const o=snap(),t=canon(o);if(t!==lastSave&&t.length<30000){try{const B0=bOk(getB(),t),q=nextQ();fetch(API+'save',{method:'POST',keepalive:true,body:JSON.stringify(Object.assign({id:A.id,sec:A.sec,p:o,dv:DV,bpt:getPT()},B0?{bs:B0.p,bq:B0.q,nq:q,fm:2}:{}))});lastSave=t;}catch(e){}}}
   else if(document.visibilityState==='visible'){if(APP)iapResume();else if(A)refresh().then(j=>{if(j)pull();});}});
 
  /* ---- 見た目の部品 ---- */
@@ -7691,7 +7707,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(check){confirmDelete();return;}
    reloading=true;window.__pfLock=1;   // 開き直すまで削除済みのプロフィールを書き戻さない
    if(APP)kcDrop(account);
-   try{const pv=prevList().filter(x=>x.id!==account.id);localStorage.clear();if(pv.length)prevSave(pv);}catch(e){delNotice('サーバーで削除しましたが、端末のデータを消せませんでした。');return;}
+   try{const pv=prevList().filter(x=>x.id!==account.id);try{localStorage.setItem('ss-deleted',account.id);}catch(e){}localStorage.clear();if(pv.length)prevSave(pv);try{localStorage.setItem('ss-deleted',account.id);}catch(e){}}catch(e){delNotice('サーバーで削除しましたが、端末のデータを消せませんでした。');return;}
    close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
