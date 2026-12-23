@@ -6230,15 +6230,28 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     開き直した側が鍵の無いまま新しいアカウントを作っていた＝ジェム60・レート1000から。12/21〜22 に1人で8アカウント）。
     ・保存から鍵（ss-acct）が消えていたら、このタブが持っている鍵と端末の印（ss-dev）を書き戻す（進みだけが残って鍵が無い、を作らない）
     ・ほかのタブで別のアカウントに切りかわった・このアカウントが削除された時は、このタブは保存をやめて開き直す（別のアカウントに進みを混ぜない） */
+ /* もう使えない鍵の印（削除した・別の端末に引き継いだ＝401）。ほかのタブがその鍵を書き戻すと、開き直した側が 401 をくり返す */
+ const DK='ss-deleted',deadL=()=>{try{const L=JSON.parse(localStorage.getItem(DK)||'[]');return Array.isArray(L)?L:[];}catch(e){return [];}};
+ const isDead=a=>!!(a&&a.id)&&deadL().includes(a.id+'.'+a.sec);
+ const markDead=a=>{if(!a||!a.id)return;try{const k=a.id+'.'+a.sec;localStorage.setItem(DK,JSON.stringify([k,...deadL().filter(x=>x!==k)].slice(0,10)));}catch(e){}};
+ /* 鍵の控え（IndexedDB。ブラウザ版だけ。アプリはキーチェーン）：localStorage だけが消えた・壊れた時に、新しいアカウントを作らずに戻す */
+ const akDB=(m,v)=>APP?Promise.resolve(null):Promise.race([new Promise(f=>setTimeout(()=>f(null),1500)),new Promise(ok=>{try{const q=indexedDB.open('ss-key',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=q.onblocked=()=>ok(null);
+  q.onsuccess=()=>{const d=q.result;try{const t=d.transaction('k',m==='get'?'readonly':'readwrite'),o=t.objectStore('k'),g=m==='set'?o.put(v,'a'):m==='del'?o.delete('a'):o.get('a');
+   t.oncomplete=()=>{d.close();ok(m==='get'?(g.result||null):1);};t.onerror=t.onabort=()=>{d.close();ok(null);};}catch(e){d.close();ok(null);}};}catch(e){ok(null);}})]);
+ /* 鍵が無い時、新しいアカウントを作る前に：開いている別のタブ→鍵の控え の順に聞く */
+ async function keyBack(ms){const rd=()=>{try{const a=JSON.parse(localStorage.getItem(AK)||'null');return a&&a.id&&a.sec&&!isDead(a)?a:null;}catch(e){return null;}};
+  if(acctBC){try{acctBC.postMessage('need');}catch(e){}for(let t=0;t<ms;t+=50){await new Promise(r=>setTimeout(r,50));const a=rd();if(a)return a;}}
+  const b=await akDB('get');return b&&b.id&&b.sec&&!isDead(b)?{id:b.id,sec:b.sec}:null;}
  function acctGuard(){if(reloading)return false;if(!A||!A.id)return true;
-  let s=null,del='';try{s=JSON.parse(localStorage.getItem(AK)||'null');del=localStorage.getItem('ss-deleted')||'';}catch(e){return true;}
-  if(del===A.id||(s&&s.id&&s.id!==A.id)){reloading=true;window.__pfLock=1;try{toast('ほかのタブでアカウントが変わったので、開き直します');}catch(e){}setTimeout(()=>location.reload(),1500);return false;}
+  let s=null,dead=false;try{s=JSON.parse(localStorage.getItem(AK)||'null');dead=isDead(A);}catch(e){return true;}
+  if(dead||(s&&s.id&&s.id!==A.id)){if(!dead)try{prevAdd();}catch(e){}   // 使える鍵を持ったまま開き直す時は「前のアカウントに戻す」に残す（この鍵がここにしか無いことがある）
+   reloading=true;window.__pfLock=1;try{toast('ほかのタブでアカウントが変わったので、開き直します');}catch(e){}setTimeout(()=>location.reload(),1500);return false;}
   if(!s||!s.id){try{localStorage.setItem(AK,JSON.stringify({id:A.id,sec:A.sec}));if(DV&&!localStorage.getItem('ss-dev'))localStorage.setItem('ss-dev',DV);}catch(e){}}
   return true;}
  window.__acctGuard=acctGuard;
  const acctBC=(()=>{try{return typeof BroadcastChannel==='function'?new BroadcastChannel('ss-acct'):null;}catch(e){return null;}})();
  if(acctBC)acctBC.onmessage=e=>{try{if(e.data==='need')acctGuard();}catch(x){}};   // 開いた別のタブが「鍵が無い」と聞いてきた：持っていれば書き戻す
- addEventListener('storage',e=>{try{if(e.storageArea===localStorage&&(e.key===null||e.key===AK||e.key==='ss-deleted'))acctGuard();}catch(x){}});   // 別のタブが全部消した（key が null）・鍵を変えた・削除した：すぐに確かめる
+ addEventListener('storage',e=>{try{if(e.storageArea===localStorage&&(e.key===null||e.key===AK||e.key===DK))acctGuard();}catch(x){}});   // 別のタブが全部消した（key が null）・鍵を変えた・削除した：すぐに確かめる
  /* iPhoneアプリ：アカウントの鍵をキーチェーンにも置く（2026-12-13）。前は鍵がアプリの中の保存にしか無く、アプリを消す・機種を変えると前のデータに二度と戻れなかった。
     d＝この端末の鍵（アプリを入れ直した時に戻す）、s＝iCloudキーチェーンで同じApple IDの端末に配られる鍵（機種を変えた時に戻す）。
     s は、空の時と、この端末の鍵と同じだった時だけ書きかえる（ほかの端末が別のアカウントで遊んでいても、最初の鍵を消さない） */
@@ -6426,11 +6439,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
      if(j&&j._s===401){kcDrop(k);return boot();}   // もう使えない鍵（アカウントを消した・ほかへ引き継いだ）：捨てて、次の鍵か新しいアカウントへ
      return setTimeout(boot,30000);}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   const fresh=!A&&!((typeof PRF!=='undefined'&&PRF.games)|0);migNote();
-  /* 12/23：鍵が無いのに進み（試合の数）がある＝サイトの保存が消えて、別のタブが進みだけ書き戻した時など。
-     新しいアカウントを作る前に、開いている別のタブに鍵を書き戻してもらう（すぐ作ると、ジェム60・レート1000の別のアカウントになる） */
-  if(!A&&!fresh&&!APP&&acctBC){try{acctBC.postMessage('need');}catch(e){}await new Promise(r=>setTimeout(r,1500));try{const a=JSON.parse(localStorage.getItem(AK)||'null');if(a&&a.id&&a.sec)A=a;}catch(e){}}
+  /* 12/23：鍵が無い時は、新しいアカウントを作る前に鍵をさがす（すぐ作ると、ジェム60・レート1000の別のアカウントになる）。
+     進みも無い時（保存が全部消えた後）は、サーバーのデータを読み込んで開き直す（空の進みを預けない） */
+  if(!A&&!APP){const k=await keyBack(fresh?300:1500);if(k){setA(k);
+    if(fresh){const j=await call('me',{});
+     if(j&&j.id&&j.p){try{localStorage.setItem('ss-wel','1');}catch(e){}applySnap(j.p);adopted();setPT(j.pt);reloading=true;window.__pfLock=1;lastSave='';toast('前のデータを読み込みました');setTimeout(()=>location.reload(),1200);return;}
+     if(j&&j._s===401){markDead(k);await akDB('del');A=null;try{localStorage.removeItem(AK);}catch(e){}return boot();}
+     if(!j||!j.id){A=null;try{localStorage.removeItem(AK);}catch(e){}return setTimeout(boot,30000);}}}}   // 通信できない時は、新しいアカウントを作らずに待つ
   if(!A){const j=await call('new');if(!j.id)return setTimeout(boot,30000);setA({id:j.id,sec:j.sec});W=j;lxReceive(A,j.lunch);xmSync();lastSave='';push(true);}
-  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
+  else{const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);markDead(A);await akDB('del');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
+  akDB('set',{id:A.id,sec:A.sec});
   xmSync();if(pull())return;
   {const m=cutMsg(1);if(m)setTimeout(()=>{try{toast(m);}catch(e){}},1800);}   // 増えすぎ止めで通らなかった分があって読み込み直した：開き直した後にも理由を出す（12/19）
   if(APP){kcSync();kcOther();}
@@ -7707,7 +7725,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(check){confirmDelete();return;}
    reloading=true;window.__pfLock=1;   // 開き直すまで削除済みのプロフィールを書き戻さない
    if(APP)kcDrop(account);
-   try{const pv=prevList().filter(x=>x.id!==account.id);try{localStorage.setItem('ss-deleted',account.id);}catch(e){}localStorage.clear();if(pv.length)prevSave(pv);try{localStorage.setItem('ss-deleted',account.id);}catch(e){}}catch(e){delNotice('サーバーで削除しましたが、端末のデータを消せませんでした。');return;}
+   try{const pv=prevList().filter(x=>x.id!==account.id);markDead(account);const dk=localStorage.getItem(DK);localStorage.clear();if(pv.length)prevSave(pv);if(dk)localStorage.setItem(DK,dk);await akDB('del');}catch(e){delNotice('サーバーで削除しましたが、端末のデータを消せませんでした。');return;}
    close();toast('アカウントを削除しました');setTimeout(()=>location.reload(),1200);return;}
   if(k.startsWith('urp:')){const o=(window.__rpL||[])[+k.slice(4)];if(!o)return;const j=await call('urpt',{onm:o.n,oid:o.id});close();toast(j&&j.ok?'通報しました。運営が確認します':j&&j.err==='limit'?'今日はこれ以上通報できません':'送れませんでした。少したってからもう一度お試しください');return;}
   if(k==='awHk'){modal(HK());return;}
