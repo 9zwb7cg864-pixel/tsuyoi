@@ -2626,7 +2626,8 @@ function rpUp(e){if(!RP.on)return false;RP.on=false;const dx=e.clientX-RP.sx,dy=
  if(L>=18&&dur<400)footFlick(0,dx,dy);else if(L<18)rightStep(e);return true;}
 function ptDown(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(phase==='menu')return;initAudio();if(phase==='over')return;
  const mouse=e.pointerType==='mouse';if(mouse&&e.button===2){rightDash(e);return;}if(mouse&&e.button!==0)return;
- let left=!mouse&&e.clientX<innerWidth*0.5,band=0;const now=performance.now(),rec=mouse?null:PTS.get(e.pointerId);
+ let left=!mouse&&(e.__side?e.__side==='L':e.clientX<innerWidth*0.5),band=0;   // 生かし直した指（__side）は、取り消しの前の役（左＝動かす指・右＝振る指）のまま受ける
+ const now=performance.now(),rec=mouse?null:PTS.get(e.pointerId);
  /* 左の親指が確かに動かしている（または跳んで押したまま）間に左半分を押した2本目の指は、親指から動きを取らない（前は2本目が取ってしまい、親指は押し直すまで効かなかった。12/19）
     ・画面のまん中寄り（幅の 40% より右で、親指よりはっきり右）＝右手：はじけば振る。タップは今までどおり左のタップ（2回で跳ぶ）
     ・それ以外＝待たせる：タップは左のタップ。すぐ大きくなぞった時だけ、動かす指を移す（ptMove） */
@@ -2716,7 +2717,7 @@ const PCX={c:[],rv:new Map(),n:0};
 function pcxNote(e,r){const now=performance.now(),role=e.pointerId===LP.id&&LP.on?1:e.pointerId===TP.id&&TP.on?2:r.cl&&r.cl.k==='pend'?3:0;let n=0;for(const q of PTS.values())if(!q.up||q===r)n++;
  const E=[Date.now(),String(typeof phase==='string'?phase:'?').slice(0,2),role,Math.round(now-r.t0),Math.round(r.mxd),Math.round(r.x/innerWidth*100),Math.round(r.y/innerHeight*100),n,0,0];
  const a=INP.cx||(INP.cx=[]);a.push(E);if(a.length>6)a.shift();
- PCX.c.push({x:r.x,y:r.y,t:now,E,lp:role===1?{sx:LP.sx,sy:LP.sy,t0:LP.t0,stk:!!STK.on}:null});if(PCX.c.length>6)PCX.c.shift();}
+ if(phase==='serve'||phase==='rally'||phase==='point')PCX.c.push({x:r.x,y:r.y,t:now,E,lp:role===1?{sx:LP.sx,sy:LP.sy,t0:LP.t0,stk:!!STK.on}:null});if(PCX.c.length>6)PCX.c.shift();}
 const pcxEv=(id,t)=>({pointerId:id,pointerType:'touch',clientX:t.clientX,clientY:t.clientY,timeStamp:performance.now(),button:0,isPrimary:false,__rv:1});
 const pcxNear=(t,ms)=>{const now=performance.now();PCX.c=PCX.c.filter(c=>now-c.t<ms);let bi=-1,bd=90;for(let i=0;i<PCX.c.length;i++){const c=PCX.c[i],d=Math.hypot(c.x-t.clientX,c.y-t.clientY);if(d<bd){bd=d;bi=i;}}return bi<0?null:PCX.c.splice(bi,1)[0];};
 const pcxStop=(idf,t,cancel)=>{const sid=PCX.rv.get(idf);if(sid==null)return;PCX.rv.delete(idf);const ev=pcxEv(sid,t);ptRecEnd(ev);try{if(cancel)ptCancel(ev);else ptUp(ev);}catch(_){}};
@@ -2724,7 +2725,7 @@ addEventListener('touchstart',e=>{for(const t of e.changedTouches)if(PCX.rv.has(
 addEventListener('touchmove',e=>{for(const t of e.changedTouches){const sid=PCX.rv.get(t.identifier);if(sid!=null){const ev=pcxEv(sid,t);ptRecMove(ev);try{ptMove(ev);}catch(_){}continue;}
   if(!PCX.c.length||(phase!=='serve'&&phase!=='rally'&&phase!=='point'))continue;
   let alive=false;for(const q of PTS.values())if(!q.up&&Math.hypot(q.x-t.clientX,q.y-t.clientY)<40){alive=true;break;}if(alive)continue;   // いまも合図が来ている指（すぐ近くに生きた覚えがある）は、取り消された指ではない
-  const c=pcxNear(t,1500);if(!c)continue;c.E[9]=1;INP.v=(INP.v|0)+1;const id=1e6+(++PCX.n);PCX.rv.set(t.identifier,id);const ev=pcxEv(id,t);ptRecDown(ev);try{ptDown(ev);}catch(_){}
+  const c=pcxNear(t,1500);if(!c)continue;c.E[9]=1;INP.v=(INP.v|0)+1;const id=1e6+(++PCX.n);PCX.rv.set(t.identifier,id);const ev=pcxEv(id,t);if(c.E[2]===1||c.E[2]===3)ev.__side='L';else if(c.E[2]===2)ev.__side='R';ptRecDown(ev);try{ptDown(ev);}catch(_){}
   if(c.lp&&c.lp.stk&&LP.on&&LP.id===id&&!P[0].ai){LP.sx=c.lp.sx;LP.sy=c.lp.sy;LP.t0=c.lp.t0;LP.fired=true;LP.conv=false;tgtNull(0);STK.on=true;STK.ox=c.lp.sx;STK.oy=c.lp.sy;STK.x=t.clientX;STK.y=t.clientY;stkShow();}}},{capture:true,passive:true});   // 動かしていた親指：元のなぞりのまま、すぐ動きを続ける
 addEventListener('touchend',e=>{for(const t of e.changedTouches)pcxStop(t.identifier,t,0);},{capture:true,passive:true});
 try{for(const ty of['gesturestart','gesturechange'])document.addEventListener(ty,e=>{if(e.cancelable)e.preventDefault();},{passive:false});}catch(e){}   // iPhone・iPad の Safari だけが出す2本指のつまみ（拡大）の合図：画面が拡大を始めると指が取り消されるので、始めさせない（12/23）
