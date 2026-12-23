@@ -9,9 +9,10 @@ const vis=on=>{shown=on;if(F)F.style.display=on?'block':'none';hold=on;if(on)F.f
 const T=()=>F&&F.contentWindow.TN;
 const chOf=()=>{try{const k=PRF.ch&&PRF.ch.eq;return['sausage','chorizo','frank','wiener','bologna'].includes(k)?k:'sausage';}catch(e){return'sausage';}};
 // ---- 結果の報告：届くまで送り直す。閉じても次に開いた時に続きを送る ----
-const PK='ss-tnres',getP=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null');}catch(e){return null;}},setP=v=>{try{v?localStorage.setItem(PK,JSON.stringify(v)):localStorage.removeItem(PK);}catch(e){}};
-let sending=0;async function flush(){if(sending)return;sending=1;try{for(;;){const p=getP();if(!p)break;if(Date.now()-p.t>1800000){setP(null);break;}if(!AC()){await sleep(2000);continue;}const j=await call('tnres',{tn:p.id,gi:p.gi,win:p.win,pts:p.pts});if(!net(j)){const q=getP();if(q&&q.id===p.id&&q.gi===p.gi)setP(null);break;}await sleep(2500);}}finally{sending=0;}}
-const report=(n,win,p)=>{if(n.tn.sent)return;n.tn.sent=1;setP({id:n.tn.id,gi:n.tn.gi,win,pts:p,t:Date.now()});flush();};
+const PK='ss-tnres',getP=()=>{try{const v=JSON.parse(localStorage.getItem(PK)||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}},setP=v=>{try{v.length?localStorage.setItem(PK,JSON.stringify(v.slice(-20))):localStorage.removeItem(PK);}catch(e){}};
+const same=(a,b)=>a.id===b.id&&a.gi===b.gi;
+let sending=0;async function flush(){if(sending)return;sending=1;try{for(;;){const L=getP().filter(p=>Date.now()-p.t<1800000);setP(L);const p=L[0];if(!p)break;if(!AC()){await sleep(2000);continue;}const j=await call('tnres',{tn:p.id,gi:p.gi,win:p.win,pts:p.pts});if(!net(j))setP(getP().filter(x=>!same(x,p)));else await sleep(2500);}}finally{sending=0;}}
+const report=(n,win,p)=>{if(n.tn.sent)return;n.tn.sent=1;const r={id:n.tn.id,gi:n.tn.gi,win,pts:p,t:Date.now()};setP([...getP().filter(x=>!same(x,r)),r]);flush();};
 // ---- 試合中の合図（切れた時に、どちらが抜けたかをサーバーが決めるため） ----
 const beat=fin=>{const n=NET;if(!n||!n.tn||!n.started||n.tn.sent&&!fin)return;const s=window.ssStAt||0,aw=s>n.t0&&Date.now()-s>3000?Math.min(600000,Date.now()-s):0;call('rhb',{m:n.code,s:[pts[0]|0,pts[1]|0],sv:server===0?1:0,aw,...(fin?{fin:1}:{})});};
 setInterval(()=>beat(0),5000);{let k0='';setInterval(()=>{const n=NET;if(!n||!n.tn||!n.started){k0='';return;}const k=pts[0]+'-'+pts[1];if(k!==k0){if(k0)beat(phase==='over'?1:0);k0=k;}},300);}
@@ -54,7 +55,7 @@ const fx=()=>NET&&NET.tn&&NET.tn.fixed,base=g=>g?{...g,sh:0,gt:0,it:0,ch:'sausag
 // ---- 観戦：試合をしている人の端末から記録を受け取る（今ある観戦と同じ仕組み） ----
 setInterval(()=>{const w=watchOn;if(!w)return;const on=window.ssLive&&ssLive.on;if(on){w.on=1;try{if(NET&&NET.stub&&!NET.opNm)NET.opNm=w.n2;}catch(e){}}if(w.on?!on:Date.now()-w.t>12000){watchOn=null;window.__tnW=0;vis(true);T()?.seen(w,!!w.on);}},300);
 // ---- ホーム：入口のボタンと、試合の呼び出し ----
-let last=0;async function poll(){if(!AC()||NET&&NET.started)return;last=Date.now();const j=await call('tnmine');if(net(j)||j.err)return;mode=j.mode|0;mine=j.list||[];btn();pill();}
+let last=0;async function poll(){if(!AC()||NET&&NET.started)return;last=Date.now();const j=await call('tnmine',{live:1});if(net(j)||j.err)return;mode=j.mode|0;mine=j.list||[];btn();pill();}
 const live=()=>mine.some(t=>t.st==='live'||t.st==='open'&&t.joined&&t.t0-now()<900);
 setInterval(()=>{if(document.hidden||!AC())return;if(!last||live()&&!shown&&Date.now()-last>(mine.some(t=>t.st==='live'&&!t.per)?10000:30000)||Date.now()-last>1800000)poll();},2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&live())poll();});
@@ -74,6 +75,6 @@ window.TNT={live:1,call:async(a,b)=>{const j=await call(a,b);if(j&&j.gem!=null&&
   if(!F){F=document.createElement('iframe');F.id='tnF';F.title='大会';F.allow='clipboard-write';F.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:2147480000;display:none;background:#1b0b42';F.src='tn/index.html'+(id?'#'+id:'');document.body.appendChild(F);}else T()?.open(id);vis(true);},
  close(){stop();vis(false);poll();try{D().refresh();}catch(e){}},ready(o){stop();R=o;loop(o);},stop,
  watch(o){watchOn={...o,t:Date.now()};window.__tnW=1;vis(false);say('観戦につないでいます…',2500);frWatch(o.w,o.n);}};
-if(getP())setTimeout(flush,4000);
+if(getP().length)setTimeout(flush,4000);
 {const m=location.search.match(/[?&]cup=([a-z0-9]{12})(&|$)/);if(m){const t=setInterval(()=>{if(AC()&&$('vH')&&phase==='menu'){clearInterval(t);TNT.open(m[1]);}},500);}}
 }
