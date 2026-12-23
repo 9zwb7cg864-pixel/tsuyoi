@@ -53,6 +53,7 @@ function shut(){if(CLOSED)return;CLOSED=true;$('h1').innerHTML='新キャラ案�
 if(Date.now()>END)shut();else setInterval(()=>{if(Date.now()>END)shut();},15000);
 function showLeft(n){$('left').textContent=n>0?'あと'+n+'案送れます':'送れるのは1人2案までです。ありがとうございました！';$('go').disabled=n<=0;}
 async function acct(){if(AC&&AC.id)return AC;if(HAD)return null;   /* ゲームのアカウントがある端末では、新しいアカウントで上書きしない */
+try{const p=JSON.parse(localStorage.getItem('ss-prof')||'null');if(p&&(p.games|0)>0)return null;}catch(e){}   /* 進みだけ残って鍵が無い時も作らない（ゲームを開くと鍵を戻す。12/23） */
 const j=await post('new');if(j.id){AC={id:j.id,sec:j.sec};try{localStorage.setItem('ss-acct',JSON.stringify(AC));}catch(e){}}return AC;}
 const fidV=()=>$('fid').value.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,'');
 try{const p=JSON.parse(localStorage.getItem('ss-prof')||'null');if(p&&/^\d{8}$/.test(String(p.fid||'')))$('fid').value=p.fid;}catch(e){}
