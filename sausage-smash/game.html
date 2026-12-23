@@ -2272,7 +2272,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
  const late=ex&&ex.late!=null?ex.late:q==='LATE',M=sig*1.3*qf*bdMod(pl,'ctrl')*RKF.ctl(pl)+(bdMod(pl,'ctrl')>1&&sc<85?0.12:0),sx=p0.x>=0?1:-1;   // ずれはくじではなく、早い＝クロス寄りで深め、遅い＝ストレート寄りで浅め
  const LN=hasT(pl,'line');let tx=ax*(HW-(LN?SXC.lineX:0.2))+(late?sx:-sx)*M,e=late?-M:M*0.7,r;if(BC.wide)tx=Math.sign(tx||ax)*Math.min(HW-0.04,Math.abs(tx)+BC.wide);
  let svZ=0;if(type==='long'||type==='short'){const b0=DBL?(type==='long'?1.4:0.6):(type==='long'?1.0:0.75);let u=b0;e=0;   // サーブは対角のサービスコートの中へ（センターライン寄り）
-  if(ex&&ex.svA){const A=BALT.sa,a=cl((ax||0)*SVC,-1,1),dz=ex.svDz||0,w=Math.max(Math.abs(a),Math.abs(dz)/(type==='long'?A.lz:A.slz)),nr=()=>window.SVRN?(Math.random()+Math.random()+Math.random()-1.5)*2:0;   // 狙った所にそのまま落とす（くじのぶれは無し。12/24b）。ぶれは、ぶれがあった頃の記録のリプレイの時だけ（同じ所に落ちるように）
+  if(ex&&ex.svA){const A=BALT.sa,a=cl((ax||0)*SVC,-1,1),dz=ex.svDz||0,w=Math.max(Math.abs(a),Math.abs(dz)/(type==='long'?A.lz:A.slz)),nr=()=>window.SVRN?(Math.random()+Math.random()+Math.random()-1.5)*2:0;   // 狙った所にそのまま落とす（くじのぶれは無し。12/24d）。ぶれは、ぶれがあった頃の記録のリプレイの時だけ（同じ所に落ちるように）
    u=a>0?b0+(HW-A.m-b0)*a:b0+(b0-A.m)*a;u+=nr()*A.sd*Math.abs(a);svZ=dz+nr()*A.sd*w*(type==='long'?1:0.6);}
   tx=SVC*u;}
  const dp=(power??0.5)-0.5;const OB=B.live&&inc(i)&&DRP(B.type)?cl((press-BALT.ob.p0)/BALT.ob.w,0,1):0;   // 調整（12/19）：ドロップ・カットをぎりぎりで取った度合い   // 前後：短く払うと浅く、長く払うと深く
@@ -3282,7 +3282,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24b';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4260,7 +4260,10 @@ requestAnimationFrame(frame);
  const st=document.createElement('style');st.textContent='#frInv{position:fixed;z-index:60;left:50%;top:calc(72px + var(--sat,0px));transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:8px 10px 8px 16px;border:3px solid '+INK+';border-radius:16px;background:linear-gradient(180deg,#6a3fd0,#3e2190);box-shadow:0 5px 0 '+INK+';font:400 16px "LIL",system-ui,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 0 '+INK+'}#frInv.on{display:flex}#frInv button{border:3px solid '+INK+';border-radius:12px;height:40px;padding:0 14px;font:400 16px "LIL",system-ui,sans-serif;box-shadow:0 3px 0 '+INK+'}#frInv .y{background:linear-gradient(180deg,#ffe066,#ffb400);color:'+INK+'}#frInv .n{background:linear-gradient(180deg,#8a80a8,#5d5577);color:#fff;text-shadow:0 2px 0 '+INK+'}';document.head.appendChild(st);
  const IV=document.createElement('div');IV.id='frInv';document.body.appendChild(IV);let ivT=null,ivRoom='';
  for(const t of['pointerdown','pointerup','touchstart'])IV.addEventListener(t,e=>e.stopPropagation());
- let ivLead='';function invShow(n,room,lid){if(NET&&!NET.started&&!NET.ok&&NET.t0&&Date.now()-NET.t0>12000){try{NET.close();}catch(e){}NET=null;}if(phase!=='menu'||NET||(window.ssLive&&window.ssLive.on))return;ivRoom=room;ivLead=lid||'';IV.innerHTML='<span>'+esc(n)+(lid?' からパーティにさそわれました':' からさそわれました')+'</span><button class="y" data-v="1">入る</button><button class="n" data-v="0">あとで</button>';IV.classList.add('on');clearTimeout(ivT);ivT=setTimeout(()=>IV.classList.remove('on'),30000);}
+ /* 12/24：同じ人からのさそいがもう一度届いた時（相手が「さそう」を何度か押した時など）も帯を作り直していたので、「入る」を押している間に作り直されると押しても効かなかった。
+    同じさそいは帯をそのままにして、消えるまでの時間だけのばす。押している間は作り直さない */
+ let ivDn=0;IV.addEventListener('pointerdown',()=>{ivDn=Date.now();},true);addEventListener('pointerup',()=>{ivDn=0;},true);addEventListener('pointercancel',()=>{ivDn=0;},true);
+ let ivLead='';function invShow(n,room,lid){if(NET&&!NET.started&&!NET.ok&&NET.t0&&Date.now()-NET.t0>12000){try{NET.close();}catch(e){}NET=null;}if(phase!=='menu'||NET||(window.ssLive&&window.ssLive.on))return;const ivOn=IV.classList.contains('on');if(ivOn&&((ivRoom===room&&ivLead===(lid||''))||(ivDn&&Date.now()-ivDn<4000))){clearTimeout(ivT);ivT=setTimeout(()=>IV.classList.remove('on'),30000);return;}ivRoom=room;ivLead=lid||'';IV.innerHTML='<span>'+esc(n)+(lid?' からパーティにさそわれました':' からさそわれました')+'</span><button class="y" data-v="1">入る</button><button class="n" data-v="0">あとで</button>';IV.classList.add('on');clearTimeout(ivT);ivT=setTimeout(()=>IV.classList.remove('on'),30000);}
  IV.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();IV.classList.remove('on');if(b.dataset.v==='1'){if(NET&&NET.started&&!NET.stub)return;if(ivLead){ptJoin(ivLead);return;}if(window.u2Join)window.u2Join(ivRoom);}});
  /* ---- 画面 ---- */
  const cur=()=>window.u2Cur?window.u2Cur():'';const NOTE={};
@@ -4268,14 +4271,23 @@ requestAnimationFrame(frame);
  const SL={pend:['申請中（相手の承認待ち）','#ffe066'],on:['オンライン','#5dff8a'],room:['部屋で待機中','#7fe3ff'],match:['試合中','#ffd23f'],busy:['練習中','#c9c0ee'],off:['オフライン','#8a80a8'],chk:['確認中…','#c9c0ee'],wchk:['つないでいます…','#c9c0ee']};
  const bt=(a,c,t,w)=>'<div class="up ug '+c+' uc tp" data-a="fr:'+a+'" style="flex:none;width:'+w+'px;height:42px;font-size:15px"><span class="uo2">'+t+'</span></div>';
  let rmArm='';
- function draw(){const L=$('uGl'),M=$('uGme');if(!L)return;if(M)M.textContent=fmt(ME);
+ /* 12/24：フレンド一覧は、フレンドの状態が届くたびに（1秒に1回ほど）丸ごと描き直していた。指で押している間に描き直されると、
+    押したボタンが入れかわって「さそう」「観戦」が効かない（押しても反応したりしなかったりする）。押している間は描き直しを待たせ、指を離して押した処理が済んでから描く。
+    中身が同じ時は描き直さない */
+ let frHold=0,frPend=false,frHT=null;
+ function frRel(ms){clearTimeout(frHT);frHT=setTimeout(()=>{frHold=0;if(frPend){frPend=false;if(cur()==='G')draw();}},ms);}
+ function draw(){const L=$('uGl');if(!L)return;
+  if(!L.__fh){L.__fh=1;L.addEventListener('pointerdown',()=>{frHold=Date.now();clearTimeout(frHT);},true);L.addEventListener('click',()=>{if(frHold)frRel(0);},true);
+   for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(frHold)frRel(t==='pointerup'?400:0);},true);}
+  if(frHold&&Date.now()-frHold<4000){frPend=true;return;}frHold=0;draw0(L);}
+ function draw0(L){const M=$('uGme');const put=h=>{if(L.__h===h)return;L.__h=h;L.innerHTML=h;};if(M)M.textContent=fmt(ME);
   const RQH=RQ.map(q=>'<div class="up uy" style="flex:none;height:58px;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;color:'+INK+'"><div style="flex:1;min-width:0"><div style="font-size:16px;line-height:20px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(q.n)+'</div><div style="font-size:12px;line-height:16px;font-weight:900;opacity:.75;white-space:nowrap">フレンド申請が届いています</div></div><div style="display:flex;gap:6px;color:#fff">'+bt('rqok:'+q.id,'ub','承認',84)+bt('rqno:'+q.id,'ud','拒否',70)+'</div></div>').join('');
-  if(!FR.length){if(RQ.length){L.innerHTML=RQH;return;}L.innerHTML='<div class="uo2" style="font-size:17px;text-align:center;margin-top:50px">まだフレンドがいません</div><div class="uo1" style="font-size:13px;text-align:center;margin-top:8px;color:#cfc6f2">左の番号を友達に送るか、友達の番号を入れて追加</div>';return;}
-  L.innerHTML=RQH+FR.map(f=>{const s=f.p?'pend':(ST[f.id]||{s:'chk'}).s,sl=SL[s]||SL.chk,nt=NOTE[f.id];
+  if(!FR.length){if(RQ.length){put(RQH);return;}put('<div class="uo2" style="font-size:17px;text-align:center;margin-top:50px">まだフレンドがいません</div><div class="uo1" style="font-size:13px;text-align:center;margin-top:8px;color:#cfc6f2">左の番号を友達に送るか、友達の番号を入れて追加</div>');return;}
+  put(RQH+FR.map(f=>{const s=f.p?'pend':(ST[f.id]||{s:'chk'}).s,sl=SL[s]||SL.chk,nt=NOTE[f.id];
    const b=s==='match'?bt('w:'+f.id,'uy','観戦',96):s==='on'?bt('i:'+f.id,'ub','さそう',96):'<div style="flex:none;width:96px"></div>';
    const rm=rmArm===f.id?bt('rmok:'+f.id,'ur','外す',84):bt('rm:'+f.id,'ugy','…',46);
    return '<div class="up ug" style="flex:none;height:58px;display:flex;align-items:center;gap:10px;padding:0 8px 0 14px"><div class="tp" data-pf="fid:'+f.id+'" style="flex:1;min-width:0;cursor:pointer"><div class="uo2" style="font-size:16px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.n)+'</div>'+
-    '<div class="uo1" style="font-size:12px;line-height:16px;white-space:nowrap;color:'+(nt?'#ffb4b4':sl[1])+'">'+(nt?esc(nt):'● '+sl[0])+'</div></div>'+b+rm+'</div>';}).join('');}
+    '<div class="uo1" style="font-size:12px;line-height:16px;white-space:nowrap;color:'+(nt?'#ffb4b4':sl[1])+'">'+(nt?esc(nt):'● '+sl[0])+'</div></div>'+b+rm+'</div>';}).join(''));}
  function open(){draw();clearInterval(pt);pollAll();pt=setInterval(()=>{if(cur()!=='G'){clearInterval(pt);pt=null;return;}pollAll();},10000);}
  function addTyped(){const i=$('uGi'),s=$('uGs'),raw=(i.value||'').trim(),v=/^[\d\s\-０-９]+$/.test(raw)?raw.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\D/g,''):'';
   if(v.length!==8){if(raw.length<2){s.textContent='番号（8けた）か名前を入れてください';return;}i.blur();s.textContent='さがしています…';
@@ -4335,7 +4347,7 @@ requestAnimationFrame(frame);
   else if(c==='addn'){window.frAddId(id,(window.__frNm||{})[id]);const s=$('uGs');if(s)s.textContent='申請を送りました';}
   else if(c==='send'){const url=((window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?'https://sausagesmash.com/':location.origin+location.pathname)+'?f='+ME;try{if(navigator.share)navigator.share({title:'Sausage Smash',text:'フレンド番号 '+fmt(ME),url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>{$('uGs').textContent='リンクをコピーしました';});}catch(e){}}
   else if(c==='w'&&f){try{initAudio();}catch(e){}watch(f);}
-  else if(c==='i'&&f){if(PT.on&&!PT.lead){note(id,'さそえるのはリーダーだけです');return;}if(PT.on&&PT.mem.length>=4){note(id,'パーティは4人までです');return;}if(PT.mem.some(x=>x.id===id)){note(id,'もうパーティにいます');return;}if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}ask(id,{t:'pinv',id:ME,n:PRF.name},()=>note(id,'さそいました'),()=>{fApi('freq',{to:id,from:ME,n:PRF.name,k:'inv'}).then(j=>note(id,j&&j.ok?'さそいました':'とどきませんでした'));});}
+  else if(c==='i'&&f){if(PT.on&&!PT.lead){note(id,'さそえるのはリーダーだけです');return;}if(PT.on&&PT.mem.length>=4){note(id,'パーティは4人までです');return;}if(PT.mem.some(x=>x.id===id)){note(id,'もうパーティにいます');return;}if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}note(id,'つないでいます…');ask(id,{t:'pinv',id:ME,n:PRF.name},()=>note(id,'さそいました'),()=>{fApi('freq',{to:id,from:ME,n:PRF.name,k:'inv'}).then(j=>note(id,j&&j.ok?'さそいました':'とどきませんでした'));});}
   else if(c==='rm'){rmArm=id;draw();setTimeout(()=>{if(rmArm===id){rmArm='';if(cur()==='G')draw();}},3000);}
   else if(c==='rmok'){FR=FR.filter(x=>x.id!==id);{const D=frDelGet();if(!D.includes(id)){D.push(id);frDelSet(D);}}rmArm='';frSave();draw();}};
  window.frDraw=open;
@@ -4388,8 +4400,10 @@ requestAnimationFrame(frame);
  function ptMsg(t){PT.msg=t;PT.msgT=Date.now();ptDraw();setTimeout(()=>{if(Date.now()-PT.msgT>=3900){PT.msg='';ptDraw();}},4000);}
  /* リーダー側：メンバーのつながり */
  function ptIn(c){c.on('data',m=>{if(!m||!m.t)return;
-   if(m.t==='pj'){if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}if(!PT.lead||PT.mem.length>=4||PT.wait){try{c.send({t:'pfull'});c.close();}catch(e){}return;}
-    const id=String(m.id||'');if(!/^\d{8}$/.test(id))return;PT.cs[id]=c;c.pid=id;PT.mem=PT.mem.filter(x=>x.id!==id);PT.mem.push({id,n:ngSafe(String(m.n||'フレンド').slice(0,12)),rk:m.rk|0,r:false});ptCast();return;}
+   if(m.t==='pj'){if(!PT.on){PT.lead=true;PT.mem=[ptMine()];ptSet(true);}const id=String(m.id||'');if(!/^\d{8}$/.test(id))return;
+    /* 12/24：メンバーの「入る」のつなぎ直し（同じ人の新しいつなぎ）は、満員・準備中でも前のつなぎと入れかえる。前は4人目のつなぎ直しを満員で断り、その後で前のつなぎが切れて名簿からも消えていた */
+    const re=PT.lead&&PT.mem.some(x=>x.id===id&&x.id!==ME);if(re){const o=PT.cs[id];PT.cs[id]=c;c.pid=id;if(o&&o!==c)try{o.close();}catch(e){}ptCast();return;}
+    if(!PT.lead||PT.mem.length>=4||PT.wait){try{c.send({t:'pfull'});c.close();}catch(e){}return;}PT.cs[id]=c;c.pid=id;PT.mem=PT.mem.filter(x=>x.id!==id);PT.mem.push({id,n:ngSafe(String(m.n||'フレンド').slice(0,12)),rk:m.rk|0,r:false});ptCast();return;}
    if(m.t==='pr'&&c.pid){const x=PT.mem.find(q=>q.id===c.pid);if(x&&PT.wait){x.r=!!m.v;ptCast();}return;}
    if(m.t==='prk'&&c.pid){const x=PT.mem.find(q=>q.id===c.pid);if(x){x.rk=m.rk|0;ptCast();}return;}
    if(m.t==='pdqx'&&c.pid){window.dqStop(true);return;}
@@ -4397,19 +4411,24 @@ requestAnimationFrame(frame);
   c.on('close',()=>{if(c.pid&&PT.cs[c.pid]===c)ptDrop(c.pid);});}
  function ptDrop(id){delete PT.cs[id];PT.mem=PT.mem.filter(x=>x.id!==id);if(PT.mem.length<=1){ptSet(false);return;}if(PT.wait){PT.wait=false;for(const x of PT.mem)x.r=false;}ptCast();}
  /* メンバー側：リーダーにつなぐ */
- function ptJoin(lid,ln,_w){if(!ME_P||!meOK){if((_w|0)<8){lsCheck();setTimeout(()=>ptJoin(lid,ln,(_w|0)+1),1000);return;}flog('pj_nolisten');ptMsg('つながりませんでした');return;}
-  if(NET&&!NET.started&&!NET.ok){try{NET.close();}catch(e){}NET=null;}if(PT.on)ptLeave(true);
+  /* 12/24：「入る」の後、リーダーへのつなぎが開かないと（PeerJS は知らせないことがある）何も起きず、何も出なかった（押しても反応しない）。
+    押したらすぐ「つないでいます…」を出し、6秒たってもパーティの知らせが来なければつなぎ直す（4回まで）。だめなら「つながりませんでした」 */
+ function ptJoin(lid,ln,_w,_r){_r=_r|0;if(!_r&&!(_w|0))ptMsg('つないでいます…');if(!ME_P||!meOK){if((_w|0)<8){lsCheck();setTimeout(()=>ptJoin(lid,ln,(_w|0)+1,_r),1000);return;}flog('pj_nolisten');ptMsg('つながりませんでした');return;}
+  if(NET&&!NET.started&&!NET.ok){try{NET.close();}catch(e){}NET=null;}if(PT.on&&!_r)ptLeave(true);if(!_r&&PT.lc&&!PT.on){const o=PT.lc;PT.lc=null;try{o.close();}catch(e){}}   // 前の「入る」のつなぎ直しが続いていれば、やめて今のさそいに入る
+  if(_r&&(PT.on||PT.lc))return;   // つなぎ直しの間に、パーティに入った・ほかの操作でやめた
   let c;try{c=ME_P.connect(PID(lid),{reliable:true,serialization:'json',label:'pt'});}catch(e){ptMsg('つながりませんでした');return;}
-  PT.lc=c;c.on('open',()=>{try{c.send({t:'pj',id:ME,n:PRF.name,rk:(PRF.rk&&PRF.rk.eq)|0});}catch(e){}});
-  c.on('data',m=>{if(!m||!m.t||PT.lc!==c)return;
-   if(m.t==='ps'){PT.lead=false;PT.ld=String(m.ld||lid);PT.mem=Array.isArray(m.mem)?m.mem.slice(0,4):[];PT.md=MDN[m.md]?m.md:'vs2';PT.wait=!!m.wait;if(!PT.on)ptSet(true);else ptDraw();return;}
+  const again=()=>{clearTimeout(tk);if(PT.lc!==c||PT.on)return;PT.lc=null;try{c.close();}catch(e){}if(_r<3){flog('pj_re');ptMsg('つないでいます…');ptJoin(lid,ln,0,_r+1);}else{flog('pj_err');ptMsg('つながりませんでした');ptSet(false);}};
+  const tk=setTimeout(again,6000);
+  PT.lc=c;c.on('open',()=>{if(PT.lc!==c)return;try{c.send({t:'pj',id:ME,n:PRF.name,rk:(PRF.rk&&PRF.rk.eq)|0});}catch(e){}});
+  c.on('data',m=>{if(!m||!m.t||PT.lc!==c)return;clearTimeout(tk);
+   if(m.t==='ps'){PT.lead=false;PT.ld=String(m.ld||lid);PT.mem=Array.isArray(m.mem)?m.mem.slice(0,4):[];PT.md=MDN[m.md]?m.md:'vs2';PT.wait=!!m.wait;if(!PT.on){if(PT.msg==='つないでいます…')PT.msg='';ptSet(true);}else ptDraw();return;}
    if(m.t==='pgo'&&typeof m.code==='string'&&/^(\d{4}|d\d)$/.test(m.code)){PT.wait=false;if(ptBusy()){try{say('試合中なので、パーティの対戦には入りませんでした',2600);}catch(e){}return;}window.PTID=PT.ld;window.u2JoinAny&&window.u2JoinAny(m.code);return;}
    if(m.t==='pdq'){PT.wait=false;window.__casPd=m.cs!=null?!!m.cs:null;window.dqStart(String(m.g||'').replace(/\D/g,'').slice(0,8),2);return;}
    if(m.t==='pdqx'){window.dqStop(false);return;}
    if(m.t==='pfull'){ptMsg('パーティに入れませんでした');ptSet(false);return;}
    if(m.t==='pend'){ptMsg('パーティが解散しました');ptSet(false);}});
-  c.on('close',()=>{if(PT.lc===c){if(PT.on)ptMsg('パーティが解散しました');ptSet(false);}});
-  c.on('error',()=>{if(PT.lc===c){flog('pj_err');ptMsg('つながりませんでした');ptSet(false);}});
+  c.on('close',()=>{clearTimeout(tk);if(PT.lc===c){if(PT.on)ptMsg('パーティが解散しました');ptSet(false);}});
+  c.on('error',()=>{if(PT.lc===c&&!PT.on)again();else if(PT.lc===c){flog('pj_err');ptMsg('つながりませんでした');ptSet(false);}});
   setTimeout(()=>{if(PT.lc===c&&!c.open){flog('pj_to');ptMsg('つながりませんでした');PT.lc=null;try{c.close();}catch(e){}ptSet(false);}},15000);}
  function ptLeave(quiet){if(!PT.on)return;if(PT.lead){for(const id in PT.cs){try{PT.cs[id].send({t:'pend'});setTimeout(()=>{try{PT.cs[id]&&PT.cs[id].close();}catch(e){}},300);}catch(e){}}PT.cs={};}else if(PT.lc){try{PT.lc.send({t:'pl'});}catch(e){}const c=PT.lc;PT.lc=null;setTimeout(()=>{try{c.close();}catch(e){}},300);}if(!quiet)ptMsg(PT.lead?'パーティを解散しました':'パーティを抜けました');ptSet(false);}
  /* 準備OKと開始（リーダー） */
