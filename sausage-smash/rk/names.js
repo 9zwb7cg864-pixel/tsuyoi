@@ -68,4 +68,6 @@ window.TTLN=[
 ["loss100",9,"負けて強くなる","通算100敗","Stronger by Losing"],
 ["serve100",9,"サーブ一閃","サーブで100点取る","Serve Flash"]
 ];
+// 大会の優勝の称号。シーズンごとに1つ（cup1・cup2…）。一覧には、サーバーが出したもの（今のシーズンと、持っているもの）だけを並べる
+for(let n=1;n<=36;n++)TTLN.push(['cup'+n,8,`シーズン${n} 大会王者`,`シーズン${n}に、8人以上が打った大会で優勝する`,`Season ${n} Cup Winner`,5]);
 if(window.ssTitleNames)for(const x of TTLN)ssTitleNames[x[0]]=[x[2],x[4]];   // 今ある画面（試合前の紹介・フレンド・クラン）の称号の名前にも足す

@@ -2,21 +2,21 @@
 window.TTL=(()=>{
 // 種類：[名前, ふつうの札]。札 11（黒と金）は、その種類でいちばん難しい称号に使う
 const GP=[['打つ',2],['守る',1],['勝ち方',3],['続ける',0],['キャラ',6],['集める',7],['仲間',8],['ランキング',4],['大会',5],['季節・ひねり',10]];
-let L=TTLN.map(([k,g,n,c,,p],i)=>({i,k,g,n,c,t:1,h:0,p:p??GP[g][1],ok:false}));
+let L=TTLN.map(([k,g,n,c,,p],i)=>({i,k,g,n,c,t:1,h:0,p:p??GP[g][1],ok:false,off:/^cup/.test(k)}));
 // 札の左右の絵にかからないように、文字を置ける所（左・右のあき）
 const SD=[[.2,.2],[.2,.2],[.235,.13],[.21,.2],[.22,.19],[.23,.2],[.24,.21],[.29,.25],[.25,.23],[.26,.24],[.27,.25],[.26,.27]];
 const o=(n,t,x='')=>`<span class="uo${n}" style="${x}">${t}</span>`,num=n=>n.toLocaleString();
 let g=-1,sel=0,on=-1,sc=0;const at=k=>L.findIndex(x=>x.k===k);
 // サーバーの答えを入れる。list＝進み、title＝つけている称号
-const load=j=>{if(j.list)for(const q of j.list){const x=L[at(q.key)];if(x){x.t=q.target;x.h=q.n;x.ok=!!q.ok;}}else for(const k of j.titles||[]){const x=L[at(k)];if(x){x.ok=true;x.h=x.t;}}if(j.title!=null)on=at(j.title);};
+const load=j=>{if(j.list)for(const q of j.list){const x=L[at(q.key)];if(x){x.t=q.target;x.h=q.n;x.ok=!!q.ok;x.off=false;}}else for(const k of j.titles||[]){const x=L[at(k)];if(x){x.ok=true;x.h=x.t;x.off=false;}}if(j.title!=null)on=at(j.title);};
 const chars=t=>[...t].length;
 // 札。w＝横幅。文字は札の中央に、長さに合わせた大きさで入れる
 const plate=(x,w,c='')=>`<div class="tp p${x.p} ${[4,5,9,11].includes(x.p)&&!c.includes('lk')?'sh':''} ${c}" style="width:${w}px;height:${w*163/640|0}px;--m:url(img/tp${x.p}.webp)"><i style="background-image:var(--m)"></i><b style="left:${SD[x.p][0]*100}%;right:${SD[x.p][1]*100}%;font-size:${Math.min(w*.092,w*(1-SD[x.p][0]-SD[x.p][1]-.045)/chars(x.n)).toFixed(1)}px"><s>${x.n}</s></b></div>`;
 const row=(x,w)=>`<div class="tc ${x.i===sel?'on':''}" data-a="tsel:${x.i}">${plate(x,w,x.ok?'':'lk')}${x.ok?(x.i===on?o(1,'つけている','font-size:11px;color:#ffe066'):o(1,x.c,'font-size:10.5px;color:#d9d0fb')):x.t===1?o(1,x.c,'font-size:10.5px;color:#a99ee0'):`<div class="tb"><em><u style="width:${Math.max(3,100*x.h/x.t)}%"></u></em>${o(1,`あと ${num(x.t-x.h)}`,'font-size:11px')}</div>`}</div>`;
-const list=()=>L.filter(x=>g<0?x.ok:x.g===g).sort((a,b)=>b.ok-a.ok||b.h/b.t-a.h/a.t);
+const list=()=>L.filter(x=>!x.off&&(g<0?x.ok:x.g===g)).sort((a,b)=>b.ok-a.ok||b.h/b.t-a.h/a.t);
 const html=({me,face,btn,W=844})=>{const x=L[sel],n=L.filter(q=>q.ok).length;return`<div class="bgi d" style="background-image:url(img/bg_grp.jpg)"></div>
  <div class="hd"><div class="row">${btn('◀ もどる','go:pf','ub')}${o(3,'称号','font-size:24px')}</div></div>
- <div class="tl"><div class="up uc ud tn">${o(1,`集めた称号 <b class="yel" style="font-size:17px">${n}</b> / ${L.length}`,'font-size:13px')}</div>
+ <div class="tl"><div class="up uc ud tn">${o(1,`集めた称号 <b class="yel" style="font-size:17px">${n}</b> / ${L.filter(q=>!q.off).length}`,'font-size:13px')}</div>
   <span class="pf" style="background-image:url(${face})"></span><div class="tv">${o(3,me,'font-size:20px;line-height:24px')}<div data-a="tinfo:${x.i}:s" style="cursor:pointer">${plate(x,Math.min(262,W*.36-8)|0,x.ok?'':'lk')}</div></div>
   ${x.ok?o(1,x.c,'font-size:12.5px'):o(1,x.c+(x.t>1?`（${num(x.h)} / ${num(x.t)}）`:''),'font-size:12.5px;color:#cfc6f2')}
   ${x.ok?x.i===on?btn('外す','toff','','','width:200px;height:44px'):btn('これをつける','tput','uy','','width:200px;height:44px;font-size:19px'):btn('まだ持っていません','none','','','width:200px;height:44px;opacity:.6;font-size:15px')}</div>
