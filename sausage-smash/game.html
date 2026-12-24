@@ -3285,7 +3285,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24bo5（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24bo6（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.BOL===3&&window.CHF)CHF.clDraw(raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -8811,41 +8811,42 @@ window.BOL=+(/[?&]bol=([13])/.exec(location.search)||[0,0])[1];   // 1＝先置�
   e.style.display=on?'block':'none';const s=S(pl),k=s.hot?2:s.can?1:0,q=s.sl[0],ar=q&&s.dir?'←↖↑↗→↘↓↙'[(Math.round(Math.atan2(s.dir[1]>4.5?-1:s.dir[1]<2.5?1:0,Math.sign(s.dir[0]))/(Math.PI/4))+8)%8===4?0:[4,3,2,1,0,7,6,5].indexOf((Math.round(Math.atan2(s.dir[1]>4.5?-1:s.dir[1]<2.5?1:0,Math.sign(s.dir[0]))/(Math.PI/4))+8)%8)]:'',kk=k+ar+'|'+s.sl.length;if(e.__k===kk)return;e.__k=kk;e.textContent=k===2?'GO! '+ar:'SLICE'+(ar?' '+ar:'');if(BOL===3)e.textContent='SLICE '+s.sl.length+'/'+CHC.clN;e.style.background=['#8d82a0','#ffb3c1','#ffc83a'][k];}catch(x){}},80);
 
  /* ===== ボロニアの試作「仕掛け」（?bol=3） =====
-    左のダブルタップで、今いる場所に輪切りを置く（2か所まで。3枚目は一番古い1枚を置き直す）。ふだんは床にあるだけで、打つ瞬間に分身が飛び出して打ち、消える。
-    ・置いた深さで役目が変わる：前＝ネット前の浮いた球を叩き込む／中＝腰から胸の高さの球を低く速く返す／奥＝上がった球をスマッシュ。役目の外の高さの球は打てない
+    左のダブルタップで輪切りを置く。前で置けば「低い球」（赤）、奥で置けば「高い球」（青）を、横幅いっぱいで叩く。ふだんは床にあるだけで、打つ瞬間に分身が飛び出す。
+    ・輪：仕掛ける→相手は残った高さに返すしかない→本体か分身が叩く→分身が決めると相手が崩れ、その間（clBrk 秒）は足を止めずに次を置ける→また仕掛ける
+    ・抜け方：速い球（clFast より速い）、ネットすれすれの球、奥の線ぎりぎりの球は、分身では打てない
     ・自分も届く球は自分が打つ。球を打つのはどちらか1人で、1回だけ。向きは、自分がはじいた向き
     弱い所：本体は足が少し遅く、強い球が軽く、跳べない。置く間は足が止まり、スタミナも使う。1回使うと消え、次に置けるのは自分が1回打ってから。相手のゾーン中のジャンプスマッシュが近くに落ちると壊れる */
- Object.assign(CHC,{clR:1.45,clRun:0.87,clPow:0.85,clOp:0.12,clStop:0.16,clN:2,clZ:[2.5,4.5],
-  clRole:[{n:'FRONT',c:0xff6a5a,y:[0.85,2.4],r:2.1,t:'kill',g:'up'},{n:'MIDDLE',c:0xffd24a,y:[0.55,1.85],r:1.5,t:'drive',g:'up'},{n:'BACK',c:0x5ab8ff,y:[1.95,2.7],r:1.7,t:'smash',g:'up'}]});
+ Object.assign(CHC,{clR:1.45,clRun:0.87,clPow:0.85,clOp:0.12,clStop:0.16,clN:2,clZ:3.6,clFast:7.8,clBrk:0.9,clKO:0.3,
+  clRole:[{n:'LOW',c:0xff5a4a,y:[1.0,1.7],w:9,z:[0.3,3.0],t:'kill',g:'up'},{n:'HIGH',c:0x4ab0ff,y:[1.75,2.4],w:9,z:[3.1,5.42],t:'smash',g:'up'}]});
  let CQ=null;const clAs=(i,f)=>{const pl=P[i],Q=CQ;for(const k of['gr','chS','tech','bld','sta','zn','rkt','rkSp','lv'])Q[k]=pl[k];P[i]=Q;try{return f(Q);}finally{P[i]=pl;pl.sta=Q.sta;pl.zn=Q.zn;}};
- const clOk=pl=>pl===P[0]&&!DBL&&!(NET&&NET.ok),clRoleAt=z=>{const a=Math.abs(z);return a<CHC.clZ[0]?0:a<CHC.clZ[1]?1:2;};
- function clPut(pl){const s=S(pl);if(phase!=='rally'||!clOk(pl)||pl.sw&&!pl.sw.done&&pl.sw.hit)return;if(!s.can){cp(pl,'HIT FIRST','#c9bcd8');return;}
-  const k=clRoleAt(pl.z),near=s.sl.findIndex(q=>Math.hypot(q.x-pl.x,q.z-pl.z)<1);if(near>=0)s.sl.splice(near,1);else if(s.sl.length>=CHC.clN)s.sl.shift();
-  s.sl.push({x:pl.x,z:pl.z,t:T,k});slOn(pl);s.pop=T;pl.lock=Math.max(pl.lock,CHC.clStop);cp(pl,CHC.clRole[k].n,'#'+CHC.clRole[k].c.toString(16).padStart(6,'0'));try{sfx('h0',0.45,0.8);spend(pl,STC.jump);}catch(e){}}
+ const clOk=pl=>pl===P[0]&&!DBL&&!(NET&&NET.ok),clRoleAt=z=>Math.abs(z)<CHC.clZ?0:1;
+ function clPut(pl){const s=S(pl);if(phase!=='rally'||!clOk(pl)||pl.sw&&!pl.sw.done&&pl.sw.hit)return;if(!s.can&&!(s.brk>T)){cp(pl,'HIT FIRST','#c9bcd8');return;}
+  const k=clRoleAt(pl.z),near=s.sl.findIndex(q=>q.k===k);if(near>=0)s.sl.splice(near,1);else if(s.sl.length>=CHC.clN)s.sl.shift();
+  s.sl.push({x:pl.x,z:pl.z,t:T,k});slOn(pl);s.pop=T;if(!(s.brk>T))pl.lock=Math.max(pl.lock,CHC.clStop);cp(pl,CHC.clRole[k].n,'#'+CHC.clRole[k].c.toString(16).padStart(6,'0'));try{sfx('h0',0.45,0.8);spend(pl,STC.jump);}catch(e){}}
  const selfCan=i=>{const I=intercept(i);return!!I&&I.d<=REACH+(RCV.includes(B.type)?0.35:0);};
  /* この輪切りの分身が打てる点（役目の高さで、届く所）。t0＝今の球の時刻 */
- const clAt=(q,sd,pts,t0)=>{const y=CHC.clRole[q.k].y;let t1=-1;for(const p of pts){if(p.z*sd<NETMIN)continue;if(t1<0)t1=p.t+(q.k?0.08:0.01)*BS;if(p.t<t0-0.02||p.t<t1)continue;if(p.y<y[0]||p.y>y[1])continue;const d=Math.hypot(p.x-q.x,p.z-q.z);if(d<=CHC.clRole[q.k].r)return{d,p,tc:p.t,q};}return null;};
+ const clAt=(q,sd,pts,t0)=>{const y=CHC.clRole[q.k].y;let t1=-1,o=null;for(const p of pts){const v=o&&p.t>o.t?Math.hypot(p.x-o.x,p.z-o.z)/(p.t-o.t):99;o=p;if(p.z*sd<NETMIN)continue;if(t1<0){t1=p.t+(q.k?0.1:0.01)*BS;if(!q.k&&v>=CHC.clFast)return null;}if(p.t<t0-0.02||p.t<t1)continue;if(p.y<y[0]||p.y>y[1])continue;const R=CHC.clRole[q.k],az=p.z*sd,d=Math.abs(p.x-q.x);if(az>=R.z[0]&&az<=R.z[1]&&d<=R.w&&v<CHC.clFast)return{d,p,tc:p.t,q};}return null;};
  const clI=i=>{const pl=P[i],s=S(pl);if(!B.live||!inc(i)||B.svc)return null;let b=null;for(const q of s.sl){if(q.br)continue;const I=clAt(q,pl.side,B.traj.pts,B.t);if(I&&(!b||I.tc<b.tc))b=I;}return b;};
  const clBusy=()=>!!(CQ&&CQ.sw&&CQ.sw.hit&&!CQ.sw.done);
  function clSwing(i,I,ax,power,sc,q){const pl=P[i],s=S(pl),R=CHC.clRole[I.q.k];if(!CQ){CQ=mkPlayer(pl.side,0xffb3c1,0xe98a9a,0xffffff);CQ.isCl=1;CQ.ai=false;CQ.tech=[];}
-  const Q=CQ,dx=I.p.x-I.q.x,dz=I.p.z-I.q.z,d=Math.hypot(dx,dz),k=d>0.7?(d-0.7)/d:0;Q.side=pl.side;resetPl(Q);Q.bx0=pl.bx0;Q.bz0=pl.bz0;Q.bx=pl.bx;Q.bz=pl.bz;Q.x=I.q.x+dx*k;Q.z=I.q.z+dz*k;{const L=toL(Q,Q.x,Q.z);Q.lx=L[0];Q.lz=L[1];}for(const f of Q.ft)f.p=[f.p[0]+Q.lx,f.p[1]+Q.lz];   // 輪切りから飛び出して、球の近くまで出る
+  const Q=CQ,dx=I.p.x-I.q.x,dz=I.p.z-I.q.z,d=Math.hypot(dx,dz),k=d>0.6?(d-0.6)/d:0;Q.side=pl.side;resetPl(Q);Q.bx0=pl.bx0;Q.bz0=pl.bz0;Q.bx=pl.bx;Q.bz=pl.bz;Q.x=I.q.x+dx*k;Q.z=I.q.z+dz*k;{const L=toL(Q,Q.x,Q.z);Q.lx=L[0];Q.lz=L[1];}for(const f of Q.ft)f.p=[f.p[0]+Q.lx,f.p[1]+Q.lz];   // 輪切りから飛び出して、球の近くまで出る
   const dt=bw(I.tc),y=I.p.y,type=R.t==='kill'&&y<1.3?'push':R.t;
   clAs(i,()=>{beginSwing(i,R.g,ax,power,I.p,T+Math.max(0.02,dt),q,type,sc);Q.sw.late=false;Q.sw.type=type;});s.cl={t:T,end:0,q:I.q};s.sl=s.sl.filter(q=>q!==I.q);s.can=0;slOn(pl);if(!s.sl.length)slOff(pl);}
  function clHit(i,g,ax,power,buf){const pl=P[i];if(i!==0||pl.isCl||cid(pl)!==4||buf||clBusy())return clBusy()&&!pl.isCl&&i===0;if(selfCan(i))return false;const I=clI(i);if(!I)return false;const rv=RCV.includes(B.type),dt=bw(I.tc);
   if(!(dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)))return false;const e=dt-IDEAL,sc=tScore(e,rv?(B.type==='push'?BALT.pR:0.4):1);clSwing(i,I,ax,power,sc,scCat(sc,e<0));return true;}
  function clRing(){const pl=P[0];return cid(pl)===4&&!clBusy()&&!selfCan(0)?clI(0):null;}
- function clSpd(pl,type){const s=S(pl);if(pl.isCl){s.bHit=T;s.bOp=CHC.clOp;s.bBoom=type==='smash';return 1;}s.can=1;return['smash','halfsmash','kill','drive','push'].includes(type)?CHC.clPow:1;}
+ function clSpd(pl,type){const s=S(pl);if(pl.isCl){s.bHit=T;s.bOp=CHC.clOp;s.bBoom=type==='smash';return 1;}s.can=1;return['smash','halfsmash','kill','drive','push'].includes(type)&&!(s.brk>T-1.2)?CHC.clPow:1;}
  function clTick(pl){const s=S(pl),i=P.indexOf(pl);if(i!==0||pl.isCl)return;const Q=CQ;
-  if(phase!=='rally'){if(phase==='serve'){s.cl=null;s.can=0;s.ft=null;if(Q)Q.sw=null;}return;}if(s.ft==null){s.can=1;s.ft=1;}
-  if(s.cl&&Q&&Q.sw&&!Q.sw.done&&T>=Q.sw.tc){clAs(i,()=>swingStep(i));s.cl.end=T+0.34;cp(Q,'GOTCHA!','#ffb3c1');window.__cS&&(__cS.hit++,__cS.r[s.cl.q.k]++);}
+  if(phase!=='rally'){if(phase==='serve'){s.cl=null;s.can=0;s.ft=null;s.brk=0;s.lp=0;if(Q)Q.sw=null;}return;}if(s.ft==null){s.can=1;s.ft=1;}
+  if(s.cl&&Q&&Q.sw&&!Q.sw.done&&T>=Q.sw.tc){clAs(i,()=>swingStep(i));s.cl.end=T+0.34;if(B.hitter===i&&B.fireT===T){s.brk=T+CHC.clBrk;s.lp=(s.lp||0)+1;const o=foes(i)[0];if(o){o.wfT=Math.max(o.wfT||0,T+CHC.clKO);o.wfK=0.3;o.lvx*=0.3;o.lvz*=0.3;if(o.ai)planAI(P.indexOf(o));}}cp(Q,s.lp>1?'SETUP x'+s.lp:'SETUP!','#ffb3c1');window.__cS&&(__cS.lp[Math.min(4,s.lp)]=(__cS.lp[Math.min(4,s.lp)]||0)+1);window.__cS&&(__cS.hit++,__cS.r[s.cl.q.k]++);}
   if(s.cl&&s.cl.end&&T>s.cl.end)s.cl=null;
   /* 壊れる：相手のゾーン中のジャンプスマッシュが近くに落ちる時 */
   if(B.live&&inc(i)&&B.zb&&B.js&&s.bz!==B.fireT){s.bz=B.fireT;const L=B.traj.land;for(const q of s.sl)if(Math.hypot(q.x-L.x,q.z-L.z)<CHC.clR)q.br=T+0.18;}
   if(s.sl.some(q=>q.br&&T>q.br)){s.sl=s.sl.filter(q=>!(q.br&&T>q.br));slOn(pl);if(!s.sl.length)slOff(pl);cp(pl,'BROKEN','#ff8a7a');try{sfx('h4',0.5,0.7);}catch(e){}window.__cS&&__cS.br++;}
-  if(pl.chM&&s.sl.length){const I=!clBusy()&&clI(i),a=Math.max(0,1-(T-(s.pop??-9))/0.25);for(const m of pl.chM){const q=m.__q;if(!q)continue;const h=I&&I.q===q,c=CHC.clRole[q.k].c;if(m.__fl||m.__rg){m.scale.setScalar(CHC.clRole[q.k].r/CHC.bR);m.material.color.setHex(h?0xffffff:c);m.material.opacity=m.__fl?(h?0.4:0.16):(h?1:0.8);}else if(q===s.sl[s.sl.length-1])m.position.y=0.06+0.5*a;}}
+  if(pl.chM&&s.sl.length){const I=!clBusy()&&clI(i),a=Math.max(0,1-(T-(s.pop??-9))/0.25);for(const m of pl.chM){const q=m.__q;if(!q)continue;const h=I&&I.q===q,c=CHC.clRole[q.k].c;if(m.__fl||m.__rg){if(m.__rg){m.visible=false;continue;}const R=CHC.clRole[q.k];m.position.set(0,0.02,P[0].side*(R.z[0]+R.z[1])/2);m.scale.set(HW/CHC.bR,1,(R.z[1]-R.z[0])/2/CHC.bR);m.material.color.setHex(h?0xffffff:c);m.material.opacity=m.__fl?(h?0.42:0.2):(h?1:0.8);}else if(q===s.sl[s.sl.length-1])m.position.y=0.06+0.5*a;}}
   /* CPU が使う時（試し用）：打った場所に置き、空いた方を守り、自分が届かない球は分身で返す */
-  if(pl.ai&&!window.__noCl){if(s.can&&B.live&&!inc(i)&&s.aT!==B.fireT&&T-B.fireT>0.05){s.aT=B.fireT;const k=clRoleAt(pl.z);if(!s.sl.some(q=>q.k===k&&Math.hypot(q.x-pl.x,q.z-pl.z)<1.3)){clPut(pl);window.__cS&&__cS.put++;}}
-   if(!inc(i)&&s.sl.length&&B.live&&T-B.fireT>0.35&&!(pl.sw&&!pl.sw.done)){let x=0,z=0;for(const q of s.sl){const L=toL(pl,q.x,q.z);x+=L[0];z+=L[1];}pl.tgt=[-x/s.sl.length*0.45,cl(-z/s.sl.length*0.5,-1.4,1)];}
+  if(pl.ai&&!window.__noCl){if((s.can||s.brk>T)&&B.live&&!inc(i)&&s.aT!==B.fireT&&T-B.fireT>0.05){s.aT=B.fireT;const k=clRoleAt(pl.z);if(!s.sl.some(q=>q.k===k)){clPut(pl);window.__cS&&__cS.put++;}}
+   if(!inc(i)&&s.sl.length&&B.live&&T-B.fireT>0.35&&!(pl.sw&&!pl.sw.done)){let x=0,z=0;for(const q of s.sl){const L=toL(pl,q.x,q.z);x+=L[0];z+=L[1];}pl.tgt=s.sl.length>1?[0,0]:s.sl[0].k===0?[0,-1.4]:[0,1];}
    if(B.live&&inc(i)&&!clBusy()&&!(pl.sw&&!pl.sw.done)&&s.aH!==B.fireT){const I=clI(i);if(I&&!selfCan(i)){pl.plan={tgt:null,t0:1e9,tc:1e9};pl.tgt=null;if(bw(I.tc)<=IDEAL+0.03){s.aH=B.fireT;const o=foes(i)[0],sc=60+Math.random()*38;clSwing(i,I,(o.x>0?-1:1)*0.75,0.6,sc,scCat(sc,false));}}}}}
  /* CPU の相手：余裕がある時は、分身が打てる球を避ける */
  const clNear=(f,tr)=>S(f).sl.some(q=>!q.br&&clAt(q,f.side,tr.pts,0));
@@ -8927,7 +8928,7 @@ window.BOL=+(/[?&]bol=([13])/.exec(location.search)||[0,0])[1];   // 1＝先置�
  function slOn(pl){slOff(pl);if(typeof THREE==='undefined')return;if(!SLG){SLG=new THREE.CylinderGeometry(0.3,0.3,0.07,32);SLM=new THREE.MeshBasicMaterial({color:0xe98a9a});SLRIM=new THREE.CylinderGeometry(0.308,0.308,0.058,32,1,true);SLRIMM=new THREE.MeshBasicMaterial({color:0xb23a55});SLDOT=new THREE.CircleGeometry(0.032,10);SLDOT.rotateX(-Math.PI/2);SLDOTM=new THREE.MeshBasicMaterial({color:0xf8cdd5});SLO=new THREE.MeshBasicMaterial({color:0x170a2e,side:THREE.BackSide});}
   if(!SLR){SLR=new THREE.RingGeometry(CHC.bR-(window.BOL?0.11:0.05),CHC.bR,56);SLR.rotateX(-Math.PI/2);SLRM=new THREE.MeshBasicMaterial({color:0xffb3c1,transparent:true,opacity:0.45,depthWrite:false,side:THREE.DoubleSide});}
   pl.chM=[];for(const q of S(pl).sl){const m=new THREE.Mesh(SLG,SLM.clone()),o=new THREE.Mesh(SLG,SLO);q.m=m;o.scale.set(1.09,1.5,1.09);m.add(o);m.add(new THREE.Mesh(SLRIM,SLRIMM));for(const d of SLDP){const dm=new THREE.Mesh(SLDOT,SLDOTM);dm.position.set(d[0],0.037,d[1]);m.add(dm);}m.position.set(q.x,0.06,q.z);scene.add(m);pl.chM.push(m);
-   m.__q=q;const r=new THREE.Mesh(SLR,window.BOL?SLRM.clone():SLRM);r.__rg=1;r.__q=q;if(window.BOL){const d=new THREE.Mesh(SLFL||(SLFL=new THREE.CircleGeometry(CHC.bR,48).rotateX(-Math.PI/2)),SLRM.clone());d.__fl=1;d.__q=q;d.position.set(q.x,0.02,q.z);scene.add(d);pl.chM.push(d);}r.position.set(q.x,0.022,q.z);scene.add(r);pl.chM.push(r);if(window.BOL)continue;
+   m.__q=q;const r=new THREE.Mesh(SLR,window.BOL?SLRM.clone():SLRM);r.__rg=1;r.__q=q;if(window.BOL){const d=new THREE.Mesh(SLFL||(SLFL=(window.BOL===3?new THREE.PlaneGeometry(CHC.bR*2-0.08,CHC.bR*2-0.08):new THREE.CircleGeometry(CHC.bR,48)).rotateX(-Math.PI/2)),SLRM.clone());d.__fl=1;d.__q=q;d.position.set(q.x,0.02,q.z);scene.add(d);pl.chM.push(d);}r.position.set(q.x,0.022,q.z);scene.add(r);pl.chM.push(r);if(window.BOL)continue;
    const g=new THREE.Mesh(slGeo(0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,depthWrite:false,side:THREE.DoubleSide}));g.position.set(q.x,0.03,q.z);scene.add(g);pl.chM.push(g);q.g=g;q.gs=-1;}slGauge(pl);}   // 輪切りと、届く範囲の輪（自分にも相手にも同じに見える）
  const COL=[[1,1,1],[0.92,0.86,0.8],[0.78,0.66,0.55],[0.42,0.34,0.3]];
  setInterval(()=>{try{if(typeof P==='undefined')return;for(const pl of P){slGauge(pl);const R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;const c=cid(pl)===2&&B.live?COL[fLv(S(pl))]:COL[0],mc=R.sau.m.material.color;if(mc.r!==c[0]||mc.g!==c[1])mc.setRGB(c[0],c[1],c[2]);}}catch(e){}},120);
