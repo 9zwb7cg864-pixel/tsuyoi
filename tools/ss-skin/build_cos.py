@@ -316,6 +316,8 @@ def main():
     ap.add_argument('--armtop', type=float, default=0.8, help='これより上は腕にしない（はちまきの結び目など頭の横の飾りが腕に引っぱられて伸びたら下げる）')
     ap.add_argument('--armbot', type=float, default=0.0, help='肩から先でこれより下は腕にしない（腕の下になびくマフラーが腕に引っぱられたら上げる）')
     ap.add_argument('--armbotside', type=int, default=0, help='--armbot を片側だけに：1=+x側、-1=-x側、0=両側')
+    ap.add_argument('--dropinner', type=float, default=None, help='--cape：マントの内側（|x|<この値・腰より下）に残ったTripoの脚・くつを場所で捨てる（獅子舞 0.12）')
+    ap.add_argument('--nogap', action='store_true', help='--cape の背中のすき間閉じをしない（Tripoのマントの背中が閉じているとき。閉じると1色の平らな面が出た：獅子舞 12/24）')
     ap.add_argument('--novfix', action='store_true', help='--cape の背中のV字塗り・折れ目ならしをしない（片側だけのマントで黒い穴が出たとき）')
     ap.add_argument('--crotch', type=float, default=None, help='脚のあいだを押しつぶす高さ（既定0.07）。長いすその服で後ろに四角い切れ込みが出たら0に')
     ap.add_argument('--crotchw', type=float, default=0.075, help='押しつぶす幅（真ん中から）。半ズボンのすそから脚が切れて見えたら広げる（アメフト0.16）')
@@ -480,6 +482,16 @@ def main():
         keepT = ~leg[I].any(1) | (P[I, 1] >= HIP_Y - 0.02).any(1)    # 胴につながる面は残して、脚の点を腰の高さへ上げる（いつもと同じ）
         I = I[keepT]
         P[leg, 1] = np.maximum(P[leg, 1], HIP_Y)
+        if a.dropinner:
+            _t = np.asarray(img); _h, _w = _t.shape[:2]
+            _c = _t[np.clip((UV[:, 1] * _h).astype(int), 0, _h - 1), np.clip((UV[:, 0] * _w).astype(int), 0, _w - 1)].astype(int)
+            _clo = (_c.max(1) - _c.min(1) < 40) | ((_c[:, 0] > _c[:, 1] + 50) & (_c[:, 0] > _c[:, 2] + 30))   # 白・灰・茶・赤（マントの緑・金ではない）
+            _lo = (((P[:, 1] < HIP_Y - 0.01) & (np.abs(P[:, 0]) < a.dropinner)) | ((P[:, 1] < 0.07) & (np.abs(P[:, 0]) < a.dropinner + 0.07) & _clo)) & (P[:, 2] > -0.12)
+            _clo = (_c.max(1) - _c.min(1) < 40) | ((_c[:, 0] > _c[:, 1] + 50) & (_c[:, 0] > _c[:, 2] + 30))   # 白・灰・茶・赤（マントの緑・金ではない）
+            _brn = (_c.max(1) < 140) & (_c[:, 0] > _c[:, 1]) & (_c[:, 1] >= _c[:, 2] - 5) & (_c[:, 0] - _c[:, 2] < 90)   # 脚の茶色（胴の赤は除く）
+            _lo |= (P[:, 1] < HIP_Y + 0.05) & (np.abs(P[:, 0]) < a.dropinner) & (P[:, 2] > -0.12) & _brn
+            _dr = _lo[I].all(1)
+            I = I[~_dr]; print(f'マントの内側の脚・くつ {int(_dr.sum())}面を捨てた')
         # 背中のすそ：Tripoは脚のあいだで後ろのマントに縦のすき間を空けがち→中心へ寄せて閉じる
         lz = np.mean([c[1] for c in cen])
         TOP = ARM_Y - 0.03                                   # 背中のすき間は肩の下まで閉じる
@@ -498,7 +510,7 @@ def main():
         gy = np.array([np.abs(P[cb & (np.abs(P[:, 1] - y0) < 0.02), 0]).min() if (cb & (np.abs(P[:, 1] - y0) < 0.02)).any() else np.nan for y0 in ys])
         gy = np.where(np.isnan(gy), np.nanmedian(gy) if np.isfinite(gy).any() else 0, gy)
         g = float(np.max(gy)) if len(gy) else 0.0
-        if g > 0.004 and not a.hakama:      # 袴は脚のあいだが分かれているのが正しい
+        if g > 0.004 and not a.hakama and not a.nogap:      # 袴は脚のあいだが分かれているのが正しい
             R = 0.2; ax_ = np.abs(P[:, 0]); m = bk & (ax_ < R)
             gv = np.minimum(np.interp(P[:, 1], ys, gy), R - 0.02)   # 高さごとのすき間の半幅
             fade = sm((TOP - P[:, 1]) / 0.04)          # 腰より上へは少しずつ戻す
