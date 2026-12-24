@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=62;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=63;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -653,7 +653,7 @@ function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const mx=l
  return{mid:a.clone().addScaledVector(n,a1).addScaledVector(pp,h),end:a.clone().add(d)};}
 /* 見た目の候補：manq＝デッサン人形、low＝ローポリ、chibi＝ちびキャラ */
 /* ---------- ソーセージ（Tripoで作ったモデルを、棒人間の関節に合わせて動かす。手足は伸ばさず関節で回すだけ） ---------- */
-const SAUHW={bologna:0.142,frank:0.11,cos_sausage_santa:0.155,cos_frank_santa:0.131,cos_wiener_santa:0.113,cos_chorizo_santa:0.148,cos_frank_ousama:0.2,cos_frank_blackcoat:0.142,cos_frank_samurai:0.16,cos_frank_hoodie:0.15,cos_frank_wizard:0.16,cos_frank_adventurer:0.18,cos_frank_chef:0.14,cos_frank_aloha:0.18,cos_sausage_baseball:0.141,cos_sausage_pilot:0.19,cos_sausage_explorer:0.155,cos_chorizo_firefighter:0.127,cos_chorizo_football:0.144,cos_chorizo_rock:0.156,cos_chorizo_snowboard:0.16,cos_wiener_happi:0.13,cos_wiener_basket:0.117,cos_wiener_diver:0.13,cos_wiener_matador:0.13,cos_sausage_knight:0.13,cos_sausage_detective:0.22,cos_chorizo_boxer:0.2,cos_chorizo_cowboy:0.15,cos_chorizo_ninja:0.16};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
+const SAUHW={bologna:0.142,hotdog:0.165,frank:0.11,cos_sausage_santa:0.155,cos_frank_santa:0.131,cos_wiener_santa:0.113,cos_chorizo_santa:0.148,cos_frank_ousama:0.2,cos_frank_blackcoat:0.142,cos_frank_samurai:0.16,cos_frank_hoodie:0.15,cos_frank_wizard:0.16,cos_frank_adventurer:0.18,cos_frank_chef:0.14,cos_frank_aloha:0.18,cos_sausage_baseball:0.141,cos_sausage_pilot:0.19,cos_sausage_explorer:0.155,cos_chorizo_firefighter:0.127,cos_chorizo_football:0.144,cos_chorizo_rock:0.156,cos_chorizo_snowboard:0.16,cos_wiener_happi:0.13,cos_wiener_basket:0.117,cos_wiener_diver:0.13,cos_wiener_matador:0.13,cos_sausage_knight:0.13,cos_sausage_detective:0.22,cos_chorizo_boxer:0.2,cos_chorizo_cowboy:0.15,cos_chorizo_ninja:0.16};const SAU={S:+(Q.get('ss')||1.5),ready:false,cbs:[]};
 (function(){if(Q.get('edit')==='1'||Q.get('pose')||Q.get('demo'))return;const c=document.createElement('div');c.id='ldc';c.textContent='LOADING';c.style.cssText='position:fixed;inset:0;z-index:90;background:#1a0b33;display:flex;align-items:center;justify-content:center;color:#fff;font:400 30px "PKF","LIL",system-ui,sans-serif;letter-spacing:4px;text-shadow:0 3px 0 #170a2e';
  const put=()=>{if(document.body)document.body.appendChild(c);else setTimeout(put,30);};put();const t0=Date.now();
  const iv=setInterval(()=>{const im=[...document.querySelectorAll('#u2 img')],ok=SAU.ready&&im.length>0&&im.every(x=>x.complete);if(ok||Date.now()-t0>9000){clearInterval(iv);c.remove();}},120);})();
@@ -3282,7 +3282,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24e';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4949,13 +4949,13 @@ requestAnimationFrame(frame);
   return G;};
  const save=()=>{if(typeof pfSave==='function')pfSave();};
  /* 試合に持ち込む形（相手やリプレイにもこの形で渡す） */
- window.CHK=['sausage','chorizo','frank','wiener','bologna'];
+ window.CHK=['sausage','chorizo','frank','wiener','bologna','hotdog'];   // 番号は相手やリプレイにも送るので、足すときは必ず後ろに足す
  const chMine=()=>{const c=PRF.ch,k=c&&c.eq;const i=CHK.indexOf(k);return i>0&&c.own&&c.own[k]?i:0;};window.chMine=chMine;
  /* 衣装：一覧 COSD は sauLoadK の近く。着ていても、まだ見た目が無いもの（wip）は送らない */
  const cosMine0=c=>{const C=PRF.cos,k=CHK[c|0],e=C&&C.eq&&C.eq[k];const i=e?COSD.findIndex(x=>x&&x.k===e):-1;return i>0&&C.own&&C.own[e]&&!COSD[i].wip?i:0;};const cosMine=c=>{const T=window.__cosTry&&__cosTry();return T&&T.c===(c|0)?T.i:cosMine0(c);};window.cosMine=cosMine;   /* 試着（衣装ガチャの後）は画面に出すだけ。試合に持ち込む形は本当に着ている物（cosMine0） */
  window.grMine=()=>{const G=inv(),c=chMine();return{st:G.st.slice(),sh:G.sh.eq|0,gt:G.gt.eq|0,hd:G.hd.eq|0,it:G.it.eq|0,ch:c,cs:cosMine0(c)};};
  const ok=g=>g&&Array.isArray(g.st)&&g.st.length===5&&g.st.every(v=>v>=0&&v<=MAX)&&g.st.reduce((a,b)=>a+b,0)<=TOTAL;
- window.grFix=g=>ok(g)?{st:g.st.map(v=>v|0),sh:SH[g.sh|0]?g.sh|0:0,gt:GT[g.gt|0]?g.gt|0:0,hd:HD[g.hd|0]?g.hd|0:0,it:IT[g.it|0]?g.it|0:0,ch:(g.ch|0)>=0&&(g.ch|0)<5?g.ch|0:0,cs:COSD[g.cs|0]&&COSD[g.cs|0].ch===CHK[(g.ch|0)>=0&&(g.ch|0)<5?g.ch|0:0]?g.cs|0:0}:null;
+ window.grFix=g=>ok(g)?{st:g.st.map(v=>v|0),sh:SH[g.sh|0]?g.sh|0:0,gt:GT[g.gt|0]?g.gt|0:0,hd:HD[g.hd|0]?g.hd|0:0,it:IT[g.it|0]?g.it|0:0,ch:(g.ch|0)>=0&&(g.ch|0)<CHK.length?g.ch|0:0,cs:COSD[g.cs|0]&&COSD[g.cs|0].ch===CHK[(g.ch|0)>=0&&(g.ch|0)<CHK.length?g.ch|0:0]?g.cs|0:0}:null;
 
  /* ---------- 試合への効き方 ---------- */
  const lv=(x,k,T)=>{for(const[q,l]of x.tr||x.pk||[])if(q===k)return T[k][2][l];return 0;};
@@ -5039,7 +5039,7 @@ requestAnimationFrame(frame);
    let w=Math.max(0,(lo-0.16)/0.84),cc=Math.min(1,Math.max(0,(r/255-lo)/0.68));if(w+cc>1){const q=w+cc;w/=q;cc/=q;}const d=1-w-cc,dk=Math.max(r,g,b)/255<0.1?0.55:1,t=m/255;   // 線（まっ黒）は濃いまま
    D[o]=r+(Math.min(255,w*A[0]+cc*M[0]+d*S[0]*dk)-r)*t;D[o+1]=g+(Math.min(255,w*A[1]+cc*M[1]+d*S[1]*dk)-g)*t;D[o+2]=b+(Math.min(255,w*A[2]+cc*M[2]+d*S[2]*dk)-b)*t;}
   k.putImageData(I,0,0);return c;}
- const chShoe=(M,id)=>{M=M||SAU;if(M.b)return chShoe(M.b,id);if(M.k&&M.k.startsWith('cos_'))return M.tex;if(M===SAU)return id?shoeTex(id):SAU.tex;if(!id)return M.tex;M.st=M.st||{};if(M.st[id])return M.st[id];
+ const chShoe=(M,id)=>{M=M||SAU;if(M.b)return chShoe(M.b,id);if(M.k&&(M.k.startsWith('cos_')||M.k==='hotdog'))return M.tex;if(M===SAU)return id?shoeTex(id):SAU.tex;if(!id)return M.tex;M.st=M.st||{};if(M.st[id])return M.st[id];
   const src=shoeCv(id);if(!src)return null;const im=M.tex.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const k=c.getContext('2d');k.drawImage(im,0,0);k.drawImage(src,0,0,im.width/2,im.height);
   const t=new THREE.Texture(c);t.flipY=false;if(M.tex.colorSpace!==undefined)t.colorSpace=M.tex.colorSpace;if(M.tex.encoding!==undefined)t.encoding=M.tex.encoding;t.needsUpdate=true;t.userData.keep=1;return M.st[id]=t;};
  const shoeTex=id=>own3(()=>{const cv=shoeCv(id);if(!cv)return null;const t=new THREE.Texture(cv);t.flipY=false;if(SAU.tex.encoding!==undefined)t.encoding=SAU.tex.encoding;if(SAU.tex.colorSpace!==undefined)t.colorSpace=SAU.tex.colorSpace;t.needsUpdate=true;return t;});
@@ -5106,7 +5106,7 @@ requestAnimationFrame(frame);
  document.head.appendChild(css);
  let tab='st',sel=0,selC=null;
  /* ---------- スキン（被り物の欄）：今のキャラの衣装と被り物をここで選ぶ ---------- */
- const skinCN=i=>['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'][i]||'ソーセージ';
+ const skinCN=i=>['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア','ホットドッグ'][i]||'ソーセージ';
  const cosR=x=>x.glb?'SR':x.rare?'R':'N';
  /* 衣装ガチャの映像。1秒30コマでカメラと音の位置をそろえる。抽選や着せ替えは行わない */
  // 映像の114コマ目が3Dの荷崩れに対応。白く光るコマまでを動画に収録する
@@ -5819,7 +5819,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
     12/17：抽選・天井の回数・ジェムの支払い・衣装の記録はサーバー（action "cosga"、bocch の COSGA と SS_COS）。端末は結果を見せて、かぶりのコインを足すだけ。天井までの回数はサーバーの W.cgp */
  const CG_DEMO=(/\.pages\.dev$/.test(location.hostname)||location.hostname==='localhost')&&!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());   // iPhoneアプリの中も名前が localhost になるので、アプリでは出さない（12/17）
  const CG_ODDS=[['N',80],['R',18],['SR',2]],CG_DUPE={N:35,R:105,SR:280},CG_GEM=40,CG_TEN=100;
- const CG_SOON=new Set(['bologna']),cgSel=()=>CHK.map((k,i)=>i).filter(i=>!CG_SOON.has(CHK[i]));   // まだ出ていないキャラ（ボロニア）は、選ぶ画面にもガチャの中身にも出さない（サーバーも同じ。2026-12-18）
+ const CG_SOON=new Set(['bologna','hotdog']),cgSel=()=>CHK.map((k,i)=>i).filter(i=>!CG_SOON.has(CHK[i]));   // まだ出ていないキャラ（ボロニア）は、選ぶ画面にもガチャの中身にも出さない（サーバーも同じ。2026-12-18）
  const cgPool=(ch,r)=>(window.COSD||[]).filter(x=>x&&!CG_SOON.has(x.ch)&&(r!=='SR'||x.ch===ch)&&!x.off&&!x.wip&&!x.wear&&!CG_OFF.has(x.k)&&!/_santa$/.test(x.k)&&cosR(x)===r);
  const cgI=()=>{const v=window.__cgSel,ok=i=>Number.isInteger(i)&&i>=0&&i<CHK.length&&!CG_SOON.has(CHK[i]);return ok(v)?v:ok(chMine())?chMine():0;},cgCh=()=>CHK[cgI()]||'sausage',cgOK=ch=>cgPool(ch,'SR').length>0;
  const cgS=()=>{const W=cgW();return {p:Math.max(0,(W&&W.cgp)|0)};};
@@ -5844,7 +5844,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  const cgTk=s=>'<span style="display:inline-flex;align-items:center;justify-content:center;width:'+s*1.5+'px;height:'+s+'px;border:2px solid '+INK+';border-radius:4px;background:repeating-linear-gradient(90deg,#ff7ad9 0 6px,#ffb3ec 6px 12px);font-size:'+(s*.55)+'px;color:'+INK+';font-weight:900;flex:none">衣</span>';
  function cgDraw(){const G=$('cgG');if(!G||G.style.display==='none')return;G.innerHTML=cgMain(false);}
  // ガチャ画面（独立したガチャの「衣装」）にもそのまま埋め込めるよう、中身だけを作る。inl：埋め込み（×ボタンと外枠なし）
- function cgMain(inl){try{for(const m of ['ga_cos','ga_cos_n','ga_cos_r','ga_cos_10'])sfxLoad('cv_'+m,'ui/'+m+'_a.mp3?v=1');}catch(e){}const g=cgS(),ch=cgCh(),CN=['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア'],cn=CN[cgI()]||'ソーセージ',W=cgW(),gem=W?W.gem|0:0,coin=PRF.coin|0,own=x=>cosHave(x);
+ function cgMain(inl){try{for(const m of ['ga_cos','ga_cos_n','ga_cos_r','ga_cos_10'])sfxLoad('cv_'+m,'ui/'+m+'_a.mp3?v=1');}catch(e){}const g=cgS(),ch=cgCh(),CN=['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア','ホットドッグ'],cn=CN[cgI()]||'ソーセージ',W=cgW(),gem=W?W.gem|0:0,coin=PRF.coin|0,own=x=>cosHave(x);
   const box=(inner,w)=>inl?'<div style="width:'+(w||640)+'px;max-width:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:8px">'+inner+'</div>':'<div class="up ug" style="width:'+(w||640)+'px;max-width:94vw;max-height:94vh;overflow-y:auto;border-radius:22px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;background:linear-gradient(180deg,#4a2a9a,#24105a);position:relative">'+inner+'<div class="up ugy uc tp" data-cg="x" style="position:absolute;right:10px;top:10px;width:36px;height:36px;font-size:18px"><span class="uo2">×</span></div></div>';
   // スーパーレアが当たった時に、どのキャラの衣装が出るかを選ぶ（ノーマル・レアは全キャラの衣装から出る）。左の絵を左右の矢印で切り替える
   const ci=cgI(),SL=cgSel(),nx=d=>SL[(SL.indexOf(ci)+d+SL.length)%SL.length],arw=(d,t)=>'<div class="up ug uc tp" data-cg="sel:'+nx(d)+'" style="position:absolute;top:50%;'+(d<0?'left:-14px':'right:-14px')+';transform:translateY(-60%);width:34px;height:44px;border-radius:12px;font-size:18px;z-index:2"><span class="uo2">'+t+'</span></div>';
@@ -6242,9 +6242,10 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   {k:'chorizo',n:'チョリソー',c:'#e8452c',a:'辛さ',d:'当てるたびに相手のスタミナを削る。ゾーンがたまりやすい',w:'自分のスタミナの回復が遅い'},
   {k:'frank',n:'フランクフルト',c:'#c8782a',a:'焼き加減',d:'ラリー中にだんだん焼けて、レア→ミディアム→ウェルダンと球が速く重くなる。軽い球を打つと少し冷める',w:'焼きすぎて「焦げ」になると、球が遅くなりミスも増える'},
   {k:'wiener',n:'ウインナー',c:'#f0a35e',a:'パリッ',d:'ネット前で触ると肉汁が1滴たまる（最大3滴）。ためた分だけ次の1打が大きく曲がる',w:'奥から打つと皮が破れて、肉汁がリセットされる'},
-  {k:'bologna',n:'ボロニア',c:'#e98a9a',a:'輪切り',d:'',w:''}];
+  {k:'bologna',n:'ボロニア',c:'#e98a9a',a:'輪切り',d:'',w:''},
+  {k:'hotdog',n:'ホットドッグ',c:'#f0a52a',a:'準備中',d:'',w:''}];
  const CH_ON=true;
- const CH_SOON={bologna:1};   /* 近日公開（まだ買えない） */
+ const CH_SOON={bologna:1,hotdog:1};   /* 近日公開（まだ買えない） */
  /* ボロニアの作り直し（お試し）：持ち主の端末でだけ、新しい説明文にする。ほかの人には元の説明と「近日公開」のまま */
  /* ボロニアの説明文は作り直しが決まるまで出さない（2026-12-11） */
 const rkM=(ti,x,sub,price,buy,end)=>modal('<div class="uo3" style="font-size:18px">'+ti+'</div><div style="display:flex;gap:14px;align-items:center;justify-content:center;width:100%;margin-top:6px"><div style="display:flex;flex-direction:column;align-items:center;width:150px;flex:none"><div class="up uc" style="width:84px;height:84px;background:'+RBG[x.r]+'">'+thumbRk(x.id)+'</div><div class="uo3" style="font-size:15px;line-height:18px;margin-top:4px;text-align:center">'+x.n+'</div><div class="uo1" style="font-size:11px;color:#e4dcff">'+sub+'</div>'+(price||'')+'</div>'+(rkOw()?'<div style="flex:1;min-width:0">'+rkI(x.id)+'</div>':'')+'</div><div style="display:flex;gap:8px;margin-top:8px">'+(buy||'')+(rkOw()?btn('試し打ち','try:'+x.id,'ub',buy?130:160,40,15):'')+btn(end||'やめる','x','ugy',100,40,13)+'</div>',rkOw()?560:360);   // ラケットの確認画面：絵と能力を横に並べる（横向きの小さい画面でもはみ出さない）

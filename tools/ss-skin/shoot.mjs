@@ -20,7 +20,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(HERE, '../../sausage-smash');
 const [mode = 'check', key = 'sausage_santa', glbDir0 = GAME, outDir = '/tmp/skin-shots', tag = ''] = process.argv.slice(2);
 const glbDir = path.resolve(glbDir0);
-const ch = key.split('_')[0];
+const base = !key.includes('_');                    // hotdog のようにキャラ名だけなら、衣装ではなくキャラそのものを撮る（上の段はソーセージ）
+let ch = key.split('_')[0];
 fs.mkdirSync(outDir, { recursive: true });
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.css': 'text/css', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
@@ -45,6 +46,7 @@ await pg.waitForFunction(() => typeof P !== 'undefined' && P[0] && P[0].rig && P
 
 // 着せる（cos=null なら元のキャラ）
 const wear = async cos => {
+  if (base) { ch = cos ? key : 'sausage'; cos = null; }
   await pg.evaluate(([ch, cos]) => {
     if (cos && !COSD.find(x => x && x.k === cos)) COSD.push({ k: cos, ch, n: 'test', glb: 1, noHat: 1 });
     PRF.ch = Object.assign({}, PRF.ch, { eq: ch, own: Object.assign({}, PRF.ch && PRF.ch.own, { [ch]: 1 }) });
@@ -107,6 +109,14 @@ if (mode === 'spin') {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...files.flatMap(f => ['-i', f]), '-filter_complex',
     files.map((_, i) => `[${i}:v]crop=600:600:150:150,scale=360:360[v${i}]`).join(';') + ';' +
     `[v0][v1][v2][v3]hstack=4[t];[v4][v5][v6][v7]hstack=4[b];[t][b]vstack=2`, '-q:v', '3', out]);
+  console.log('wrote', out);
+} else if (mode === 'at') {
+  // 気になる所を大きく：AT='[{"yaw":180,"d":1.6,"y":0.5,"ly":0.6,"fov":20}, …]'
+  await wear(key);
+  const files = [];
+  for (const [i, v] of JSON.parse(process.env.AT).entries()) { const f = path.join(tmp, `v${i}.png`); fs.writeFileSync(f, await shot(v, '#d8dde8')); files.push(f); }
+  const out = path.join(outDir, `${key}${tag}_at.jpg`);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...files.flatMap(f => ['-i', f]), '-filter_complex', files.map((_, i) => `[${i}:v]scale=640:640[v${i}]`).join(';') + ';' + files.map((_, i) => `[v${i}]`).join('') + `hstack=${files.length}`, '-q:v', '3', out]);
   console.log('wrote', out);
 } else if (mode === 'check') {
   const views = [{ yaw: 0 }, { yaw: 40 }, { yaw: 90 }, { yaw: 180 }].map(v => Object.assign({ d: 4.6, y: 1.3, ly: 0.95, fov: 28 }, v));
