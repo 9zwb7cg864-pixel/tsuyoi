@@ -14,5 +14,5 @@ const el=e=>{const v=e.getAttribute&&e.getAttribute('placeholder');if(v&&e.__p!=
 const scan=r=>{if(r.nodeType===3)return tx(r);if(r.nodeType!==1)return;el(r);const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode())n.nodeType===3?tx(n):el(n);};
 const go=j=>{D=j.d||{};R=(j.r||[]).map(x=>[new RegExp(x[0]),x[1]]);scan(document.body);
  new MutationObserver(m=>{for(const x of m)if(x.type==='characterData')tx(x.target);else x.addedNodes.forEach(scan);}).observe(document.body,{subtree:true,childList:true,characterData:true});};
-fetch('../lang/tn-'+L+'.json?v=1').then(r=>r.json()).then(go).catch(()=>go({}));
+fetch('../lang/tn-'+L+'.json?v=2').then(r=>r.json()).then(go).catch(()=>go({}));
 })();
