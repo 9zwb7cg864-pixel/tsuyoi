@@ -317,6 +317,7 @@ def main():
     ap.add_argument('--armbot', type=float, default=0.0, help='肩から先でこれより下は腕にしない（腕の下になびくマフラーが腕に引っぱられたら上げる）')
     ap.add_argument('--armbotside', type=int, default=0, help='--armbot を片側だけに：1=+x側、-1=-x側、0=両側')
     ap.add_argument('--dropinner', type=float, default=None, help='--cape：マントの内側（|x|<この値・腰より下）に残ったTripoの脚・くつを場所で捨てる（獅子舞 0.12）')
+    ap.add_argument('--dropz', type=float, default=0.07, help='--dropinner で脚とみなす前後の幅（すそが前で閉じた服は0.07のまま。前が開いたマントは0.3）')
     ap.add_argument('--nogap', action='store_true', help='--cape の背中のすき間閉じをしない（Tripoのマントの背中が閉じているとき。閉じると1色の平らな面が出た：獅子舞 12/24）')
     ap.add_argument('--novfix', action='store_true', help='--cape の背中のV字塗り・折れ目ならしをしない（片側だけのマントで黒い穴が出たとき）')
     ap.add_argument('--crotch', type=float, default=None, help='脚のあいだを押しつぶす高さ（既定0.07）。長いすその服で後ろに四角い切れ込みが出たら0に')
@@ -486,10 +487,10 @@ def main():
             _t = np.asarray(img); _h, _w = _t.shape[:2]
             _c = _t[np.clip((UV[:, 1] * _h).astype(int), 0, _h - 1), np.clip((UV[:, 0] * _w).astype(int), 0, _w - 1)].astype(int)
             _clo = (_c.max(1) - _c.min(1) < 40) | ((_c[:, 0] > _c[:, 1] + 50) & (_c[:, 0] > _c[:, 2] + 30))   # 白・灰・茶・赤（マントの緑・金ではない）
-            _lo = (((P[:, 1] < HIP_Y - 0.01) & (np.abs(P[:, 0]) < a.dropinner)) | ((P[:, 1] < 0.07) & (np.abs(P[:, 0]) < a.dropinner + 0.07) & _clo)) & (P[:, 2] > -0.12)
+            _lo = (((P[:, 1] < HIP_Y - 0.01) & (np.abs(P[:, 0]) < a.dropinner) & (P[:, 2] > -min(max(a.dropz, 0.07), 0.12)) & (P[:, 2] < a.dropz)) | ((P[:, 1] < 0.07) & (np.abs(P[:, 0]) < a.dropinner + 0.07) & (P[:, 2] > -0.12) & _clo))   # 脚は胴の芯の近く（すその前後の布は残す）
             _clo = (_c.max(1) - _c.min(1) < 40) | ((_c[:, 0] > _c[:, 1] + 50) & (_c[:, 0] > _c[:, 2] + 30))   # 白・灰・茶・赤（マントの緑・金ではない）
             _brn = (_c.max(1) < 140) & (_c[:, 0] > _c[:, 1]) & (_c[:, 1] >= _c[:, 2] - 5) & (_c[:, 0] - _c[:, 2] < 90)   # 脚の茶色（胴の赤は除く）
-            _lo |= (P[:, 1] < HIP_Y + 0.05) & (np.abs(P[:, 0]) < a.dropinner) & (P[:, 2] > -0.12) & _brn
+            _lo |= (P[:, 1] < HIP_Y + 0.05) & (np.abs(P[:, 0]) < a.dropinner) & (P[:, 2] > -min(max(a.dropz, 0.07), 0.12)) & (P[:, 2] < a.dropz) & _brn
             _dr = _lo[I].all(1)
             I = I[~_dr]; print(f'マントの内側の脚・くつ {int(_dr.sum())}面を捨てた')
         # 背中のすそ：Tripoは脚のあいだで後ろのマントに縦のすき間を空けがち→中心へ寄せて閉じる
