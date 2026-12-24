@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=68;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=69;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2717,7 +2717,7 @@ addEventListener('touchend',ptLate,{capture:true,passive:true});addEventListener
 const PCX={c:[],rv:new Map(),n:0};
 function pcxNote(e,r){const now=performance.now(),role=e.pointerId===LP.id&&LP.on?1:e.pointerId===TP.id&&TP.on?2:r.cl&&r.cl.k==='pend'?3:0;let n=0;for(const q of PTS.values())if(!q.up||q===r)n++;
  const E=[Date.now(),String(typeof phase==='string'?phase:'?').slice(0,2),role,Math.round(now-r.t0),Math.round(r.mxd),Math.round(r.x/innerWidth*100),Math.round(r.y/innerHeight*100),n,0,0];
- const a=INP.cx||(INP.cx=[]);a.push(E);if(a.length>6)a.shift();
+ if(phase!=='menu'){const a=INP.cx||(INP.cx=[]);a.push(E);if(a.length>6)a.shift();}   // 12/24：ホームで一覧をなぞった時の取り消しで、試合中の記録が押し出されていた（報告8件・40回のうち39回がホーム）
  if(phase==='serve'||phase==='rally'||phase==='point')PCX.c.push({x:r.x,y:r.y,t:now,E,lp:role===1?{sx:LP.sx,sy:LP.sy,t0:LP.t0,stk:!!STK.on}:null});if(PCX.c.length>6)PCX.c.shift();}
 const pcxEv=(id,t)=>({pointerId:id,pointerType:'touch',clientX:t.clientX,clientY:t.clientY,timeStamp:performance.now(),button:0,isPrimary:false,__rv:1});
 const pcxNear=(t,ms)=>{const now=performance.now();PCX.c=PCX.c.filter(c=>now-c.t<ms);let bi=-1,bd=90;for(let i=0;i<PCX.c.length;i++){const c=PCX.c[i],d=Math.hypot(c.x-t.clientX,c.y-t.clientY);if(d<bd){bd=d;bi=i;}}return bi<0?null:PCX.c.splice(bi,1)[0];};
@@ -2739,6 +2739,12 @@ setInterval(()=>{if(!LP.on||!LP.jumped||STK.on||window.__RP||window.__PZ)return;
 {let n=0;setInterval(()=>{try{const pl=P[0];if(phase!=='rally'||!pl||pl.ai||window.__RP||window.__PZ){n=0;return;}let f=0;for(const r of PTS.values())if(!r.up&&r.px<innerWidth*0.5&&Math.hypot(r.x-r.px,r.y-r.py)>=25)f++;
  if(!f||Math.hypot(pl.lvx,pl.lvz)>0.15){n=0;return;}if(++n!==3)return;const a=INP.k||(INP.k=[]);
  a.push([Date.now(),+LP.on,+!!LP.jumped,+STK.on,+ptLive(LP.id),f,+!!pl.tgt,+!!pl.sld,+!!pl.netPos,+!!pl.jmp,+(pl.lock>0),Math.round((pl.sta??1)*100),+(Math.abs(pl.lx)>=HW+0.15||pl.lz<=3.5-HL-0.35||pl.lz>=3.05),+!!NET]);if(a.length>3)a.shift();}catch(e){}},500);}
+/* 手がかり（12/24。66523684「試合中に操作が完全にできなくなる」）：ラリー中に4秒で5回以上押しているのに、選手がその場から動いていない時の様子を inp.z（最後の3回）に残す。
+   並び＝[時刻, LP.on, TP.on, 押されている指の数, 動かす指が生きているか, 行き先あり, すべり込み中, 通信の位置, 空中, 打った後の重さ, スタミナ%, 通信対戦, 指の下にある物] */
+{let L=[],last=-9e9;addEventListener('pointerdown',e=>{try{const pl=P[0];if(e.pointerType!=='touch'||phase!=='rally'||!pl||pl.ai||window.__RP||window.__PZ){L=[];return;}
+ const now=performance.now();L=L.filter(a=>now-a[0]<4000);L.push([now,pl.lx,pl.lz]);if(L.length<5||now-last<5000||L.some(a=>Math.hypot(a[1]-pl.lx,a[2]-pl.lz)>0.05))return;last=now;
+ let n=0;for(const q of PTS.values())if(!q.up)n++;const t=document.elementFromPoint(e.clientX,e.clientY),a=INP.z||(INP.z=[]);
+ a.push([Date.now(),+LP.on,+TP.on,n,+ptLive(LP.id),+!!pl.tgt,+!!pl.sld,+!!pl.netPos,+!!pl.jmp,+(pl.lock>0),Math.round((pl.sta??1)*100),+!!NET,t?(t.tagName+'#'+t.id).slice(0,24):'']);if(a.length>3)a.shift();}catch(x){}},true);}
 addEventListener('blur',ptReset);document.addEventListener('visibilitychange',ptReset);
 function goFull(){try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
 $('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');MODE='cpu';startMatch();});
@@ -3283,7 +3289,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24h';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24l';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7025,12 +7031,17 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function xcStep(){try{return +(localStorage.getItem('ss-xs')||0);}catch(e){return 0;}}
  function xcSet(n){try{localStorage.setItem('ss-xs',String(n));}catch(e){}}
  function xcOpen(msg){if(!xcOn())return;   /* 12/17：アプリでは𝕏の投稿キャンペーンを開かない（App Storeの決まり） */if(!W)return;const st=xcStep(),c=CH.find(x=>x.k==='frank');
+  /* 12/24：投稿画面は本物のリンク（a）で開く。前は window.open で、iPhone のホーム画面のアイコンから開いた時などに、𝕏 に行かず
+     背景の色だけの画面で止まる報告があった（19168329・29922188）。開けない時のために、投稿の文をコピーするボタンも出す。
+     ① は押しただけで ✓ にしない（投稿していないのに済んだように見えた） */
+  const xl=(st,t)=>'<a href="https://x.com/intent/post?text='+encodeURIComponent(xcText())+'" target="_blank" rel="noopener" data-k="xs" '+st+'>'+t+'</a>',
+   xcp='<div data-k="xc" class="up ug uc uo2" style="margin-top:6px;height:32px;border-radius:9px;font-size:13px">投稿の文をコピー</div><div style="font-size:11px;line-height:1.5;opacity:.8;margin-top:3px">投稿画面が開かない時は、文をコピーして 𝕏 で貼り付けて投稿してください</div>';
   const box=(n,on,done,title,body)=>'<div style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:9px 10px;border-radius:10px;margin-top:7px;background:'+(on?'rgba(255,210,63,.16)':'rgba(255,255,255,.05)')+';border:2px solid '+(on?'#ffd23f':'transparent')+';opacity:'+(on||done?1:.55)+'">'+
    '<span class="up uc" style="flex:none;width:30px;height:30px;border-radius:50%;font-size:17px;font-weight:900;background:'+(done?'#3ccf6e':on?'#ffd23f':'#555')+';color:'+INK+'">'+(done?'✓':n)+'</span><div style="flex:1;min-width:0"><div class="uo2" style="font-size:16px">'+title+'</div><div style="font-size:12.5px;line-height:1.5;opacity:.9;margin-top:2px">'+body+'</div></div></div>';
   let h='<div style="width:100%;white-space:normal;position:relative"><div data-k="x" class="up ug uc uo2" style="position:absolute;right:-6px;top:-6px;width:34px;height:34px;border-radius:50%;font-size:18px;z-index:2;padding:0"><img src="ui/ic2_x.webp?v=1" style="width:22px;height:22px;pointer-events:none"></div>'+
    '<div style="display:flex;align-items:center;gap:10px"><img src="ui/ch_frank.webp" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none">'+
    '<div style="text-align:left"><div class="uo2" style="font-size:19px;color:#ffd23f">𝕏 で感想をポストして<br>フランクフルトを解放！</div><div style="font-size:12px;opacity:.85;margin-top:3px">能力「焼き加減」：強い球を打つほど焼けて、球が速くなる</div></div></div>'+
-   box(1,st<1,st>=1,'𝕏 で感想をポストする',(st<1?'下のボタンで投稿画面が開きます。<b>感想を自由に書いて</b>そのまま投稿してください。<br>「#'+W.xc+'」は確認に使うので消さないでね。':'投稿できたら、次は②へ。')+(st<1?'<div class="up uy uc" data-k="xs" style="margin-top:8px;height:40px;border-radius:9px;font-size:16px;font-weight:900;color:'+INK+'">𝕏 で投稿画面を開く</div>':'<div data-k="xs" style="margin-top:4px;font-size:12px;text-decoration:underline;cursor:pointer">もう一度開く</div>'))+
+   box(1,true,false,'𝕏 で感想をポストする',(st<1?'下のボタンで投稿画面が開きます。<b>感想を自由に書いて</b>そのまま投稿してください。<br>「#'+W.xc+'」は確認に使うので消さないでね。':'投稿できたら、次は②へ。')+(st<1?xl('class="up uy uc" style="margin-top:8px;height:40px;border-radius:9px;font-size:16px;font-weight:900;text-decoration:none;color:'+INK+'"','𝕏 で投稿画面を開く'):xl('class="up uy uc" style="margin-top:6px;height:34px;border-radius:9px;font-size:14px;font-weight:900;text-decoration:none;color:'+INK+'"','もう一度開く'))+xcp)+
    box(2,st>=1,false,'投稿のリンクを貼る','投稿したら、その投稿の <b>共有</b>（↑のマーク）→ <b>リンクをコピー</b>。<br>コピーできたら、ここに戻って下の欄に貼り付けます。'+
     (st>=1?'<div style="display:flex;gap:6px;margin-top:8px"><input id="xcU" placeholder="https://x.com/…/status/…" style="flex:1;min-width:0;font:inherit;font-size:14px;padding:8px;border-radius:8px;border:2px solid #ffd23f;background:#111;color:#fff" onclick="event.stopPropagation()"><div class="up ug uc uo2" data-k="xp" style="padding:0 10px;border-radius:8px;font-size:13px">貼り付け</div></div>'+
      '<div class="up uy uc" data-k="xv" style="margin-top:8px;height:42px;border-radius:9px;font-size:16px;font-weight:900;color:'+INK+'">確認してフランクフルトをもらう</div>':''))+
@@ -7269,7 +7280,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   F.addEventListener('change',()=>{const f=F.files&&F.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{let w=im.width,h=im.height;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
    let q=.7;img=c.toDataURL('image/jpeg',q);while(img.length>110000&&q>.25){q-=.15;img=c.toDataURL('image/jpeg',q);}if(img.length>110000)img='';$('bgP').textContent=img?'スクショを付けました':'スクショが大きすぎて付けられませんでした';URL.revokeObjectURL(u);};im.src=u;});
   let busy=0;S.addEventListener('click',async e=>{e.stopPropagation();if(busy)return;const txt=T.value.trim();if(txt.length<2){M.textContent='2文字以上書いてください';return;}busy=1;M.textContent='送っています…';
-   const fpsT=(($('fps')&&$('fps').textContent)||'');const info={ua:navigator.userAgent,ver:(fpsT.match(/版\S*/)||[''])[0],lang:window.ssLang||'ja',scr:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1),url:location.pathname+location.search,mode:(typeof mode!=='undefined'?mode:''),pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)),errs:(window.__errs||[]).slice(-10),inp:window.__inp||null,aud:window.__aud?__aud():null,time:new Date().toString()};
+   const fpsT=(($('fps')&&$('fps').textContent)||'');const info={ua:navigator.userAgent,ver:(fpsT.match(/版\S*/)||[''])[0],lang:window.ssLang||'ja',scr:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1),url:location.pathname+location.search,mode:(typeof mode!=='undefined'?mode:''),pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)),errs:(window.__errs||[]).slice(-10),inp:window.__inp||null,sa:(navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches))?1:0,aud:window.__aud?__aud():null,time:new Date().toString()};
    const j=await call('rpt',{txt,info,img,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});busy=0;
    if(j.ok){M.textContent='送りました！ありがとうございます。直したらお知らせします';T.value='';img='';$('bgP').textContent='';}
    else M.textContent=j.err==='limit'?'送れるのは1日3回までです':j.err==='empty'?'2文字以上書いてください':'送れませんでした。通信を確かめてください';});
@@ -7682,8 +7693,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='x'){close();return;}
   if(k==='iapHelp'){close();window.ssBug();return;}
   if(k.indexOf('mc:')===0){mlClaim(k.slice(3));return;}
-  if(APP&&['xs','xp','xv','xco','portal'].includes(k))return;
-  if(k==='xs'){xcSet(1);const u='https://x.com/intent/post?text='+encodeURIComponent(xcText());window.open(u,'_blank');setTimeout(()=>xcOpen(),300);return;}
+  if(APP&&['xs','xc','xp','xv','xco','portal'].includes(k))return;
+  if(k==='xs'){xcSet(1);setTimeout(()=>{if($('spM').style.display!=='none')xcOpen();},800);return;}   // 開くのはリンク（a）そのもの。書き直しは、リンクが開いた後に
+  if(k==='xc'){const t=xcText(),ok=()=>{xcSet(1);toast('コピーしました');xcOpen();},ng=()=>{const e=document.createElement('textarea');e.value=t;document.body.appendChild(e);e.select();let y=false;try{y=document.execCommand('copy');}catch(x){}e.remove();if(y)ok();else toast('コピーできませんでした');};
+   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,ng);else ng();}catch(e){ng();}return;}
   if(k==='xp'){try{const t=await navigator.clipboard.readText();const I=$('xcU');if(I)I.value=t.trim();}catch(e){toast('長押しして「ペースト」で貼ってください');}return;}
   if(k==='xv'){const I=$('xcU'),u=I?I.value.trim():'';if(!u){toast('先に投稿のリンクを貼ってください');return;}el.style.opacity=.5;el.textContent='確認しています…';
    const j=await call('xclaim',{url:u});
