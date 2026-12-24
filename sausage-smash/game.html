@@ -2717,7 +2717,7 @@ addEventListener('touchend',ptLate,{capture:true,passive:true});addEventListener
 const PCX={c:[],rv:new Map(),n:0};
 function pcxNote(e,r){const now=performance.now(),role=e.pointerId===LP.id&&LP.on?1:e.pointerId===TP.id&&TP.on?2:r.cl&&r.cl.k==='pend'?3:0;let n=0;for(const q of PTS.values())if(!q.up||q===r)n++;
  const E=[Date.now(),String(typeof phase==='string'?phase:'?').slice(0,2),role,Math.round(now-r.t0),Math.round(r.mxd),Math.round(r.x/innerWidth*100),Math.round(r.y/innerHeight*100),n,0,0];
- const a=INP.cx||(INP.cx=[]);a.push(E);if(a.length>6)a.shift();
+ if(phase!=='menu'){const a=INP.cx||(INP.cx=[]);a.push(E);if(a.length>6)a.shift();}   // 12/24：ホームで一覧をなぞった時の取り消しで、試合中の記録が押し出されていた（報告8件・40回のうち39回がホーム）
  if(phase==='serve'||phase==='rally'||phase==='point')PCX.c.push({x:r.x,y:r.y,t:now,E,lp:role===1?{sx:LP.sx,sy:LP.sy,t0:LP.t0,stk:!!STK.on}:null});if(PCX.c.length>6)PCX.c.shift();}
 const pcxEv=(id,t)=>({pointerId:id,pointerType:'touch',clientX:t.clientX,clientY:t.clientY,timeStamp:performance.now(),button:0,isPrimary:false,__rv:1});
 const pcxNear=(t,ms)=>{const now=performance.now();PCX.c=PCX.c.filter(c=>now-c.t<ms);let bi=-1,bd=90;for(let i=0;i<PCX.c.length;i++){const c=PCX.c[i],d=Math.hypot(c.x-t.clientX,c.y-t.clientY);if(d<bd){bd=d;bi=i;}}return bi<0?null:PCX.c.splice(bi,1)[0];};
@@ -2739,6 +2739,12 @@ setInterval(()=>{if(!LP.on||!LP.jumped||STK.on||window.__RP||window.__PZ)return;
 {let n=0;setInterval(()=>{try{const pl=P[0];if(phase!=='rally'||!pl||pl.ai||window.__RP||window.__PZ){n=0;return;}let f=0;for(const r of PTS.values())if(!r.up&&r.px<innerWidth*0.5&&Math.hypot(r.x-r.px,r.y-r.py)>=25)f++;
  if(!f||Math.hypot(pl.lvx,pl.lvz)>0.15){n=0;return;}if(++n!==3)return;const a=INP.k||(INP.k=[]);
  a.push([Date.now(),+LP.on,+!!LP.jumped,+STK.on,+ptLive(LP.id),f,+!!pl.tgt,+!!pl.sld,+!!pl.netPos,+!!pl.jmp,+(pl.lock>0),Math.round((pl.sta??1)*100),+(Math.abs(pl.lx)>=HW+0.15||pl.lz<=3.5-HL-0.35||pl.lz>=3.05),+!!NET]);if(a.length>3)a.shift();}catch(e){}},500);}
+/* 手がかり（12/24。66523684「試合中に操作が完全にできなくなる」）：ラリー中に4秒で5回以上押しているのに、選手がその場から動いていない時の様子を inp.z（最後の3回）に残す。
+   並び＝[時刻, LP.on, TP.on, 押されている指の数, 動かす指が生きているか, 行き先あり, すべり込み中, 通信の位置, 空中, 打った後の重さ, スタミナ%, 通信対戦, 指の下にある物] */
+{let L=[],last=-9e9;addEventListener('pointerdown',e=>{try{const pl=P[0];if(e.pointerType!=='touch'||phase!=='rally'||!pl||pl.ai||window.__RP||window.__PZ){L=[];return;}
+ const now=performance.now();L=L.filter(a=>now-a[0]<4000);L.push([now,pl.lx,pl.lz]);if(L.length<5||now-last<5000||L.some(a=>Math.hypot(a[1]-pl.lx,a[2]-pl.lz)>0.05))return;last=now;
+ let n=0;for(const q of PTS.values())if(!q.up)n++;const t=document.elementFromPoint(e.clientX,e.clientY),a=INP.z||(INP.z=[]);
+ a.push([Date.now(),+LP.on,+TP.on,n,+ptLive(LP.id),+!!pl.tgt,+!!pl.sld,+!!pl.netPos,+!!pl.jmp,+(pl.lock>0),Math.round((pl.sta??1)*100),+!!NET,t?(t.tagName+'#'+t.id).slice(0,24):'']);if(a.length>3)a.shift();}catch(x){}},true);}
 addEventListener('blur',ptReset);document.addEventListener('visibilitychange',ptReset);
 function goFull(){try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}}
 $('go').addEventListener('click',()=>{if($('start').classList.contains('hide'))return;initAudio();try{!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())&&document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{});}catch(_){}$('start').classList.add('hide');MODE='cpu';startMatch();});
@@ -7274,7 +7280,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   F.addEventListener('change',()=>{const f=F.files&&F.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{let w=im.width,h=im.height;const k=Math.min(1,900/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
    let q=.7;img=c.toDataURL('image/jpeg',q);while(img.length>110000&&q>.25){q-=.15;img=c.toDataURL('image/jpeg',q);}if(img.length>110000)img='';$('bgP').textContent=img?'スクショを付けました':'スクショが大きすぎて付けられませんでした';URL.revokeObjectURL(u);};im.src=u;});
   let busy=0;S.addEventListener('click',async e=>{e.stopPropagation();if(busy)return;const txt=T.value.trim();if(txt.length<2){M.textContent='2文字以上書いてください';return;}busy=1;M.textContent='送っています…';
-   const fpsT=(($('fps')&&$('fps').textContent)||'');const info={ua:navigator.userAgent,ver:(fpsT.match(/版\S*/)||[''])[0],lang:window.ssLang||'ja',scr:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1),url:location.pathname+location.search,mode:(typeof mode!=='undefined'?mode:''),pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)),errs:(window.__errs||[]).slice(-10),inp:window.__inp||null,aud:window.__aud?__aud():null,time:new Date().toString()};
+   const fpsT=(($('fps')&&$('fps').textContent)||'');const info={ua:navigator.userAgent,ver:(fpsT.match(/版\S*/)||[''])[0],lang:window.ssLang||'ja',scr:innerWidth+'x'+innerHeight+'@'+(devicePixelRatio||1),url:location.pathname+location.search,mode:(typeof mode!=='undefined'?mode:''),pc:!!(window.matchMedia&&matchMedia('(pointer:fine)').matches&&!('ontouchstart' in window)),errs:(window.__errs||[]).slice(-10),inp:window.__inp||null,sa:(navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches))?1:0,aud:window.__aud?__aud():null,time:new Date().toString()};
    const j=await call('rpt',{txt,info,img,fid:(typeof PRF!=='undefined'&&PRF.fid)||''});busy=0;
    if(j.ok){M.textContent='送りました！ありがとうございます。直したらお知らせします';T.value='';img='';$('bgP').textContent='';}
    else M.textContent=j.err==='limit'?'送れるのは1日3回までです':j.err==='empty'?'2文字以上書いてください':'送れませんでした。通信を確かめてください';});
