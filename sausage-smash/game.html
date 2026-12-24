@@ -3283,7 +3283,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24hd1（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24hd2（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -8854,8 +8854,8 @@ window.DOG=/[?&]dog=1/.test(location.search);
   g.children.forEach((c,i)=>c.material.color.setHex(CHC.dgC[(s.dall?i:s.dm|0)+1]));}
  setInterval(()=>{try{for(let j=0;j<2;j++){const h=document.getElementById(j?'tvB':'tvA');if(!h)continue;let e=h.querySelector('.dgz');const pl=P[j],on=!!pl&&cid(pl)===5&&phase!=='menu';
    if(!on){if(e)e.style.display='none';continue;}
-   if(!e){e=document.createElement('div');e.className='dgz';e.style.cssText='position:absolute;'+(j?'left:4px':'right:4px')+';bottom:-25px;display:flex;align-items:center;gap:4px;pointer-events:none;font-size:11px;line-height:14px;font-weight:900;letter-spacing:.5px';
-    e.innerHTML='<b style="padding:0 6px;border:2px solid #170a2e;border-radius:8px;color:#170a2e"></b>'+'<i style="width:9px;height:9px;box-sizing:border-box;border:2px solid #170a2e;border-radius:50%"></i>'.repeat(CHC.dgK);h.appendChild(e);}
+   if(!e){e=document.createElement('div');e.className='dgz';e.style.cssText='position:absolute;'+(j?'left:8px;align-items:flex-start':'right:8px;align-items:flex-end')+';bottom:5px;display:flex;flex-direction:column;gap:3px;pointer-events:none;font-size:11px;line-height:14px;font-weight:900;letter-spacing:.5px';
+    e.innerHTML='<b style="padding:0 6px;border:2px solid #170a2e;border-radius:8px;color:#170a2e"></b><span style="display:flex;gap:4px;padding:0 4px">'+'<i style="width:10px;height:10px;box-sizing:border-box;border:2px solid #170a2e;border-radius:50%"></i>'.repeat(CHC.dgK)+'</span>';h.appendChild(e);}
    e.style.display='flex';const s=S(pl),k=(s.dall?2:s.dm|0)+'|'+(s.dn|0);if(e.__k===k)continue;e.__k=k;const b=e.firstChild;b.textContent=s.dall?'DOUBLE':s.dm?'MUSTARD':'KETCHUP';b.style.background=s.dall?'linear-gradient(90deg,#ff5a4a 50%,#ffc400 50%)':s.dm?'#ffc400':'#ff5a4a';
    [...e.querySelectorAll('i')].forEach((c,i)=>c.style.background=s.dall||i<(s.dn|0)?'#fff':'#3a2a55');}}catch(x){}},80);
  /* 見た目：輪切り（床に立てた薄い円盤）とフランクフルトの焼け色 */
