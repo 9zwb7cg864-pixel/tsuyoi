@@ -9,6 +9,8 @@
   5. 腕を胴から切り離して胴の中（肩の骨）まで伸ばし、胴の穴はパンの色でふさぐ
   6. 骨の印 _BONE、縁取り用の法線、書き出し
 
+衣装（キャラの脚・くつのまま着せる物）は --costume を付けて cos_<キー>.glb に書き出す。
+
 使い方: python3 build_ch.py tripo.glb ../../sausage-smash/ch_<名前>.glb --bottom 0.395 --hw 0.165
   --bottom：そろえた後の、胴の下端の高さ　--hw：胴の半幅（腕との境目）
 """
@@ -52,6 +54,7 @@ def main():
     ap.add_argument('--hw', type=float, required=True)
     ap.add_argument('--armr', type=float, default=0.055, help='腕の付け根のまわりで、この半径までの胴の面を張り替える')
     ap.add_argument('--smooth', type=int, default=40)
+    ap.add_argument('--costume', action='store_true', help='胴がでこぼこの衣装（門松など）。腕の穴は当て布でなく穴のふちだけでふさぎ、胴の底の色も塗り直さない')
     a = ap.parse_args()
     plain = os.path.join(tempfile.mkdtemp(), 'plain.glb')
     subprocess.run(['node', os.path.join(HERE, 'decode.mjs'), os.path.abspath(a.src), plain], check=True, cwd=HERE, stdout=subprocess.DEVNULL)
@@ -107,7 +110,26 @@ def main():
         near = np.unique(I[br][~far[br]])
         m = {v: len(P) + i for i, v in enumerate(near)}
         c = P[near].copy(); c[:, 0] = s * SH_X
+        if a.costume:                                                  # 穴のふち（胴の側に残る辺）を1色の扇でふさぐ
+            key = weld_key(P); cnt = {}
+            for t in I[br]:
+                for u, v in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])): cnt.setdefault(tuple(sorted((key[u], key[v]))), []).append((u, v))
+            nk = set(key[near]); ed = [e[0] for e in cnt.values() if len(e) == 1 and key[e[0][0]] in nk and key[e[0][1]] in nk]
+            rim = np.unique(np.array(ed)); mid = P[rim].mean(0)
+            d = np.hypot(P[:, 1] - cy, P[:, 2] - cz); nb = np.where((P[:, 0] * s > 0.10) & (P[:, 0] * s < a.hw) & (d > 0.03) & (d < 0.08))[0]
+            col = tw[(UV[nb, 1] * H).astype(int) % H, (UV[nb, 0] * W).astype(int) % W].astype(int)
+            uvc = UV[nb[np.abs(col - np.median(col, 0)).sum(1).argmin()]]; cap = np.array(ed)
         I[br] = np.vectorize(lambda v: m.get(v, v))(I[br]); P = np.r_[P, c]; UV = np.r_[UV, UV[near]]
+        if a.costume:
+            n = len(P); e = len(cap); print(f'腕{s:+d}: 付け根{br.sum()}面 ふち{e}辺 x={mid[0]:.3f} 色{tw[int(uvc[1]*H)%H,int(uvc[0]*W)%W]}')
+            P = np.r_[P, P[cap[:, 0]], P[cap[:, 1]], np.tile(mid, (e, 1))]; UV = np.r_[UV, np.tile(uvc, (3 * e, 1))]
+            # 穴のまわりの胴に残った腕の色（茶色）の輪も、同じ色で塗る
+            q = P[I]; cen = q.mean(1); cand = np.where((q[:, :, 0] * s > SH_X + 0.005).all(1) & (q[:, :, 0] * s < a.hw + 0.004).all(1) & (np.hypot(cen[:, 1] - cy, cen[:, 2] - cz) < 0.07))[0]
+            g = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6
+            uu = np.einsum('gk,fkc->fgc', g, UV[I[cand]][:, :, :2]); cc = tw[(uu[..., 1] * H).astype(int) % H, (uu[..., 0] * W).astype(int) % W].astype(int)
+            hit = cand[((cc[..., 0] > cc[..., 1] + 8) & (cc[..., 0] < 150)).any(1)]; n2 = len(P); print(f'  茶色の輪{len(hit)}面')
+            P = np.r_[P, P[I[hit]].reshape(-1, 3)]; UV = np.r_[UV, np.tile(uvc, (3 * len(hit), 1))]; I[hit] = n2 + np.arange(3 * len(hit)).reshape(-1, 3)
+            i_ = np.arange(e); I = np.r_[I, np.c_[n + i_, n + e + i_, n + 2 * e + i_]]; continue
         # 付け根のまわりのくぼみ（茶色く塗った所）を捨てて、パンの色で張り直す
         cen = q.mean(1); hole = side & ~far.any(1) & (np.hypot(cen[:, 1] - cy, cen[:, 2] - cz) < a.armr)
         r = np.hypot(P[:, 1] - cy, P[:, 2] - cz); near = np.where((P[:, 0] * s > 0.13) & (r > a.armr) & (r < a.armr + 0.05) & (np.abs(P[:, 0]) < a.hw))[0]
@@ -171,7 +193,7 @@ def main():
     cl = tw[(UV[:, 1] * H).astype(int) % H, (UV[:, 0] * W).astype(int) % W].astype(int)
     zone = (B == 0) & (P[:, 1] < 0.42); good = np.where(zone & (cl[:, 0] > 185))[0]
     q = P[I]; b_ = UV[I].mean(1); fc = tw[(b_[:, 1] * H).astype(int) % H, (b_[:, 0] * W).astype(int) % W].astype(int)
-    bad = zone[I].all(1) & ((fc[:, 0] < 175) | (cl[I][:, :, 0] < 175).any(1))
+    bad = (not a.costume) & zone[I].all(1) & ((fc[:, 0] < 175) | (cl[I][:, :, 0] < 175).any(1))
     cen = q[bad].mean(1); src = good[((cen[:, None] - P[good][None]) ** 2).sum(2).argmin(1)]
     n = len(P); P = np.r_[P, q[bad].reshape(-1, 3)]; UV = np.r_[UV, np.repeat(UV[src], 3, 0)]; B = np.r_[B, np.zeros(bad.sum() * 3)]
     I[bad] = n + np.arange(bad.sum() * 3).reshape(-1, 3); print(f'にじみ塗り{bad.sum()}面')
@@ -183,6 +205,18 @@ def main():
         q /= np.linalg.norm(q, axis=1)[:, None]
         w = np.clip((a.armr + 0.05 - r) / 0.038, 0, 1) * ((B == 0) & (x * s > 0.12)); w = (w * w * (3 - 2 * w))[:, None]
         N = N * (1 - w) + q * w; N /= np.linalg.norm(N, axis=1)[:, None]
+    if a.costume:                                                    # 離れた薄い飾り（扇など）は、まん中から外向きの短い法線に（ならすと縁取りが片側へずれて切れる）
+        key = weld_key(P); par = np.arange(key.max() + 1)
+        def root(v):
+            while par[v] != v: par[v] = par[par[v]]; v = par[v]
+            return v
+        for t in key[I]:
+            r0 = root(t[0]); par[root(t[1])] = r0; par[root(t[2])] = r0
+        comp = np.array([root(v) for v in key])
+        for c_ in np.unique(comp):
+            k_ = np.where(comp == c_)[0]; q = P[k_]
+            if (B[k_] == 0).all() and 8 < len(k_) < 200 and np.ptp(q, 0).max() < 0.15:
+                d = q - (q.min(0) + q.max(0)) / 2; N[k_] = 0.45 * d / (np.linalg.norm(d, axis=1)[:, None] + 1e-9); print(f'離れた飾り：{len(k_)}点')
     buf = io.BytesIO(); img.resize((2048, 2048), Image.LANCZOS).save(buf, 'JPEG', quality=90)
     write_glb(a.dst, P, N, UV, B, I, buf.getvalue())
     print(f'腕の高さ{ya:.3f} 点{len(P)} 面{len(I)} 高さ{y.max():.3f} 骨{np.bincount(B.astype(int)).tolist()} {os.path.getsize(a.dst)//1024}KB')

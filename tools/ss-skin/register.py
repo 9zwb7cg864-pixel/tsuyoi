@@ -22,7 +22,7 @@ ap.add_argument('--price', type=int)
 ap.add_argument('--fx', choices=list(FX))
 a = ap.parse_args()
 ch = a.key.split('_')[0]
-if ch not in ('sausage', 'chorizo', 'frank', 'wiener', 'bologna'): sys.exit('キーは <キャラ>_<衣装>（例 frank_pirate）')
+if ch not in ('sausage', 'chorizo', 'frank', 'wiener', 'bologna', 'hotdog'): sys.exit('キーは <キャラ>_<衣装>（例 frank_pirate）')
 
 s = open(GAME, encoding='utf-8').read()
 if f"k:'{a.key}'" in s: sys.exit('もう登録されている')
