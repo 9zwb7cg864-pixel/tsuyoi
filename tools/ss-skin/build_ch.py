@@ -151,12 +151,21 @@ def main():
     for k_ in (0, 1):                                                                    # ふた（胴）と、のばした筒（もも）
         L = loop[sd[loop[:, 0]] == k_]; n = len(P); c = P[np.unique(L)].mean(0); c[1] = BODY_Y + 0.008
         a_, b_ = P[L[:, 0]].copy(), P[L[:, 1]].copy(); a_[:, 1] = b_[:, 1] = BODY_Y + 0.008
-        ua, ub = P[L[:, 0]].copy(), P[L[:, 1]].copy(); ua[:, 1] = ub[:, 1] = 0.357; e = len(L)
-        P = np.r_[P, a_, b_, np.tile(c, (e, 1)), P[L[:, 0]], P[L[:, 1]], ua, ub]
-        U1, U2 = UV[L[:, 0]], UV[L[:, 1]]; UV = np.r_[UV, U1, U2, U1, U1, U2, U1, U2]
-        B = np.r_[B, np.zeros(3 * e), np.full(4 * e, 5 + 2 * k_)]; legy = np.r_[legy, np.ones(7 * e, bool)]; sd = np.r_[sd, np.full(7 * e, k_)]
+        e = len(L); ax0 = np.array([LEGX[k_], 0, LEGZ]); lv = []                                     # 筒の先は丸く閉じる（開いた時に切り口が見えない）
+        for h, g in ((None, 1), (0.352, 1), (0.362, 0.92), (0.370, 0.7), (0.375, 0.4), (0.377, 0.02)):
+            pr = []
+            for q in (P[L[:, 0]].copy(), P[L[:, 1]].copy()):
+                if h: q = ax0 + (q - ax0) * [g, 1, g]; q[:, 1] = h
+                pr.append(q)
+            lv.append(pr)
+        U1, U2 = UV[L[:, 0]], UV[L[:, 1]]; nl = len(lv)
+        P = np.r_[P, a_, b_, np.tile(c, (e, 1)), np.concatenate([q for pr in lv for q in pr])]
+        UV = np.r_[UV, U1, U2, U1, np.tile(np.r_[U1, U2], (nl, 1))]
+        B = np.r_[B, np.zeros(3 * e), np.full(2 * nl * e, 5 + 2 * k_)]; m_ = (3 + 2 * nl) * e
+        legy = np.r_[legy, np.ones(m_, bool)]; sd = np.r_[sd, np.full(m_, k_)]
         i_ = np.arange(e); A_ = lambda j: n + j * e + i_
-        I = np.r_[I, np.c_[A_(0), A_(1), A_(2)], np.c_[A_(4), A_(3), A_(5)], np.c_[A_(4), A_(5), A_(6)]]
+        I = np.r_[I, np.c_[A_(0), A_(1), A_(2)]]
+        for j in range(nl - 1): p, r_ = 3 + 2 * j, 5 + 2 * j; I = np.r_[I, np.c_[A_(p + 1), A_(p), A_(r_)], np.c_[A_(p + 1), A_(r_), A_(r_ + 1)]]
         print(f'もも{k_}: 切り口{e}辺')
     # 胴の底に残った脚の色のにじみは、近くの胴の色で塗る
     cl = tw[(UV[:, 1] * H).astype(int) % H, (UV[:, 0] * W).astype(int) % W].astype(int)
