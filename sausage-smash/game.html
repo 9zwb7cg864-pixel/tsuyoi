@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=68;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=69;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3283,7 +3283,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24g';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24k';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7025,12 +7025,17 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  function xcStep(){try{return +(localStorage.getItem('ss-xs')||0);}catch(e){return 0;}}
  function xcSet(n){try{localStorage.setItem('ss-xs',String(n));}catch(e){}}
  function xcOpen(msg){if(!xcOn())return;   /* 12/17：アプリでは𝕏の投稿キャンペーンを開かない（App Storeの決まり） */if(!W)return;const st=xcStep(),c=CH.find(x=>x.k==='frank');
+  /* 12/24：投稿画面は本物のリンク（a）で開く。前は window.open で、iPhone のホーム画面のアイコンから開いた時などに、𝕏 に行かず
+     背景の色だけの画面で止まる報告があった（19168329・29922188）。開けない時のために、投稿の文をコピーするボタンも出す。
+     ① は押しただけで ✓ にしない（投稿していないのに済んだように見えた） */
+  const xl=(st,t)=>'<a href="https://x.com/intent/post?text='+encodeURIComponent(xcText())+'" target="_blank" rel="noopener" data-k="xs" '+st+'>'+t+'</a>',
+   xcp='<div data-k="xc" class="up ug uc uo2" style="margin-top:6px;height:32px;border-radius:9px;font-size:13px">投稿の文をコピー</div><div style="font-size:11px;line-height:1.5;opacity:.8;margin-top:3px">投稿画面が開かない時は、文をコピーして 𝕏 で貼り付けて投稿してください</div>';
   const box=(n,on,done,title,body)=>'<div style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:9px 10px;border-radius:10px;margin-top:7px;background:'+(on?'rgba(255,210,63,.16)':'rgba(255,255,255,.05)')+';border:2px solid '+(on?'#ffd23f':'transparent')+';opacity:'+(on||done?1:.55)+'">'+
    '<span class="up uc" style="flex:none;width:30px;height:30px;border-radius:50%;font-size:17px;font-weight:900;background:'+(done?'#3ccf6e':on?'#ffd23f':'#555')+';color:'+INK+'">'+(done?'✓':n)+'</span><div style="flex:1;min-width:0"><div class="uo2" style="font-size:16px">'+title+'</div><div style="font-size:12.5px;line-height:1.5;opacity:.9;margin-top:2px">'+body+'</div></div></div>';
   let h='<div style="width:100%;white-space:normal;position:relative"><div data-k="x" class="up ug uc uo2" style="position:absolute;right:-6px;top:-6px;width:34px;height:34px;border-radius:50%;font-size:18px;z-index:2;padding:0"><img src="ui/ic2_x.webp?v=1" style="width:22px;height:22px;pointer-events:none"></div>'+
    '<div style="display:flex;align-items:center;gap:10px"><img src="ui/ch_frank.webp" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none">'+
    '<div style="text-align:left"><div class="uo2" style="font-size:19px;color:#ffd23f">𝕏 で感想をポストして<br>フランクフルトを解放！</div><div style="font-size:12px;opacity:.85;margin-top:3px">能力「焼き加減」：強い球を打つほど焼けて、球が速くなる</div></div></div>'+
-   box(1,st<1,st>=1,'𝕏 で感想をポストする',(st<1?'下のボタンで投稿画面が開きます。<b>感想を自由に書いて</b>そのまま投稿してください。<br>「#'+W.xc+'」は確認に使うので消さないでね。':'投稿できたら、次は②へ。')+(st<1?'<div class="up uy uc" data-k="xs" style="margin-top:8px;height:40px;border-radius:9px;font-size:16px;font-weight:900;color:'+INK+'">𝕏 で投稿画面を開く</div>':'<div data-k="xs" style="margin-top:4px;font-size:12px;text-decoration:underline;cursor:pointer">もう一度開く</div>'))+
+   box(1,true,false,'𝕏 で感想をポストする',(st<1?'下のボタンで投稿画面が開きます。<b>感想を自由に書いて</b>そのまま投稿してください。<br>「#'+W.xc+'」は確認に使うので消さないでね。':'投稿できたら、次は②へ。')+(st<1?xl('class="up uy uc" style="margin-top:8px;height:40px;border-radius:9px;font-size:16px;font-weight:900;text-decoration:none;color:'+INK+'"','𝕏 で投稿画面を開く'):xl('class="up uy uc" style="margin-top:6px;height:34px;border-radius:9px;font-size:14px;font-weight:900;text-decoration:none;color:'+INK+'"','もう一度開く'))+xcp)+
    box(2,st>=1,false,'投稿のリンクを貼る','投稿したら、その投稿の <b>共有</b>（↑のマーク）→ <b>リンクをコピー</b>。<br>コピーできたら、ここに戻って下の欄に貼り付けます。'+
     (st>=1?'<div style="display:flex;gap:6px;margin-top:8px"><input id="xcU" placeholder="https://x.com/…/status/…" style="flex:1;min-width:0;font:inherit;font-size:14px;padding:8px;border-radius:8px;border:2px solid #ffd23f;background:#111;color:#fff" onclick="event.stopPropagation()"><div class="up ug uc uo2" data-k="xp" style="padding:0 10px;border-radius:8px;font-size:13px">貼り付け</div></div>'+
      '<div class="up uy uc" data-k="xv" style="margin-top:8px;height:42px;border-radius:9px;font-size:16px;font-weight:900;color:'+INK+'">確認してフランクフルトをもらう</div>':''))+
@@ -7682,8 +7687,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='x'){close();return;}
   if(k==='iapHelp'){close();window.ssBug();return;}
   if(k.indexOf('mc:')===0){mlClaim(k.slice(3));return;}
-  if(APP&&['xs','xp','xv','xco','portal'].includes(k))return;
-  if(k==='xs'){xcSet(1);const u='https://x.com/intent/post?text='+encodeURIComponent(xcText());window.open(u,'_blank');setTimeout(()=>xcOpen(),300);return;}
+  if(APP&&['xs','xc','xp','xv','xco','portal'].includes(k))return;
+  if(k==='xs'){xcSet(1);setTimeout(()=>{if($('spM').style.display!=='none')xcOpen();},800);return;}   // 開くのはリンク（a）そのもの。書き直しは、リンクが開いた後に
+  if(k==='xc'){const t=xcText(),ok=()=>{xcSet(1);toast('コピーしました');xcOpen();},ng=()=>{const e=document.createElement('textarea');e.value=t;document.body.appendChild(e);e.select();let y=false;try{y=document.execCommand('copy');}catch(x){}e.remove();if(y)ok();else toast('コピーできませんでした');};
+   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,ng);else ng();}catch(e){ng();}return;}
   if(k==='xp'){try{const t=await navigator.clipboard.readText();const I=$('xcU');if(I)I.value=t.trim();}catch(e){toast('長押しして「ペースト」で貼ってください');}return;}
   if(k==='xv'){const I=$('xcU'),u=I?I.value.trim():'';if(!u){toast('先に投稿のリンクを貼ってください');return;}el.style.opacity=.5;el.textContent='確認しています…';
    const j=await call('xclaim',{url:u});
