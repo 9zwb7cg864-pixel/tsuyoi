@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=62;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=68;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -2187,7 +2187,7 @@ function startMatch(sv){
   NET.jMatch=window.__RP?(__RP.d.net?.jMatch||0):(NET.jMatch||0)+1;
   NET.judge=false;
  }
- document.body.classList.remove('menu');if(NET&&!NET.stub&&!window.__RP&&!window.SCR&&!DEMO&&window.enUse)enUse();   // 人との試合はエナジーを1使う
+ document.body.classList.remove('menu');if(NET&&!NET.stub&&!NET.tn&&!window.__RP&&!window.SCR&&!DEMO&&window.enUse)enUse();   // 人との試合はエナジーを1使う
  if(window.SCR&&window.scrReset)scrReset();if(!window.__RP&&!window.SCR)for(const q of P)if(q)q.ace=false;if(!NET&&!DEMO&&!window.__RP&&!window.SCR){const L=cpuLv();for(const q of P)if(q)q.cl=null;const LD=DBL&&MODE==='cpu'?cpuLvD():null;for(const i of[1,3])if(P[i]&&P[i].ai)lvSet(P[i],LD?LD[i===1?1:2]:L);if(P[2]){if(LD&&P[2].ai)lvSet(P[2],LD[0]);else{P[2].lv=1;P[2].pro=false;P[2].ace=false;}}}pts=window.SCR?SCR.def.start.slice():[0,0];MS={shots:0,perf:0,jsN:0,smPts:0,rally:0,maxR:0};$('res').classList.add('hide');for(const q of P)q.sta=1;SVP=NET&&NET.multi?(NET.seat&1?[[nL(1),nL(3)],[nL(0),nL(2)]]:[[nL(0),nL(2)],[nL(1),nL(3)]]):[[0,2],[1,3]];server=DBL?SVP[sv||0][0]:(sv||0);bdApply();updScore();$('score').classList.remove('hide');if(!DEMO)$('hint').classList.remove('hide');toServe();}
 
 const SMD=window.SMD={far:0,lock:0.34,bz:0,ba:0,bj:0,lockJ:0.42,rd:0,rda:0};const DRP=t=>t==='drop'||t==='sdrop'||t==='cut';const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,sdrop:.12,cut:.12,net:.08,spinnet:.08,stop:.06,block:.08,cblock:.08,serve:.15,miss:.3};
@@ -2884,7 +2884,7 @@ function netStart(){
  /* 2026-12-19：通信対戦が始まったら、裏で動いているほかの相手探しは必ず止める。前はダブルスを探したままシングルスの試合が始まると、
     試合の途中でダブルスの4人がそろって別の試合に入れ替わり、前の試合は抜けた扱いで負けになっていた */
  try{if(SR.on)srStop();}catch(e){}try{if(!NET.dq&&window.dqQuit)dqQuit();}catch(e){}
- agReset();const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
+ agReset();const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.tn?'tn':NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
  if(mu){for(let q=0;q<4;q++){const pl=P[nL(q)];pl.netPos=null;if(q===NET.seat){pl.ai=false;pl.isNet=false;}else if(NET.human[q]){pl.ai=false;pl.isNet=true;}else{pl.ai=!!NET.host;pl.isNet=!NET.host;if(NET.host)lvSet(pl,(NET.clv||[])[q]!=null?NET.clv[q]:cpuLv());}}startMatch(NET.seat&1);}
  else{P[1].ai=false;P[1].isNet=true;startMatch(NET.host?0:1);
   NET.send({t:'ping',a:performance.now()});}}   // 最初のラリーから片道の見積もりを使う
@@ -4207,7 +4207,7 @@ requestAnimationFrame(frame);
    try{c.send({t:'st',id:ME,n:PRF.name,s:myState()});}catch(e){}return;}
   if(m.t==='pinv'){const id=String(m.id||'');if(!/^\d{8}$/.test(id)||!isFr(id))return;const f=frAdd(id,ngSafe(String(m.n||'').slice(0,12)));if(f)invShow(f.n,'',id);try{c.send({t:'invr'});}catch(e){}return;}
   if(m.t==='inv'){const f=FR.find(x=>x.id===m.id);if(!f||!/^\d{4}$/.test(m.room||''))return;f.n=ngSafe(String(m.n||f.n).slice(0,12));invShow(f.n,m.room);try{c.send({t:'invr'});}catch(e){}return;}
-  if(m.t==='watch'){for(const x of W.slice())if(x===c||!x.open||x.peer===c.peer){W.splice(W.indexOf(x),1);if(x!==c)try{x.close();}catch(e){}}if(W.length>=4){try{c.send({t:'wfull'});}catch(e){}return;}c.w={rec:null,n:0,ended:true};c.wn=ngSafe(String(m.n||'').slice(0,12));c.wrk=m.rk|0;W.push(c);wPush(c);wSeat();return;}}
+  if(m.t==='watch'){for(const x of W.slice())if(x===c||!x.open||x.peer===c.peer){W.splice(W.indexOf(x),1);if(x!==c)try{x.close();}catch(e){}}if(W.length>=(NET&&NET.tn?10:4)){try{c.send({t:'wfull'});}catch(e){}return;}c.w={rec:null,n:0,ended:true};c.wn=ngSafe(String(m.n||'').slice(0,12));c.wrk=m.rk|0;W.push(c);wPush(c);wSeat();return;}}
  /* 観戦している人を、正面の客席（相手の後ろ）の最前列に座らせる。姿は1回だけ作って止める（毎フレームの計算はしない）。腰から下は客席の段に沈めて隠す */
  const WAV=[];
  function wSeat(){const n=Math.min(4,W.length);
@@ -4222,7 +4222,8 @@ requestAnimationFrame(frame);
  function wPush(c){const D=window.__rpDbg,R=D&&D.REC,w=c.w;if(!c.open)return;
   try{if(R&&R!==w.rec){w.rec=R;w.n=R.ev.length;w.ended=false;const d=recOut(R),N=window.__whN||400;
     /* 試合の途中から見るとき、これまでの記録が大きいと1回では送れない（約256KBまで）。小分けにして先に送る */
-    if(d.ev.length>N){const all=d.ev;for(let i=0;i<all.length;i+=N)c.send({t:'whp',ev:all.slice(i,i+N)});d.ev=[];d.pc=1;}
+    /* 12/23：通信の部品は1回に約16KBまでで、こえた分は知らせもなく捨てる。前は400件ずつで大きすぎ、途中から見ると始めの記録が届かないことがあった。大きさで区切る */
+    {const all=d.ev;let q=[],z=0;const out=()=>{if(q.length)c.send({t:'whp',ev:q});q=[];z=0;};if(all.length>N||JSON.stringify(all).length>8000){for(const e of all){const l=JSON.stringify(e).length*(/[^\x00-\x7f]/.test(JSON.stringify(e))?3:1)+1;if(z+l>9000||q.length>=N)out();q.push(e);z+=l;}out();d.ev=[];d.pc=1;}}
     c.send({t:'wh',d,tk:D.TICK,n:PRF.name});return;}
    if(R&&!w.ended){const ev=R.ev.slice(w.n);w.n=R.ev.length;c.send({t:'we',ev,tk:D.TICK});if(R.done){w.ended=true;c.send({t:'wend'});}return;}
    if(!R&&!w.ended&&w.rec){w.ended=true;c.send({t:'wend'});return;}
@@ -4247,11 +4248,11 @@ requestAnimationFrame(frame);
   const g=WG,bye=()=>{if(WG===g)WG=null;if(WC){try{WC.close();}catch(e){}WC=null;}};
   const c0=WC=ask(f.id,{t:'watch',n:PRF.name,rk:(PRF.rk&&PRF.rk.eq)|0},(m,c)=>{if(c&&!WC)WC=c;if(!m||!m.t)return;if(WG===g)g.at=Date.now();
    if(m.t==='whp'){WP=WP.concat(m.ev||[]);return;}
-   if(m.t==='wh'){if(m.d&&m.d.pc)m.d.ev=WP.concat(m.d.ev||[]);WP=[];if(cur()!==back&&!window.ssLive.on)return;g.end=false;g.n=0;window.u2Hide&&window.u2Hide();window.ssLive.start(m.d,m.tk,{back,who:f.n,bye});}
+   if(m.t==='wh'){if(m.d&&m.d.pc)m.d.ev=WP.concat(m.d.ev||[]);WP=[];if(cur()!==back&&!window.ssLive.on&&!window.__tnW)return;g.end=false;g.n=0;window.u2Hide&&window.u2Hide();window.ssLive.start(m.d,m.tk,{back,who:f.n,bye});}
    else if(m.t==='we')window.ssLive.feed(m.ev||[],m.tk||0);
    else if(m.t==='wend'){g.end=true;window.ssLive.over();}
    else if(m.t==='wno'){ST[f.id]={s:'on'};if(_r)window.ssLive.over();nt(f.id,'いまは試合をしていません');bye();}
-   else if(m.t==='wfull'){if(_r)window.ssLive.over();nt(f.id,'観戦できるのは4人までです');bye();}},()=>{ST[f.id]={s:'off'};if(WG===g)g.at=Date.now()-4000;nt(f.id,'つながりませんでした');},'w');   // つなぎ直しで失敗した時は、1秒後にもう一度
+   else if(m.t==='wfull'){if(_r)window.ssLive.over();nt(f.id,'観戦の人数がいっぱいです');bye();}},()=>{ST[f.id]={s:'off'};if(WG===g)g.at=Date.now()-4000;nt(f.id,'つながりませんでした');},'w');   // つなぎ直しで失敗した時は、1秒後にもう一度
   if(c0)try{c0.on('close',()=>{if(WC===c0&&WG===g)g.at=0;});}catch(e){}}
  setInterval(()=>{const g=WG;if(!g||g.end||!window.ssLive||!window.ssLive.on||Date.now()-g.at<5000)return;
   if(g.n>=4){WG=null;window.ssLive.over();return;}   // つなぎ直せなかった：「試合が終わりました」にして、閉じられるようにする
@@ -6257,12 +6258,13 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const RBG={N:'linear-gradient(180deg,#8a84a8,#5d577c)',R:'linear-gradient(180deg,#4ad8ff,#1a78e0)',SR:'linear-gradient(180deg,#ffe066,#ff9a00)'};
  const call=async(a,b)=>{
   if(APP)b={...b,xmUi:1};
+  if(window.RKL)b=RKL.out(a,b);   // 称号：その試合の技の数を結果に添える
   if(APP&&(a==='xclaim'||a==='xshare'))return {err:'forbidden'};
   const epoch=iapEpoch,account=A;try{
   // 復帰・付与中の通信が途切れたままでも次の確認を止めない。
   const signal=(a.startsWith('lunch')||(a==='save'&&lxBusy)||a==='adel'||a==='passcheck'||a==='code'||a==='peek'||a==='take'||(APP&&(a==='iap'||a==='iapchk'||a==='me')))?window.AbortSignal?.timeout?.(20000):undefined;   // 12/19：引き継ぎ（code・peek・take）も20秒まで。前は上限が無く、サーバーが混むと「確認中…」のまま止まって見えた
   const r=await fetch(API+a,{method:'POST',signal,body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});
-  let j={};try{j=await r.json();}catch(e){return {_s:0,err:'net'};}j._s=r.status;
+  let j={};try{j=await r.json();}catch(e){return {_s:0,err:'net'};}j._s=r.status;if(window.RKL)RKL.in(a,j);
   try{const sn=+(j.tnow||(j.xmas&&j.xmas.now));if(sn>0&&window.ssNowSet)ssNowSet(sn*1000);}catch(e){}   // サーバーの時計に合わせる（12/19。日付で決まる物を端末の日付に左右されないようにする）。tnow が無いサーバーの間は、イベントの表示用の時刻で合わせる
   // 起動・保存の再同期を含め、購入の反映前に始めた me は残高やパスを巻き戻さない。
   if(a==='me'&&r.status===401&&j.err==='out'&&account&&account===A){outGo(account);return j;}   // 外された端末（12/22）：どの me で知っても同じ扱い
@@ -6576,7 +6578,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  /* ---- ホーム：ジェムの数（エナジーの左）とショップのボタン ---- */
  /* 称号はサーバーで解放した鍵を、表示する側の言語で引く。 */
  const xmText=(ja,en)=>window.ssLang==='ja'?ja:en;
- const titleNames={holyNight:['聖夜のスマッシャー','Holy Night Smasher']};
+ const titleNames={holyNight:['聖夜のスマッシャー','Holy Night Smasher']};window.ssTitleNames=titleNames;
  const titleName=id=>Object.hasOwn(titleNames,id)?xmText(...titleNames[id]):'';
  const titleLine=(id,light=false)=>titleName(id)?'<small data-nt="1" class="ssTitle" style="color:'+(light?'#64370e':'#ffdf86')+'">✦ '+titleName(id)+'</small>':'';
  const xmGear=(kind,id)=>W?.xmas?.active&&W.xmas.sale?.[kind]?.includes(String(id));
@@ -6646,7 +6648,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  }
  function xmMatch(){
   beginTitles();if(!NET)return;
-  NET.xmRoom=null;
+  NET.xmRoom=null;if(NET.tn)return;   // 大会の試合ではイベントを数えない
   if(NET.host)xmJoin(NET);
  }
  // 人どうしの部屋では全員が途中の得点も一度届ける。CPUの席では送れない。
@@ -7182,7 +7184,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const introSnd=()=>{try{window.sfxLoad?.('si_start','ui/si_start.mp3?v=1');window.sfxLoad?.('si_card','ui/si_card.mp3?v=1');}catch(e){}};window.introSnd=introSnd;
  const introMine=()=>{const g=PRF.gr||{},e=o=>String((o&&o.eq)??0);return {rtx:(W&&(W.rtx||W.rt))|0,drtx:(W&&(W.drtx||W.drt))|0,rk:e(PRF.rk),sh:e(g.sh),gt:e(g.gt),hd:e(g.hd),tech:String((PRF.tech||[])[0]||'')};};
  window.introOp=(c,i)=>{try{if(!c||typeof c!=='object'||!(i>=1&&i<=3))return;const d=v=>String(v??'0').replace(/[^0-9a-z_]/gi,'').slice(0,12),n=v=>Math.max(0,Math.min(9999,v|0));introC[i]={rtx:n(c.rtx),drtx:n(c.drtx),rk:d(c.rk),sh:d(c.sh),gt:d(c.gt),hd:d(c.hd),tech:d(c.tech)};const I=window.INTRO;if(I&&I.seg>=0&&I.segs[I.seg].includes(i))introCard(I.seg);}catch(e){}};
- const introName=i=>{if(i===0)return String(PRF.name||'YOU');const N=typeof NET!=='undefined'&&NET&&NET.ok?NET:null;if(N&&N.multi){const q=(i+(N.seat|0))%4;return (N.human||[])[q]?String((N.roster||[])[q]||'RIVAL'):'CPU';}if(N)return N.opNm||'RIVAL';return P[i]&&P[i].ai?'CPU':'RIVAL';};
+ const introName=i=>{if(i===0)return String(PRF.name||'YOU');const N=typeof NET!=='undefined'&&NET&&NET.ok?NET:null;if(N&&N.multi){const q=(i+(N.seat|0))%4;return (N.human||[])[q]?String((N.roster||[])[q]||'RIVAL'):'CPU';}if(N)return N.opNm||'RIVAL';return P[i]&&P[i].ai?(window.tnName&&tnName(i))||'CPU':'RIVAL';};
  function introCard(k){const I=window.INTRO;if(!I)return;const el=I.el,ids=I.segs[k],two=ids.length>1,mineSide=ids.includes(0);
   el.textContent='';el.className='introC '+(k?'r':'l');
   const mk=(par,cls,css,tx)=>{const d=document.createElement('div');if(cls)d.className=cls;if(css)d.style.cssText=css;if(tx!=null)d.textContent=tx;par.append(d);return d;};
@@ -7219,7 +7221,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   /* 選手（2人なら2人の真ん中）を画面の片側に寄せて、空いた側に札を出す：映った位置を見て、カメラを横に振る */
   cam.updateMatrixWorld();let x0=9,x1=-9;for(const q of G){const v=V(q.x,1,q.z).project(cam);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);}
   const th=Math.tan(fv*Math.PI/360)*cam.aspect,want=(k?1:-1)*(innerWidth/innerHeight>1.3?(G.length>1?0.24:0.42):0.1);cam.rotateY(Math.atan((want-(x0+x1)/2)*th));return true;};
- document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pf]');if(!t)return;if(e.target.closest('[data-k],[data-a],[data-c]')&&e.target.closest('[data-k],[data-a],[data-c]')!==t&&t.contains(e.target.closest('[data-k],[data-a],[data-c]')))return;e.stopPropagation();if(t.closest('#clM'))try{clClose();}catch(x){}const v=t.dataset.pf,i=v.indexOf(':');ssProf(v.slice(0,i)==='fid'?{fid:v.slice(i+1)}:{pk:v.slice(i+1)});},true);
+ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pf]');if(!t)return;if(e.target.closest('[data-k],[data-a],[data-c]')&&e.target.closest('[data-k],[data-a],[data-c]')!==t&&t.contains(e.target.closest('[data-k],[data-a],[data-c]')))return;e.stopPropagation();if(t.closest('#clM'))try{clClose();}catch(x){}const v=t.dataset.pf,i=v.indexOf(':');window.ssProf(v.slice(0,i)==='fid'?{fid:v.slice(i+1)}:{pk:v.slice(i+1)});},true);
  const cancelText=APP?'ブラウザ版で月パスを契約した方は、削除前にブラウザ版ですべての月パスを解約してください。':'削除前にすべての月パスを解約してください。';
  let delAccount=null,delBusy=false;
  function cancelFirst(){
@@ -9158,4 +9160,6 @@ if(m&&m.t==='ffend'){try{
     if(on){poll();if(phase==='over'){send();on=false;}else if(phase==='menu')on=false;}}catch(e){}},25);}catch(e){}
 })();
 </script>
+<script src="rk/names.js?v=2"></script><script src="rk/live.js?v=3"></script>
+<script src="tn/live.js?v=5"></script>
 </body></html>
