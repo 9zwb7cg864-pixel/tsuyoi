@@ -2478,8 +2478,8 @@ function endPoint(w){if(window.PRAC){window.pracPoint(w);return;}hitFx.visible=t
  else{say(w===0?'あなたの得点':'相手の得点',900);}}
 
 /* ---------- 操作：タップ＝そこへ動く、フリック＝振る ---------- */
-function flickG(dx,dy,held){const adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1.7?'side':dy<0?'up':'down',g=g0==='up'&&held?'clear':g0==='down'&&held?'hdown':g0,ax=g==='side'?Math.sign(dx):cl(Math.atan2(dx,Math.max(1,ady))/(38*Math.PI/180),-1,1),dn=g==='down'||g==='hdown'||(g==='side'&&dy>0);return[g,dn?-ax:ax];}
-function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),G=flickG(dx,dy,held),g=G[0],ax=G[1],pw=cl(len/S/0.45,0.15,1),dn=false;   /* 下向きのフリックは、横に寝ていても必ず「指の動きの逆向き」へ飛ばす（少しでも下に傾いた横フリックも逆。上に傾いた横フリックは指の向き） */
+function flickG(dx,dy,held){const adx=Math.abs(dx),ady=Math.abs(dy),g0=adx>ady*1.7?'side':dy<0?'up':'down',g=g0==='up'&&held?'clear':g0==='down'&&held?'hdown':g0,ax=g==='side'?Math.sign(dx):cl(Math.atan2(dx,Math.max(1,ady))/(38*Math.PI/180),-1,1),dn=g==='down'||g==='hdown'||(g==='side'&&(window.SIDEFIX===false?dy>0:true));return[g,dn?-ax:ax];}   // 12/24：ほぼ真横のはじきも、下へはじいた時と同じく指と逆向き（前は指が少し上か下かで左右が真逆になった）。上の球（ドライブ・プッシュ）に変わる所だけが境目
+function flick(i,dx,dy,len,held){const S=Math.min(innerWidth,innerHeight),G=flickG(dx,dy,held),g=G[0],ax=G[1],pw=cl(len/S/0.45,0.15,1),dn=false;   /* 下向きのフリックと、ほぼ真横のフリックは、必ず「指の動きの逆向き」へ飛ばす（上へはじく打ち方だけ指の向き） */
  if(phase!=='serve'&&phase!=='rally')return'none';gesture(i,g,dn?-ax:ax,pw);return'swing';}
 /* ===== 打ち方ボタン（スマホ）=====
    画面に置いた打ち方のボタンを押して、はじいた向きへ狙って打つ。向き＝左右のコース、はじく長さ＝深さ（長いほど奥）。
