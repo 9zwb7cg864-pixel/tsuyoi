@@ -502,7 +502,7 @@ function solveSpeed(p,tx,tz,ang){const D=Math.hypot(tx-p.x,tz-p.z);let r;
  return r;}
 function solveAngle(p,tx,tz,sp){let r;for(let n=0;n<6;n++){const D=Math.hypot(tx-p.x,tz-p.z);let lo=-60,hi=18;
   for(let i=0;i<20;i++){const m=(lo+hi)/2;r=sim(p,lv(p,tx,tz,m,sp));if(hd(r,p)<D)lo=m;else hi=m;}
-  if(netOK(r)&&Math.abs(hd(r,p)-D)<0.6)return r;tz+=Math.sign(tz)*0.5;}
+  if(netOK(r)&&Math.abs(hd(r,p)-D)<0.6)return r;tz+=Math.sign(tz)*(netOK(r)&&hd(r,p)<D?-0.5:0.5);/* 12/22：届かない時は手前へ（前は奥へずらして、奥から打ったスマッシュがオーバーしていた） */}
  return solveSpeed(p,tx,tz,4);}
 function sample(tr,t){const n=tr.pts.length,i=t*120,a=tr.pts[Math.min(n-1,Math.floor(i))],b=tr.pts[Math.min(n-1,Math.floor(i)+1)],f=i-Math.floor(i);
  return{x:lp(a.x,b.x,f),y:lp(a.y,b.y,f),z:lp(a.z,b.z,f),vx:a.vx,vy:a.vy,vz:a.vz};}
@@ -2398,7 +2398,7 @@ function aSim(p,v){const s={x:p.x,y:p.y,z:p.z,vx:v.x,vy:v.y,vz:v.z},pts=[];let t
  return{pts,land:pts[pts.length-1],netY};}
 const aOK=r=>r.netY===null||r.netY>=NETH+0.1;
 function aSpeed(p,tx,tz,ang){const D=Math.hypot(tx-p.x,tz-p.z);let r;for(let n=0;n<6;n++){let lo=1,hi=160;for(let i=0;i<11;i++){const m=(lo+hi)/2;r=aSim(p,lv(p,tx,tz,ang,m));if(hd(r,p)<D)lo=m;else hi=m;}if(aOK(r))return r;ang+=5;}return r;}
-function aAngle(p,tx,tz,sp){let r;for(let n=0;n<3;n++){const D=Math.hypot(tx-p.x,tz-p.z);let lo=-60,hi=18;for(let i=0;i<10;i++){const m=(lo+hi)/2;r=aSim(p,lv(p,tx,tz,m,sp));if(hd(r,p)<D)lo=m;else hi=m;}if(aOK(r)&&Math.abs(hd(r,p)-D)<0.6)return r;tz+=Math.sign(tz)*0.5;}return aSpeed(p,tx,tz,4);}
+function aAngle(p,tx,tz,sp){let r;for(let n=0;n<3;n++){const D=Math.hypot(tx-p.x,tz-p.z);let lo=-60,hi=18;for(let i=0;i<10;i++){const m=(lo+hi)/2;r=aSim(p,lv(p,tx,tz,m,sp));if(hd(r,p)<D)lo=m;else hi=m;}if(aOK(r)&&Math.abs(hd(r,p)-D)<0.6)return r;tz+=Math.sign(tz)*(aOK(r)&&hd(r,p)<D?-0.5:0.5);}return aSpeed(p,tx,tz,4);}
 function aNet(p,tx,tz,netH){const D=Math.hypot(tx-p.x,tz-p.z),ux=(tx-p.x)/(D||1),uz=(tz-p.z)/(D||1);let r=null,lo=0.3,hi=16;
  for(let i=0;i<8;i++){const h=(lo+hi)/2;let a=-4,b=16;for(let j=0;j<8;j++){const vy=(a+b)/2;r=aSim(p,{x:ux*h,y:vy,z:uz*h});if(r.netY===null||r.netY<netH)a=vy;else b=vy;}r=aSim(p,{x:ux*h,y:b,z:uz*h});if(hd(r,p)<D)lo=h;else hi=h;}return r;}
 /* fire と同じ狙い方（質は最高・ずれなし）で、球の飛び方だけを計算する */
