@@ -35,8 +35,29 @@ const show = async () => { const V = await versions(); console.log('--- 版'); f
   const I = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50&fields[inAppPurchases]=productId,state'); if (I.ok) { console.log('--- アプリ内課金'); for (const x of I.d) console.log(' ', x.attributes.productId, x.attributes.state); }
   return { V, Bs, S }; };
 if (mode === 'status') { await show(); process.exit(0); }
+// iapnew … iap-new.json の商品を1つ登録する（種類・名前・値段・売る国・審査用の画像）。もうある物は作り直さず、足りない所だけ入れる。審査にはまだ出さない
+if (mode === 'iapnew') {
+  const N = JSON.parse(fs.readFileSync(new URL('./iap-new.json', import.meta.url), 'utf8'));
+  const r = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50'); if (!r.ok) die('商品が読めません', r);
+  let x = r.d.find(y => y.attributes.productId === N.productId);
+  if (!x) { const c = await api('../v2/inAppPurchases', 'POST', { data: { type: 'inAppPurchases', attributes: { name: N.name, productId: N.productId, inAppPurchaseType: 'CONSUMABLE', reviewNote: N.reviewNote }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }); if (!c.ok) die('商品を作れません', c); x = c.d; console.log('OK  商品を作りました', N.productId); }
+  const own = { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: x.id } } };
+  const L = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseLocalizations?limit=50'); if (!L.ok) die('文が読めません', L);
+  for (const [locale, t] of Object.entries(N.loc)) { if (L.d.some(l => l.attributes.locale === locale)) continue; const c = await api('inAppPurchaseLocalizations', 'POST', { data: { type: 'inAppPurchaseLocalizations', attributes: { locale, name: t[0], description: t[1] }, relationships: own } }); if (!c.ok) die('[' + locale + '] の文を入れられません', c); console.log('OK  文', locale); }
+  const S = await api('inAppPurchasePriceSchedules/' + x.id + '/manualPrices?limit=5');
+  if (!S.ok || !S.d.length) { const P = await api('../v2/inAppPurchases/' + x.id + '/pricePoints?filter[territory]=JPN&limit=8000'); if (!P.ok) die('値段の一覧が読めません', P);
+    const pt = P.d.find(y => +y.attributes.customerPrice === N.yen); if (!pt) die('日本の ' + N.yen + ' 円がありません');
+    const c = await api('inAppPurchasePriceSchedules', 'POST', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id: x.id } }, baseTerritory: { data: { type: 'territories', id: 'JPN' } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p}' }] } } },
+      included: [{ type: 'inAppPurchasePrices', id: '${p}', attributes: { startDate: null }, relationships: { inAppPurchaseV2: own.inAppPurchaseV2, inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }] }); if (!c.ok) die('値段を入れられません', c); console.log('OK  値段', N.yen, '円'); }
+  const V = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseAvailability');
+  if (!V.ok || !V.d) { const T = await api('territories?limit=200'); if (!T.ok) die('国の一覧が読めません', T); const c = await api('inAppPurchaseAvailabilities', 'POST', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id: x.id } }, availableTerritories: { data: T.d.map(t => ({ type: 'territories', id: t.id })) } } } }); if (!c.ok) die('売る国を入れられません', c); console.log('OK  売る国', T.d.length); }
+  const I = await api('../v2/inAppPurchases/' + x.id + '/appStoreReviewScreenshot');
+  if (!I.d) { const f = fs.readFileSync(new URL('./' + N.shot, import.meta.url)); const c = await api('inAppPurchaseAppStoreReviewScreenshots', 'POST', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', attributes: { fileName: N.shot, fileSize: f.length }, relationships: own } }); if (!c.ok) die('画像を入れられません', c);
+    for (const o of c.d.attributes.uploadOperations) { const u = await fetch(o.url, { method: o.method, headers: Object.fromEntries(o.requestHeaders.map(h => [h.name, h.value])), body: f.subarray(o.offset, o.offset + o.length) }); if (!u.ok) die('画像を送れません ' + u.status); }
+    const d = await api('inAppPurchaseAppStoreReviewScreenshots/' + c.d.id, 'PATCH', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', id: c.d.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(f).digest('hex') } } }); if (!d.ok) die('画像を確定できません', d); console.log('OK  審査用の画像'); await sleep(15000); }
+}
 // iapshow … アプリ内課金の商品の設定（種類・名前・値段・売る国の数・審査用の画像の有無）を見るだけ
-if (mode === 'iapshow') {
+if (mode === 'iapshow' || mode === 'iapnew') {
   const r = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50'); if (!r.ok) die('商品が読めません', r);
   for (const x of r.d) { console.log('---', x.attributes.productId, JSON.stringify(x.attributes));
     const L = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseLocalizations?limit=50'); for (const l of L.d || []) console.log('  文', JSON.stringify(l.attributes));
