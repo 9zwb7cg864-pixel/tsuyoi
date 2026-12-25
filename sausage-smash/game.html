@@ -3289,7 +3289,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/25st2（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/25st3（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6516,7 +6516,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   appLkAsk();annSanta();
   own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();setTimeout(rhSync,6000);setTimeout(lqCheck,5000);setTimeout(async()=>{try{if(typeof NET!=='undefined'&&NET&&NET.started)return;await refresh();lqCheck();}catch(e){}},60000);
   try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
-  if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0,sb=0;try{sb=localStorage.getItem('ss-stbuy');localStorage.removeItem('ss-stbuy');}catch(e){}const t=setInterval(async()=>{n++;await refresh();if(sb&&!W.st&&W.spent>0){clearInterval(t);open('ch');toast('はじめてパックを受け取りました！ 仲間にするキャラを選べます');}else if(!sb&&((W.gem|0)>g0||W.pass!==p0)){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
+  if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0,sb=0;try{sb=localStorage.getItem('ss-stbuy');localStorage.removeItem('ss-stbuy');}catch(e){}const t=setInterval(async()=>{n++;await refresh();if(sb&&!W.st&&W.spent>0){clearInterval(t);open('ch');toast('初心者パックを受け取りました！ 仲間にするキャラを選べます');}else if(!sb&&((W.gem|0)>g0||W.pass!==p0)){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
    try{history.replaceState(null,'',location.href.replace(/([?&])paid=1&?/,'$1'));}catch(e){}}}
  /* 途中で抜けて負けになった試合（2026-12-13）：抜けた人は結果の画面を見ていないので、レートは減ってもランク（LP）は減っていなかった（負けそうな時に抜ければランクを守れた）。
     サーバーが控えておき（W.lq）、次に開いた時に負け1回ぶん（15）を引く。結果の画面でもう引いた試合（ss-lqd、端末の中だけ）は引かない */
@@ -7493,11 +7493,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let iapLoading=false,iapLoadAfter=0,iapLoadTimer=null,iapRetries=0;
  const iapInFlight=new Set(),iapNotified=new Map();
  const SELL=k=>APP?!!(IAPP&&IAPP[k]):!!(W&&W.links);
- /* はじめてパック：まだお金を払っていない人に1回だけ売る（買えるかはサーバーの W.st）。値段は全地域で同じ480円。残り時間などのあおりは出さない */
+ /* 初心者パック：まだお金を払っていない人に1回だけ売る（買えるかはサーバーの W.st）。値段は全地域で同じ480円。残り時間などのあおりは出さない */
  const stOn=()=>!!(W&&W.st&&(APP?IAPP&&IAPP.st480:1)),stP=()=>APP?IAPP.st480:'¥480';
- const stCard=()=>stOn()?'<div class="up uy tp" data-k="stp" style="display:flex;align-items:center;gap:10px;height:62px;padding:0 14px;margin:0 0 14px;color:'+INK+'"><img src="ui/ic3_chticket.webp?v=1" style="width:44px;height:44px;object-fit:contain">'+gemI(34)+'<div style="flex:1;min-width:0"><div style="font-size:18px;line-height:22px">はじめてパック</div><div style="font-size:12px;line-height:16px;white-space:nowrap">キャラ引換券1枚とジェム180個・1回だけ</div></div><div class="up ub uc" style="height:36px;padding:0 16px;font-size:16px;color:#fff"><span class="uo2">'+stP()+'</span></div></div>':'';
+ const stCard=()=>stOn()?'<div class="up uy tp" data-k="stp" style="display:flex;align-items:center;gap:10px;height:62px;padding:0 14px;margin:0 0 14px;color:'+INK+'"><img src="ui/ic3_chticket.webp?v=1" style="width:44px;height:44px;object-fit:contain">'+gemI(34)+'<div style="flex:1;min-width:0"><div style="font-size:18px;line-height:22px">初心者パック</div><div style="font-size:12px;line-height:16px;white-space:nowrap">キャラ引換券1枚とジェム180個・1回だけ</div></div><div class="up ub uc" style="height:36px;padding:0 16px;font-size:16px;color:#fff"><span class="uo2">'+stP()+'</span></div></div>':'';
  function stOpen(){if(!stOn())return false;try{localStorage.setItem('ss-stseen','1');}catch(e){}const c=(i,t,u)=>'<div style="display:flex;flex-direction:column;align-items:center;width:150px"><div style="height:72px;display:flex;align-items:center">'+i+'</div><div class="uo3" style="font-size:16px;white-space:nowrap">'+t+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;white-space:normal;text-align:center">'+u+'</div></div>';
-  modal('<div class="uo3" style="font-size:22px">はじめてパック</div><div style="display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 6px">'+c('<img src="ui/ic3_chticket.webp?v=1" style="width:70px;height:70px;object-fit:contain">','キャラ引換券 1枚','好きなキャラが1体仲間になる')+'<span class="uo3" style="font-size:26px">＋</span>'+c(gemI(60),'ジェム 180個','ガチャなどに使える')+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">まだ買い物をしていない人だけ・1人1回</div>'+btn(stP()+' で買う','buy:st480','uy',220,44,17)+btn('とじる','x','ugy',140,32,13),440);return true;}
+  modal('<div class="uo3" style="font-size:22px">初心者パック</div><div style="display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 6px">'+c('<img src="ui/ic3_chticket.webp?v=1" style="width:70px;height:70px;object-fit:contain">','キャラ引換券 1枚','好きなキャラが1体仲間になる')+'<span class="uo3" style="font-size:26px">＋</span>'+c(gemI(60),'ジェム 180個','ガチャなどに使える')+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">まだ買い物をしていない人だけ・1人1回</div>'+btn(stP()+' で買う','buy:st480','uy',220,44,17)+btn('とじる','x','ugy',140,32,13),440);return true;}
  /* お試しで勝ってホームに戻った時に、1回だけ見せる（この端末で一度見たら、あとはショップの中だけ） */
  let stPend=false;function stHome(){if(!stPend||!stOn())return;let n=0;const f=()=>{if(!stPend||!stOn()||!document.body.classList.contains('menu'))return;const V=$('vSp'),M=$('spM'),lb=$('lbD');if((V&&V.classList.contains('on'))||(M&&M.style.display==='flex')||(lb&&lb.offsetParent)){if(n++<20)setTimeout(f,700);return;}stPend=false;stOpen();};setTimeout(f,900);}
  const PRICE=(k,y)=>APP&&IAPP&&IAPP[k]?IAPP[k]:'¥'+yenOf(y).toLocaleString();
@@ -7606,7 +7606,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     ++iapEpoch;
     const j=await refresh().catch(()=>null);
     if(!iapCurrent(account))return false;
-    if(pk==='st480'){close();iapDraw();toast('はじめてパックは、もう買えません');return false;}
+    if(pk==='st480'){close();iapDraw();toast('初心者パックは、もう買えません');return false;}
     if(!j?.bpu){toast('購入済みのパスを確認できません。通信を確認してもう一度お試しください');return false;}
     iapDraw();toast('アップグレード済みです');return true;
    }
@@ -7631,7 +7631,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     }
     push(true);iapDraw();
     if(pk==='bp960'&&!W.bpu){toast('今季のパスを確認できません。お問い合わせください');return false;}
-    if(pk==='st480'){close();open('ch');toast('はじめてパックを受け取りました！ 仲間にするキャラを選べます');return true;}
+    if(pk==='st480'){close();open('ch');toast('初心者パックを受け取りました！ 仲間にするキャラを選べます');return true;}
     toast(pk==='bp960'?'アップグレードしました！':'ジェムを受け取りました！');return true;
    }
    if(r?.state==='pending'){iapAgain=true;toast('承認待ちです。承認されると自動で反映されます');}
@@ -7773,7 +7773,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    el&&(el.style.opacity='.6');const j=await call('link',{pack:pk});el&&(el.style.opacity='');
    if(j.url){try{if(pk==='st480')localStorage.setItem('ss-stbuy','1');else localStorage.removeItem('ss-stbuy');}catch(e){}window.ssStat?.send({step:'checkout'},true);location.href=j.url;return;}
    if(j.err==='limit'){toast('今月の上限に達しています（あと ¥'+(j.left|0).toLocaleString()+'）');return;}
-   if(j.err==='already'){if(pk==='st480'){close();toast('はじめてパックは、もう買えません');refresh();return;}toast('月パスはもう有効です');return;}
+   if(j.err==='already'){if(pk==='st480'){close();toast('初心者パックは、もう買えません');refresh();return;}toast('月パスはもう有効です');return;}
    toast(j.err==='not ready'?'ただいま準備中です':'うまくいきませんでした。もう一度お試しください');return;}
   if(k.startsWith('of:')){const i=+k.slice(3),o=(W.of||[])[i];if(!o||ownedG(o.kind,o.id))return;const L=o.kind==='rk'?(window.RKD||[]):__grDbg.LIST[o.kind],x=L.find(y=>String(y.id)===String(o.id));if(!x)return;
    if(o.kind==='rk'){rkM('買いますか？',x,RN[o.r]+'・2割引','<div style="display:flex;align-items:center;gap:6px;margin-top:4px">'+(o.cur==='gem'?gemI(20):'<i class="ucn" style="width:20px;height:20px"></i>')+'<span class="uo3" style="font-size:20px">'+o.price+'</span></div>',btn('買う','ob:'+i,'uy',130,40,15));return;}
@@ -7967,8 +7967,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    r('販売価格',APP?'App Storeの購入画面に表示される価格です。':'各商品に表示（税込）')+r('販売価格以外の費用','インターネットの通信料はお客様のご負担です')+
    r('支払い方法',APP?'Appleのアプリ内課金':'クレジットカード、Apple Pay、PayPay など（Stripe）')+r('支払いの時期',APP?'購入時':'購入の手続きのとき。月パスは毎月の更新日')+
    r('バトルパス',APP?'アップグレードは購入したシーズンのみ有効です。終了後は未受け取りの報酬を受け取れません。':'アップグレードは960円です。購入したシーズンのみ有効です。終了後は未受け取りの報酬を受け取れません。')+
-   r('はじめてパック','キャラ引換券1枚とジェム180個のセットです。まだ買い物をしていない方が、1人1回だけ購入できます。'+(APP?'':'価格は480円です。'))+
-   (APP?'':r('地域別価格','インドネシア・タイから接続した場合、ブラウザ版のジェムと月パスだけが半額です。バトルパスのアップグレードは960円、はじめてパックは480円です。<br>半額での決済にこの2か国以外で発行されたカードが使われた場合は、付与を保留し、確認後に全額返金します。'))+
+   r('初心者パック','キャラ引換券1枚とジェム180個のセットです。まだ買い物をしていない方が、1人1回だけ購入できます。'+(APP?'':'価格は480円です。'))+
+   (APP?'':r('地域別価格','インドネシア・タイから接続した場合、ブラウザ版のジェムと月パスだけが半額です。バトルパスのアップグレードは960円、初心者パックは480円です。<br>半額での決済にこの2か国以外で発行されたカードが使われた場合は、付与を保留し、確認後に全額返金します。'))+
    r('引き渡しの時期',APP?'原則として決済確認後すぐに反映します。購入上限などの確認中は付与を保留します。':'原則として決済確認後すぐに反映します。カードの発行国や購入上限などの確認が必要な場合は、付与を保留します。')+
    r('月パスの解約',APP?cancelText:'次回更新前に「ジェム・月パス」の「解約・支払い方法の変更」から解約してください。期限まで利用でき、次回から請求されません。<br>'+cancelText)+
    r('返品・返金',noReturn+'<br>'+(APP?'商品未着、二重決済、決済後に販売対象外と分かった場合は、Appleに返金を申請してください。返金の可否はAppleが判断します。':'商品が届かない場合、二重決済、決済後に販売対象外と判明した場合は、確認のうえ該当分を返金します。<br>ウェブ版での購入は上記のメールアドレスにご連絡ください。<br>'+appleRefund))+
