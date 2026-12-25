@@ -3300,7 +3300,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/25b';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26a';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7750,7 +7750,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='law'){modal(LAW(),500);return;}
   if(k==='odds'){const nm=(GEARK.find(x=>x[0]===gk)||[])[1]||'',CL={N:'#e4dcff',R:'#7fe3ff',SR:'#ffe066'},pc=v=>(Math.round(v*1000)/1000)+'%';   // アイテムごとの確率は、引く処理と同じ一覧から計算する（中身が増えても自動で合う）
    const rows=GA_ODDS.map(([r,p])=>{const L=gaPool(gk,r);if(!L.length)return '';return '<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;word-break:break-all;opacity:.9">'+L.map(x=>x.n).join('、')+'</div>';}).join('');
-   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガット・衣装のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
+   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガットのガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
     '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連の10回目だけは、それまでにレア以上が出ていなければレアになります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
