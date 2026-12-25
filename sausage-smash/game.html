@@ -2952,7 +2952,7 @@ function bdPick(k){const t=tkMine(),cur=t[k];
  for(const x of $('bdList').querySelectorAll('button:not([disabled])'))x.onclick=()=>{const nt=tkMine();nt[k]=x.dataset.id||null;const ex={curve:'slice',slice:'curve'}[nt[k]];PRF.tech=nt;pfSave();$('bdPick').classList.add('hide');bdHome();};}
 $('bdX').onclick=()=>$('bdPick').classList.add('hide');
 /* 試合に持ち込む：自分はホームで選んだビルド、CPUは付けない、オンラインの相手は相手から届いたもの */
-function bdApply(){if(window.rkApply)rkApply();for(const q of P)if(q&&!q.isNet)q.gr=null;P[0].gr=!DEMO&&window.grMine?grMine():null;P[0].bld=null;P[0].tech=DEMO?[]:tkMine().filter(Boolean);if(!P[1].isNet){P[1].bld=null;P[1].tech=[];}if(NET&&NET.ok)NET.send({t:'bld',titleKey:window.ssTitleKey?.(),jv:NET.multi?undefined:1,b:null,tk:P[0].tech,rk:P[0].rkt|0,rs:P[0].rkSp!=null?P[0].rkSp:null,gr:P[0].gr||null});bdReset();}   // 今はお試しの技だけ。前のソースとトッピングは止めてある
+function bdApply(){if(window.rkApply)rkApply();for(const q of P)if(q&&!q.isNet)q.gr=null;P[0].gr=!DEMO&&window.grMine?grMine():null;if(P[0].gr&&window.chTryOn&&chTryOn()){P[0].gr.ch=__chTry;P[0].gr.cs=0;}P[0].bld=null;P[0].tech=DEMO?[]:tkMine().filter(Boolean);if(!P[1].isNet){P[1].bld=null;P[1].tech=[];}if(NET&&NET.ok)NET.send({t:'bld',titleKey:window.ssTitleKey?.(),jv:NET.multi?undefined:1,b:null,tk:P[0].tech,rk:P[0].rkt|0,rs:P[0].rkSp!=null?P[0].rkSp:null,gr:P[0].gr||null});bdReset();}   // 今はお試しの技だけ。前のソースとトッピングは止めてある
 
 
 pfLoad();homeDraw();if(!DEMO&&!DBG){document.body.classList.add('menu');$('start').classList.add('hs');}
@@ -3289,7 +3289,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/24o';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/25ct1（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -5892,7 +5892,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    // 前の回の受け取り直しが残っている時は、その受け取りだけをする（確認なし）。ここから新しく引く流れには進まない：
    // 別のタブがちょうど受け取って記録が消えた時に、確認なしで新しい回を引いてしまわないように（resume は記録が無ければ何もしない）
    if(pr&&pr.q&&pr.q.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
-   {if(!W||(W.gem|0)<CG_GEM*n){cgToast('ジェムが足りません');return;}
+   {if(!W){cgToast('ジェムが足りません');return;}if((W.gem|0)<CG_GEM*n){spNoGem(CG_GEM*n,cgClose);return;}
     if(G.dataset.busy)return;if(window.__pfLock){cgToast('データを読み込み直しています');return;}
     if(G.style.display!=='flex'){G.dataset.inl='1';G.style.display='flex';}G.dataset.v='ask';   // 埋め込みから押された時は、確率の画面と同じように上に重ねて出す
     G.innerHTML='<div class="up ug" style="width:380px;max-width:94vw;border-radius:22px;padding:16px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;background:linear-gradient(180deg,#4a2a9a,#24105a)"><div class="uo3" style="font-size:20px">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;gap:6px;margin:6px 0"><span class="uo3" style="font-size:20px">'+(n===10?'10連':'1回')+'</span><img src="ui/ic_gem.webp?v=1" style="width:24px;height:24px"><span class="uo3" style="font-size:22px">'+CG_GEM*n+'</span></div>'+
@@ -5903,7 +5903,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    if(k==='resume'&&!pq)return;
    const n=k==='resume'?pq.n:k==='g1'?1:10,tk=k==='resume'?(pq.tk?1:0):k==='t10'?1:0;
    if(k!=='resume'){if(pq&&pq.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
-    if(tk){if(!W||!(W.ctk10>0)){cgToast('10連券がありません');return;}}else if(!W||(W.gem|0)<CG_GEM*n){cgToast('ジェムが足りません');return;}}
+    if(tk){if(!W||!(W.ctk10>0)){cgToast('10連券がありません');return;}}else if(!W){cgToast('ジェムが足りません');return;}if((W.gem|0)<CG_GEM*n){spNoGem(CG_GEM*n,cgClose);return;}}
    if(!W||G.dataset.busy)return;if(window.__pfLock){cgToast('データを読み込み直しています');return;}G.dataset.busy=1;
    const C=PRF.cos&&typeof PRF.cos==='object'?PRF.cos:(PRF.cos={own:{},eq:{}});C.own=C.own||{};const own0=k==='resume'?Object.fromEntries((pr.o||[]).map(q=>[q,1])):Object.assign({},C.own);   // 送り直しの時は、引く前に持っていた衣装で判定する（開き直しで当たりが同期されても、かぶりにしない）
    // rq：この1回の番号。通信が切れたら同じ番号で1回だけ送り直す（サーバーは同じ番号なら前の結果を返し、二重に引かない）
@@ -7471,6 +7471,18 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  // 12/17 ひろとさん：ホームの「ガチャ」はショップの中ではなく、独立したガチャの画面（衣装ガチャが先頭）を開く。open('gacha')
  function open(t){if(!mount())return;window.ssStat?.send({step:'shop'});gm=t==='gacha';if(gm){t='ga';gk=window.ssGo()?'cos':'rk';window.__cgSel=undefined;}tab=t||tab;if(window.u2Show)u2Show('Sp');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vSp');}body();if(!W)refresh();}
  window.spOpen=open;
+ /* キャラのお試し：持っていないキャラを、CPU戦（シングルス）の間だけ使う。対人戦・練習・リプレイには効かない。持ち物・使用中のキャラ・保存には触らず、ホームに戻ったら終わる */
+ window.__chTry=0;
+ window.chTryOn=()=>window.__chTry>0&&MODE==='cpu'&&!NET&&!DBL&&!window.__RP&&!window.PRAC&&!window.TUT&&!window.SCR;
+ function chTryGo(k){const i=CHK.indexOf(k),c=CH.find(x=>x.k===k);if(i<1||!c||CH_SOON[k]||chHave(k))return;close();if(window.u2Show)u2Show('H');try{dblSet(false);}catch(e){}window.__chTry=i;$('go').click();if(phase==='menu'){window.__chTry=0;return;}}
+ {let was=document.body.classList.contains('menu');new MutationObserver(()=>{const on=document.body.classList.contains('menu');if(on&&!was)window.__chTry=0;was=on;}).observe(document.body,{attributes:true,attributeFilter:['class']});}
+ /* お試しの後の結果画面に、説明を開く入口を1行だけ足す（窓は勝手に出さない） */
+ window.chTryRes=w=>{const g=$('rG2');if(!g||!chTryOn())return;const c=CH.find(x=>x.k===CHK[window.__chTry]);if(!c||chHave(c.k))return;const d=document.createElement('div');d.id='chTryR';d.style.cssText='display:flex;align-items:center;gap:8px;margin-top:2px';
+  d.innerHTML='<img src="ui/ch_'+c.k+'.webp?v=1" style="width:34px;height:34px;border-radius:9px;border:2.5px solid '+INK+';background:'+c.c+';flex:none"><span class="uo2" style="font-size:14px;flex:1;white-space:nowrap">'+c.n+'をお試し中</span>'+(w?'<div class="up ub uc tp" style="height:32px;padding:0 14px;font-size:14px"><span class="uo2">くわしく</span></div>':'');   // 負けた直後には、買う画面への入口を出さない
+  if(w)d.lastChild.addEventListener('click',e=>{e.stopPropagation();goHome();open('ch');act('cd:'+c.k);});g.appendChild(d);};
+ {const sr=window.showResult;window.showResult=function(w){const o=sr.apply(this,arguments);try{chTryRes(w);}catch(e){}return o;};}
+ /* ジェムが足りない時：足りない数を見せて、ジェムの売り場へ進めるようにする（自動では進まない） */
+ window.spNoGem=(need,bf)=>{const h=W?W.gem|0:0;window.__ngBf=bf||null;modal('<div class="uo3" style="font-size:20px">ジェムが足りません</div><div class="uo1" style="font-size:14px;line-height:21px;margin:8px 0 2px">いま '+h+'　必要 '+need+'</div><div style="display:flex;align-items:center;justify-content:center;gap:6px"><span class="uo2" style="font-size:16px">あと</span>'+gemI(24)+'<span class="uo3" style="font-size:26px">'+Math.max(0,need-h)+'</span></div>'+btn('ジェムを見る','ngo','ub',200)+btn('やめる','x','ugy',140,34,13));};
  window.__hkOpen=()=>modal(HK());
  function modal(h,w){if(!mount())return;$('spMi').style.width=(w||380)+'px';if(h instanceof Node)$('spMi').replaceChildren(h);else $('spMi').innerHTML=h;$('spM').style.display='flex';if(!$('vSp').classList.contains('on')){/* ホームなどから出すとき */const V=$('vSp');V.classList.add('on');V.dataset.tmp='1';V.style.zIndex='60';V.dataset.bg=V.style.background||'';V.style.background='transparent';for(const c of V.children)if(c.id!=='spM'){c.dataset.vis=c.style.visibility||'';c.style.visibility='hidden';}const S=$('start');if(S&&$('res')&&!$('res').classList.contains('hide')){S.dataset.z=S.style.zIndex;S.style.zIndex='11';}}}
  function close(){$('spM').style.display='none';const V=$('vSp');if(V&&V.dataset.tmp){V.dataset.tmp='';V.classList.remove('on');V.style.zIndex='';V.style.background=V.dataset.bg||'';for(const c of V.children)if(c.id!=='spM'&&c.dataset.vis!==undefined){c.style.visibility=c.dataset.vis;delete c.dataset.vis;}const S=$('start');if(S&&S.dataset.z!==undefined){S.style.zIndex=S.dataset.z;delete S.dataset.z;}}}
@@ -7761,8 +7773,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(o.cur==='coin'){if((PRF.coin|0)<o.price){close();toast('コインが足りません（あと '+(o.price-(PRF.coin|0))+'）');return;}PRF.coin-=o.price;if(o.kind==='rk'){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};PRF.rk.own[o.id]=1;}else{__grDbg.inv();PRF.gr[o.kind].own[o.id]=1;}pfSave();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}close();toast('買いました！ ビルドで装備できます');push(true);body();return;}
    const j=await call('buy',{kind:'of',k:i});close();if(j.id){W=j;own();toast('買いました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
   if(k.startsWith('cd:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;const have=chHave(c.k),eq=chEq()===c.k;
-   modal('<img src="ui/ch_'+c.k+'.webp?v=1" style="width:110px;height:110px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:22px;margin-top:6px">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin:4px 0 8px">'+c.a+'</div><div class="uo1" style="font-size:13px;line-height:18px;width:100%;white-space:normal">'+c.d+'</div><div class="uo1" style="font-size:12px;line-height:17px;width:100%;white-space:normal;color:#ffb0b0;margin-top:6px">'+(c.w?'弱点：'+c.w:'')+'</div>'+
-    (eq?btn('使用中','x','ud',200):have?btn('使う','use:'+c.k,'ub',200):CH_SOON[c.k]?btn('近日公開','x','ud',200):btn(gemI(16)+'300 で買う','ch:'+c.k,'uy',200)+(W&&W.cht>0?btn('キャラ引換券で解放（'+W.cht+'枚）','ct:'+c.k,'ug',260,38,14):''))+btn('とじる','x','ugy',140,34,13));return;}
+   const L='<div style="display:flex;flex-direction:column;align-items:center;width:132px;flex:none"><img src="ui/ch_'+c.k+'.webp?v=1" style="width:126px;height:126px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:20px;margin-top:6px;white-space:nowrap">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin-top:3px">'+c.a+'</div></div>',
+    bs=eq?btn('使用中','x','ud',230):have?btn('使う','use:'+c.k,'ub',230):CH_SOON[c.k]?btn('近日公開','x','ud',230):btn('CPU戦で試す（無料）','cq:'+c.k,'ub',230)+btn(gemI(16)+'300 で買う','ch:'+c.k,'uy',230)+(W&&(W.gem|0)<300?'<div class="uo1" style="font-size:12px;color:#e4dcff;margin-top:5px">いま '+(W.gem|0)+' ジェム（あと '+(300-(W.gem|0))+'）</div>':'')+(W&&W.cht>0?btn('キャラ引換券で解放（'+W.cht+'枚）','ct:'+c.k,'ug',230,36,13):'');
+   modal('<div style="display:flex;gap:16px;align-items:center;width:100%">'+L+'<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center"><div class="uo1" style="font-size:13px;line-height:18px;width:100%;white-space:normal;text-align:left">'+c.d+'</div>'+(c.w?'<div class="uo1" style="font-size:12px;line-height:17px;width:100%;white-space:normal;text-align:left;color:#ffb0b0;margin-top:5px">弱点：'+c.w+'</div>':'')+bs+'</div></div>'+btn('とじる','x','ugy',140,32,13),500);return;}
+  if(k.startsWith('cq:')){chTryGo(k.slice(3));return;}
+  if(k==='ngo'){close();try{window.__ngBf&&__ngBf();}catch(e){}open('gem');return;}
   if(k==='xco'){close();xcOpen();return;}
   if(k.startsWith('cw:')||k.startsWith('cy:')){const c=k.slice(3),x=(window.COSD||[]).find(y=>y&&y.k===c);if(!x)return;if(!PRF.cos||typeof PRF.cos!=='object')PRF.cos={own:{},eq:{}};const C=PRF.cos;C.own=C.own||{};C.eq=C.eq||{};
    if(!C.own[c]){if(!x.p){toast(/_santa$/.test(c)?'バトルパスの有料50段目で手に入ります':window.ssGo()?'ビルド →「スキン」の衣装ガチャで手に入ります':'12/19から、ビルド →「スキン」の衣装ガチャで手に入ります');return;}
