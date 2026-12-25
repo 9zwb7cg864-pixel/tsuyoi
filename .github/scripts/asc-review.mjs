@@ -35,6 +35,17 @@ const show = async () => { const V = await versions(); console.log('--- 版'); f
   const I = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50&fields[inAppPurchases]=productId,state'); if (I.ok) { console.log('--- アプリ内課金'); for (const x of I.d) console.log(' ', x.attributes.productId, x.attributes.state); }
   return { V, Bs, S }; };
 if (mode === 'status') { await show(); process.exit(0); }
+// iapshow … アプリ内課金の商品の設定（種類・名前・値段・売る国の数・審査用の画像の有無）を見るだけ
+if (mode === 'iapshow') {
+  const r = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50'); if (!r.ok) die('商品が読めません', r);
+  for (const x of r.d) { console.log('---', x.attributes.productId, JSON.stringify(x.attributes));
+    const L = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseLocalizations?limit=50'); for (const l of L.d || []) console.log('  文', JSON.stringify(l.attributes));
+    const P = await api('inAppPurchasePriceSchedules/' + x.id + '/manualPrices?include=inAppPurchasePricePoint,territory&limit=50'); console.log('  値段', P.ok ? (P.j.included || []).map(y => y.type === 'territories' ? y.id : JSON.stringify(y.attributes)).join(' ') : P.s + ' ' + P.e);
+    const B = await api('inAppPurchasePriceSchedules/' + x.id + '/baseTerritory'); console.log('  基準の国', B.d && B.d.id);
+    const V = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseAvailability?include=availableTerritories&limit[availableTerritories]=50'); console.log('  売る国', V.ok ? JSON.stringify(V.d.attributes) + ' ' + JSON.stringify(((V.d.relationships || {}).availableTerritories || {}).meta || {}) + ' 例 ' + (V.j.included || []).slice(0, 5).map(y => y.id).join() : V.s + ' ' + V.e);
+    const I = await api('../v2/inAppPurchases/' + x.id + '/appStoreReviewScreenshot'); console.log('  審査用の画像', I.d ? JSON.stringify({ n: I.d.attributes.fileName, st: I.d.attributes.assetDeliveryState && I.d.attributes.assetDeliveryState.state }) : 'なし'); }
+  process.exit(0);
+}
 // reviews … 新しいレビューを見るだけ（題名・星・日付・返事の有無。本文は先頭だけ）
 // reply   … review-reply.json の題名（title）と本文の書き出し（starts）が合うレビュー1件に、body の文で返事を出す。もう返事があれば出さない（12/21）
 if (mode === 'reviews' || mode === 'reply') {
