@@ -2759,7 +2759,17 @@ const PREFIX='tsuyoi-badminton-b'+BALV+'-';let NET=null;const flp=o=>({x:-o.x,y:
    ・遅れは1秒ごとに測り、ならして使う */
 const PCFG={debug:0,host:'bocch.9zwb7cg864.workers.dev',port:443,path:'/ss-v1-peer/',secure:true,pingInterval:10000,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};/* 中継（TURN）の一時パスをサーバーから受け取って足す。直接つながらない回線どうしでも、これで中継してつながる */
 window.ssIce=(()=>{let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const q=location.search.match(/[?&]acct=([^&]+)/);if(q&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(q[1]);
- const t=new Promise(r=>setTimeout(r,3000));return Promise.race([t,fetch(u+'turn',{method:'POST',body:'{}'}).then(r=>r.json()).then(j=>{if(j&&j.nx===0)window.SS_NXOFF=1;if(j&&Array.isArray(j.ice)&&j.ice.length){PCFG.config.iceServers=PCFG.config.iceServers.concat(j.ice);window.ssIceOK=1;}}).catch(()=>{})]);})();
+ /* 12/25：前は起動の時の1回だけで、取れないと（サーバーが重い・落ちている時）開き直すまで中継なしのままだった（12/25 の障害の後、つなぐ記録の半分以上が中継なし。
+    中継なしの人は、つなぐ時の時間切れが約1.6倍）。取れなかった時は開いている間に取り直す（20秒→40秒→…最大5分おき）。取れていても20時間たったら取り直す
+    （パスの期限は24時間。アプリは何日も開いたままのことがある）。取り直した時は前の一時パスと入れかえる（足し続けない） */
+ const B0=PCFG.config.iceServers.slice();let busy=null,tries=0,next=0;
+ const get=()=>{if(busy)return busy;const ac=typeof AbortController==='function'?new AbortController():null,tm=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}},10000);
+  busy=fetch(u+'turn',{method:'POST',body:'{}',signal:ac?ac.signal:undefined}).then(r=>r.json()).then(j=>{if(j&&j.nx===0)window.SS_NXOFF=1;
+   if(!(j&&Array.isArray(j.ice)&&j.ice.length))throw 0;PCFG.config.iceServers=B0.concat(j.ice);window.ssIceOK=1;window.ssIceAt=Date.now();tries=0;next=0;})
+   .catch(()=>{tries++;next=Date.now()+Math.min(300000,20000*Math.pow(2,tries-1));}).then(()=>{clearTimeout(tm);busy=null;});return busy;};
+ window.ssIceChk=()=>{try{const now=Date.now();if(busy||now<next)return;if(!window.ssIceOK||now-(window.ssIceAt||0)>72e6)get();}catch(e){}};
+ setInterval(window.ssIceChk,30000);try{document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.ssIceChk();});}catch(e){}
+ return Promise.race([new Promise(r=>setTimeout(r,3000)),get()]);})();
 const FASTT=['p','pc'];
 /* ラグ対策の通信（2026-12-19）。相手も同じ作りの時だけ使い、古い版の相手とは今までどおりに話す
    ・遅れの測り（ping/pong）は速い通り道で送る。返事に相手の時計の時刻を付け、2台の時計の差も出す
@@ -2801,7 +2811,8 @@ function nxNp(o,np,m){if(window.NXFIX===false)return np;np.ag=m.el!=null?m.el:(N
    受けた側は打球の番号で1回だけ使う */
 function nxExp(m,t){const n=NET;if(!n||!n.ok||n.stub||n.multi||!n.judge||!n.nx||!n.px||!n.px.nx||window.__RP)return;
  const c=Object.assign({},m,{t});n.send(c);setTimeout(()=>{try{if(NET===n&&n.ok)n.send(Object.assign({},c));}catch(e){}},45);}
-function mkNet(host,code,hk){hk=hk||{};const n={t0:Date.now(),host,code,conn:null,conns:[],peer:null,ok:false,lat:0.05,nx:nxMode()?NXV:0,px:mkPx(),fq:{},multi:false,seat:0,roster:[null,null,null,null],human:[1,0,0,0],
+function mkNet(host,code,hk){hk=hk||{};try{window.ssIceChk&&ssIceChk();}catch(e){}   // 中継の一時パスが無い・古い時は、対戦をつなぐ前にも取り直しを始める
+ const n={t0:Date.now(),host,code,conn:null,conns:[],peer:null,ok:false,lat:0.05,nx:nxMode()?NXV:0,px:mkPx(),fq:{},multi:false,seat:0,roster:[null,null,null,null],human:[1,0,0,0],
   send(m,ex){if(!n.ok)return;
    if(poseBatch&&poseBatch.net===n&&poseBatch.p&&!FASTT.includes(m.t))flushPoses();
    if(n.multi&&m.fs==null)m.fs=n.seat;const fa=FASTT.includes(m.t),xp=m.t==='hx'||m.t==='px';if(n.nx&&m.ts==null&&NXTS.includes(m.t))m.ts=nxNow();if(fa&&m.k==null)m.k=++n.k;
@@ -3289,7 +3300,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/25st6';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26b';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7760,7 +7771,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='law'){modal(LAW(),500);return;}
   if(k==='odds'){const nm=(GEARK.find(x=>x[0]===gk)||[])[1]||'',CL={N:'#e4dcff',R:'#7fe3ff',SR:'#ffe066'},pc=v=>(Math.round(v*1000)/1000)+'%';   // アイテムごとの確率は、引く処理と同じ一覧から計算する（中身が増えても自動で合う）
    const rows=GA_ODDS.map(([r,p])=>{const L=gaPool(gk,r);if(!L.length)return '';return '<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;word-break:break-all;opacity:.9">'+L.map(x=>x.n).join('、')+'</div>';}).join('');
-   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガット・衣装のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
+   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガットのガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
     '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連の10回目だけは、それまでにレア以上が出ていなければレアになります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}

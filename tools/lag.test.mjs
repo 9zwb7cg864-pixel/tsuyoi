@@ -103,7 +103,7 @@ function netCtx(opt = {}) {
   const ctx = {
     THREE, clock: 1000, PCFG: {}, PREFIX: '', Peer: FakePeer, cpuLv: () => 0, rx: [], starts: 0,
     $: () => ({textContent: ''}), PRF: {name: 'me'}, ngSafe: s => s, phase: 'rally', T: 0,
-    B: {}, P: Array.from({length: 4}, () => ({x: 0, z: 3, side: 1})), setTimeout: (f) => { ctx.timers.push(f); }, timers: [],
+    B: {}, P: Array.from({length: 4}, () => ({x: 0, z: 3, side: 1})), setTimeout: (f) => { ctx.timers.push(f); }, clearTimeout: () => {}, timers: [],
     poseBatch: null, flushPoses() {}
   };
   ctx.performance = {now: () => ctx.clock};
@@ -381,4 +381,58 @@ test('部屋を作った側：bind が false を返したら、その部屋を�
   const m2 = new FakeConn('guest'); p2.emit('connection', m2); m2.emit('open');
   assert.equal(c2.starts, 1);
   assert.equal(m2.sent.find(m => m.t === 'start').nx, 1);
+});
+
+test('中継の一時パス：取れない時は開いている間に取り直す。取れていても20時間たったら取り直し、前のパスと入れかえる', async () => {
+  let now = 1_000_000;
+  const timers = [], calls = [];
+  let reply = null;   // 次の turn の返事（null＝失敗、'hang'＝返事が来ない）
+  const ctx = {
+    PCFG: {config: {iceServers: [{urls: 'stun:a'}, {urls: 'stun:b'}]}},
+    location: {search: '', hostname: 'sausagesmash.com'},
+    Date: {now: () => now},
+    Math, Promise, Array,
+    AbortController,
+    setTimeout: (f, ms) => { const t = {f, at: now + ms}; timers.push(t); return t; },
+    clearTimeout: t => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); },
+    setInterval: () => 0,
+    document: {hidden: false, addEventListener() {}},
+    fetch: (url, opt) => {
+      calls.push(url); const r = reply;
+      if (r === 'hang') return new Promise((ok, ng) => opt.signal.addEventListener('abort', () => ng(new Error('abort'))));
+      return r ? Promise.resolve({json: () => Promise.resolve(r)}) : Promise.reject(new Error('net'));
+    }
+  };
+  ctx.window = ctx;
+  const flush = async () => { for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r)); };
+  const tick = async ms => { now += ms; for (const t of timers.filter(t => t.at <= now)) { ctx.clearTimeout(t); t.f(); } await flush(); };
+  runInNewContext(section('window.ssIce=(()=>', '\nconst FASTT='), ctx);
+  // 起動の時に1回。失敗（サーバーが落ちている）
+  await flush();
+  assert.equal(calls.length, 1); assert.equal(ctx.ssIceOK, undefined);
+  // 20秒たつまでは取り直さない。20秒たったら取り直す
+  await tick(10000); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 1);
+  await tick(10001); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 2);
+  // また失敗：次は40秒後
+  await tick(30000); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 2);
+  reply = {ice: [{urls: 'turn:x1', username: 'u1'}]};
+  await tick(10001); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 3);
+  assert.equal(ctx.ssIceOK, 1);
+  assert.deepEqual(ctx.PCFG.config.iceServers.map(x => x.urls), ['stun:a', 'stun:b', 'turn:x1']);
+  // 取れている間は取り直さない。20時間たったら取り直して入れかえる（足し続けない）
+  await tick(3600e3); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 3);
+  reply = {ice: [{urls: 'turn:x2', username: 'u2'}], nx: 0};
+  await tick(20 * 3600e3); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 4);
+  assert.deepEqual(ctx.PCFG.config.iceServers.map(x => x.urls), ['stun:a', 'stun:b', 'turn:x2']);
+  assert.equal(ctx.SS_NXOFF, 1);   // 止める入口（nx:0）は今までどおり
+  // 取り直しが失敗しても、前のパスは残したまま、少しあけて取り直す
+  reply = 'hang';
+  await tick(21 * 3600e3); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 5);
+  ctx.ssIceChk(); await flush(); assert.equal(calls.length, 5);   // 返事を待っている間は重ねて頼まない
+  await tick(10001);   // 10秒で打ち切る
+  assert.deepEqual(ctx.PCFG.config.iceServers.map(x => x.urls), ['stun:a', 'stun:b', 'turn:x2']);
+  reply = {ice: [{urls: 'turn:x3'}]};
+  ctx.ssIceChk(); await flush(); assert.equal(calls.length, 5);
+  await tick(20001); ctx.ssIceChk(); await flush(); assert.equal(calls.length, 6);
+  assert.deepEqual(ctx.PCFG.config.iceServers.map(x => x.urls), ['stun:a', 'stun:b', 'turn:x3']);
 });
