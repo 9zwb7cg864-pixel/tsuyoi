@@ -192,9 +192,9 @@ test("不足した商品だけを再取得して先に届いた値段も残す",
     return { products: ids.filter(id => requests.length > 1 || !id.endsWith("bp960")).map(id => ({ id, price: "¥960" })) };
   };
   await f.advance(16000);
-  assert.equal(requests[0].length, 6);
+  assert.equal(requests[0].length, 7);
   assert.deepEqual(requests[1], ["com.sausagesmash.game.bp960"]);
-  assert.equal(Object.keys(f.ctx.__iapP).length, 6);
+  assert.equal(Object.keys(f.ctx.__iapP).length, 7);
 });
 
 test("特典を受け取った後に古い srack が返っても本数と次の購入を戻さない", async () => {

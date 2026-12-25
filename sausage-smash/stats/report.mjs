@@ -149,7 +149,7 @@ export function build(data,periods,grain="日"){
   });
   tabs.商品別= [...sales.periods.slice(0,2),{products:sales.products||{},amount:sales.total?.amount}].flatMap((s,i)=>Object.entries(s.products).map(([k,p])=>{
     const [code,price]=k.split("/");
-    return {期間:["対象","比較","累計"][i],商品:code==="pass"?"月パス":code==="bp960"?"バトルパス":p.gems/p.count+"ジェム",価格:+price,
+    return {期間:["対象","比較","累計"][i],商品:code==="pass"?"月パス":code==="bp960"?"バトルパス":code==="st480"?"はじめてパック":p.gems/p.count+"ジェム",価格:+price,
       個数:p.count,購入人数:p.payers,"複数購入率%":pct(p.repeat,p.payers),売上:p.amount,"構成比%":pct(p.amount,s.amount),初回課金者:p.newPay};
   }));
   tabs.商品日別=sales.periods.slice(0,2).flatMap((p,i)=>Object.entries(p.byDay).flatMap(([日付,v])=>Object.entries(v).map(([商品,売上])=>({期間:i?"比較":"対象",日付,商品,売上}))));
