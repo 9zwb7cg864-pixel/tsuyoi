@@ -3704,7 +3704,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26ny8（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26ny9（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7274,7 +7274,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    xmRender();
   }finally{xmBusy=false;}
  }
- /* ===== お正月イベント「おみくじ」（2027/1/1〜1/14）。抽選・支払い・回数はサーバー（action "nyga"、W.ny）。端末は結果を見せるだけ ===== */
+ /* ===== お正月イベント「おみくじ」（公開したらすぐ始まる〜2027/1/14）。抽選・支払い・回数はサーバー（action "nyga"、W.ny）。端末は結果を見せるだけ ===== */
  const nyO=()=>!!W?.ny?.active;
  const NYF={dd:['大大吉','#ff2fa0'],dai:['大吉','#ff4d5e'],chu:['中吉','#ff9f2e'],kichi:['吉','#ffd23f'],sho:['小吉','#7fd6ff'],sue:['末吉','#c9bff0']};
  const nyCos=k=>(window.COSD||[]).find(x=>x&&x.k===k),nyCh=k=>CH.find(c=>k.startsWith(c.k+'_'))||{n:'ソーセージ',k:'sausage'};
@@ -7348,7 +7348,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(x&&x!==nySeen){nySeen=x;clearTimeout(nyT);const to=x.active?x.next:x.now<x.start?x.start:0;if(to>x.now)nyT=setTimeout(()=>{if(!document.hidden)refresh().then(()=>{if($('vNy')?.classList.contains('on'))nyRender();});},Math.min(86400000,(to-x.now)*1000+500));}
   let b=$('nyHome');if(!x?.active||$('xmHome')){b?.remove();return;}
   if(!b){b=document.createElement('button');b.id='nyHome';b.className='up ua tp';b.onclick=e=>{e.stopPropagation();nyOpen();};H.append(b);}
-  const h='<img alt="" src="ui/cos_'+x.big+'_big.webp?v=2"><i></i><b class="uo2">お正月おみくじ<small>'+(x.free?'今日の無料が引けます':'1/1 – 1/14')+'</small></b>'+(x.free||x.fuda?'<em class="uo1">'+((x.free?1:0)+x.fuda)+'</em>':'');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}}
+  const h='<img alt="" src="ui/cos_'+x.big+'_big.webp?v=2"><i></i><b class="uo2">お正月おみくじ<small>'+(x.free?'今日の無料が引けます':'〜 1/14')+'</small></b>'+(x.free||x.fuda?'<em class="uo1">'+((x.free?1:0)+x.fuda)+'</em>':'');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}}
  function mountHome(){const H=$('vH');if(!H)return false;if($('uGem'))return true;if(!$('uEn'))return false;
   const e=document.createElement('div');e.id='uGem';e.className='up ua ud uc tp';e.style.cssText='top:10px;height:40px;padding:0 12px 0 9px;gap:6px;border-radius:20px;font-size:19px';
   e.innerHTML=gemI(20)+'<span class="uo2" id="uGemN">0</span><span class="up uy uc" style="width:22px;height:22px;border-radius:50%;border-width:2.5px;font-size:16px;color:'+INK+';box-shadow:none;margin-right:-6px">+</span>';
