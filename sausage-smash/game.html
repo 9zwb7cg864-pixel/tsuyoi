@@ -3704,7 +3704,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26ny9（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26ny10（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7275,7 +7275,11 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   }finally{xmBusy=false;}
  }
  /* ===== お正月イベント「おみくじ」（公開したらすぐ始まる〜2027/1/14）。抽選・支払い・回数はサーバー（action "nyga"、W.ny）。端末は結果を見せるだけ ===== */
- const nyO=()=>!!W?.ny?.active;
+ /* 演出の試し見：?nydemo を付けて、本番以外の置き場で開いた時だけ。サーバーに送らず、結果を順番に見せる（1回＝末吉→大吉→大大吉） */
+ const NYD=/[?&]nydemo/.test(location.search)&&!/(^|\.)sausagesmash\.com$/.test(location.hostname)?{"active":true,"now":1798300800,"start":1798210800,"end":1799938800,"free":1,"fuda":0,"kob":0,"kn":0,"kd":40,"win":3,"lose":1,"shop":[["fuda",10,1,2,2],["coin",10,300,3,3],["gtk",20,1,1,1],["title",50,1,1,0],["rk",200,1,1,0]],"tt":0,"hn":0,"p":0,"top":70,"p2":0,"top2":120,"big":"sausage_montsuki","cost":40,"odds":[["dd",0.5,"cos",1],["dai",1.5,"cos",1],["chu",8,"gem",20],["kichi",20,"gtk",1],["sho",30,"coin",200],["sue",40,"coin",100]],"full":["gem",120],"cos":["sausage_montsuki","chorizo_shishimai","frank_daikoku","wiener_hitsuji"],"next":1798383600}:null;let nyDn=0;
+ const nyDG=n=>{const s=['sue','coin',100],h=['sho','coin',200],k=['kichi','gtk',1];return n>1?[s,h,k,s,h,['dai','cos','frank_daikoku'],s,['chu','gem',20],h,k]:[[s,['dai','cos','chorizo_shishimai'],['dd','cos','sausage_montsuki']][nyDn++%3]];};
+ if(NYD){document.head.insertAdjacentHTML('beforeend','<style>#lbD{display:none!important}</style>');const v=setInterval(()=>{if(W&&$('u2s')&&$('uGem')){clearInterval(v);setTimeout(()=>nyOpen(),800);}},300);}
+ const nyO=()=>{if(NYD&&W){W.ny=NYD;W.gem=9999;}return !!W?.ny?.active;};
  const NYF={dd:['大大吉','#ff2fa0'],dai:['大吉','#ff4d5e'],chu:['中吉','#ff9f2e'],kichi:['吉','#ffd23f'],sho:['小吉','#7fd6ff'],sue:['末吉','#c9bff0']};
  const nyCos=k=>(window.COSD||[]).find(x=>x&&x.k===k),nyCh=k=>CH.find(c=>k.startsWith(c.k+'_'))||{n:'ソーセージ',k:'sausage'};
  const nyImg=(k,h)=>{const x=nyCos(k);return '<img alt="" src="ui/'+(x?'cos_'+k+'_big':'ch_'+nyCh(k).k)+'.webp?v=1" style="height:'+h+'px;max-width:100%;object-fit:contain;border-radius:12px">';};
@@ -7283,7 +7287,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const nyNm=(kind,c)=>kind==='cos'?(nyCos(c)?nyCos(c).n:nyCh(c).n+'のお正月スキン'):kind==='gem'?'ジェム '+c+'個':kind==='gtk'?'ギアガチャ券 '+c+'枚':'コイン '+c+'枚';
  const nyLock=k=>{const c=nyCh(k).k;return c!=='sausage'&&!(W?.chars||[]).includes(c);};   // まだ仲間にしていないキャラの晴れ着
  let nyBusy=false;
- function nyRender(){const V=$('vNy'),x=W?.ny;if(!V)return;if(!x?.active){if(V.classList.contains('on'))u2Show('H');return;}
+ function nyRender(){nyO();const V=$('vNy'),x=W?.ny;if(!V)return;if(!x?.active){if(V.classList.contains('on'))u2Show('H');return;}
   const own=new Set(W.cos||[]),g=W.gem|0,left=Math.max(1,x.top-x.p),l2=Math.max(1,x.top2-x.p2),big=own.has(x.big),dl=Math.max(1,Math.ceil((x.end-x.now)/86400)),keep=V.querySelector('.nyO'),fd=x.fuda|0;
   const img=k=>'<img alt="" src="ui/cos_'+k+'_big.webp?v=2">',fu='<img alt="" src="ui/ny_fuda.webp?v=1">',tag=f=>'<b class="nyF" style="background:'+NYF[f][1]+'">'+NYF[f][0]+'</b>';
   const gb=(n,t)=>'<div role="button" class="nyLq g tp" data-pull="gem:'+n+'"><div><div>'+t+'</div><div style="font-size:12px">'+gemI(13)+x.cost*n+'</div></div></div>';
@@ -7332,7 +7336,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   const out=()=>{if(st)return;st=1;clearTimeout(tm);clearInterval(o.iv);const t=o.querySelector('.tb');if(t)t.classList.add('o');nySnd('lx_tap',.8);tm=setTimeout(res,620);};
   o.onclick=e=>{e.stopPropagation();st?res():out();};
   tm=setTimeout(out,Math.max(0,950-(performance.now()-o.t0)));}
- async function nyPull(pay,n){if(nyBusy||!nyO())return;const x=W.ny;if(pay==='gem'&&(W.gem|0)<x.cost*n){spNoGem(x.cost*n,()=>{});return;}
+ async function nyPull(pay,n){if(nyBusy||!nyO())return;const x=W.ny;if(NYD){nyBusy=true;const o=nyShake();setTimeout(()=>{nyBusy=false;nyShow(nyDG(n),o);},300);return;}if(pay==='gem'&&(W.gem|0)<x.cost*n){spNoGem(x.cost*n,()=>{});return;}
   nyBusy=true;const account=A,V=$('vNy'),o=nyShake();let shown=0;V.classList.add('busy');const q={pay,n,rq:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
   try{let j=await call('nyga',q);if(j.err==='net'||j._s>=500)j=await call('nyga',q);
    if(!sameAccount(account))return;
