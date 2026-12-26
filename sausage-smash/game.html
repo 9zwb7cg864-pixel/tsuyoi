@@ -1815,7 +1815,7 @@ function bdPop(i,src,kind){if(fxOff(i))return;const pl=P[i],T_=TOP_[src];if(!pl|
 function bdUI(){const el=document.getElementById('bdHud');if(!el)return;for(let k=0;k<2;k++){const pl=P[k],r=el.children[k];if(!r)continue;r.style.display=pl&&pl.bld&&pl.bld.t&&pl.bld.t.some(Boolean)?'':'none';const n=pl?pl.stk||0:0;
   r.innerHTML=Array.from({length:BDC.stockMax},(_,j)=>'<i class="'+(j<n?'on':'')+'"></i>').join('');}}
 
-function resetPl(pl){pl.netPos=null;pl.wfT=0;pl.missCD=0;pl.bx=0;pl.bz=pl.side*3.5;pl.bx0=0;pl.bz0=pl.side*3.5;pl.retAt=0;pl.loc='base';pl.corner=null;pl.want=null;pl.lock=0;pl.sw=null;pl.plan=null;pl.hitDone=false;pl.prepK=0;pl.free=false;pl.loco=true;locoInit(pl);pl.pendT=0;pl.accK=1;pl.accT=0;pl.M=null;pl.bl=null;pl.goal=null;pl.pend=null;pl.lastP=null;setM(pl,'st_kamae',1,1);pl.x=pl.bx;pl.z=pl.bz;}
+function resetPl(pl){pl.netPos=null;pl.acL=null;pl.wfT=0;pl.missCD=0;pl.bx=0;pl.bz=pl.side*3.5;pl.bx0=0;pl.bz0=pl.side*3.5;pl.retAt=0;pl.loc='base';pl.corner=null;pl.want=null;pl.lock=0;pl.sw=null;pl.plan=null;pl.hitDone=false;pl.prepK=0;pl.free=false;pl.loco=true;locoInit(pl);pl.pendT=0;pl.accK=1;pl.accT=0;pl.M=null;pl.bl=null;pl.goal=null;pl.pend=null;pl.lastP=null;setM(pl,'st_kamae',1,1);pl.x=pl.bx;pl.z=pl.bz;}
 function toBase(pl){pl.loc='base';pl.corner=null;const w=pl.want;pl.want=null;if(w)goTo(pl,w);else setM(pl,'st_kamae',1,1);}
 function goBack(pl,rate){if(pl.loc==='base'||pl.loc==='back')return;const md=MODORI[pl.corner],atEnd=pl.ms.t>=pl.ms.m.T-1e-3;pl.loc='back';if(md&&atEnd&&!rate)setM(pl,md,1,1.35);else{const t=pl.ms.t;setM(pl,pl.corner,-1,rate||1.5);pl.ms.t=t;}}
 function goTo(pl,id){if(pl.loc==='base'){pl.loc='going';pl.corner=id;pl.want=null;setM(pl,id,1,MR);}else if(pl.loc==='back'){pl.want=id;}else if(pl.corner!==id){pl.want=id;goBack(pl,2.1);}}
@@ -3125,14 +3125,14 @@ function acceptShot(m){
    ・相手から最後に届いた位置（遅れの分だけ進めた所）から、届く距離（AC_R＋遅れの間に動ける分）の中か */
 const AC_NET=0.1,AC_R=3.2;
 function acWho(m){const o=P[1],p=flp(m.p);if(!o)return false;if(p.z*o.side<AC_NET)return false;
- const np=o.acL;if(!np||T-np.at>1.5)return true;const a=Math.min(0.4,(np.ag||0)+Math.max(0,T-(np.at||T))),x=np.x+(np.vx||0)*Math.min(a,0.2),z=np.z+(np.vz||0)*Math.min(a,0.2);
- return Math.hypot(p.x-x,p.z-z)<=AC_R+VMAX*a*0.5;}
+ const np=o.acL;if(!np||T-np.at>1.5)return true;const a=(np.ag||0)+Math.max(0,T-(np.at||T)),x=np.x+(np.vx||0)*Math.min(a,0.2),z=np.z+(np.vz||0)*Math.min(a,0.2);
+ return Math.hypot(p.x-x,p.z-z)<=AC_R+VMAX*1.1*a;}
 /* 2026-12-26：相手の位置の知らせで、走れる速さを超える飛びは入れない（改造した端末なら一瞬でどこへでも動けた）。
    ラリー中の1対1だけ。間の時間は、送った側の時刻の差（無ければ届いた間隔）と、届いた間隔＋0.35秒の小さい方 */
 function acPos(o,np,m){if(window.ACFIX===false)return np;const q=o.acL;
- if(!(NET&&NET.multi)&&q&&phase==='rally'&&B.live){const dr=Math.max(0,T-q.at),ds=m.ts!=null&&q.ts!=null?Math.max(0,(m.ts-q.ts)/1000):dr,dt=Math.min(ds,dr+0.35),lim=VMAX*1.4*dt+1,dx=np.x-q.x,dz=np.z-q.z,d=Math.hypot(dx,dz);
+ if(!(NET&&NET.multi)&&q&&phase==='rally'&&B.live){const dr=Math.max(0,T-q.at),ds=m.tl!=null&&q.tl!=null?Math.max(0,(m.tl-q.tl)/1000):dr,dt=Math.min(ds,dr+0.35),lim=VMAX*1.4*dt+1,dx=np.x-q.x,dz=np.z-q.z,d=Math.hypot(dx,dz);
   if(d>lim){const k=lim/d;np.x=q.x+dx*k;np.z=q.z+dz*k;np.vx=0;np.vz=0;}}
- o.acL={x:np.x,z:np.z,vx:np.vx,vz:np.vz,at:T,ts:m.ts,ag:np.ag||0};return np;}
+ o.acL={x:np.x,z:np.z,vx:np.vx,vz:np.vz,at:T,tl:m.tl,ag:np.ag||0};return np;}
 /* 2026-12-21：4人の部屋（ダブルス）で届いた打球を確かめる。前は何も確かめず、サーブ待ちの間に届いたスマッシュも、
    通り道から離れた所（届かない所）からの打球も、そのまま受けていた（改造した端末なら、サーブの代わりにいきなりスマッシュを打てた）。
    ・サーブ（long/short）は、サーブ待ちの間に、サーブ番の人からだけ、本物のサーブの形のものだけ
