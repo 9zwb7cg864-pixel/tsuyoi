@@ -240,8 +240,9 @@ body.menu .stb,body.menu #fps{display:none}
 #vNy.on{display:block}#vNy{background:radial-gradient(circle at 50% 30%,#a8203a,#5a0c22 75%)}#vNy.busy .nyR{opacity:.55;pointer-events:none}
 #vNy .nyW{position:absolute;left:50%;transform:translateX(-50%);top:66px;bottom:12px;width:820px;max-width:calc(100% - 2*max(14px,var(--sal)));display:flex;gap:18px;align-items:stretch}
 #vNy .nyL{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}#vNy .nyR{width:236px;flex:none;display:flex;flex-direction:column;gap:12px;justify-content:center}
-#vNy .nyC{display:flex;gap:8px;margin:6px 0 10px;justify-content:center;width:100%}#vNy .nyC>.up{flex:1;max-width:126px;min-width:0;height:126px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px;overflow:hidden}
-#vNy .nyP{width:100%;max-width:528px;padding:8px 14px 10px;border-radius:14px}
+#vNy .nyC{display:flex;gap:8px;margin:6px 0 10px;justify-content:center;width:100%}#vNy .nyC>.up{flex:1;max-width:126px;min-width:0;height:126px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px;overflow:hidden}
+#vNy .nyPs{display:flex;gap:8px;width:100%;max-width:528px}#vNy .nyP{flex:1;min-width:0;padding:7px 11px 9px;border-radius:14px}
+#vNy .nyC>.up{overflow:visible}#vNy .nyF{position:absolute;top:-9px;left:-5px;padding:1px 8px;border:2px solid #170a2e;border-radius:9px;font-size:12px;color:#fff;-webkit-text-stroke:3px #170a2e;paint-order:stroke fill;z-index:1}#vNy .nyC small{font-size:9px}
 .nySlip{background:linear-gradient(180deg,#fffaf0,#ffe9c9);border:4px solid #c22b3c;border-radius:12px;width:190px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#170a2e;animation:nyIn .35s cubic-bezier(.2,1.5,.5,1)}.nySlip b{font-size:42px;line-height:1.1;-webkit-text-stroke:5px #170a2e;paint-order:stroke fill}.nySlip span{font-size:15px;text-align:center}
 .nyTen{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;width:100%;margin-top:8px}.nySlip.s{width:auto;border-width:3px;padding:5px 3px 6px;gap:3px;min-width:0}.nySlip.s b{font-size:18px;-webkit-text-stroke-width:3px}.nySlip.s span{font-size:10px;line-height:12px}
 @keyframes nyIn{from{transform:translateY(-26px) scale(.7);opacity:0}}
@@ -2769,7 +2770,17 @@ const PREFIX='tsuyoi-badminton-b'+BALV+'-';let NET=null;const flp=o=>({x:-o.x,y:
    ・遅れは1秒ごとに測り、ならして使う */
 const PCFG={debug:0,host:'bocch.9zwb7cg864.workers.dev',port:443,path:'/ss-v1-peer/',secure:true,pingInterval:10000,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],sdpSemantics:'unified-plan'}};/* 中継（TURN）の一時パスをサーバーから受け取って足す。直接つながらない回線どうしでも、これで中継してつながる */
 window.ssIce=(()=>{let u='https://bocch.9zwb7cg864.workers.dev/ss-v1-acct/';const q=location.search.match(/[?&]acct=([^&]+)/);if(q&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname))u=decodeURIComponent(q[1]);
- const t=new Promise(r=>setTimeout(r,3000));return Promise.race([t,fetch(u+'turn',{method:'POST',body:'{}'}).then(r=>r.json()).then(j=>{if(j&&j.nx===0)window.SS_NXOFF=1;if(j&&Array.isArray(j.ice)&&j.ice.length){PCFG.config.iceServers=PCFG.config.iceServers.concat(j.ice);window.ssIceOK=1;}}).catch(()=>{})]);})();
+ /* 12/25：前は起動の時の1回だけで、取れないと（サーバーが重い・落ちている時）開き直すまで中継なしのままだった（12/25 の障害の後、つなぐ記録の半分以上が中継なし。
+    中継なしの人は、つなぐ時の時間切れが約1.6倍）。取れなかった時は開いている間に取り直す（20秒→40秒→…最大5分おき）。取れていても20時間たったら取り直す
+    （パスの期限は24時間。アプリは何日も開いたままのことがある）。取り直した時は前の一時パスと入れかえる（足し続けない） */
+ const B0=PCFG.config.iceServers.slice();let busy=null,tries=0,next=0;
+ const get=()=>{if(busy)return busy;const ac=typeof AbortController==='function'?new AbortController():null,tm=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}},10000);
+  busy=fetch(u+'turn',{method:'POST',body:'{}',signal:ac?ac.signal:undefined}).then(r=>r.json()).then(j=>{if(j&&j.nx===0)window.SS_NXOFF=1;
+   if(!(j&&Array.isArray(j.ice)&&j.ice.length))throw 0;PCFG.config.iceServers=B0.concat(j.ice);window.ssIceOK=1;window.ssIceAt=Date.now();tries=0;next=0;})
+   .catch(()=>{tries++;next=Date.now()+Math.min(300000,20000*Math.pow(2,tries-1));}).then(()=>{clearTimeout(tm);busy=null;});return busy;};
+ window.ssIceChk=()=>{try{const now=Date.now();if(busy||now<next)return;if(!window.ssIceOK||now-(window.ssIceAt||0)>72e6)get();}catch(e){}};
+ setInterval(window.ssIceChk,30000);try{document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.ssIceChk();});}catch(e){}
+ return Promise.race([new Promise(r=>setTimeout(r,3000)),get()]);})();
 const FASTT=['p','pc'];
 /* ラグ対策の通信（2026-12-19）。相手も同じ作りの時だけ使い、古い版の相手とは今までどおりに話す
    ・遅れの測り（ping/pong）は速い通り道で送る。返事に相手の時計の時刻を付け、2台の時計の差も出す
@@ -2811,7 +2822,8 @@ function nxNp(o,np,m){if(window.NXFIX===false)return np;np.ag=m.el!=null?m.el:(N
    受けた側は打球の番号で1回だけ使う */
 function nxExp(m,t){const n=NET;if(!n||!n.ok||n.stub||n.multi||!n.judge||!n.nx||!n.px||!n.px.nx||window.__RP)return;
  const c=Object.assign({},m,{t});n.send(c);setTimeout(()=>{try{if(NET===n&&n.ok)n.send(Object.assign({},c));}catch(e){}},45);}
-function mkNet(host,code,hk){hk=hk||{};const n={t0:Date.now(),host,code,conn:null,conns:[],peer:null,ok:false,lat:0.05,nx:nxMode()?NXV:0,px:mkPx(),fq:{},multi:false,seat:0,roster:[null,null,null,null],human:[1,0,0,0],
+function mkNet(host,code,hk){hk=hk||{};try{window.ssIceChk&&ssIceChk();}catch(e){}   // 中継の一時パスが無い・古い時は、対戦をつなぐ前にも取り直しを始める
+ const n={t0:Date.now(),host,code,conn:null,conns:[],peer:null,ok:false,lat:0.05,nx:nxMode()?NXV:0,px:mkPx(),fq:{},multi:false,seat:0,roster:[null,null,null,null],human:[1,0,0,0],
   send(m,ex){if(!n.ok)return;
    if(poseBatch&&poseBatch.net===n&&poseBatch.p&&!FASTT.includes(m.t))flushPoses();
    if(n.multi&&m.fs==null)m.fs=n.seat;const fa=FASTT.includes(m.t),xp=m.t==='hx'||m.t==='px';if(n.nx&&m.ts==null&&NXTS.includes(m.t))m.ts=nxNow();if(fa&&m.k==null)m.k=++n.k;
@@ -3299,7 +3311,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/25ny1（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26ny2（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6865,29 +6877,30 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  }
  /* ===== お正月イベント「おみくじ」（2027/1/1〜1/14）。抽選・支払い・回数はサーバー（action "nyga"、W.ny）。端末は結果を見せるだけ ===== */
  const nyO=()=>!!W?.ny?.active;
- const NYF={dai:['大吉','#ff4d5e'],chu:['中吉','#ff9f2e'],kichi:['吉','#ffd23f'],sho:['小吉','#7fd6ff'],sue:['末吉','#c9bff0']};
+ const NYF={dd:['大大吉','#ff2fa0'],dai:['大吉','#ff4d5e'],chu:['中吉','#ff9f2e'],kichi:['吉','#ffd23f'],sho:['小吉','#7fd6ff'],sue:['末吉','#c9bff0']};
  const nyCos=k=>(window.COSD||[]).find(x=>x&&x.k===k),nyCh=k=>CH.find(c=>k.startsWith(c.k+'_'))||{n:'ソーセージ',k:'sausage'};
  const nyImg=(k,h)=>{const x=nyCos(k);return '<img alt="" src="ui/'+(x?'cos_'+k+'_big':k.startsWith('sausage')?'cos_sausage_santa_big':'ch_'+nyCh(k).k)+'.webp?v=1" style="height:'+h+'px;max-width:100%;object-fit:contain;border-radius:12px">';};
  const nyIt=(kind,c,z)=>kind==='cos'?nyImg(c,z*1.5):kind==='gem'?gemI(z):kind==='gtk'?'<img alt="" src="ui/ic3_ticket.webp?v=1" style="height:'+z+'px">':'<img alt="" src="ui/lb_coin'+(c>=200?2:1)+'.webp?v=1" style="height:'+z+'px">';
  const nyNm=(kind,c)=>kind==='cos'?(nyCos(c)?nyCos(c).n:nyCh(c).n+'の晴れ着'):kind==='gem'?'ジェム '+c+'個':kind==='gtk'?'ギアガチャ券 '+c+'枚':'コイン '+c+'枚';
+ const nyLock=k=>{const c=nyCh(k).k;return c!=='sausage'&&!(W?.chars||[]).includes(c);};   // まだ仲間にしていないキャラの晴れ着
  let nyBusy=false;
  function nyRender(){const V=$('vNy'),x=W?.ny;if(!V)return;if(!x?.active){if(V.classList.contains('on'))u2Show('H');return;}
-  const own=new Set(W.cos||[]),g=W.gem|0,left=Math.max(1,x.top-x.p),dl=Math.max(1,Math.ceil((x.end-x.now)/86400));
+  const own=new Set(W.cos||[]),g=W.gem|0,left=Math.max(1,x.top-x.p),l2=Math.max(1,x.top2-x.p2),big=own.has(x.big),dl=Math.max(1,Math.ceil((x.end-x.now)/86400));
   const b=(p,n,cls,t,sub,off)=>'<div role="button" class="up '+(off?'ugy':cls)+' uc tp" data-pull="'+(off?'':p+':'+n)+'" style="width:100%;height:46px;flex-direction:column;line-height:1.1'+(cls==='uy'&&!off?';color:'+INK:'')+'"><span class="'+(cls==='uy'&&!off?'':'uo2')+'" style="font-size:16px">'+t+'</span>'+(sub?'<span class="'+(cls==='uy'&&!off?'':'uo1')+'" style="font-size:11px">'+sub+'</span>':'')+'</div>';
   V.innerHTML='<div role="button" class="up ua ug ub uc tp uL" data-back style="top:10px;width:92px;height:40px;font-size:16px"><span class="uo2">◀ もどる</span></div>'+
    '<div class="ua umid uo3" style="top:8px;font-size:27px;color:#ffe066;pointer-events:none;white-space:nowrap">お正月おみくじ</div><div class="ua umid uo1" style="top:42px;font-size:12px;pointer-events:none;white-space:nowrap">1月14日まで・あと'+dl+'日</div>'+
    '<div class="up ua ud uc uR" style="top:10px;height:40px;padding:0 14px 0 9px;gap:7px;border-radius:20px;font-size:19px">'+gemI(19)+'<span class="uo2">'+g.toLocaleString()+'</span></div>'+
-   '<div class="nyW"><div class="nyL"><div class="uo2" style="font-size:15px">大吉で出る晴れ着</div><div class="nyC">'+x.cos.map(k=>'<div class="up '+(own.has(k)?'uy':'ug')+'">'+nyImg(k,86)+'<div class="'+(own.has(k)?'':'uo1')+'" style="font-size:11px;white-space:nowrap'+(own.has(k)?';color:'+INK:'')+'">'+(own.has(k)?'持っている':nyCh(k).n)+'</div></div>').join('')+'</div>'+
-   '<div class="up ud nyP"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="uo2" style="font-size:16px;color:#ffe066;white-space:nowrap">あと'+left+'回で大吉確定</span><span class="uo1" style="font-size:11px">'+x.p+' / '+x.top+'</span></div><div class="ubar b" style="margin-top:5px"><i style="width:'+Math.min(100,x.p/x.top*100)+'%"></i></div></div>'+
+   '<div class="nyW"><div class="nyL"><div class="uo2" style="font-size:15px">大大吉・大吉で出る晴れ着</div><div class="nyC">'+x.cos.map(k=>{const f=k===x.big?'dd':'dai',lk=!own.has(k)&&nyLock(k);return '<div class="up '+(own.has(k)?'uy':f==='dd'?'uk':'ug')+'"><b class="nyF" style="background:'+NYF[f][1]+'">'+NYF[f][0]+'</b>'+nyImg(k,74)+'<div class="'+(own.has(k)?'':'uo1')+'" style="font-size:11px;white-space:nowrap'+(own.has(k)?';color:'+INK:'')+'">'+(own.has(k)?'持っている':nyCh(k).n)+(lk?'<small style="display:block;line-height:10px">まだ仲間にいない</small>':'')+'</div></div>';}).join('')+'</div>'+
+   '<div class="nyPs">'+[['大吉',left,x.p,x.top,'#ffe066'],...(big?[]:[['大大吉',l2,x.p2,x.top2,'#ff9ad3']])].map(([n,l,p,t,c])=>'<div class="up ud nyP"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span class="uo2" style="font-size:14px;color:'+c+';white-space:nowrap">あと'+l+'回で'+n+'確定</span><span class="uo1" style="font-size:10px;white-space:nowrap">'+p+' / '+t+'</span></div><div class="ubar b" style="margin-top:4px"><i style="width:'+Math.min(100,p/t*100)+'%"></i></div></div>').join('')+'</div>'+
    '<div class="uo1 tp" data-odds style="font-size:12px;text-decoration:underline;margin-top:7px">出る割合と決まり</div></div>'+
    '<div class="nyR">'+b('free',1,'uk',x.free?'今日の無料おみくじ':'無料は引きました',x.free?'毎日1回':'また明日',!x.free)+
     b('fuda',1,'ub','札で引く（'+x.fuda+'枚）',x.left?'試合で札をためる　'+x.pts+' / '+x.need:'今日の札は全部もらいました',!(x.fuda>0))+
     b('gem',1,'uy','1回引く　'+gemI(15)+x.cost,'',0)+b('gem',10,'uy','10連で引く　'+gemI(15)+x.cost*10,'',0)+'</div></div>';}
- function nyOdds(){const x=W.ny;modal('<div class="uo3" style="font-size:20px">おみくじの割合と決まり</div><table class="uo1" style="font-size:13px;line-height:20px;width:100%;margin-top:6px">'+x.odds.map(([k,p,kind,c])=>'<tr><td style="color:'+NYF[k][1]+'">'+NYF[k][0]+'</td><td>'+p+'%</td><td>'+(kind==='cos'?'晴れ着（'+x.cos.length+'種類・同じ確率）':nyNm(kind,c))+'</td></tr>').join('')+'</table>'+
-   '<div class="uo1" style="font-size:12px;line-height:17px;white-space:normal;text-align:left;margin-top:6px;width:100%">・大吉が出ないまま'+x.top+'回目は、必ず大吉になります。無料と札の回数も数えます。<br>・大吉は、まだ持っていない晴れ着から選ばれます。全部持っている時はジェム'+x.full[1]+'個になります。<br>・札は、ランダム対戦で勝つと3点、負けると1点たまり、10点で1枚もらえます。1日'+x.day+'枚までです。<br>・1月15日0時に終わります。残った札と回数は使えなくなります。晴れ着は、次のお正月にまた出します。</div><div style="flex:none;margin-top:4px">'+btn('とじる','x','ub',160,36,14)+'</div>',540);}
- function nyShow(got){const top=got.find(g=>g[0]==='dai');
+ function nyOdds(){const x=W.ny;modal('<div class="uo3" style="font-size:20px">おみくじの割合と決まり</div><div style="display:flex;gap:18px;width:100%;margin-top:6px;align-items:flex-start"><table class="uo1" style="font-size:13px;line-height:25px;flex:0 0 262px;white-space:nowrap">'+x.odds.map(([k,p,kind,c])=>'<tr><td style="color:'+NYF[k][1]+'">'+NYF[k][0]+'</td><td>'+p+'%</td><td>'+(k==='dd'?nyCh(x.big).n+'の晴れ着':kind==='cos'?'ほかの晴れ着（'+(x.cos.length-1)+'種類）':nyNm(kind,c))+'</td></tr>').join('')+'</table>'+
+   '<div class="uo1" style="font-size:12px;line-height:17px;white-space:normal;text-align:left;flex:1;min-width:0">・大吉が出ないまま'+x.top+'回目は大吉、大大吉が出ないまま'+x.top2+'回目は大大吉になります。別々に数え、無料と札の回数も入ります。<br>・大吉は、まだ持っていない晴れ着から出ます。仲間にしているキャラの分が先に出ます。仲間にしていないキャラの晴れ着は、そのキャラを仲間にすると着られます。<br>・出る晴れ着を全部持っている時は、ジェム'+x.full[1]+'個になります。大大吉の晴れ着を持っていると、大大吉の確定はなくなります。<br>・札は、ランダム対戦で勝つと3点、負けると1点たまり、10点で1枚もらえます。1日'+x.day+'枚までです。<br>・1月15日0時に終わります。残った札と回数は使えなくなります。晴れ着は、次のお正月にまた出します。</div></div><div style="flex:none;margin-top:4px">'+btn('とじる','x','ub',160,36,14)+'</div>',740);}
+ function nyShow(got){const top=got.find(g=>g[0]==='dd')||got.find(g=>g[0]==='dai');
   const one=g=>'<div class="nySlip"><b style="color:'+NYF[g[0]][1]+'">'+NYF[g[0]][0]+'</b>'+nyIt(g[1],g[2],56)+'<span>'+nyNm(g[1],g[2])+'</span></div>';
-  modal(got.length===1?one(got[0])+btn('とじる','x','ub',180,40,15):'<div class="uo3" style="font-size:20px'+(top?';color:#ff8a95':'')+'">'+(top?'大吉が出ました！':'10連の結果')+'</div><div class="nyTen">'+got.map(g=>'<div class="nySlip s"><b style="color:'+NYF[g[0]][1]+'">'+NYF[g[0]][0]+'</b>'+nyIt(g[1],g[2],g[1]==='cos'?26:34)+'<span>'+nyNm(g[1],g[2])+'</span></div>').join('')+'</div>'+btn('とじる','x','ub',180,40,15),got.length===1?300:560);
+  modal(got.length===1?one(got[0])+btn('とじる','x','ub',180,40,15):'<div class="uo3" style="font-size:20px'+(top?';color:#ff8a95':'')+'">'+(top?NYF[top[0]][0]+'が出ました！':'10連の結果')+'</div><div class="nyTen">'+got.map(g=>'<div class="nySlip s"><b style="color:'+NYF[g[0]][1]+'">'+NYF[g[0]][0]+'</b>'+nyIt(g[1],g[2],g[1]==='cos'?26:34)+'<span>'+nyNm(g[1],g[2])+'</span></div>').join('')+'</div>'+btn('とじる','x','ub',180,40,15),got.length===1?300:560);
   try{if(window.sfx)sfx(top?'win':'point');}catch(e){}}
  async function nyPull(pay,n){if(nyBusy||!nyO())return;const x=W.ny;if(pay==='gem'&&(W.gem|0)<x.cost*n){spNoGem(x.cost*n,()=>{});return;}
   nyBusy=true;const account=A,V=$('vNy');V.classList.add('busy');const q={pay,n,rq:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
@@ -7813,7 +7826,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='law'){modal(LAW(),500);return;}
   if(k==='odds'){const nm=(GEARK.find(x=>x[0]===gk)||[])[1]||'',CL={N:'#e4dcff',R:'#7fe3ff',SR:'#ffe066'},pc=v=>(Math.round(v*1000)/1000)+'%';   // アイテムごとの確率は、引く処理と同じ一覧から計算する（中身が増えても自動で合う）
    const rows=GA_ODDS.map(([r,p])=>{const L=gaPool(gk,r);if(!L.length)return '';return '<div class="uo2" style="font-size:13px;margin-top:8px;color:'+CL[r]+'">'+RN[r]+' '+p+'%（'+L.length+'種類・1つあたり '+pc(p/L.length)+'）</div><div class="uo1" style="font-size:11px;line-height:17px;white-space:normal;word-break:break-all;opacity:.9">'+L.map(x=>x.n).join('、')+'</div>';}).join('');
-   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガット・衣装のガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
+   modal('<div class="uo3" style="font-size:20px">ガチャの確率</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%;white-space:normal">ラケット・シューズ・ガットのガチャ（1回 350コイン）<br>ノーマル 75%／レア 21%／スーパーレア 4%<br>同じレア度の中では、どれも同じ確率で出ます。<br>コインの10連（3500コイン）はレア以上が1つ確定。ジェムのガチャも同じ確率です（1回40ジェム、10連400ジェムはレア以上が1つ確定）。ジェムでは好きなものを選んで解放もできます。</div>'+
     '<div style="width:100%;margin-top:10px;padding-top:8px;border-top:2px solid rgba(255,255,255,.25)"><div class="uo3" style="font-size:16px">'+nm+'ガチャの中身</div>'+rows+'<div class="uo1" style="font-size:11px;line-height:17px;margin-top:8px;opacity:.8;white-space:normal">10連の10回目だけは、それまでにレア以上が出ていなければレアになります。ほかの種類は、ガチャの種類を切りかえてから開くと見られます。</div></div>'+btn('とじる','x','ub'),460);return;}
   if(k==='limit'){modal('<div class="uo3" style="font-size:20px">年齢と1か月の上限</div><div class="uo1" style="font-size:13px;line-height:22px;margin-top:8px;width:100%">16歳未満：5,000円まで<br>16〜19歳：10,000円まで<br>20歳以上：上限なし<br>はじめて買うときに年齢を選びます（あとから変えられません）。'+(W&&W.age?'<br>あなたの区分：'+({u16:'16歳未満',u20:'16〜19歳',adult:'20歳以上'})[W.age]+'（今月 ¥'+(W.mon|0).toLocaleString()+'）':'')+'</div>'+btn('とじる','x','ub'));return;}
   if(k==='hikitsugi'){modal(HK());return;}
