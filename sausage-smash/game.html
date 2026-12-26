@@ -440,7 +440,18 @@ body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:no
 <script>/* ダブルタップ・ピンチで拡大しない（iPhoneは viewport の指定を無視するため） */
 (()=>{const no=e=>e.preventDefault();['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,no,{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
-let last=0;document.addEventListener('touchend',e=>{const n=e.timeStamp,el=e.target;if(n-last<350&&!(el.closest&&el.closest('textarea,input,select'))){e.preventDefault();if(el.click&&el.closest&&el.closest('button,a,summary,label,[onclick]'))el.click();}last=n;},{passive:false});})();
+/* 速い2回目のタップは、拡大しないよう既定の動きを止める。止めると押した合図（click）も出ないので、ここで出し直す。
+   前は button などにしか出し直さず、div で作ったボタン（ステータスの＋−・部屋の番号の数字など）は、速く続けて押すと2回目から効かなかった（12/26）。
+   出し直すのは「押して離した」指だけ（動いた距離が 12px 未満・0.8秒以内・ほかの指が画面に残っていない）。試合の画面（cv）には出さない */
+const T0=new Map();document.addEventListener('touchstart',e=>{for(const t of e.changedTouches)T0.set(t.identifier,[t.clientX,t.clientY,e.timeStamp]);},{capture:true,passive:true});
+let last=0;document.addEventListener('touchend',e=>{const n=e.timeStamp,el=e.target;
+ if(n-last<350&&!(el.closest&&el.closest('textarea,input,select'))){e.preventDefault();
+  if(el.click&&el.closest&&el.closest('button,a,summary,label,[onclick]'))el.click();
+  else if(el.id!=='cv'&&el.dispatchEvent){const t=e.changedTouches[0],s0=t&&T0.get(t.identifier);
+   if(s0&&e.changedTouches.length===1&&e.touches.length===0&&Math.hypot(t.clientX-s0[0],t.clientY-s0[1])<12&&n-s0[2]<800)
+    try{el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:t.clientX,clientY:t.clientY,screenX:t.screenX,screenY:t.screenY}));}catch(_){}}}
+ last=n;for(const t of e.changedTouches)T0.delete(t.identifier);},{passive:false});
+document.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)T0.delete(t.identifier);},{capture:true,passive:true});})();
 </script>
 <script>
 /* 名前の禁止ワード（暴言・下ネタ・差別など）。正規化してから部分一致で見る */
