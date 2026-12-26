@@ -18,6 +18,8 @@ E = np.r_[np.c_[inv[I[:, 0]], inv[I[:, 1]]], np.c_[inv[I[:, 1]], inv[I[:, 2]]], 
 for _ in range(12):
     s = acc.copy(); np.add.at(s, E[:, 0], acc[E[:, 1]]); np.add.at(s, E[:, 1], acc[E[:, 0]]); acc = s / (np.linalg.norm(s, axis=1, keepdims=True) + 1e-12)
 bad = np.linalg.norm(N, axis=1) < 0.5
+if len(sys.argv) > 2:   # 骨の番号を渡すと、その骨の点だけ直す（紋付袴の紐・すその折り返しは、縁取りを出さないため わざと0）
+    B, _ = arr(pr['attributes']['_BONE'], np.float32, 1); bad &= np.isin(B.ravel(), [float(v) for v in sys.argv[2:]])
 N[bad] = acc[inv[bad]]
 b[no:no + N.nbytes] = N.astype(np.float32).tobytes(); open(p, 'wb').write(bytes(b))
 print('直した法線', int(bad.sum()), '/', len(N))
