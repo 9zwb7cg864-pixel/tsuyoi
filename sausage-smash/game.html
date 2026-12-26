@@ -5932,7 +5932,9 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    for(const [key,rr,sd] of j.got){const x=COSD.find(y=>y&&y.k===key);if(!x)continue;const dup=!!sd||!!own0[key]||!!seen[key];   // sd：サーバーから見たかぶり（別の端末で引いた分も入る）
    seen[key]=1;C.own[key]=1;if(dup)back+=CG_DUPE[rr]||0;res.push({x,r:rr,dup});}
    if(back)PRF.coin=(PRF.coin|0)+back;save();try{__spDbg.push&&__spDbg.push(true);}catch(e){}
-   cgClose();cgShow(res,back);return;}}
+   cgClose();
+   // 結果は保存済み。演出と試着は、試合中ならホームに戻ってから出す（試合の上に全画面で出さない）
+   {const go=()=>{if(typeof phase!=='undefined'&&phase!=='menu'){setTimeout(go,500);return;}cgShow(res,back);};go();}return;}}
  function cgToast(t){let T=$('cgT');if(!T){T=document.createElement('div');T.id='cgT';T.className='up ud uc uo2';T.style.cssText='position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:60;padding:8px 18px;border-radius:20px;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .3s';document.body.appendChild(T);}T.textContent=t;T.style.opacity=1;clearTimeout(T._t);T._t=setTimeout(()=>{T.style.opacity=0;},1800);}
  /* 演出はほかのガチャと同じ（スマッシュの動画）。終わったら、いちばん良い当たりを試着して見せる */
  function cgShow(res,back){const mine=CHK[chMine()],best=res.filter(q=>q.x.ch===mine).sort((a,b)=>({SR:3,R:2,N:1}[b.r]-{SR:3,R:2,N:1}[a.r])||(a.dup-b.dup))[0];
