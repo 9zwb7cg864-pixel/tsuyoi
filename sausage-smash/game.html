@@ -687,9 +687,10 @@ const SAUM={};function sauLoad(){sauLoadK('sausage');}
 function sauLoadK(k){const ce=cosE(k);if(ce&&!ce.glb){let M=SAUM[k];if(M)return M;M=SAUM[k]={ready:false,cbs:[],k};const B=sauLoadK(ce.ch);   // コードの衣装：元のキャラの体をそのまま使う
   const go=()=>{const cb=M.cbs;Object.assign(M,B,{k,b:B,cs:ce,ready:true,cbs:[],st:null,loading:0,cpf:null});cb.forEach(f=>f());};if(B.ready)go();else B.cbs.push(go);return M;}
  const M=SAUM[k]||(SAUM[k]=k==='sausage'?SAU:{ready:false,cbs:[],k});if(M.loading)return M;M.loading=1;
- fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k==='cos_sausage_montsuki'?'geta3':k.startsWith('cos_')?'ny1':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
+ fetch((k==='sausage'?'sausage3':k.startsWith('cos_')?k:'ch_'+k)+'.glb?v='+(k.startsWith('cos_')?'ny2':'1')).then(r=>r.arrayBuffer()).then(buf=>{const dv=new DataView(buf),jl=dv.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),b0=20+jl+8;
   const acc=i=>{const a=j.accessors[i],bv=j.bufferViews[a.bufferView],n={VEC3:3,VEC2:2,SCALAR:1}[a.type],o=b0+(bv.byteOffset||0)+(a.byteOffset||0);
-   return a.componentType===5126?new Float32Array(buf.slice(o,o+a.count*n*4)):a.componentType===5125?new Uint32Array(buf.slice(o,o+a.count*n*4)):new Uint16Array(buf.slice(o,o+a.count*n*2));};
+   const T={5120:Int8Array,5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType],r=new T(buf.slice(o,o+a.count*n*T.BYTES_PER_ELEMENT));
+   return a.normalized?Float32Array.from(r,v=>v/(T===Int8Array?127:T===Uint8Array?255:65535)):r;};   // 小さくした衣装（紋付袴）は、法線・UVを整数で持っている
   const pr=j.meshes[0].primitives[0],P0=acc(pr.attributes.POSITION),N0=acc(pr.attributes.NORMAL),UV=acc(pr.attributes.TEXCOORD_0),IX=acc(pr.indices),BN=pr.attributes._BONE!=null?acc(pr.attributes._BONE):null,B2=pr.attributes._BONE2!=null?acc(pr.attributes._BONE2):null,BW=pr.attributes._BW!=null?acc(pr.attributes._BW):null;   // _BONE2/_BW：肩あて・ケープなど、胴と腕のあいだで少しずつ動く点（2つ目の骨と、1つ目の骨の重み）   // _BONE：衣装のモデルが持つ「この点はどの骨か」（上着・帽子は位置に関係なく胴）
   const im=j.images[0],bv=j.bufferViews[im.bufferView],blob=new Blob([new Uint8Array(buf,b0+(bv.byteOffset||0),bv.byteLength)],{type:im.mimeType});
   const img=new Image();img.onerror=()=>{URL.revokeObjectURL(img.src);M.loading=0;};img.onload=()=>{/* 12/22：読み込みの直後に URL を消すと、iPhone でこの絵を後から写す時（靴の色塗り）に何も写らないことがあるので残す */const tx=new THREE.Texture(img);tx.flipY=false;tx.needsUpdate=true;M.tex=tx;M.P0=P0;M.N0=N0;M.UV=UV;M.IX=IX;M.BN=BN;M.B2=B2;M.BW=BW;M.k=k;{const ce=cosE(k);M.cs=ce&&ce.fx?ce:null;M.cape=!!(ce&&ce.cape2);M.skirt=!!(ce&&ce.skirt);}M.hang=!!(BN&&Array.prototype.some.call(BN,v=>v>=12));sauBind(M);M.ready=true;M.cbs.forEach(f=>f());M.cbs=[];};img.src=URL.createObjectURL(blob);}).catch(()=>{M.loading=0;});return M;}
@@ -700,7 +701,7 @@ const SAUB=(()=>{const s=[-1,1],lx=[-.04,.05],m=f=>s.map(f);return{sh:m(s=>[s*.1
  hip:[[lx[0],.35,-.025],[lx[1],.35,-.025]],kn:[[lx[0],.228,-.025],[lx[1],.228,-.025]],an:[[lx[0],.075,-.02],[lx[1],.075,-.02]],pel:[0,.36,0]};})();
 // ゲームでの長さ（モデルの筒を長さ方向にだけ伸ばして合わせる）
 const SAUL={arm1:+(Q.get('sa1')||0.3),arm2:+(Q.get('sa2')||0.32),leg1:+(Q.get('sleg')||0.38),leg2:+(Q.get('sleg')||0.38)};
-function cosArtVersion(x,v){return x.k==='sausage_montsuki'?'geta1':v;}
+function cosArtVersion(x,v){return x.k==='sausage_montsuki'?'ny6':v;}
 function sauBind(M){M=M||SAU;const P0=M.P0,n=P0.length/3,bi=new Uint8Array(n*2),bw=new Float32Array(n);
  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  for(let i=0;i<n;i++){const x=P0[i*3],y=P0[i*3+1],ax=Math.abs(x),sd=x<0?0:1;let a=0;
@@ -3700,7 +3701,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26ny6（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26ny7（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7279,7 +7280,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  let nyBusy=false;
  function nyRender(){const V=$('vNy'),x=W?.ny;if(!V)return;if(!x?.active){if(V.classList.contains('on'))u2Show('H');return;}
   const own=new Set(W.cos||[]),g=W.gem|0,left=Math.max(1,x.top-x.p),l2=Math.max(1,x.top2-x.p2),big=own.has(x.big),dl=Math.max(1,Math.ceil((x.end-x.now)/86400)),keep=V.querySelector('.nyO'),fd=x.fuda|0;
-  const img=k=>'<img alt="" src="ui/cos_'+k+'_big.webp?v=1">',fu='<img alt="" src="ui/ny_fuda.webp?v=1">',tag=f=>'<b class="nyF" style="background:'+NYF[f][1]+'">'+NYF[f][0]+'</b>';
+  const img=k=>'<img alt="" src="ui/cos_'+k+'_big.webp?v=2">',fu='<img alt="" src="ui/ny_fuda.webp?v=1">',tag=f=>'<b class="nyF" style="background:'+NYF[f][1]+'">'+NYF[f][0]+'</b>';
   const gb=(n,t)=>'<div role="button" class="nyLq g tp" data-pull="gem:'+n+'"><div><div>'+t+'</div><div style="font-size:12px">'+gemI(13)+x.cost*n+'</div></div></div>';
   /* 真ん中のボタン：無料→札→ジェム1回の順に、いま引けるものを出す。筒を押しても引けるのは無料と札だけ（うっかりジェムを使わないように） */
   const main=x.free?['free:1','無料で引く','今日の1回']:fd?['fuda:1','札で引く（'+fd+'枚）','']:['gem:1','1回引く',gemI(15)+x.cost];
@@ -7303,7 +7304,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const slip=(g,s,d)=>'<div class="nySlip'+(s?' s':'')+'" style="animation-delay:'+d+'ms"><b style="color:'+NYF[g[0]][1]+(s?';animation:none':'')+'">'+NYF[g[0]][0]+'</b>'+nyIt(g[1],g[2],s?(g[1]==='cos'?30:33):(g[1]==='cos'?46:58))+'<span>'+nyNm(g[1],g[2])+'</span></div>';
    const cos=top&&top[1]==='cos'?top:null,pt=top?Array.from({length:16},(_,i)=>'<i class="pt" style="left:'+(i*6.3+(i*37%5))+'%;background:'+['#ff8fb4','#ffd1e0','#ff5a6e','#ffd84a'][i%4]+';animation-delay:'+-(i*53%34)/10+'s"></i>').join(''):'';
    const x='<div role="button" class="up ub uc tp" data-nyx style="width:180px;height:38px;font-size:15px;flex:none"><span class="uo2">とじる</span></div>';
-   o.innerHTML=pt+(got.length===1?'<div class="nyTop">'+slip(got[0],0,0)+(cos?'<div class="nyBig"><img class="fan" alt="" src="ui/ny_fan.webp?v=1"><img alt="" src="ui/cos_'+cos[2]+'_big.webp?v=1"><b>'+nyNm('cos',cos[2])+'</b></div>':'')+'</div>':'<div class="uo3" style="font-size:20px;line-height:24px'+(top?';color:#ffe066':'')+'">'+(top?NYF[top[0]][0]+'が出ました！':'10連の結果')+'</div><div class="nyTen">'+got.map((g,i)=>slip(g,1,i*90)).join('')+'</div>')+x;
+   o.innerHTML=pt+(got.length===1?'<div class="nyTop">'+slip(got[0],0,0)+(cos?'<div class="nyBig"><img class="fan" alt="" src="ui/ny_fan.webp?v=1"><img alt="" src="ui/cos_'+cos[2]+'_big.webp?v=2"><b>'+nyNm('cos',cos[2])+'</b></div>':'')+'</div>':'<div class="uo3" style="font-size:20px;line-height:24px'+(top?';color:#ffe066':'')+'">'+(top?NYF[top[0]][0]+'が出ました！':'10連の結果')+'</div><div class="nyTen">'+got.map((g,i)=>slip(g,1,i*90)).join('')+'</div>')+x;
    nySnd('lx_reveal',.8);if(top)setTimeout(()=>nySnd('lx_rare',.8),350);
    o.onclick=e=>{e.stopPropagation();if(e.target.closest('[data-nyx]'))o.remove();};};
   const out=()=>{if(st)return;st=1;clearTimeout(tm);clearInterval(o.iv);const t=o.querySelector('.tb');if(t)t.classList.add('o');nySnd('lx_tap',.8);tm=setTimeout(res,620);};
@@ -7325,7 +7326,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(x&&x!==nySeen){nySeen=x;clearTimeout(nyT);const to=x.active?x.next:x.now<x.start?x.start:0;if(to>x.now)nyT=setTimeout(()=>{if(!document.hidden)refresh().then(()=>{if($('vNy')?.classList.contains('on'))nyRender();});},Math.min(86400000,(to-x.now)*1000+500));}
   let b=$('nyHome');if(!x?.active||$('xmHome')){b?.remove();return;}
   if(!b){b=document.createElement('button');b.id='nyHome';b.className='up ua tp';b.onclick=e=>{e.stopPropagation();nyOpen();};H.append(b);}
-  const h='<img alt="" src="ui/cos_'+x.big+'_big.webp?v=1"><i></i><b class="uo2">お正月おみくじ<small>'+(x.free?'今日の無料が引けます':'1/1 – 1/14')+'</small></b>'+(x.free||x.fuda?'<em class="uo1">'+((x.free?1:0)+x.fuda)+'</em>':'');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}}
+  const h='<img alt="" src="ui/cos_'+x.big+'_big.webp?v=2"><i></i><b class="uo2">お正月おみくじ<small>'+(x.free?'今日の無料が引けます':'1/1 – 1/14')+'</small></b>'+(x.free||x.fuda?'<em class="uo1">'+((x.free?1:0)+x.fuda)+'</em>':'');if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}}
  function mountHome(){const H=$('vH');if(!H)return false;if($('uGem'))return true;if(!$('uEn'))return false;
   const e=document.createElement('div');e.id='uGem';e.className='up ua ud uc tp';e.style.cssText='top:10px;height:40px;padding:0 12px 0 9px;gap:6px;border-radius:20px;font-size:19px';
   e.innerHTML=gemI(20)+'<span class="uo2" id="uGemN">0</span><span class="up uy uc" style="width:22px;height:22px;border-radius:50%;border-width:2.5px;font-size:16px;color:'+INK+';box-shadow:none;margin-right:-6px">+</span>';
