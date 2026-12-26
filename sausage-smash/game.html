@@ -485,6 +485,10 @@ function ngSafe(s,d){return ngBad(s)?(d||"ソーセージ"):s;}
 window.ngBad=ngBad;window.ngSafe=ngSafe;
 
 'use strict';
+/* 初めての人の1試合目（fm.js）：FMH＝まだ1試合目の前。その間、ホームの窓は fmAfter で待たせる */
+window.__fmQ=[];window.FMF=/[?&]first=1/.test(location.search)&&(/\.pages\.dev$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+window.FMH=(()=>{if(/[?&](room|demo|scr|rp|edit|pose|cam|dev|paid|lunchDemo|nydemo)=?/.test(location.search))return false;if(window.FMF)return true;try{return localStorage.getItem('ssTut')!=='1'&&localStorage.getItem('ss-fm')!=='1'&&!localStorage.getItem('ss-acct');}catch(e){return false;}})();
+window.fmAfter=f=>{if(window.FMH)window.__fmQ.push(f);else f();};
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 // 衣装ガチャとランチボックスは、クリスマスイベントと同じ 12/19 0:00（日本時間）から出す。サーバーの「イベント中」を優先し、ない時は端末の時計で見る
 window.ssGo=()=>{try{const w=window.__spDbg&&__spDbg.W;if(!w)return false;const x=w.xmas;if(x&&x.start)return !!x.active||(x.now|0)>=x.start;}catch(e){return false;}return Date.now()>=1797606000000;};   // サーバーの時刻で決める（端末の時計がずれていても同じ時に出る）。アカウントを読み込む前は出さない
@@ -3388,7 +3392,7 @@ function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||
 function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent){NET.lagSent=1;const ms=NET.ms||Math.round((NET.lat||0)*2000);ssStat.feat(ms<50?'neta':ms<100?'netb':ms<200?'netc':'netd');if(NET.nx&&nxAny(NET))ssStat.feat('netnx');if(NET.xpN)ssStat.feat('netxp');const c=NET.conn||(NET.conns&&NET.conns[0]);const pc=c&&c.peerConnection;if(pc&&pc.getStats)pc.getStats().then(R=>{let pr=null;R.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pr=R.get(x.selectedCandidatePairId);});if(!pr)R.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});const rc=pr&&R.get(pr.remoteCandidateId),lc=pr&&R.get(pr.localCandidateId);const rl=(rc&&rc.candidateType==='relay')||(lc&&lc.candidateType==='relay');ssStat.feat(rl?'netrly':'netdir');if(rl)ssStat.feat(ms<50?'nrla':ms<100?'nrlb':ms<200?'nrlc':'nrld');if(pr&&typeof pr.currentRoundTripTime==='number'){const r=pr.currentRoundTripTime*1000;ssStat.feat(r<50?'nra':r<100?'nrb':r<200?'nrc':'nrd');}}).catch(()=>{});}}catch(e){}   /* 通信の遅れとつながり方を数える（ラグの原因を調べるため）。nrla〜nrld＝中継サーバーを通った試合だけの遅れ（neta〜netd と同じ区切り。引き算で直接の試合の分も分かる）。nra〜nrd＝ブラウザが測った回線だけの往復（50/100/200ms の区切り）。neta〜netd（ゲームが測った往復＝端末の処理待ちも入る）と比べると、回線の分と端末の分が分かる。netnx＝新しい通信で話した試合、netxp＝速い通り道の打球が先に届いた試合。 */if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
  RSH=Date.now();setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
  const CAS=!!(NET&&NET.rand&&window.__casQ),CLV=CAS&&!NET.multi&&!!NET.left;   /* カジュアル（12/19）：途中で抜けた側は、経験値・コイン・ミッションに数えない */
- const xp=CLV?0:20+my*2+(win?30:0),PROT=!win&&!!window.SS_PROT,NRK=!!(typeof NET!=='undefined'&&NET&&NET.dq&&NET.dq.off),PRT=!win&&MODE==='rand'&&!CAS&&ssProtLeft(NET&&NET.multi?'d':'s')>0,lpd=PROT||NRK||CAS||PRT?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=CLV?0:10+(win?20:0),lg0=lgOf(PRF.lp);window.SS_PROT=0;   /* PROT：どちらが通信を切ったか分からない試合。負けた側のランク（LP）は減らさない */
+ const xp=CLV?0:20+my*2+(win?30:0),PROT=!win&&!!window.SS_PROT,NRK=!!(typeof NET!=='undefined'&&NET&&NET.dq&&NET.dq.off),PRT=!win&&MODE==='rand'&&!CAS&&ssProtLeft(NET&&NET.multi?'d':'s')>0,lpd=PROT||NRK||CAS||PRT?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:window.FM&&FM()?0:-4):0,coin=CLV?0:10+(win?20:0),lg0=lgOf(PRF.lp);window.SS_PROT=0;   /* PROT：どちらが通信を切ったか分からない試合。負けた側のランク（LP）は減らさない */
  PRF.lp=Math.max(0,PRF.lp+lpd);const lg1=lgOf(PRF.lp),up=xp?addXp(xp):0;PRF.coin+=coin;if(!CLV){PRF.games++;if(win)PRF.wins++;}
  for(const q of PRF.ms.list){if(q.c||CLV)continue;q.p+=({perf:m.perf,smp:m.smPts,mt:1,win:win?1:0,r10:m.maxR>=10?1:0,js:m.jsN,pts:my})[q.id]||0;}pfSave();
  $('rTitle').textContent=win?'WIN':'LOSE';$('rTitle').style.color=win?'var(--acc)':'#a9a3c4';$('rScore').textContent=my+' - '+op;
@@ -3704,7 +3708,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27c';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27fm1';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4188,7 +4192,7 @@ requestAnimationFrame(frame);
  const gh0=goHome;window.goHome=function(){gh0();show('H');};$('rHome').onclick=window.goHome;
  const sr0=showResult;window.showResult=function(win){if(DEMO)return sr0(win);const PROT=!win&&!!window.SS_PROT;   /* 通信が切れてどちらが切ったか分からない試合：ランクは減らない。前はここで見ていなくて、減っていないのに「−15」と出ていた */
   const CAS=!!(NET&&NET.rand&&window.__casQ),CLV=CAS&&!NET.multi&&!!NET.left;
-  const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1],xp=CLV?0:20+my*2+(win?30:0),PRT=!win&&MODE==='rand'&&!CAS&&ssProtLeft(NET&&NET.multi?'d':'s')>0,lpd=PROT||CAS||PRT||(NET&&NET.dq&&NET.dq.off)?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=CLV?0:10+(win?20:0),lg0=lgOf(PRF.lp),lv0=PRF.lv;
+  const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1],xp=CLV?0:20+my*2+(win?30:0),PRT=!win&&MODE==='rand'&&!CAS&&ssProtLeft(NET&&NET.multi?'d':'s')>0,lpd=PROT||CAS||PRT||(NET&&NET.dq&&NET.dq.off)?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:window.FM&&FM()?0:-4):0,coin=CLV?0:10+(win?20:0),lg0=lgOf(PRF.lp),lv0=PRF.lv;
   sr0(win);const lg1=lgOf(PRF.lp),nx=LG[lg1+1];draw();
   const T=$('rT2');T.textContent=win?'WIN!':'LOSE';T.style.color=win?'#ffe066':'#c9c0ee';$('rA2').textContent=my;$('rB2').textContent=op;$('rO2').textContent=MODE==='cpu'?'CPU':((typeof NET!=='undefined'&&NET&&NET.opNm)||'RIVAL');
   $('rS2').innerHTML=[[(m.shots?Math.round(100*m.perf/m.shots):0)+'%','PERFECT'],[m.shots,'打った数'],[m.smPts,'スマッシュ得点'],[m.maxR,'最長ラリー'],[m.jsN,'ジャンプスマ']].map(a=>'<div class="up ud ucl" style="width:76px;height:64px;gap:2px"><div class="uo2" style="font-size:22px;line-height:24px;color:#ffe066;font-weight:400">'+a[0]+'</div><div class="uo1" style="font-size:9.5px;line-height:13px;color:#e4dcff">'+a[1]+'</div></div>').join('');
@@ -6933,10 +6937,10 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   xmSync();if(pull())return;
   {const m=cutMsg(1);if(m)setTimeout(()=>{try{toast(m);}catch(e){}},1800);}   // 増えすぎ止めで通らなかった分があって読み込み直した：開き直した後にも理由を出す（12/19）
   if(APP){kcSync();kcOther();}
-  if(fresh){inAppAsk();a2Ask();}
-  appLkAsk();annSanta();
-  own();draw();if(!W.daily)setTimeout(daily,3500);else setTimeout(mlAuto,4000);grantSR();setTimeout(rhSync,6000);setTimeout(lqCheck,5000);setTimeout(async()=>{try{if(typeof NET!=='undefined'&&NET&&NET.started)return;await refresh();lqCheck();}catch(e){}},60000);
-  try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）');}}catch(e){}
+  if(fresh)fmAfter(()=>{inAppAsk();a2Ask();});
+  fmAfter(()=>{appLkAsk();if(!fresh)annSanta();});
+  own();draw();fmAfter(()=>{if(!W.daily)setTimeout(daily,window.__fmQ&&fresh?1200:3500);else setTimeout(mlAuto,4000);});grantSR();setTimeout(rhSync,6000);setTimeout(lqCheck,5000);setTimeout(async()=>{try{if(typeof NET!=='undefined'&&NET&&NET.started)return;await refresh();lqCheck();}catch(e){}},60000);
+  try{if(!localStorage.getItem('ss-wel')){localStorage.setItem('ss-wel','1');fmAfter(()=>toast('はじめましてのプレゼント！ ジェム60個（ショップでガチャが引けます）'));}}catch(e){}
   if(/[?&]paid=1/.test(location.search)){const g0=W.gem|0,p0=W.pass;let n=0,sb=0;try{sb=localStorage.getItem('ss-stbuy');localStorage.removeItem('ss-stbuy');}catch(e){}const t=setInterval(async()=>{n++;await refresh();if(sb&&!W.st&&W.spent>0){clearInterval(t);open('ch');toast('初心者パックを受け取りました！ 仲間にするキャラを選べます');}else if(!sb&&((W.gem|0)>g0||W.pass!==p0)){clearInterval(t);toast(W.pass&&!p0?'月パスが有効になりました':'ジェムを受け取りました（+'+((W.gem|0)-g0)+'）');grantSR();}else if(n>=10){clearInterval(t);toast('支払いの確認に時間がかかっています。少したってから開き直してください');}},3000);
    try{history.replaceState(null,'',location.href.replace(/([?&])paid=1&?/,'$1'));}catch(e){}}}
  /* 途中で抜けて負けになった試合（2026-12-13）：抜けた人は結果の画面を見ていないので、レートは減ってもランク（LP）は減っていなかった（負けそうな時に抜ければランクを守れた）。
@@ -7372,7 +7376,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
  function xcOn(){return !APP;}
  function chHave(k){return (/\.pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]try\b/.test(location.search))||!!W&&((W.chars||[]).includes(k)||isOwn());}   /* お試し(?try)はプレビューだけ全キャラ使える */
  /* アプリを初めて開いた人に：サイト（ブラウザ）で遊んでいたデータは別なので、引き継ぎの入口を案内する（1回だけ） */
- function appWel(){if(!APP||!W)return;let seen=1;try{seen=localStorage.getItem('ss-appwel')?1:0;}catch(e){}if(seen)return;
+ function appWel(){if(!APP||!W||window.FMH)return;let seen=1;try{seen=localStorage.getItem('ss-appwel')?1:0;}catch(e){}if(seen)return;
   const H=$('vH');if(!H)return;const home=H.classList.contains('on')||getComputedStyle(H).display!=='none';
   if(!home||$('lbD')||typeof phase==='undefined'||phase!=='menu'||($('spM')&&$('spM').style.display==='flex'))return;
   try{localStorage.setItem('ss-appwel','1');}catch(e){}
@@ -7385,7 +7389,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   /* まだ見ていない人には、ホームで大きく出す（×で閉じたら、ミッションの上に小さく残す） */
   let seen=1;try{seen=localStorage.getItem('ss-xseen')?1:0;}catch(e){}
   const home=H.classList.contains('on')||getComputedStyle(H).display!=='none';
-  if(!seen&&home&&!$('lbD')&&typeof phase!=='undefined'&&phase==='menu'){try{localStorage.setItem('ss-xseen','1');}catch(e){}xcOpen();return;}
+  if(!seen&&home&&!$('lbD')&&((typeof PRF!=='undefined'&&PRF.games)|0)>=5&&typeof phase!=='undefined'&&phase==='menu'){try{localStorage.setItem('ss-xseen','1');}catch(e){}xcOpen();return;}
   const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;
   if(!b){b=document.createElement('div');b.id='uXc';b.className='up tp';
    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid #ffd23f;box-shadow:0 3px 0 #8a6a00;cursor:pointer;white-space:nowrap';
@@ -9774,4 +9778,5 @@ if(m&&m.t==='ffend'){try{
 </script>
 <script src="rk/names.js?v=2"></script><script src="rk/live.js?v=4"></script>
 <script src="tn/live.js?v=5"></script>
+<script src="fm.js?v=1"></script>
 </body></html>
