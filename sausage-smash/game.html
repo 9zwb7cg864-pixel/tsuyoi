@@ -440,7 +440,18 @@ body.lxOn #cv{z-index:10000;height:100%;height:100dvh;bottom:0;pointer-events:no
 <script>/* ダブルタップ・ピンチで拡大しない（iPhoneは viewport の指定を無視するため） */
 (()=>{const no=e=>e.preventDefault();['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,no,{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
-let last=0;document.addEventListener('touchend',e=>{const n=e.timeStamp,el=e.target;if(n-last<350&&!(el.closest&&el.closest('textarea,input,select'))){e.preventDefault();if(el.click&&el.closest&&el.closest('button,a,summary,label,[onclick]'))el.click();}last=n;},{passive:false});})();
+/* 速い2回目のタップは、拡大しないよう既定の動きを止める。止めると押した合図（click）も出ないので、ここで出し直す。
+   前は button などにしか出し直さず、div で作ったボタン（ステータスの＋−・部屋の番号の数字など）は、速く続けて押すと2回目から効かなかった（12/26）。
+   出し直すのは「押して離した」指だけ（動いた距離が 12px 未満・0.8秒以内・ほかの指が画面に残っていない）。試合の画面（cv）には出さない */
+const T0=new Map();document.addEventListener('touchstart',e=>{for(const t of e.changedTouches)T0.set(t.identifier,[t.clientX,t.clientY,e.timeStamp]);},{capture:true,passive:true});
+let last=0;document.addEventListener('touchend',e=>{const n=e.timeStamp,el=e.target;
+ if(n-last<350&&!(el.closest&&el.closest('textarea,input,select'))){e.preventDefault();
+  if(el.click&&el.closest&&el.closest('button,a,summary,label,[onclick]'))el.click();
+  else if(el.id!=='cv'&&el.dispatchEvent){const t=e.changedTouches[0],s0=t&&T0.get(t.identifier);
+   if(s0&&e.changedTouches.length===1&&e.touches.length===0&&Math.hypot(t.clientX-s0[0],t.clientY-s0[1])<12&&n-s0[2]<800)
+    try{el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:t.clientX,clientY:t.clientY,screenX:t.screenX,screenY:t.screenY}));}catch(_){}}}
+ last=n;for(const t of e.changedTouches)T0.delete(t.identifier);},{passive:false});
+document.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)T0.delete(t.identifier);},{capture:true,passive:true});})();
 </script>
 <script>
 /* 名前の禁止ワード（暴言・下ネタ・差別など）。正規化してから部分一致で見る */
@@ -3317,7 +3328,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26d';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26rt';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
