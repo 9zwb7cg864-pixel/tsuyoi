@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=79;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=80;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3704,7 +3704,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27b';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27c';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7449,7 +7449,8 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   const sec=(t,h)=>'<div class="up ud" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:14px;box-shadow:none;margin-top:8px;display:flex;flex-direction:column;align-items:center"><div class="uo2" style="font-size:13px;color:#ffe066">'+t+'</div>'+h+'</div>';
   const bar=(a,b)=>'<div style="width:100%;height:12px;border:2.5px solid '+INK+';border-radius:7px;background:#1a0d33;overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:'+Math.round(100*Math.min(1,a/b))+'%;background:linear-gradient(90deg,#7dff9a,#2ecf6e)"></i></div>';
   let h='<div style="display:flex;align-items:center;width:100%"><span class="uo3" style="flex:1;font-size:20px;text-align:left">友だちを招待</span>'+btn('とじる','x','ugy',90,34,13).replace('margin-top:8px;','')+'</div>'+
-   '<div style="display:flex;align-items:center;gap:8px;margin-top:6px">'+IM2('ic3_ticket',40)+'<div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:left;white-space:normal">友だちが招待コードを入れて、ランダム対戦を5試合遊ぶと、<span class="uo2" style="color:#ffe066">2人とも「ギアガチャ10連券」</span>がもらえます</div></div>';
+   '<div style="display:flex;align-items:center;gap:8px;margin-top:6px">'+IM2('ic3_ticket',40)+'<div class="uo1" style="font-size:12.5px;line-height:17px;color:#e4dcff;text-align:left;white-space:normal"><span class="uo2" style="color:#ffe066">はじめて遊ぶ友だち</span>が招待コードを入れて、ランダム対戦を5試合遊ぶと、<span class="uo2" style="color:#ffe066">2人とも「ギアガチャ10連券」</span>がもらえます</div></div>'+
+   '<div class="uo2" style="font-size:12px;line-height:16px;color:#ffe066;margin-top:5px;text-align:center;white-space:normal">対象は、はじめてから7日以内の人だけです。前から遊んでいる友だちは対象になりません</div>';
   h+=sec('あなたの招待コード','<div class="uo3" data-nt="1" style="font-size:30px;letter-spacing:4px;line-height:38px">'+(code?ivE(code):'…')+'</div>'+
    '<div style="display:flex;gap:8px">'+btn('リンクを送る','iv:share','ub',150,38,14)+btn('コードをコピー','iv:copy','ug',150,38,14)+'</div>'+
    '<div style="display:flex;justify-content:space-between;width:100%;margin-top:8px" class="uo1"><span style="font-size:11.5px">券をもらった友だち</span><span style="font-size:11.5px" data-nt="1">'+(v.cnt|0)+' / '+(v.max|0||5)+'</span></div>'+bar(v.cnt|0,v.max|0||5));
@@ -7463,7 +7464,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   return h;}
  async function ivOpen(){ivMsg='';if(!W){toast('読み込み中です。少し待ってからもう一度どうぞ');return;}modal(ivBody(),460);
   const j=await call('ivme',{seen:1});if(j&&j.iv){W=j;if($('spM').style.display!=='none'&&$('ivM'))modal(ivBody(),460);}}
- const ivText=()=>{const c=(W&&W.iv&&W.iv.code)||'';return window.ssLang&&window.ssLang!=='ja'?'Play badminton with me in Sausage Smash! Enter my invite code "'+c+'" and play 5 random matches, and we both get a Gear Gacha 10× ticket '+IV_URL+c:'Sausage Smashで一緒にバドミントンしよう！ 招待コード「'+c+'」を入れてランダム対戦を5試合遊ぶと、2人ともギアガチャ10連券がもらえるよ '+IV_URL+c;};
+ const ivText=()=>{const c=(W&&W.iv&&W.iv.code)||'';return window.ssLang&&window.ssLang!=='ja'?'Play badminton with me in Sausage Smash! Enter my invite code "'+c+'" and play 5 random matches, and we both get a Gear Gacha 10× ticket (new players only, within 7 days of starting) '+IV_URL+c:'Sausage Smashで一緒にバドミントンしよう！ 招待コード「'+c+'」を入れてランダム対戦を5試合遊ぶと、2人ともギアガチャ10連券がもらえるよ（はじめて遊ぶ人だけ・はじめてから7日以内） '+IV_URL+c;};
  function ivCopy(t,ok){const done=()=>toast(ok||'コピーしました'),ng=()=>{const e=document.createElement('textarea');e.value=t;document.body.appendChild(e);e.select();let y=false;try{y=document.execCommand('copy');}catch(x){}e.remove();if(y)done();else toast('コピーできませんでした');};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,ng);else ng();}catch(e){ng();}}
  async function ivAct(k){const v=(W&&W.iv)||{};
@@ -7488,7 +7489,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
  /* ホームの帯（ミッションの上。ほかの帯と順番に出る） */
  function ivBan(){const H=$('vH');if(!H)return;let b=$('uIv');const v=W&&W.iv;if(!v){if(b)b.remove();return;}
   ivPend();ivNote();
-  const claim=v.by&&!v.got&&(v.n|0)>=(v.need|0||5),sub=claim?'条件クリア！':v.by&&!v.got?'ランダム対戦 '+Math.min(v.n|0,v.need|0||5)+'/'+(v.need|0||5):'2人ともギア10連券';
+  const claim=v.by&&!v.got&&(v.n|0)>=(v.need|0||5),sub=claim?'条件クリア！':v.by&&!v.got?'ランダム対戦 '+Math.min(v.n|0,v.need|0||5)+'/'+(v.need|0||5):'新しい友だちと10連券';
   if(!b){b=document.createElement('div');b.id='uIv';b.className='up tp';
    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#ff8a3d,#d9480f);border:3px solid '+INK+';box-shadow:0 3px 0 '+INK+';cursor:pointer;white-space:nowrap;overflow:hidden';
    b.innerHTML='<img src="ui/ic3_ticket.webp?v=1" style="width:36px;height:36px;object-fit:contain;flex:none"><div style="display:flex;flex-direction:column;line-height:1.1;min-width:0"><span class="uo2 ivS" style="font-size:10.5px;color:#fff"></span><span class="uo2" style="font-size:14px;color:#ffe066">友だち招待</span></div>';
