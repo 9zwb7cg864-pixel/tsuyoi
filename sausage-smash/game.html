@@ -3116,8 +3116,23 @@ function acceptShot(m){
   const[bd,bt]=near(B.traj);
   /* 球を跳ね上げる技（bpop）で通り道が変わった直後は、相手がその前の通り道で振り始めていた打球も届く（12/20 Codex の指摘）。前の通り道の上なら通す */
   if(bd>0.35*0.35||bt>B.t+0.15){const pv=B.trPrev;if(!(pv&&pv.pts&&near(pv)[0]<=0.35*0.35))return false;}}
+ if(window.ACFIX!==false&&!acWho(m))return false;
  return true;
 }
+/* 2026-12-26：届いた打球を「打った人が打てる所か」でも確かめる（そっけさんの動画）。前は通り道の上かだけを見ていて、
+   改造した端末から、こちらのコートの中（打った直後の所）や、相手の選手から何mも離れた所から打ち返したことにできた。
+   ・打った所が打った人の側のコート（ネットから AC_NET より向こう）か
+   ・相手から最後に届いた位置（遅れの分だけ進めた所）から、届く距離（AC_R＋遅れの間に動ける分）の中か */
+const AC_NET=0.1,AC_R=3.2;
+function acWho(m){const o=P[1],p=flp(m.p);if(!o)return false;if(p.z*o.side<AC_NET)return false;
+ const np=o.acL;if(!np||T-np.at>1.5)return true;const a=Math.min(0.4,(np.ag||0)+Math.max(0,T-(np.at||T))),x=np.x+(np.vx||0)*Math.min(a,0.2),z=np.z+(np.vz||0)*Math.min(a,0.2);
+ return Math.hypot(p.x-x,p.z-z)<=AC_R+VMAX*a*0.5;}
+/* 2026-12-26：相手の位置の知らせで、走れる速さを超える飛びは入れない（改造した端末なら一瞬でどこへでも動けた）。
+   ラリー中の1対1だけ。間の時間は、送った側の時刻の差（無ければ届いた間隔）と、届いた間隔＋0.35秒の小さい方 */
+function acPos(o,np,m){if(window.ACFIX===false)return np;const q=o.acL;
+ if(!(NET&&NET.multi)&&q&&phase==='rally'&&B.live){const dr=Math.max(0,T-q.at),ds=m.ts!=null&&q.ts!=null?Math.max(0,(m.ts-q.ts)/1000):dr,dt=Math.min(ds,dr+0.35),lim=VMAX*1.25*dt+0.6,dx=np.x-q.x,dz=np.z-q.z,d=Math.hypot(dx,dz);
+  if(d>lim){const k=lim/d;np.x=q.x+dx*k;np.z=q.z+dz*k;np.vx=0;np.vz=0;}}
+ o.acL={x:np.x,z:np.z,vx:np.vx,vz:np.vz,at:T,ts:m.ts,ag:np.ag||0};return np;}
 /* 2026-12-21：4人の部屋（ダブルス）で届いた打球を確かめる。前は何も確かめず、サーブ待ちの間に届いたスマッシュも、
    通り道から離れた所（届かない所）からの打球も、そのまま受けていた（改造した端末なら、サーブの代わりにいきなりスマッシュを打てた）。
    ・サーブ（long/short）は、サーブ待ちの間に、サーブ番の人からだけ、本物のサーブの形のものだけ
@@ -3159,7 +3174,7 @@ function onNet(m){if(!m||!m.t)return;nxFin(m);if(m.t==='lobby'){NET.multi=true;N
  if(m.t==='again'){agReset();$('res').classList.add('hide');if(MU&&Array.isArray(m.h)&&m.h.length===4)NET.human=m.h.map(v=>v?1:0);startMatch(MU?(NET.seat&1):(NET.host?0:1));}   // m.h：部屋を作った人から見た、いま人がいる席（抜けた人の席は0。前は始めの1回しか届かず、入った側は抜けた人に気づけなかった）
  else if(m.t==='ping')NET.send({t:'pong',a:m.a,b:nxNow()});
  else if(m.t==='pong'){const x=Math.min(0.3,(performance.now()-m.a)/2000);NET.lat=NET.latN?NET.lat*0.7+x*0.3:x;NET.latN=(NET.latN||0)+1;NET.ms=Math.round(NET.lat*2000);}
- else if(m.t==='p'){if(MU&&o===P[0])return;if(m.k!=null){if(m.k<=(o.netK||0)&&(o.netK||0)-m.k<1e4)return;o.netK=m.k;}const f=MU&&!nFlip(fs)?1:-1;o.netPos=nxNp(o,{x:f*m.x,z:f*m.z,vx:f*(m.vx||0),vz:f*(m.vz||0),at:T},m);o.sta=m.s;}
+ else if(m.t==='p'){if(MU&&o===P[0])return;if(m.k!=null){if(m.k<=(o.netK||0)&&(o.netK||0)-m.k<1e4)return;o.netK=m.k;}const f=MU&&!nFlip(fs)?1:-1;o.netPos=acPos(o,nxNp(o,{x:f*m.x,z:f*m.z,vx:f*(m.vx||0),vz:f*(m.vz||0),at:T,ts:m.ts},m),m);o.sta=m.s;}
  else if(m.t==='pc'){if(MU){if(m.k!=null){if(m.k<=(NET.pcK||0))return;NET.pcK=m.k;}const f=nFlip(0)?-1:1;for(const e of m.a){const q=P[nL(e[0])];if(q&&q!==P[0])q.netPos=nxNp(q,{x:f*e[1],z:f*e[2],vx:f*(e[3]||0),vz:f*(e[4]||0),at:T},m);}}}
  else if(m.t==='j'){const q=MU?P[nL(m.q??fs)]:o;if(q!==P[0]||!MU)doJump(q,m.sd,m.d||null);}
  else if(m.t==='jd'){const q=MU?P[nL(m.q??fs)]:o;if(q&&(q!==P[0]||!MU)&&q.jmp)jSteer0(q,m.d);}
@@ -3955,7 +3970,7 @@ requestAnimationFrame(frame);
  window.onNet=function(m){if(!m||!m.t||ON||!REC||QNET.has(m.t))return onNet0(m);const c=JSON.parse(JSON.stringify(m));if(m.jk!=null)Object.defineProperty(c,'jk',{value:m.jk});INQ.push(['n',[c,NET?NET.lat:0.05]]);};   // 打球の印 jk（数えない印）は写しにも付け直す。記録には残らない
  const run=e=>{const f=FN0[e[0]];if(!f)return;if(e[0]==='n'){f(e[1][0],e[1][1]);return;}f(...e[1].map(dec));};
  /* 試合の始めの状態をそろえる（前の試合の時刻などを残さない） */
- const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK','sgL'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','netBuf','jsLast','bl','lastP','prepC'];
+ const TFN=['feintT','fwT','jsLastT','landT','missCD','retAt','stepGT','wfT','split','lock','prepK','pendT','mv1','fooled','netK','sgL'],TFO=['jmp','sw','buf','sld','dv','plan','pend','goal','want','tgt','netPos','netBuf','acL','jsLast','bl','lastP','prepC'];
  function reset0(){T=1000;stopT=0;slowT=0;B.live=false;serveT=0;endT=0;for(const q of P){for(const k of TFN)q[k]=0;for(const k of TFO)q[k]=null;q.feintB=-1;if(Array.isArray(q.fwUsed))q.fwUsed.length=0;if(q.sg)for(const G of q.sg)G.t=-9;if(q.gs)q.gs.length=0;if(q.arc)q.arc.length=0;}}
  /* RV 10 のリプレイ：リプレイの計算で点が入る時は、次の z（生の試合で、このコマの後に記録した点数）と同じ点の時だけ入れる。
     合わない点（リプレイだけずれた）は入れず、z の時に生の試合の点を入れる */
@@ -3966,12 +3981,12 @@ requestAnimationFrame(frame);
  window.startMatch=function(sv){
   /* 観戦・リプレイを閉じないまま本物の試合が始まったとき（待っていた対戦が見つかった等）：観戦を片づけてから始める。片づけないと、観戦していた人の装備が自分に付いたままになる */
   if(RP&&!RPGO){const r=RP;r._out=1;if(r.bye)try{r.bye();}catch(e){}RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;try{rpUI(false);}catch(e){}}
-  const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;window.SVFIX=RP&&RP.d?!!RP.d.sf:true;window.SVAIM=RP&&RP.d?!!RP.d.sa:true;window.MCFIX=RP&&RP.d?!!RP.d.mc:true;window.SVNR=RP&&RP.d?!!RP.d.sn:true;window.NXFIX=RP&&RP.d?!!RP.d.nx:true;window.REACHFIX=RP&&RP.d?!!RP.d.rc:true;window.MHFIX=window.SVSHAPE=RP&&RP.d?!!RP.d.mh:true;window.CUFIX=RP&&RP.d?!!RP.d.cu:true;window.NXD=RP&&RP.d?(+RP.d.nd||0):(nxMode()===2?0.06:0);   // リプレイは、記録した時に入っていたかどうかで決める
+  const OLD=!!(RP&&RP.d)&&(RP.d.rv||1)<2;window.SC10=!OLD;window.__SK=window.__JK=OLD?0.9:0.72;window.NETFIX=!(RP&&RP.d)||(RP.d.rv||1)>=3;window.LOWFIX=!(RP&&RP.d)||(RP.d.rv||1)>=4;window.BENDFIX=!(RP&&RP.d)||(RP.d.rv||1)>=5;window.JRFIX=!(RP&&RP.d)||(RP.d.rv||1)>=6;window.FLOWFIX=RP&&RP.d?!!RP.d.fl:true;window.RKBFIX=RP&&RP.d?!!RP.d.rb:true;window.RKBMAX=RP&&RP.d&&RP.d.rb===1?3:2;window.ZNAIFIX=RP&&RP.d?!!RP.d.cz:true;window.AISC2=RP&&RP.d?!!RP.d.as:true;window.SVFIX=RP&&RP.d?!!RP.d.sf:true;window.SVAIM=RP&&RP.d?!!RP.d.sa:true;window.MCFIX=RP&&RP.d?!!RP.d.mc:true;window.SVNR=RP&&RP.d?!!RP.d.sn:true;window.NXFIX=RP&&RP.d?!!RP.d.nx:true;window.REACHFIX=RP&&RP.d?!!RP.d.rc:true;window.MHFIX=window.SVSHAPE=RP&&RP.d?!!RP.d.mh:true;window.CUFIX=RP&&RP.d?!!RP.d.cu:true;window.ACFIX=RP&&RP.d?!!RP.d.ac:true;window.NXD=RP&&RP.d?(+RP.d.nd||0):(nxMode()===2?0.06:0);   // リプレイは、記録した時に入っていたかどうかで決める
   const d=RP&&RP.d,seed=d?d.seed:(RR()*4294967296)>>>0;SR=rng(seed);INQ.length=0;TICK=0;ACC=0;SVN=0;reset0();
   ON=1;try{sm0(sv);}finally{ON=0;}
   if(d){d.pl.forEach((c,i)=>{if(P[i]){P[i].tech=c.tech.slice();if(window.rkUse)rkUse(P[i],c.rk|0);P[i].rkSp=c.rs!=null?c.rs:null;P[i].gr=c.gr&&window.grFix?grFix(c.gr):null;}});REC=null;return;}
   REC=null;if(DEMO||window.PRAC||window.TUT)return;
-  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?2:0,cz:1,as:1,sf:1,sa:1,mc:1,sn:1,nx:1,rc:1,mh:1,cu:1,nd:window.NXD||0,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{jMatch:NET.jMatch,multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
+  REC={rv:RV,fl:window.FLOWFIX?1:0,rb:window.RKBFIX?2:0,cz:1,as:1,sf:1,sa:1,mc:1,sn:1,nx:1,rc:1,mh:1,cu:1,ac:1,nd:window.NXD||0,ver:VERL(),seed,sv,at:Date.now(),mode:MODE,dbl:!!DBL,net:NET?{jMatch:NET.jMatch,multi:!!NET.multi,seat:NET.seat||0,host:!!NET.host,human:NET.human?NET.human.slice():null,roster:(NET.roster||[]).slice()}:null,
    pl:P.map(q=>({ai:!!q.ai,isNet:!!q.isNet,pro:!!q.pro,ace:!!q.ace,lv:q.lv!=null?q.lv:1,tech:(q.tech||[]).slice(),rk:q.rkt|0,rs:q.rkSp!=null?q.rkSp:null,gr:q.gr||null,cl:q.cl!=null?q.cl:null})),tu:Object.assign({},TU),sx:JSON.parse(JSON.stringify(SEQX)),me:PRF.name,ev:[],ls:'0',lk:'0,0'};};
  const VERL=()=>{const m=(($('fps')&&$('fps').textContent)||'').match(/版[\d/a-z]+/);return m?m[0]:'';};
  /* 1回分の計算 */
