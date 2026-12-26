@@ -162,6 +162,11 @@ if (mode === 'submit') {
   if (!S) { const r = await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }); if (!r.ok) die('審査の申し込みを作れません', r); S = { id: r.d.id }; console.log('OK  審査の申し込みを作りました'); }
   { const have = await api('reviewSubmissions/' + S.id + '/items?include=appStoreVersion&limit=20'); const inIt = have.ok && (have.d || []).some(x => x.relationships && x.relationships.appStoreVersion && x.relationships.appStoreVersion.data && x.relationships.appStoreVersion.data.id === v.id);
     if (!inIt) { const r = await api('reviewSubmissionItems', 'POST', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: S.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } }); if (!r.ok) die('版を審査の申し込みに入れられません', r); console.log('OK  版 ' + ver + ' を申し込みに入れました'); } }
+  { const f = new URL('./iap-new.json', import.meta.url);   // 新しい商品（iap-new.json）が「出せる」状態なら、版より先に商品も審査に出す
+    if (fs.existsSync(f)) { const pid = JSON.parse(fs.readFileSync(f, 'utf8')).productId, r = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50'), x = (r.d || []).find(y => y.attributes.productId === pid); if (!x) die('商品 ' + pid + ' が見つかりません', r);
+      if (x.attributes.state === 'READY_TO_SUBMIT') { const c = await api('inAppPurchaseSubmissions', 'POST', { data: { type: 'inAppPurchaseSubmissions', relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: x.id } } } } }); if (!c.ok) die('商品 ' + pid + ' を審査に出せません（版もまだ出していません）', c); console.log('OK  商品 ' + pid + ' を審査に出しました'); }
+      else if (['WAITING_FOR_REVIEW', 'IN_REVIEW', 'APPROVED'].includes(x.attributes.state)) console.log('商品 ' + pid + ' は出してあります: ' + x.attributes.state);
+      else die('商品 ' + pid + ' は出せない状態です: ' + x.attributes.state); } }
   { const r = await api('reviewSubmissions/' + S.id, 'PATCH', { data: { type: 'reviewSubmissions', id: S.id, attributes: { submitted: true } } }); if (!r.ok) die('審査に出せません', r); console.log('OK  審査に出しました: ' + (r.d && r.d.attributes && r.d.attributes.state)); }
   await sleep(4000); await show(); process.exit(0);
 }
