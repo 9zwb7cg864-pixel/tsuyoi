@@ -3704,7 +3704,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27c';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27d';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7382,10 +7382,10 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
  setInterval(appWel,1500);
  function xcBan(){const H=$('vH');if(!H)return;let b=$('uXc');const show=xcOn()&&CH_ON&&W&&W.xc&&!W.xg&&!(W.chars||[]).includes('frank');
   if(!show){if(b)b.remove();return;}
-  /* まだ見ていない人には、ホームで大きく出す（×で閉じたら、ミッションの上に小さく残す） */
+  /* まだ見ていない人には、ホームで大きく出す（×で閉じたら、ミッションの上に小さく残す）。12/27：初めて開いた人に1試合もしないうちに出て、プレイのボタンが隠れていたので、5試合遊んでから出す */
   let seen=1;try{seen=localStorage.getItem('ss-xseen')?1:0;}catch(e){}
   const home=H.classList.contains('on')||getComputedStyle(H).display!=='none';
-  if(!seen&&home&&!$('lbD')&&typeof phase!=='undefined'&&phase==='menu'){try{localStorage.setItem('ss-xseen','1');}catch(e){}xcOpen();return;}
+  if(!seen&&home&&!$('lbD')&&((typeof PRF!=='undefined'&&PRF.games)|0)>=5&&typeof phase!=='undefined'&&phase==='menu'){try{localStorage.setItem('ss-xseen','1');}catch(e){}xcOpen();return;}
   const ms=$('uMs')&&$('uMs').closest('.up');if(!ms)return;
   if(!b){b=document.createElement('div');b.id='uXc';b.className='up tp';
    b.style.cssText='position:absolute;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px 0 4px;border-radius:12px;background:linear-gradient(180deg,#2b2b2b,#0d0d0d);border:3px solid #ffd23f;box-shadow:0 3px 0 #8a6a00;cursor:pointer;white-space:nowrap';
