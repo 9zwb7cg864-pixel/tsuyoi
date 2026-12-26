@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=75;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=76;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3328,7 +3328,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/26fr';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27hu';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6549,7 +6549,8 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(j._s===401){toast(j.err==='gone'?'このアカウントは削除されています。新しいアカウントで続けます':'このデータは別の端末に引き継がれました');if(APP)kcDrop(A);markDead(A);await akDB('del');localStorage.removeItem(AK);A=null;return boot();}if(!j.id)return setTimeout(boot,30000);W=j;if(W.p&&!(W.pt>getPT()))lastSave=canon(W.p);if(W.m3&&W.p&&!getB()&&canon(W.p)===canon(snap()))adopted();}
   akDB('set',{id:A.id,sec:A.sec});
   xmSync();if(pull())return;
-  {const m=cutMsg(1);if(m)setTimeout(()=>{try{toast(m);}catch(e){}},1800);}   // 増えすぎ止めで通らなかった分があって読み込み直した：開き直した後にも理由を出す（12/19）
+  {const m=cutMsg(1);if(m)setTimeout(()=>{try{toast(m);}catch(e){}},1800);}
+  try{if(sessionStorage.getItem('ssHkDone')){sessionStorage.removeItem('ssHkDone');setTimeout(()=>{try{toast('引き継ぎました。使ったコードはもう使えません。次に移す時は新しいコードを出してください（Googleでログインしておくと、コードなしで戻せます）');}catch(e){}},2500);}}catch(e){}   // 12/27：引き継ぎコードは1回だけ（12/22〜）。同じコードで何度も戻していた人が、次に戻せなくならないように   // 増えすぎ止めで通らなかった分があって読み込み直した：開き直した後にも理由を出す（12/19）
   if(APP){kcSync();kcOther();}
   if(fresh){inAppAsk();a2Ask();}
   appLkAsk();annSanta();
@@ -7936,7 +7937,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    if(j.code){rhUp(1);hkCodeNow=String(j.code);hkT=Date.now();const o=$('hkOut');if(o){o.innerHTML='<div class="uo1" style="font-size:12px">引き継ぎコード</div><div id="hkCodeV" style="font:800 25px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:2px;color:#fff;background:'+INK+';border-radius:10px;padding:3px 14px;text-shadow:none;-webkit-text-stroke:0;user-select:text;-webkit-user-select:text">'+hkCodeNow.slice(0,5)+'-'+hkCodeNow.slice(5)+'</div>'+btn('コードをコピー','hkCopy','ub',170,30,12)+'<div class="uo1" style="font-size:11px;line-height:15px;color:#ffe066;text-align:center;margin-top:4px;white-space:normal;width:100%">このコードと合言葉をメモしてください。<br>このコードで、ほかの端末（アプリ版など）を何台でもつなげられます。人には教えないでください。<br>コードに 0・1・I・O の字は使いません。</div>';hkShow(1);setTimeout(hkShow,350);setTimeout(hkShow,900);}}
    else M(j.err==='net'||!j._s?'通信できませんでした。電波のよい所でもう一度お試しください':'うまくいきませんでした');return;}
   if(k==='hkCopy'){hkCopy(hkCodeNow);return;}
-  if(k==='hkTake'){if(hkBusy)return;const raw=($('hkCode').value||'').trim(),pw0=($('hkPw2').value||'').trim(),M=t=>{const e=$('hkMsg2');if(e)e.textContent=t;};if(!raw||!pw0){M('コードと合言葉を入れてください');return;}
+  if(k==='hkTake'){if(hkBusy)return;const raw=($('hkCode').value||'').trim(),pw0=($('hkPw2').value||'').trim(),M=t=>{const e=$('hkMsg2');if(e){e.textContent=t;if(t)hkSee(e);}};   // 12/27：横向きのスマホでは理由の文が窓の下の外に出て「押しても何も変わらない」に見えていたif(!raw||!pw0){M('コードと合言葉を入れてください');return;}
    let code=hkNk(raw),pw=pw0;if(!hkShape(code)&&hkShape(hkNk(pw0))){code=hkNk(pw0);pw=raw;}   // 欄が逆（コードの欄に合言葉、合言葉の欄にコード）なら、入れかえて送る
    if(!hkShape(code)){M(!code?'引き継ぎコードは、半角の英数字10文字です。移す元の端末で出たコードを入れてください':code.length!==10?'引き継ぎコードは10文字です（今は'+code.length+'文字）。合言葉とは別の、移す元の端末で出たコードを入れてください':'コードに 0・1・I・O の字は使われていません。似た字と見間違えていないか確かめてください');return;}
    const sp=el&&el.querySelector('span');hkBusy=1;if(el)el.style.opacity='.6';if(sp)sp.textContent='確認中…';M('');let j={};try{j=await call('peek',{code,pw});}catch(e){j={_s:0,err:'net'};}finally{hkBusy=0;if(el)el.style.opacity='';if(sp)sp.textContent='中身を見る';}
@@ -7953,7 +7954,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(k==='hkGo'){if(!hkPend||hkBusy)return;const pend=hkPend,{code,pw}=pend;hkPend=null;hkBusy=1;if(el)el.style.opacity='.6';let j={};
    try{await push(true);   // 切りかえる前に、今のデータを預けておく
     j=await call('take',{code,pw});}catch(e){j={_s:0,err:'net'};}finally{hkBusy=0;if(el)el.style.opacity='';}
-   if(j.id){prevAdd();setA({id:j.id,sec:j.sec});applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast('入れかえました。読み込み直します…');setTimeout(()=>location.reload(),900);}
+   if(j.id){prevAdd();setA({id:j.id,sec:j.sec});applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';try{sessionStorage.setItem('ssHkDone','1');}catch(e){}toast('入れかえました。読み込み直します…');setTimeout(()=>location.reload(),900);}
    else{hkPend=pend;toast(j.err==='wait'?'しばらくしてからお試しください':j.err==='net'||!j._s?'通信できませんでした。電波のよい所でもう一度お試しください':'うまくいきませんでした');}return;}   // うまくいかなかった時は、もう一度「入れかえる」を押せる
   if(k.startsWith('kcUse:')){const i=prevList().findIndex(x=>x.id===k.slice(6));if(i<0)return;k='hkBack:'+i;el=el||document.createElement('div');el.dataset.ok='1';}
   if(k.startsWith('hkBack:')){const L=prevList(),p=L[+k.slice(7)];if(!p)return;
@@ -8023,6 +8024,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
     コードが出たら、コード・コピーのボタン・注意の文が見える所まで、窓の中を送る。ページ全体は動かさない（窓の中の位置だけを変える）。
     キーボードが閉じて画面の高さが変わった後にもう一度合わせる。その間に自分で送り直した人は動かさない */
  let hkST=-1;
+ function hkSee(el){try{const sc=$('spMi');if(!sc||!el)return;let y=0,e=el;while(e&&e!==sc){y+=e.offsetTop;e=e.offsetParent;}if(e!==sc)return;const b=document.querySelector('#spMi [data-k="hkTake"]'),h=Math.max(el.offsetHeight,(b?b.offsetTop+b.offsetHeight-el.offsetTop:0));const t=Math.min(y-8,y+h+12-sc.clientHeight);if(t>sc.scrollTop)sc.scrollTop=t;}catch(e){}}   // 理由の文（とその下のボタン）が見える所まで窓の中を送る
  function hkShow(first){try{const sc=$('spMi'),o=$('hkOut');if(!sc||!o||!o.firstChild)return;if(first!==1&&Math.abs(sc.scrollTop-hkST)>2)return;
    let y=0,e=o;while(e&&e!==sc){y+=e.offsetTop;e=e.offsetParent;}if(e!==sc)return;
    const t=Math.min(y-8,y+o.offsetHeight+12-sc.clientHeight);if(t>sc.scrollTop)sc.scrollTop=t;hkST=sc.scrollTop;}catch(e){}}
@@ -8037,6 +8039,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(j.err==='net'||!j._s||j._s>=500)return '通信できませんでした。電波のよい所でもう一度お試しください';
   if(j.err==='gone')return 'このコードのアカウントは、もうありません';
   if(j.why==='pw')return j.left>0?'コードは合っています。合言葉が違います（あと'+j.left+'回）':wait(60);
+  if(j.why==='used')return 'このコードは一度使われたので、もう使えません（引き継ぎコードは1回だけ使えます）。前の端末があれば、そこで「コードを出す」を押して新しいコードを出してください';   // 12/27：使ったコード。前は「見つかりません・打ち間違い」と出て、覚えていたコードで戻していた人が理由を知らずに戻せなかった
   if(j.why==='nocode')return 'このコードは見つかりません。打ち間違いがないか確かめてください（0・1・I・O の字は使われていません）';
   if(j.why==='shape')return '引き継ぎコードは、半角の英数字10文字です。移す元の端末で出たコードを入れてください';
   return 'コードか合言葉が違います';};
