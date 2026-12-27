@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=81;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=82;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3802,7 +3802,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27nr';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27nr2';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7443,7 +7443,11 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   const out=()=>{if(st)return;st=1;clearTimeout(tm);clearInterval(o.iv);const t=o.querySelector('.tb');if(t)t.classList.add('o');try{o.s?.stop();}catch(e){}nySnd('ny_bo',.8);tm=setTimeout(res,620);};
   o.onclick=e=>{e.stopPropagation();st?res():out();};
   tm=setTimeout(out,Math.max(0,950-(performance.now()-o.t0)));}
- async function nyPull(pay,n){if(nyBusy||!nyO())return;const x=W.ny;if(NYD){nyBusy=true;const o=nyShake();setTimeout(()=>{nyBusy=false;nyShow(nyDG(n),o);},300);return;}if(pay==='gem'&&(W.gem|0)<x.cost*n){spNoGem(x.cost*n,()=>{});return;}
+ /* 12/27 ひろとさん：ジェムで引く時は、1回も10連も確認を出す（ガチャと同じ。無料と札は確認なし） */
+  function nyAsk(n){const V=$('vNy'),x=W.ny;V.querySelector('.nyO')?.remove();const m=document.createElement('div');m.className='nyO';
+   m.innerHTML='<div class="nyRl" style="width:min(420px,92%)"><div class="uo3" style="font-size:20px;color:#ffe066">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0"><span style="font-size:20px;font-weight:900;color:#3a1608;-webkit-text-stroke:0;text-shadow:none">'+(n===10?'10連':'1回')+'</span>'+gemI(22)+'<span style="font-size:22px;font-weight:900;color:#3a1608;-webkit-text-stroke:0;text-shadow:none">'+x.cost*n+'</span></div><div style="display:flex;gap:10px;justify-content:center"><div role="button" class="nyLq g tp" data-nyok="'+n+'" style="min-width:120px">引く</div><div role="button" class="nyLq tp" data-nyx style="min-width:100px">やめる</div></div></div>';
+   m.onclick=e=>{e.stopPropagation();if(e.target.closest('[data-nyok]')){m.remove();nyPull('gem',n,true);return;}if(e.target===m||e.target.closest('[data-nyx]'))m.remove();};V.append(m);}
+  async function nyPull(pay,n,sure){if(nyBusy||!nyO())return;const x=W.ny;if(pay==='gem'&&!sure&&!NYD&&(W.gem|0)>=x.cost*n){nyAsk(n);return;}if(NYD){nyBusy=true;const o=nyShake();setTimeout(()=>{nyBusy=false;nyShow(nyDG(n),o);},300);return;}if(pay==='gem'&&(W.gem|0)<x.cost*n){spNoGem(x.cost*n,()=>{});return;}
   nyBusy=true;const account=A,V=$('vNy'),o=nyShake();let shown=0;V.classList.add('busy');const q={pay,n,own:Object.keys(PRF?.cos?.own||{}).filter(k=>!(W.cos||[]).includes(k)),rq:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
   try{let j=await call('nyga',q);if(j.err==='net'||j._s>=500)j=await call('nyga',q);
    if(!sameAccount(account))return;
@@ -9635,6 +9639,10 @@ if(m&&m.t==='ffend'){try{
  const pendGet=()=>{try{const o=JSON.parse(localStorage.getItem(PK)||'null');return o&&typeof o==='object'&&Array.isArray(o.L)?o:null;}catch(e){return null;}};
  function pendAdd(row,t,J0){try{const w=W();if(!w||!w.id)return;let o=pendGet();if(!o||o.id!==w.id||o.s!==bp().s)o={id:w.id,s:bp().s,L:[]};
    if(!o.L.some(x=>x.row===row&&x.t===t))o.L.push({row,t,at:Date.now(),gg:J0&&Array.isArray(J0.gg)?J0.gg.slice(0,2):null,gc:J0&&J0.gc|0});localStorage.setItem(PK,JSON.stringify(o));}catch(e){}}
+ // 12/27：端末で足す分は、同じアカウント・シーズン・段について、この端末のどのタブでも1回だけ（Codex の指摘：通信が落ちた覚えの続きと、別のタブのふつうの受け取りが両方足していた）。
+ // localStorage はタブで共有。読んでから書くまでの間に別のタブが入る余地はない（同じ処理の中で続けて行う）
+ const GK='ss-bpgot';function bpOnce(row,t){try{const w=W();if(!w||!w.id)return true;const s=bp().s;let o=null;try{o=JSON.parse(localStorage.getItem(GK)||'null');}catch(e){}
+   if(!o||o.id!==w.id||o.s!==s||!Array.isArray(o.L))o={id:w.id,s,L:[]};const k=row+t;if(o.L.includes(k))return false;o.L.push(k);localStorage.setItem(GK,JSON.stringify(o));return true;}catch(e){return true;}}
  // 端末で足す分（サーバーの受け取りが済んだ後）。J0＝サーバーの返事（gg：当たったシューズ・ガット、gc：全部持っていた時のかわりのコイン）
  function grantLocal(row,t,r,J0){const B=bp();B[row==='f'?'cf':'cp'][t]=1;
    if(r.coin)PRF.coin+=r.coin;
@@ -9649,6 +9657,7 @@ if(m&&m.t==='ffend'){try{
     if(!(j&&j.id)&&!(j&&j.err==='have')){if(!j||j.err==='net'||(j._s|0)>=500||!j._s)pendAdd(row,t,null);toast('うまくいきませんでした。もう一度押してください');return;}   // 12/27：返事が届かなかった時は、サーバーで受け取れていたかが分からない。覚えておき、受け取りの印がサーバーに見えたら端末の分（コイン・経験値・ラケット）を足す（前は印だけが付いて、もう押せなくなっていた）
     if(locked()){pendAdd(row,t,j);toast('データを読み込み直しています。開き直した後に'+t+'段のごほうびを受け取ります');return;}   // 待つ間に読み込み直しが始まった：端末の分は開き直した後に
     try{if(j.id)Object.assign(W(),j);}catch(e){}}
+   if(!bpOnce(row,t)){bp()[row==='f'?'cf':'cp'][t]=1;try{pfSave();}catch(e){}return;}   // 別のタブで足しずみ：印だけ付ける
    grantLocal(row,t,r,J0);
    try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}
    toast(t+'段のごほうび：'+txt(r));}finally{busy=0;draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}}
@@ -9661,8 +9670,8 @@ if(m&&m.t==='ffend'){try{
    for(const x of o.L){const srv=w.bpc&&w.bpc[x.row]||[];if(!(x.t>=1&&x.t<=N)||B[x.row==='f'?'cf':'cp'][x.t]||now-(x.at||0)>864e5)continue;(srv.includes(x.t)?go:keep).push(x);}
    if(keep.length)localStorage.setItem(PK,JSON.stringify({id:o.id,s:o.s,L:keep}));else localStorage.removeItem(PK);
    if(!go.length)return;const done=[];
-   for(const x of go){const r=rew(x.row,x.t);grantLocal(x.row,x.t,r,{gg:x.gg,gc:x.gc});done.push(x.t+'段：'+txt(r));}
-   try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}toast('受け取りの続き　'+done.join('／'));draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}catch(e){}}
+   for(const x of go){const r=rew(x.row,x.t);if(!bpOnce(x.row,x.t)){B[x.row==='f'?'cf':'cp'][x.t]=1;continue;}grantLocal(x.row,x.t,r,{gg:x.gg,gc:x.gc});done.push(x.t+'段：'+txt(r));}
+   try{pfSave();}catch(e){}if(!done.length){draw();return;}try{D().push&&D().push(true);}catch(e){}toast('受け取りの続き　'+done.join('／'));draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}catch(e){}}
  setInterval(pendRun,3000);
  async function claimAll(){for(let t=1;t<=tier();t++){for(const row of ['f','p'])if(can(row,t))await claim(row,t);}draw();}   // パスの段のごほうびだけを一度に
  const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装「サンタ」（ソーセージ・チョリソー・フランク・ウインナー用。ショップのキャラで着替えられます）':''].filter(Boolean).join('・');
