@@ -3712,21 +3712,30 @@ let last=0;
 let fpsN=0,fpsT=0;const SB0=document.querySelector('#stb0 i'),SB1=document.querySelector('#stb1 i');
 let lastDraw=0,lunchFrame=null;
 /* 熱くならないように：試合中は1秒に60回まで（120回の画面では1回おき）、ホームは30回、ほかの画面で3Dが隠れている間は描かない */
-function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;
- if(lunchFrame){last=now;lunchFrame(now);return;}
- const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&($('cosFx')||document.body.classList.contains('u2sub')&&!window.__CAMPV)){last=now;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3)return;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
+function frame(now){requestAnimationFrame(frame);if(window.__EXP)return;capGap(now);
+ if(lunchFrame){last=now;capD=1;lunchFrame(now);return;}
+ const menu=phase==='menu'&&!DEMO&&!EDIT;if(menu&&($('cosFx')||document.body.classList.contains('u2sub')&&!window.__CAMPV)){last=now;capD=0;return;}if(now-lastDraw<(menu?1000/30:1000/60)-3||capProbe(menu)){capD=0;return;}capD=1;lastDraw=now;{const c=document.getElementById('cv');if(c&&(c.clientWidth!==RW||c.clientHeight!==RH))resize();}   // 回転などで大きさがずれたらすぐ直す（引き伸ばし防止）
  try{frame0(now);}catch(e){console.error(e);}}
 /* 画質を自動で下げる（2026-12-17）：前は試合中に1秒50コマ未満が3秒続くたびに下げ、二度と戻さなかった。試合の始めの読み込みや、
    省電力モードなどで1秒30コマに止められている端末（画質を下げても速くならない）でも下がり、「急に画質が悪くなった」になっていた。
    ・試合の始めと、画面に戻ってすぐの4秒は数えない
    ・下げた後の5秒で、コマ数が下げる前より15%以上増えなければ、下げても速くならない端末とみて元に戻し、その後は自動では下げない */
 let liteHold=0,litePh='menu',liteChk=null,liteOff=0;
+/* 省電力モードなどで、端末の側が1秒30コマに止めているかを見分ける（12/27）：3Dを描かなかった直後のコマの間が、それでも約33ミリ秒なら osCap＝1。
+   重くて遅い端末は、描かなければ間が短くなるので 0 のまま。ホームで毎回描いている時は、6コマだけ休んで測る（約0.2秒。止められていないと分かったら、次は30秒後）。
+   osCap の間は、画質を下げても速くならないので下げない（1秒25コマを切った時だけは、重いとみて今までどおり下げる） */
+let osCap=0,capP=0,capD=1,capQ=[],capN=0,capL=0,capT=-1e9;
+function capGap(now){const g=now-capP;capP=now;if(phase!=='menu'){capQ=[];capN=0;capT=-1e9;return;}
+ if(!capD&&g>3&&g<100){capQ.push(g);if(capQ.length>=5){const m=capQ.sort((a,b)=>a-b)[2];osCap=m>28&&m<40?1:0;capQ=[];capN=1;}}
+ capL=capD&&g>28?g<40?capL+1:Math.max(0,capL-3):0;}
+function capProbe(menu){if(!menu||osCap)return false;if(capN<2){if(capL<30||capP-capT<30000)return false;capT=capP;capN=8;}capN--;return capN>1;}
 document.addEventListener('visibilitychange',()=>{liteHold=performance.now()+4000;slow=0;});
-function liteTick(n,now){if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;litePh=phase;
+function liteTick(n,now){if(phase!=='menu'&&osCap&&n>40)osCap=0;   // 試合の途中で省電力モードが切られた
+ if(phase!=='menu'&&litePh==='menu')liteHold=now+4000;litePh=phase;
  if(phase==='menu'||document.hidden||now<liteHold){slow=0;slowS=0;if(phase==='menu')liteChk=null;return;}   // ホームに戻ったら、下げた後の確かめはやめる（次の試合の重さで比べない）
  if(liteChk){liteChk.s+=n;if(++liteChk.k>=5){const c=liteChk;liteChk=null;if(c.s/c.k<c.f*1.15&&LITE===c.from+1){LITE=c.from;liteOff=1;resize();}}return;}
  if(liteOff)return;
- if(n<50){slow++;slowS+=n;}else{slow=0;slowS=0;}
+ if(n<(osCap?25:50)){slow++;slowS+=n;}else{slow=0;slowS=0;}
  if(slow>=3&&LITE<2){liteChk={from:LITE,f:slowS/slow,s:0,k:0};LITE++;slow=0;slowS=0;resize();}}
 // 相手の返球が遅れて届いたとき、相手コート内だけで表示の段差を短くならす。
 // 判定用の B.pos、軌道、打てる時間には触れない。サーブ・ネット際・着地は補正しない。
@@ -3755,7 +3764,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27hu5';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27hv';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
