@@ -3802,7 +3802,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27nr2';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27nr3';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -9657,7 +9657,7 @@ if(m&&m.t==='ffend'){try{
     if(!(j&&j.id)&&!(j&&j.err==='have')){if(!j||j.err==='net'||(j._s|0)>=500||!j._s)pendAdd(row,t,null);toast('うまくいきませんでした。もう一度押してください');return;}   // 12/27：返事が届かなかった時は、サーバーで受け取れていたかが分からない。覚えておき、受け取りの印がサーバーに見えたら端末の分（コイン・経験値・ラケット）を足す（前は印だけが付いて、もう押せなくなっていた）
     if(locked()){pendAdd(row,t,j);toast('データを読み込み直しています。開き直した後に'+t+'段のごほうびを受け取ります');return;}   // 待つ間に読み込み直しが始まった：端末の分は開き直した後に
     try{if(j.id)Object.assign(W(),j);}catch(e){}}
-   if(!bpOnce(row,t)){bp()[row==='f'?'cf':'cp'][t]=1;try{pfSave();}catch(e){}return;}   // 別のタブで足しずみ：印だけ付ける
+   if(!bpOnce(row,t)){bp()[row==='f'?'cf':'cp'][t]=1;return;}   // 別のタブで足しずみ：この画面の印だけ付ける。保存はしない（このタブのデータは古いので、書くと別のタブで足した分を戻してしまう。Codex の指摘）
    grantLocal(row,t,r,J0);
    try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}
    toast(t+'段のごほうび：'+txt(r));}finally{busy=0;draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}}
@@ -9671,7 +9671,7 @@ if(m&&m.t==='ffend'){try{
    if(keep.length)localStorage.setItem(PK,JSON.stringify({id:o.id,s:o.s,L:keep}));else localStorage.removeItem(PK);
    if(!go.length)return;const done=[];
    for(const x of go){const r=rew(x.row,x.t);if(!bpOnce(x.row,x.t)){B[x.row==='f'?'cf':'cp'][x.t]=1;continue;}grantLocal(x.row,x.t,r,{gg:x.gg,gc:x.gc});done.push(x.t+'段：'+txt(r));}
-   try{pfSave();}catch(e){}if(!done.length){draw();return;}try{D().push&&D().push(true);}catch(e){}toast('受け取りの続き　'+done.join('／'));draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}catch(e){}}
+   if(!done.length){draw();return;}try{pfSave();}catch(e){}try{D().push&&D().push(true);}catch(e){}toast('受け取りの続き　'+done.join('／'));draw();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}}catch(e){}}
  setInterval(pendRun,3000);
  async function claimAll(){for(let t=1;t<=tier();t++){for(const row of ['f','p'])if(can(row,t))await claim(row,t);}draw();}   // パスの段のごほうびだけを一度に
  const txt=r=>[r.coin?'コイン'+r.coin:'',r.gem?'ジェム'+r.gem:'',r.rn?'レアラケット「'+r.rn+'」':'',r.rc?'コイン'+r.rc+'（全部持っているため）':'',r.ct?'キャラ引換券（ショップのキャラで使えます）':'',r.tkt?'ガチャチケット（ガチャで1回引けます）':'',r.gn?'「'+r.gn+'」':'',r.xp?'経験値'+r.xp:'',r.rk!=null?'限定ラケット「'+((window.RKD||[])[r.rk]||{}).n+'」':'',r.cos?'限定の衣装「サンタ」（ソーセージ・チョリソー・フランク・ウインナー用。ショップのキャラで着替えられます）':''].filter(Boolean).join('・');
