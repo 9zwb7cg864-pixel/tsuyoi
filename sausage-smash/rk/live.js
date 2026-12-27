@@ -32,12 +32,13 @@ function pill(){let b=$('rkP');if(res&&phase!=='over'&&phase!=='menu')res.t=0;  
  b.textContent=res.goNew?`昇格決定！ 月曜から${res.go}部`:res.add?`組の点 +${res.add}（今週 ${res.p}点）`:'今日の組の点は、もう上限です';document.body.appendChild(b);}
 const home=()=>ok&&!shown&&!NET&&phase==='menu'&&!(typeof SR!=='undefined'&&SR.on)&&$('vH')&&$('vH').classList.contains('on')&&!document.hidden&&!($('tnF')&&$('tnF').style.display==='block');
 {const f=window.goHome;window.goHome=function(){const n=NET&&NET.started;const r=f.apply(this,arguments);res=null;pill();if(n&&ok)setTimeout(check,1800);return r;};}
-async function check(){if(!home())return;if(go){const g=go;go=null;open('go',g);return;}if(Date.now()-seenT<4000)return;seenT=Date.now();const j=await call('tseen',{keys:[]});if(j&&j.fresh&&j.fresh.length&&home())open('tgot',j);}
+async function check(){if(!home())return;if(go){const g=go;go=null;openRk('go',g);return;}if(Date.now()-seenT<4000)return;seenT=Date.now();const j=await call('tseen',{keys:[]});if(j&&j.fresh&&j.fresh.length&&home())openRk('tgot',j);}
 setInterval(()=>{pill();if(!ok&&Array.isArray(W().fresh)){ok=true;setTimeout(check,2500);}},700);
-function open(v='',o){try{sfxInit();for(const[k,f]of[['lxT','lx_tap'],['lxR','lx_reveal'],['lxK','lx_rank'],['gr','ga_gr'],['gsr','ga_gsr']])sfxLoad(k,'ui/'+f+'.mp3?v=1');}catch(e){}
+// 名前を open にすると、ブラウザの window.open（新しい窓を開く）を置きかえてしまい、GoogleやAppleのログインの窓が開かない（2026-12-27）
+function openRk(v='',o){try{sfxInit();for(const[k,f]of[['lxT','lx_tap'],['lxR','lx_reveal'],['lxK','lx_rank'],['gr','ga_gr'],['gsr','ga_gsr']])sfxLoad(k,'ui/'+f+'.mp3?v=1');}catch(e){}
  RKL.first=[v,o];if(!F){F=document.createElement('iframe');F.id='rkF';F.title='ランキング';F.allow='clipboard-write';F.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:2147480000;display:none;background:#1b0b42';F.src='rk/index.html';document.body.appendChild(F);}else F.contentWindow.RK?.open(v,o);vis(true);}
 const click=s=>{const e=document.querySelector(s);if(e)e.click();return!!e;};
-window.RKL={live:1,call,out:report,in:got,first:['',null],open,on:()=>ok,
+window.RKL={live:1,call,out:report,in:got,first:['',null],open:openRk,on:()=>ok,
  close(){vis(false);try{D().refresh();homeDraw();}catch(e){}},
  me:()=>{const c=(()=>{try{return PRF.ch.eq||'sausage';}catch(e){return'sausage';}})();let f='';try{const k=PRF.cos.eq[c];if(k&&COSD.some(x=>x&&x.k===k&&x.glb))f=k;}catch(e){}return{nm:String(PRF.name||'').slice(0,12),ch:c,cs:f,lv:PRF.lv|0,fid:String((window.__frDbg&&__frDbg.ME)||PRF.fid||'')};},
  lg:i=>{try{return LG[i][0];}catch(e){return'';}},
@@ -49,6 +50,6 @@ window.RKL={live:1,call,out:report,in:got,first:['',null],open,on:()=>ok,
  // ランク戦へ：ホームのモードをランク戦に合わせて、いつもの「プレイ」を押す
  play(k){vis(false);if(ssCasLv()){ssToast('ランク戦はレベル5からです');return;}ssCasSet(false);const m=k==='d'?'drand':'rand';if(!click(`#vD [data-m="${m}"]`))return;setTimeout(()=>{click('#vD [data-a="cs:0"],[data-a="cs:0"]');setTimeout(()=>click('#vH [data-a="play"]'),250);},60);}};
 document.addEventListener('click',e=>{if(!ok||!e.target.closest)return;const stop=()=>{e.stopPropagation();e.preventDefault();};
- if(e.target.closest('#uRk')){stop();open('grp');}else if(e.target.closest('#vH [data-a=name]')){stop();open('pf');}},true);
-{const f=window.ssProf;if(f)window.ssProf=q=>ok?open('see',q):f(q);}
+ if(e.target.closest('#uRk')){stop();openRk('grp');}else if(e.target.closest('#vH [data-a=name]')){stop();openRk('pf');}},true);
+{const f=window.ssProf;if(f)window.ssProf=q=>ok?openRk('see',q):f(q);}
 }
