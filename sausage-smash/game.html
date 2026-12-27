@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=81;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=82;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3802,7 +3802,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27ns';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28iv';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -7543,7 +7543,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
  const IV_URL='https://sausagesmash.com/game?r=';
  const ivE=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const IVERR={code:'その招待コードは見つかりません',self:'自分のコードは入れられません',old:'招待コードを入れられるのは、はじめてから7日以内です',done:'招待コードはもう入れてあります',wait:'ランダム対戦をあと少し遊ぶと受け取れます',used:'このGoogle・Appleのアカウントでは、もう受け取っています',ban:'今は受け取れません',none:'招待コードが入っていません'};
- let ivMsg='';
+ let ivMsg='',ivNew=0;
  function ivBody(){const v=(W&&W.iv)||{},n=v.n|0,need=v.need|0||5,code=v.code||'';
   const sec=(t,h)=>'<div class="up ud" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:14px;box-shadow:none;margin-top:8px;display:flex;flex-direction:column;align-items:center"><div class="uo2" style="font-size:13px;color:#ffe066">'+t+'</div>'+h+'</div>';
   const bar=(a,b)=>'<div style="width:100%;height:12px;border:2.5px solid '+INK+';border-radius:7px;background:#1a0d33;overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:'+Math.round(100*Math.min(1,a/b))+'%;background:linear-gradient(90deg,#7dff9a,#2ecf6e)"></i></div>';
@@ -7553,6 +7553,11 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   h+=sec('あなたの招待コード','<div class="uo3" data-nt="1" style="font-size:30px;letter-spacing:4px;line-height:38px">'+(code?ivE(code):'…')+'</div>'+
    '<div style="display:flex;gap:8px">'+btn('リンクを送る','iv:share','ub',150,38,14)+btn('コードをコピー','iv:copy','ug',150,38,14)+'</div>'+
    '<div style="display:flex;justify-content:space-between;width:100%;margin-top:8px" class="uo1"><span style="font-size:11.5px">券をもらった友だち</span><span style="font-size:11.5px" data-nt="1">'+(v.cnt|0)+' / '+(v.max|0||5)+'</span></div>'+bar(v.cnt|0,v.max|0||5));
+  {const tk=(W&&W.gtk10)|0;   // 持っている10連券（12/28：招いた側は自動で入るのに、入ったことも使う場所も見えなかった）
+   h+=sec('ギアガチャ10連券',(ivNew>0?'<div class="uo2" style="font-size:13px;line-height:18px;color:#7dff9a;margin-top:4px;white-space:normal;text-align:center">招待した友だちが5試合遊んだので、券が入りました！</div>':'')+
+    '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px">'+IM2('ic3_ticket',30)+'<span class="uo1" style="font-size:12.5px">持っている券</span><span class="uo3" data-nt="1" style="font-size:24px;line-height:30px">'+tk+'</span><span class="uo1" style="font-size:12.5px">枚</span></div>'+
+    (tk>0?btn('ガチャで使う','iv:ga','uy',180,38,14):'')+
+    '<div class="uo1" style="font-size:11px;line-height:15px;color:#e4dcff;margin-top:5px;white-space:normal;text-align:center">友だちが受け取ると、あなたにも自動で1枚入ります（5人まで）。ショップのガチャの「ラケット」などギアのタブで使えます</div>');}
   if(v.by){h+=sec('招待された特典',v.got?'<div class="uo2" style="font-size:14px;color:#7dff9a;margin-top:4px">✓ 受け取りずみ</div>':
     '<div style="display:flex;justify-content:space-between;width:100%;margin-top:4px" class="uo1"><span style="font-size:11.5px">ランダム対戦</span><span style="font-size:11.5px" data-nt="1">'+Math.min(n,need)+' / '+need+'</span></div>'+bar(n,need)+
     (n>=need?btn('受け取る','iv:claim','uy',200,40,16)+'<div class="uo1" style="font-size:11px;color:#e4dcff;margin-top:4px;white-space:normal">受け取る時に、GoogleかAppleでのログインが要ります</div>'
@@ -7561,12 +7566,13 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   h+='<div id="ivM" class="uo1" style="font-size:12px;color:#ffb0b0;min-height:16px;margin-top:6px;text-align:center;white-space:normal">'+ivE(ivMsg)+'</div>'+
    '<div class="uo1" style="font-size:10.5px;line-height:14px;color:#cfc6f2;margin-top:2px;text-align:center;white-space:normal">同じGoogle・Appleのアカウントで受け取れるのは1回だけです</div>';
   return h;}
- async function ivOpen(){ivMsg='';if(!W){toast('読み込み中です。少し待ってからもう一度どうぞ');return;}modal(ivBody(),460);
-  const j=await call('ivme',{seen:1});if(j&&j.iv){W=j;if($('spM').style.display!=='none'&&$('ivM'))modal(ivBody(),460);}}
+ async function ivOpen(){ivMsg='';ivNew=0;if(!W){toast('読み込み中です。少し待ってからもう一度どうぞ');return;}modal(ivBody(),460);
+  const j=await call('ivme',{});if(j&&j.iv){W=j;if(j.iv.unseen>0){ivNew=j.iv.unseen|0;call('ivme',{seen:1});}if($('spM').style.display!=='none'&&$('ivM'))modal(ivBody(),460);}}
  const ivText=()=>{const c=(W&&W.iv&&W.iv.code)||'';return window.ssLang&&window.ssLang!=='ja'?'Play badminton with me in Sausage Smash! Enter my invite code "'+c+'" and play 5 random matches, and we both get a Gear Gacha 10× ticket (new players only, within 7 days of starting) '+IV_URL+c:'Sausage Smashで一緒にバドミントンしよう！ 招待コード「'+c+'」を入れてランダム対戦を5試合遊ぶと、2人ともギアガチャ10連券がもらえるよ（はじめて遊ぶ人だけ・はじめてから7日以内） '+IV_URL+c;};
  function ivCopy(t,ok){const done=()=>toast(ok||'コピーしました'),ng=()=>{const e=document.createElement('textarea');e.value=t;document.body.appendChild(e);e.select();let y=false;try{y=document.execCommand('copy');}catch(x){}e.remove();if(y)done();else toast('コピーできませんでした');};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,ng);else ng();}catch(e){ng();}}
  async function ivAct(k){const v=(W&&W.iv)||{};
+  if(k==='ga'){ivNew=0;if(window.spOpen)spOpen('gacha','rk');return;}
   if(k==='copy'){if(v.code)ivCopy(v.code);return;}
   if(k==='share'){if(!v.code)return;const t=ivText();if(navigator.share){try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}ivCopy(t,'招待の文をコピーしました。LINEなどに貼って送ってください');return;}
   if(k==='set'){const I=$('ivIn'),c=(I&&I.value||'').trim();if(!c){ivMsg='コードを入れてください';modal(ivBody(),460);return;}
@@ -7584,7 +7590,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   if(j&&j.ok)toast('招待コードを入れました。ランダム対戦を5試合遊ぶと、ギアガチャ10連券がもらえます');try{draw();}catch(e){}}
  /* 招いた友だちが条件を満たした時のお知らせ（1回だけ） */
  let ivNoted=0;
- function ivNote(){if(ivNoted||!W||!W.iv||!(W.iv.unseen>0))return;ivNoted=1;toast('招待した友だちが5試合遊びました！ ギアガチャ10連券を受け取りました');call('ivme',{seen:1}).then(j=>{if(j&&j.iv){W=j;ivNoted=0;}});}
+ function ivNote(){if(ivNoted||!W||!W.iv||!(W.iv.unseen>0))return;ivNoted=1;toast('招待した友だちが5試合遊びました！ ギアガチャ10連券が1枚入りました（ガチャのギアのタブで使えます）');call('ivme',{seen:1}).then(j=>{if(j&&j.iv){W=j;ivNoted=0;}});}
  /* ホームの帯（ミッションの上。ほかの帯と順番に出る） */
  function ivBan(){const H=$('vH');if(!H)return;let b=$('uIv');const v=W&&W.iv;if(!v){if(b)b.remove();return;}
   ivPend();ivNote();
@@ -7752,7 +7758,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   const bar='<div style="display:flex;height:14px;border:2.5px solid '+INK+';border-radius:8px;overflow:hidden"><i style="flex:75;background:#cfc8e6"></i><i style="flex:21;background:#4ad8ff"></i><i style="flex:4;background:linear-gradient(90deg,#ffd23f,#ff7ad9)"></i></div>'+
    '<div style="display:flex;justify-content:space-between;font-size:11px;margin-top:2px" class="uo1"><span>ノーマル 75%</span><span style="color:#7fe3ff">レア 21%</span><span style="color:#ffe066">スーパーレア 4%</span><span class="tp" data-k="odds" style="text-decoration:underline;color:#e4dcff">くわしく</span></div>';
   if(gk==='cos'&&!window.ssGo())gk='rk';const row='<div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px">'+(window.ssGo()?'<div class="up '+(gk==='cos'?'uk':'ug')+' uc tp" data-k="g:cos" style="height:36px;padding:0 18px;font-size:15px"><span class="uo2">衣装</span></div>':'')+GEARK.filter(([k])=>k!=='hd').map(([k,n])=>'<div class="up '+(gk===k?'ub':'ug')+' uc tp" data-k="g:'+k+'" style="height:36px;padding:0 18px;font-size:15px"><span class="uo2">'+n+'</span></div>').join('')+'</div>';
-  if(gk==='cos')return row+(window.cgMain?cgMain(true):'');
+  if(gk==='cos')return row+((W&&W.gtk10|0)>0?'<div class="uo2" data-k="g:rk" style="font-size:12px;color:#ffe066;text-align:center;margin:-2px 0 6px;cursor:pointer">ギアガチャ10連券（<span data-nt="1">'+(W.gtk10|0)+'</span>枚）は、ラケットなどギアのタブで使えます</div>':'')+(window.cgMain?cgMain(true):'');
   return row+
    '<div style="display:flex;gap:16px;align-items:stretch;justify-content:center">'+
     // 左：ガチャの台（後ろで光が回る・持っている数）
@@ -8127,7 +8133,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   $('spM').addEventListener('click',e=>{if(e.target.id==='spM')close();});
   return true;}
  // 12/17 ひろとさん：ホームの「ガチャ」はショップの中ではなく、独立したガチャの画面（衣装ガチャが先頭）を開く。open('gacha')
- function open(t){if(!mount())return;window.ssStat?.send({step:'shop'});gm=t==='gacha';if(gm){t='ga';gk=window.ssGo()?'cos':'rk';window.__cgSel=undefined;}tab=t||tab;if(window.u2Show)u2Show('Sp');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vSp');}body();if(!W)refresh();}
+ function open(t,g){if(!mount())return;if(g&&$('spM').style.display!=='none')close();window.ssStat?.send({step:'shop'});gm=t==='gacha';if(gm){t='ga';gk=g||(window.ssGo()?'cos':'rk');window.__cgSel=undefined;}tab=t||tab;if(window.u2Show)u2Show('Sp');else{for(const e of document.querySelectorAll('#u2s .uv'))e.classList.toggle('on',e.id==='vSp');}body();if(!W)refresh();}
  window.spOpen=open;
  /* キャラのお試し：持っていないキャラを、CPU戦（シングルス）の間だけ使う。対人戦・練習・リプレイには効かない。持ち物・使用中のキャラ・保存には触らず、ホームに戻ったら終わる */
  window.__chTry=0;
