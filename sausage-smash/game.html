@@ -3755,7 +3755,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27hu4';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27hu5';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6375,7 +6375,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    if(k==='resume'&&!pq)return;
    const n=k==='resume'?pq.n:k==='g1'?1:10,tk=k==='resume'?(pq.tk?1:0):k==='t10'?1:0;
    if(k!=='resume'){if(pq&&pq.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
-    if(tk){if(!W||!(W.ctk10>0)){cgToast('10連券がありません');return;}}else if(!W){cgToast('ジェムが足りません');return;}if((W.gem|0)<CG_GEM*n){spNoGem(CG_GEM*n,cgClose);return;}}
+    if(tk){if(!W||!(W.ctk10>0)){cgToast('10連券がありません');return;}}else if(!W){cgToast('ジェムが足りません');return;}else if((W.gem|0)<CG_GEM*n){spNoGem(CG_GEM*n,cgClose);return;}}   // ジェムの数は、ジェムで引く時だけ見る（10連券の時は見ない。券があるのに「ジェムが足りません」と出ていた、12/27）
    if(!W||G.dataset.busy)return;if(window.__pfLock){cgToast('データを読み込み直しています');return;}G.dataset.busy=1;
    const C=PRF.cos&&typeof PRF.cos==='object'?PRF.cos:(PRF.cos={own:{},eq:{}});C.own=C.own||{};const own0=k==='resume'?Object.fromEntries((pr.o||[]).map(q=>[q,1])):Object.assign({},C.own);   // 送り直しの時は、引く前に持っていた衣装で判定する（開き直しで当たりが同期されても、かぶりにしない）
    // rq：この1回の番号。通信が切れたら同じ番号で1回だけ送り直す（サーバーは同じ番号なら前の結果を返し、二重に引かない）
