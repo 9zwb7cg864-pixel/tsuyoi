@@ -535,10 +535,18 @@ function lv(p,tx,tz,ang,sp){let dx=tx-p.x,dz=tz-p.z;const d=Math.hypot(dx,dz)||1
 const hd=(r,p)=>Math.hypot(r.land.x-p.x,r.land.z-p.z);
 const netOK=r=>r.netY===null||r.netY>=NETH+0.1;
 /* ネット前の球：白帯を越える高さ(netH)と着地点を決めて軌道を作る */
-function solveNet(p,tx,tz,netH){const D=Math.hypot(tx-p.x,tz-p.z),ux=(tx-p.x)/(D||1),uz=(tz-p.z)/(D||1);let r=null,lo=0.3,hi=16;
- for(let i=0;i<18;i++){const h=(lo+hi)/2;let a=-4,b=16;for(let j=0;j<16;j++){const vy=(a+b)/2;r=sim(p,{x:ux*h,y:vy,z:uz*h});if(r.netY===null||r.netY<netH)a=vy;else b=vy;}
-  r=sim(p,{x:ux*h,y:b,z:uz*h});if(window.NSFIX!==false&&r.netY!==null&&r.netY<netH)hi=h;else if(hd(r,p)<D)lo=h;else hi=h;}   // 2026-12-27：速すぎて白帯まで上がり切らない時は遅くする。前は「届かない」と見てもっと速くし、ネットのすぐ前の低い球が必ずネットに掛かっていた（NSFIX=false＝古いリプレイ）
- return r;}
+function solveNet(p,tx,tz,netH){const D=Math.hypot(tx-p.x,tz-p.z),ux=(tx-p.x)/(D||1),uz=(tz-p.z)/(D||1);
+ const go=up=>{let r=null,lo=0.3,hi=16,bs=null;   // bs：越えた球のうち、落ちる所が狙いにいちばん近い球（境目で終わってネットに掛からないように）
+  for(let i=0;i<18;i++){const h=(lo+hi)/2;let a=-4,b=16;for(let j=0;j<16;j++){const vy=(a+b)/2;r=sim(p,{x:ux*h,y:vy,z:uz*h});if(r.netY===null||r.netY<netH)a=vy;else b=vy;}
+   r=sim(p,{x:ux*h,y:b,z:uz*h});if(up&&r.netY!==null&&r.netY>=netH&&(!bs||Math.abs(hd(r,p)-D)<Math.abs(hd(bs,p)-D)))bs=r;
+   if(up&&netUp(r,netH))hi=h;else if(hd(r,p)<D)lo=h;else hi=h;}
+  return bs||r;};
+ const r=go(false);
+ /* 2026-12-27：ネットのすぐ前の低い球は、速すぎて白帯まで上がり切らないうちにネットに当たる。前は「届かない」と見てもっと速くし、
+    PERFECT でも必ずネットに掛かっていた。その時だけ、上がる途中で当たった速さは遅い方へ探し直す（NSFIX=false＝古いリプレイ） */
+ return window.NSFIX!==false&&netUp(r,netH)?go(true):r;}
+// 白帯まで上がり切らないうちに（まだ上がっている時に）ネットへ着いたか。落ちてきてから届かない時（遅すぎる）とは分ける
+function netUp(r,netH){if(r.netY===null||r.netY>=netH)return false;const q=r.pts,s=Math.sign(q[0].z);let k=1;while(k<q.length-1&&q[k].vz*s<0)k++;return q[k-1].vy>0;}   // ネットに当たると前後の向きがはね返る
 function solveSpeed(p,tx,tz,ang){const D=Math.hypot(tx-p.x,tz-p.z);let r;
  for(let n=0;n<14;n++){let lo=1,hi=160;for(let i=0;i<22;i++){const m=(lo+hi)/2;r=sim(p,lv(p,tx,tz,ang,m));if(hd(r,p)<D)lo=m;else hi=m;}
   if(netOK(r))return r;ang+=5;}
