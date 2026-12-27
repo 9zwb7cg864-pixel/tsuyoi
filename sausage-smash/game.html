@@ -3532,18 +3532,41 @@ function acceptShot(m){
     前は番号と流れしか見ず、知らせに書かれた位置から球を飛ばし直していたため、通り道から離れた所（相手の届かない所）からでも返せた
     （改造したアプリなら、どこからでも返せる）。本物の打球は同じ通り道の上（手元の試験で最大 0.06m）で、こちらの今の球より前の所。
     外れていたら受け付けない（相手の「打った」は無かったことになり、球はこちらの画面どおりに落ちる） */
- if(window.REACHFIX!==false&&B.traj&&B.traj.pts){const p=flp(m.p),near=tr=>{let bd=1e9,bt=0;for(const q of tr.pts){const d=(q.x-p.x)**2+(q.y-p.y)**2+(q.z-p.z)**2;if(d<bd){bd=d;bt=q.t;}}return[bd,bt];};
-  const[bd,bt]=near(B.traj);
+ if(window.REACHFIX!==false&&B.traj&&B.traj.pts){const p=flp(m.p),near=tr=>{let bd=1e9,bt=0,by=p.y;for(const q of tr.pts){const d=(q.x-p.x)**2+(q.y-p.y)**2+(q.z-p.z)**2;if(d<bd){bd=d;bt=q.t;by=q.y;}}return[bd,bt,by];};
+  const[bd,bt,by]=near(B.traj);m.__py=by;
   /* 球を跳ね上げる技（bpop）で通り道が変わった直後は、相手がその前の通り道で振り始めていた打球も届く（12/20 Codex の指摘）。前の通り道の上なら通す */
   if(bd>0.35*0.35||bt>B.t+0.15){const pv=B.trPrev;if(!(pv&&pv.pts&&near(pv)[0]<=0.35*0.35))return false;}}
  if(window.ACFIX!==false&&(!acWho(m)||Math.hypot(m.v.x,m.v.y,m.v.z)>AC_V))return false;
+ if(!acHit(flp(m.p),flp(m.v),m.__py,m))return false;
  return true;
 }
 /* 2026-12-26：届いた打球を「打った人が打てる所か」でも確かめる（そっけさんの動画）。前は通り道の上かだけを見ていて、
    改造した端末から、こちらのコートの中（打った直後の所）や、相手の選手から何mも離れた所から打ち返したことにできた。
    ・打った所が打った人の側のコート（ネットから AC_NET より向こう）か
    ・相手から最後に届いた位置（遅れの分だけ進めた所）から、届く距離（AC_R＋遅れの間に動ける分）の中か */
-const AC_NET=0.1,AC_R=5.2,AC_V=190;   // AC_V：打球の速さの上限（2026-12-27）。いちばん速いジャンプスマッシュに、ラケット・ソース・流れ・沈む球などの倍率を全部かけても 約165 なので、ゆとりを足した値。これより速い球は書きかえ   // AC_R：装備をそろえたスライディングで最大 4.45m 届く（Codex の指摘）＋ゆとり
+const AC_NET=0.1,AC_R=5.2,AC_V=190,AC_YMAX=4.6,AC_YLO=1.45,AC_TLO=0.42;
+/* 2026-12-27：打った高さで確かめる（97844077 の件の続き）。
+   ・届く高さ：地上で 2.75m、二段ジャンプでも 約4.4m（intercept の上限）。AC_YMAX より高い所の球は打てない。
+   ・低い所（AC_YLO 未満）では、スマッシュ・カット・叩き（どれも 1.5m 以上で打つ球）は出ず、ドライブ・プッシュ・ロブなどだけ。
+     打ち方・装備・沈む球をすべて試した計算（solveSpeed・solveNet の全部の角度と落とす所）で、コートの中に落ちるまで 最短 約0.47秒。
+     それより大きく速く（AC_TLO 未満で）こちらのコートに落ちる球は書きかえ。速さそのものはロブでも 160 出るので、落ちるまでの時間で見る。
+   py：こちらの球の通り道で、打った所にいちばん近い点の高さ（1対1）。無ければ知らせの高さ */
+/* 2026-12-27：打球といっしょに届く「球の動き方」の数も確かめる。前はそのまま使っていて、改造した端末から
+   ネットを越えたら止まる強さ（st）を強くすると、ネットの向こうに真下に落ちる球を毎回打てた（手元の試験で 0-11）。
+   本物の値：sg（重さ）＝1・沈む球 1.35・ドロップ/カット 0.8 とその積、st＝0（なし）か 0.1〜0.5、ct＝0 か カットの 3.5、
+   cx（曲がる球）＝8×bulge÷(落ちるまでの秒)² なので、cx×(落ちるまでの秒)² は 8 くらいまで */
+function acParm(m,p,v){const sg=m.sg==null?1:+m.sg,st=+m.st||0,ct=+m.ct||0,cx=+m.cx||0;
+ if(!Number.isFinite(sg)||sg<0.75||sg>1.4)return false;if(!Number.isFinite(st)||(st!==0&&(st<0.09||st>0.55)))return false;
+ if(!Number.isFinite(ct)||ct<0||ct>TEC.cut.k*1.05)return false;if(!Number.isFinite(cx))return false;
+ if(cx){const g=SIMG,c0=SIMCX,s0=SIMSTOP,u0=SIMCUT;let r;try{SIMG=sg;SIMCX=cx;SIMSTOP=st;SIMCUT=ct;r=sim(p,v);}finally{SIMG=g;SIMCX=c0;SIMSTOP=s0;SIMCUT=u0;}
+  const t=r.land?r.land.t:0;if(Math.abs(cx)*t*t>8*TEC.curve.bulge*2+1)return false;}
+ return true;}
+function acHit(p,v,py,m){if(window.ACFIX===false||window.ACHT===false)return true;
+ if(m&&!acParm(m,p,v))return false;
+ const yh=Math.max(p.y,py??p.y),yl=Math.min(p.y,py??p.y);if(yh>AC_YMAX)return false;
+ if(yl<AC_YLO&&Math.hypot(v.x,v.y,v.z)>20){const g=SIMG,cx=SIMCX,st=SIMSTOP,cu=SIMCUT;let r;try{SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;r=sim(p,v);}finally{SIMG=g;SIMCX=cx;SIMSTOP=st;SIMCUT=cu;}
+  const L=r.land,inC=L&&Math.abs(L.x)<=HW+0.1&&Math.sign(L.z)!==Math.sign(p.z)&&Math.abs(L.z)<=HL+0.1;if(inC&&L.t<AC_TLO)return false;}
+ return true;}   // AC_V：打球の速さの上限（2026-12-27）。いちばん速いジャンプスマッシュに、ラケット・ソース・流れ・沈む球などの倍率を全部かけても 約165 なので、ゆとりを足した値。これより速い球は書きかえ   // AC_R：装備をそろえたスライディングで最大 4.45m 届く（Codex の指摘）＋ゆとり
 function acWho(m){return acNear(P[1],flp(m.p));}
 /* 2026-12-27：打った人 o が、こちらの向きの位置 p から打てたか（1対1は acWho、4人の部屋は mhOK から） */
 function acNear(o,p){if(!o)return false;if(p.z*o.side<AC_NET)return false;
@@ -3589,7 +3612,7 @@ function mhOK(m){if(window.MHFIX===false)return true;
  const fs=m.fs||0,hi=nL(m.hs??fs),fl=nFlip(fs),p0=fl?flp(m.p):m.p,v=fl?flp(m.v):m.v;if(!P[hi])return false;
  if(m.type==='long'||m.type==='short')return phase==='serve'&&hi===server&&svShape(m,hi,p0,v);
  if(phase!=='rally')return false;
- if(window.ACFIX!==false&&window.ACMU!==false&&(Math.hypot(v.x,v.y,v.z)>AC_V||(P[hi].isNet&&!acNear(P[hi],p0))))return false;   // 2026-12-27：4人の部屋でも、速すぎる球と、打った人の届かない所からの球は受けない
+ if(window.ACFIX!==false&&window.ACMU!==false&&(Math.hypot(v.x,v.y,v.z)>AC_V||(P[hi].isNet&&!acNear(P[hi],p0))||!acHit(p0,v,null,m)))return false;   // 2026-12-27：4人の部屋でも、速すぎる球と、打った人の届かない所からの球は受けない
  return true;}
 /* 送信側は打ったコマで球を1回進め、次のコマから演出で止める。受信までに過ぎた分だけ
    リプレイと同じ 1/120 秒刻みで停止・スローを消化する。速い球も半分は打ち返す時間を残す。 */
@@ -3771,7 +3794,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27th';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/27ua';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
