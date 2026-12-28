@@ -2613,7 +2613,7 @@ function scHold(){try{if(NET&&NET.ok&&NET.started&&!NET.host&&!NET.multi&&NET.ju
 /* 入った側の「点数で終わった」が、まだ部屋を作った側の点数で決め直せる間か。サーバーの切断の判定（ffd）で決まった試合・通信が切れた試合は決め直さない（Codex の指摘）。
    この間はリプレイの記録も閉じない（試合に戻った時に、続きと本当の決着まで残すため） */
 window.scPend=()=>{try{return PTO===MSQ&&!RSH&&!!NET&&NET.ok&&NET.started&&!NET.host&&!NET.multi&&NET.judge&&!NET.stub&&!NET.ffd&&!window.__RP;}catch(e){return false;}};
-function startMatch(sv){
+function startMatch(sv){try{obsNew();}catch(e){}
  window.__introK=(window.__introK|0)+1;try{window.introSnd&&introSnd();}catch(e){}
  MSQ++;RSH=0;
  window.__rkCur=null;window.__rtLast=null;   // 前の試合の結果の送り直しの答えを、この試合の結果の欄に出さない（2026-12-18）
@@ -2688,7 +2688,7 @@ function rkHit(hi,perf,dfr){if(window.RKBFIX===false||!B.live||!B.zb||B.hitter<0
  sfx('h0',1,0.45);shake=Math.max(shake,0.5);if(!pl.rkS){pl.rkS=1;pl.rkD=0;if(window.rkUse&&pl.rkSp!=null)rkUse(pl,pl.rkSp);pp('BROKEN! SPARE','#ff4a4a');return;}
  pp('BROKEN!','#ff2414');if(dfr)return 1;rkLose(tm(hi));}   // ゾーン中のジャンプスマッシュをPERFECT以外で受けると傷が入る。2回で壊れて予備に替わり、予備も壊れたら負け
 function rkLose(t){if(phase==='over')return;if(NET?.lunch)NET.lunch.broken=true;if(NET?.xmRoom)NET.xmRoom.broken=true;const w=1-t;phase='over';B.live=false;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);resLater(()=>showResult(w===0),1500);if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
-function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[type]&&Math.abs(p0.z)<2.2?(B.netK||0)+1:0;
+function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;if(OBS&&i===0&&type!=='long'&&type!=='short')obsMe(pl,q,B.live&&B.hitter!==0?B.t:0,p0);B.netK=SHORT[type]&&Math.abs(p0.z)<2.2?(B.netK||0)+1:0;
  if(pl.jmp&&pl.jmp.read&&Math.abs(p0.z)<3&&p0.y>=1.2&&(type==='kill'||type==='push'))type=p0.y>=1.65&&Math.hypot(p0.x-pl.x,p0.z-pl.z)<=0.95?'kill':'push';   // 読みで跳んだ時は、打つ瞬間に球の真下近くまで入れていれば叩き
  if(type==='smash'&&ex&&ex.g&&power<0.3&&!inAir(pl))type='halfsmash';
  const LP=lvp(pl);if(LP&&LP.smx&&(type==='smash'||type==='halfsmash')&&!inAir(pl)&&Math.random()<LP.smx)type=Math.random()<0.5?'clear':'drop';   // 弱い段階はスマッシュを打ち切れずに逃げる   // 打つ瞬間までのフリックが短いスマッシュは弱めのスマッシュ（ジャンプ中はしない）
@@ -3418,7 +3418,7 @@ function a2Hint(){const el=$('rHm');if(!el)return;const ua=navigator.userAgent||
  if(alone){el.style.display='none';return;}
  el.innerHTML=inApp?(isI?'Safari':'Chrome')+'で開いて「ホーム画面に追加」すると、全画面で遊べます':isI?'共有ボタン →「ホーム画面に追加」で、全画面で遊べます':window.__dp?'<div id="rA2b" class="up ug ub uc tp" style="width:200px;height:40px;font-size:15px;margin-bottom:4px"><span class="uo2">ホーム画面に追加</span></div>全画面で遊べます':'右上の「︙」→「ホーム画面に追加」で、全画面で遊べます';
  el.style.display='block';const b=$('rA2b');if(b)b.onclick=()=>{try{window.__dp.prompt();window.__dp=null;}catch(e){}if(window.ssStat)ssStat.feat('a2rc');};if(window.ssStat)ssStat.feat('a2r');}
-function showResult(win){try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent){NET.lagSent=1;const ms=NET.ms||Math.round((NET.lat||0)*2000);ssStat.feat(ms<50?'neta':ms<100?'netb':ms<200?'netc':'netd');if(NET.nx&&nxAny(NET))ssStat.feat('netnx');if(NET.xpN)ssStat.feat('netxp');const c=NET.conn||(NET.conns&&NET.conns[0]);const pc=c&&c.peerConnection;if(pc&&pc.getStats)pc.getStats().then(R=>{let pr=null;R.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pr=R.get(x.selectedCandidatePairId);});if(!pr)R.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});const rc=pr&&R.get(pr.remoteCandidateId),lc=pr&&R.get(pr.localCandidateId);const rl=(rc&&rc.candidateType==='relay')||(lc&&lc.candidateType==='relay');ssStat.feat(rl?'netrly':'netdir');if(rl)ssStat.feat(ms<50?'nrla':ms<100?'nrlb':ms<200?'nrlc':'nrld');if(pr&&typeof pr.currentRoundTripTime==='number'){const r=pr.currentRoundTripTime*1000;ssStat.feat(r<50?'nra':r<100?'nrb':r<200?'nrc':'nrd');}}).catch(()=>{});}}catch(e){}   /* 通信の遅れとつながり方を数える（ラグの原因を調べるため）。nrla〜nrld＝中継サーバーを通った試合だけの遅れ（neta〜netd と同じ区切り。引き算で直接の試合の分も分かる）。nra〜nrd＝ブラウザが測った回線だけの往復（50/100/200ms の区切り）。neta〜netd（ゲームが測った往復＝端末の処理待ちも入る）と比べると、回線の分と端末の分が分かる。netnx＝新しい通信で話した試合、netxp＝速い通り道の打球が先に届いた試合。 */if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
+function showResult(win){obsSend(win);try{if(NET&&NET.ok&&!DEMO&&window.ssStat&&!NET.lagSent){NET.lagSent=1;const ms=NET.ms||Math.round((NET.lat||0)*2000);ssStat.feat(ms<50?'neta':ms<100?'netb':ms<200?'netc':'netd');if(NET.nx&&nxAny(NET))ssStat.feat('netnx');if(NET.xpN)ssStat.feat('netxp');const c=NET.conn||(NET.conns&&NET.conns[0]);const pc=c&&c.peerConnection;if(pc&&pc.getStats)pc.getStats().then(R=>{let pr=null;R.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)pr=R.get(x.selectedCandidatePairId);});if(!pr)R.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded')pr=x;});const rc=pr&&R.get(pr.remoteCandidateId),lc=pr&&R.get(pr.localCandidateId);const rl=(rc&&rc.candidateType==='relay')||(lc&&lc.candidateType==='relay');ssStat.feat(rl?'netrly':'netdir');if(rl)ssStat.feat(ms<50?'nrla':ms<100?'nrlb':ms<200?'nrlc':'nrld');if(pr&&typeof pr.currentRoundTripTime==='number'){const r=pr.currentRoundTripTime*1000;ssStat.feat(r<50?'nra':r<100?'nrb':r<200?'nrc':'nrd');}}).catch(()=>{});}}catch(e){}   /* 通信の遅れとつながり方を数える（ラグの原因を調べるため）。nrla〜nrld＝中継サーバーを通った試合だけの遅れ（neta〜netd と同じ区切り。引き算で直接の試合の分も分かる）。nra〜nrd＝ブラウザが測った回線だけの往復（50/100/200ms の区切り）。neta〜netd（ゲームが測った往復＝端末の処理待ちも入る）と比べると、回線の分と端末の分が分かる。netnx＝新しい通信で話した試合、netxp＝速い通り道の打球が先に届いた試合。 */if(DEMO||phase!=='over')return;   /* 次の試合がもう始まっていたら、前の試合の結果は出さない */
  RSH=Date.now();setTimeout(a2Hint,0);const m=MS||{shots:0,perf:0,jsN:0,smPts:0,maxR:0},my=pts[0],op=pts[1];
  const CAS=!!(NET&&NET.rand&&window.__casQ),CLV=CAS&&!NET.multi&&!!NET.left;   /* カジュアル（12/19）：途中で抜けた側は、経験値・コイン・ミッションに数えない */
  const xp=CLV?0:20+my*2+(win?30:0),PROT=!win&&!!window.SS_PROT,NRK=!!(typeof NET!=='undefined'&&NET&&NET.dq&&NET.dq.off),PRT=!win&&MODE==='rand'&&!CAS&&ssProtLeft(NET&&NET.multi?'d':'s')>0,lpd=PROT||NRK||CAS||PRT?0:MODE==='rand'?(win?25:-15):MODE==='cpu'?(win?8:-4):0,coin=CLV?0:10+(win?20:0),lg0=lgOf(PRF.lp);window.SS_PROT=0;   /* PROT：どちらが通信を切ったか分からない試合。負けた側のランク（LP）は減らさない */
@@ -3535,6 +3535,23 @@ function shotId(n=bdN){return NET.jMatch+'/'+(pts[0]+pts[1])+'/'+n;}
 function svShape(m,hi,p0,v){if(window.SVSHAPE===false)return true;const pl=P[hi];if(!pl||m.js||m.jr)return false;
  if(!(p0.y>=0.5&&p0.y<=1.25)||p0.z*pl.side<=0.3||Math.abs(p0.x)>HW+0.6||Math.abs(p0.z)>HL+0.6)return false;
  const h=Math.hypot(v.x,v.z),sp=Math.hypot(h,v.y);return v.y>0&&Math.atan2(v.y,h)>=5*Math.PI/180&&sp<=170;}
+/* 2026-12-27：動きの記録（「Vex」さんの件、ひろとさんの決定「動きの記録を取って確かめる」。処分には使わない）。
+   1対1のオンラインで、自分の画面から見た相手の動きと自分の動きを数え、試合の終わりにサーバーへ送る（ob:相手の番号 に残る）。
+   相手の端末が古い版でも、こちらの画面で測るので取れる。数えるのは：
+   av＝球が打たれてから相手（自分）が打つまでの秒（球の道の上の時刻）、mv＝球が打たれてから動き出すまでの秒（0.3m 動いた時。通信の遅れを含む）、
+   pf＝PERFECT の割合、rc＝打った所と選手の間の距離、rl＝点を取ったラリーの打球の数。どれも数・平均・ばらつき・最小を送る */
+let OBS=null;
+function obsOn(){return !!(NET&&NET.ok&&!NET.multi&&!DEMO&&!window.__RP&&window.OBSOFF!==true);}
+function obsNew(){OBS=obsOn()?{t0:T,fm:NET.fm||'',op:NET.opId||'',o:{av:[],mv:[],rc:[],pf:0,n:0,rl:[]},s:{av:[],mv:[],rc:[],pf:0,n:0,rl:[]},w:[null,null],sh:0,pt:[pts[0],pts[1]]}:null;}
+function obsOp(m){try{if(!OBS||!obsOn()||m.type==='long'||m.type==='short')return;const o=OBS.o;o.n++;if(m.q==='PERFECT')o.pf++;if(m.__bt!=null&&o.av.length<300)o.av.push(+m.__bt.toFixed(3));const L=P[1].acL;if(L){const p=flp(m.p);o.rc.length<300&&o.rc.push(+Math.hypot(p.x-L.x,p.z-L.z).toFixed(2));}OBS.sh++;OBS.w[0]={t:T,x:P[0].x,z:P[0].z};OBS.w[1]=null;}catch(e){}}
+function obsMe(pl,q,bt,p0){try{if(!OBS||!obsOn()||pl!==P[0])return;const o=OBS.s;o.n++;if(q==='PERFECT')o.pf++;if(bt>0&&o.av.length<300)o.av.push(+bt.toFixed(3));o.rc.length<300&&o.rc.push(+Math.hypot(p0.x-pl.x,p0.z-pl.z).toFixed(2));OBS.sh++;OBS.w[1]={t:T,x:P[1].x,z:P[1].z};OBS.w[0]=null;}catch(e){}}
+function obsTick(){try{if(!OBS)return;if(!obsOn()){OBS=null;return;}if((NET.fm||'')!==OBS.fm&&OBS.fm)return obsNew();
+ for(const k of [0,1]){const w=OBS.w[k],pl=P[k];if(!w)continue;const d=Math.hypot(pl.x-w.x,pl.z-w.z),dt=T-w.t;if(d>0.3){const a=(k?OBS.o:OBS.s).mv;a.length<300&&a.push(+dt.toFixed(3));OBS.w[k]=null;}else if(dt>1.5)OBS.w[k]=null;}
+ if(pts[0]<OBS.pt[0]||pts[1]<OBS.pt[1]){OBS.pt=[pts[0],pts[1]];OBS.sh=0;}else if(pts[0]!==OBS.pt[0]||pts[1]!==OBS.pt[1]){const won=pts[1]>OBS.pt[1]?OBS.o:pts[0]>OBS.pt[0]?OBS.s:null;if(won&&won.rl.length<100)won.rl.push(OBS.sh);OBS.sh=0;OBS.pt=[pts[0],pts[1]];OBS.w=[null,null];}}catch(e){}}
+function obsSum(o){const S=(a,k,r)=>{const n=a.length;if(!n)return;const m=a.reduce((x,y)=>x+y,0)/n,sd=Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/n),so=a.slice().sort((x,y)=>x-y);r[k+'n']=n;r[k+'m']=+m.toFixed(3);r[k+'s']=+sd.toFixed(3);r[k+'l']=so[0];r[k+'q']=so[Math.floor(n*0.1)];r[k+'h']=so[n-1];};
+ const r={n:o.n,pf:o.n?+(o.pf/o.n).toFixed(3):0};S(o.av,'av',r);S(o.mv,'mv',r);S(o.rc,'rc',r);S(o.rl,'rl',r);if(o.rl.length)r.rl2=+(o.rl.filter(x=>x<=3).length/o.rl.length).toFixed(3);return r;}
+function obsSend(win){try{if(!OBS||!window.ssObs)return;const O=OBS;OBS=null;const op=O.op||NET.opId||'';if(!op||O.o.n+O.s.n<4)return;
+ window.ssObs({op,m:O.fm||NET.fm||'',o:obsSum(O.o),s:obsSum(O.s),x:{v:'ob1',app:window.SSAPP?1:0,ms:NET.ms|0,du:Math.round(T-O.t0),a:pts[0]|0,b:pts[1]|0,w:win?1:0,nx:NET.nx?1:0}});}catch(e){}}
 function acceptShot(m){
  if(![m.p?.x,m.p?.y,m.p?.z,m.v?.x,m.v?.y,m.v?.z].every(Number.isFinite))return false;
  const sv=m.type==='long'||m.type==='short';
@@ -3550,11 +3567,12 @@ function acceptShot(m){
     （改造したアプリなら、どこからでも返せる）。本物の打球は同じ通り道の上（手元の試験で最大 0.06m）で、こちらの今の球より前の所。
     外れていたら受け付けない（相手の「打った」は無かったことになり、球はこちらの画面どおりに落ちる） */
  if(window.REACHFIX!==false&&B.traj&&B.traj.pts){const p=flp(m.p),near=tr=>{let bd=1e9,bt=0,by=p.y;for(const q of tr.pts){const d=(q.x-p.x)**2+(q.y-p.y)**2+(q.z-p.z)**2;if(d<bd){bd=d;bt=q.t;by=q.y;}}return[bd,bt,by];};
-  const[bd,bt,by]=near(B.traj);m.__py=by;
+  const[bd,bt,by]=near(B.traj);m.__py=by;m.__bt=bt;
   /* 球を跳ね上げる技（bpop）で通り道が変わった直後は、相手がその前の通り道で振り始めていた打球も届く（12/20 Codex の指摘）。前の通り道の上なら通す */
   if(bd>0.35*0.35||bt>B.t+0.15){const pv=B.trPrev;if(!(pv&&pv.pts&&near(pv)[0]<=0.35*0.35))return false;}}
  if(window.ACFIX!==false&&(!acWho(m)||Math.hypot(m.v.x,m.v.y,m.v.z)>AC_V))return false;
  if(!acHit(flp(m.p),flp(m.v),m.__py,m))return false;
+ obsOp(m);
  return true;
 }
 /* 2026-12-26：届いた打球を「打った人が打てる所か」でも確かめる（そっけさんの動画）。前は通り道の上かだけを見ていて、
@@ -3816,8 +3834,9 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28nx4';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/29nx';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
+if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
  // シャトル
@@ -7888,7 +7907,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   }
   modal(root,640);
  }
- window.ssProf=ssProf;
+ window.ssObs=o=>{try{if(A)call('mst',o).catch(()=>{});}catch(e){}};window.ssProf=ssProf;
  /* ---- 試合の始まりの選手紹介：コートに立つ選手をカメラが回り込んで映し、名前・今シーズンの最高レート・ビルドを出す。
     自分→相手の順に1.9秒ずつ。その間はサーブを打てない。相手が先に打ってきたら（古い版など）すぐ終わる。シングルスだけ ---- */
  const INTRO_SEG=1.9;let introDone=0,introC={};
