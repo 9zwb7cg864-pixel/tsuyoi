@@ -2604,8 +2604,15 @@ function toServe(){phase='serve';SVH=-1;if(pts[0]+pts[1]===0&&window.introGo)try
    ・ランダムのダブルスの「もう一度」：番号が1つずれてサーバーに断られ、その部屋ではそれから先の試合が全部数えられなかった（レート・雪の結晶・ランチボックス）
    ・CPU戦の決着の直後に対戦がつながった時：CPU戦の勝ち負けが、始まったばかりの対戦の結果として届いていた
    MSQ＝試合の通し番号（始めるたびに進む）。RSH＝この試合の結果の画面を出した時刻（まだなら 0） */
-let MSQ=0,RSH=0;
-function resLater(f,ms){const q=MSQ;return setTimeout(()=>{if(q===MSQ)f();},ms);}
+let MSQ=0,RSH=0,RSQ=0,PTO=-1;   // RSQ＝結果の画面の予約の番号（部屋を作った側の点数で決め直した時に、前の予約を取り消す。2026-12-28）。PTO＝点数で試合が終わった試合の番号（切断の判定やラケットの破損で終わった時は付かない）
+function resLater(f,ms){const q=MSQ,r=RSQ;return setTimeout(()=>{if(q===MSQ&&r===RSQ)f();},ms);}
+/* 1対1で部屋に入った側が、最後の1点を自分の画面だけで決めた時（自分の打った球が相手のコートに落ち、相手から「返さなかった」の知らせが来ないまま待ち時間で決めた）は、
+   結果の画面を出すのを少し待つ。部屋を作った側の画面ではその球が返っていて、試合が続いていることがある。その時は部屋を作った側の点数の知らせ（sc）で試合に戻る（2026-12-28）。
+   前はすぐ結果を出していて、部屋を作った側は止まった相手から一人で点を取り続け、両方の画面が自分の勝ち（11-9 と 12-10 など）になり、レートがどちらも動かなかった */
+function scHold(){try{if(NET&&NET.ok&&NET.started&&!NET.host&&!NET.multi&&NET.judge&&!NET.stub&&!window.__RP&&B.hitter===0&&!B.confirmed)return 6000;}catch(e){}return 1500;}
+/* 入った側の「点数で終わった」が、まだ部屋を作った側の点数で決め直せる間か。サーバーの切断の判定（ffd）で決まった試合・通信が切れた試合は決め直さない（Codex の指摘）。
+   この間はリプレイの記録も閉じない（試合に戻った時に、続きと本当の決着まで残すため） */
+window.scPend=()=>{try{return PTO===MSQ&&!RSH&&!!NET&&NET.ok&&NET.started&&!NET.host&&!NET.multi&&NET.judge&&!NET.stub&&!NET.ffd&&!window.__RP;}catch(e){return false;}};
 function startMatch(sv){
  window.__introK=(window.__introK|0)+1;try{window.introSnd&&introSnd();}catch(e){}
  MSQ++;RSH=0;
@@ -2901,7 +2908,7 @@ function aiStep(i,dt){const pl=P[i];if(pl.retAt&&T>=pl.retAt&&!(pl.sw&&!pl.sw.do
    else{if(pn.ace&&!window.SCR){const c=aceChoose(i,pn.p,bw(pn.tc),!!pn.jumped);if(c){pn.g=c.g;pn.ax=c.ax;pn.power=c.power;}}beginSwing(i,pn.g,pn.ax,pn.power,pn.p,T+bw(pn.tc),pn.q,shotType(pn.g,pn.p,i),pn.sc);}}}}}
 function endPoint(w){if(window.PRAC){window.pracPoint(w);return;}hitFx.visible=true;hitFx.position.set(B.pos.x,0.3,B.pos.z);hitFx.userData.t=0;hitFx.material.color.set(0xffd23f);shake=Math.max(shake,0.1);phase='point';endT=0;B.live=false;bdReset();if(MS){MS.maxR=Math.max(MS.maxR,MS.rally);if(w===0&&B.hitter===0&&(B.js||['smash','halfsmash','kill'].includes(B.type)))MS.smPts++;}pts[w]++;if(DBL){if(w===tm(server))SVP[w].reverse();else server=SVP[w][pts[w]%2===0?0:1];}else server=w;updScore();/* ダブルス：サーブ側が取れば同じ人が逆のコートから、受け側が取れば点の偶奇に合うコートの人がサーブ */landM.visible=false;
  if(window.scrPoint)scrPoint(w);const WN=window.scrWin?scrWin():11;const win=pts[w]>=WN&&(pts[w]-pts[1-w]>=2||pts[w]>=(WN===21?30:15));
- if(win){phase='over';say(w===0?'あなたの勝ち！':'相手の勝ち',1400);resLater(()=>showResult(w===0),1500);if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
+ if(win){phase='over';PTO=MSQ;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);resLater(()=>showResult(w===0),scHold());if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
  else{say(w===0?'あなたの得点':'相手の得点',900);}}
 
 /* ---------- 操作：タップ＝そこへ動く、フリック＝振る ---------- */
@@ -3809,7 +3816,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28nx3';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28nx4';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -4494,7 +4501,7 @@ requestAnimationFrame(frame);
    if(RP&&RP.fz){if(RP.fz===1&&h>0){try{netStep(h);}catch(e){}}}   // 生の試合で、通信がとぎれて止まっていたコマ（1＝相手の位置だけ動かす、2＝何もしない）
    else{window.__stSk=0;if(h>0)step(h);if(h>0&&REC&&!REC.done&&(REC.rv|0)>=10){const sk=window.__stSk|0;if(sk!==(REC.lf|0)){REC.lf=sk;REC.ev.push([TICK,'h',sk]);}}}
    TICK++;if(!RP)zRec(TICK);
-   if(REC&&!REC.done&&phase==='over'){REC.done=1;REC.ticks=TICK;save(REC);}
+   if(REC&&!REC.done&&phase==='over'&&!(window.scPend&&scPend())){REC.done=1;REC.ticks=TICK;save(REC);}
    if(RP&&TICK>=RP.d.ticks+90){RP.end=true;}
   }finally{ON=0;}}
  window.SIMT=function(raw){if(window.__PZ)return;if(RP){if(RP.pause||RP.seek||RP.end)return;if(RP.live){const b=(RP.kt||RP.known)-TICK;raw*=b>360?2:b>200?1.25:1;}else raw*=RP.spd;}ACC+=raw;let n=0;while(ACC>=TK&&n<40){if(RP&&RP.live&&TICK>=RP.known){ACC=0;break;}ACC-=TK;n++;tick();if(RP&&RP.end)break;}if(n>=40)ACC=0;if(RP)rpBar();};
@@ -4587,7 +4594,8 @@ requestAnimationFrame(frame);
  function rpBar(){if(!RP||RP.seek)return;if(RP.live){$('rpL').textContent=RP.end?'試合が終わりました':(RP.who||'')+' を観戦中';return;}$('rpP').textContent=RP.end?'▶ もう一度':RP.pause?'▶':'||';if(drag)return;skSet(Math.min(1,TICK/Math.max(1,RP.d.ticks)));$('rpL').textContent=fm(Math.min(TICK,RP.d.ticks))+' / '+fm(RP.d.ticks);}
  function rpUI(on){if(!on&&STND.on){STND.set(false);}const w=$('rpW');if(w)w.classList.toggle('on',STND.on);bar.classList.toggle('on',on);tag.classList.toggle('on',on);const lv=!!(RP&&RP.live);bar.classList.toggle('lv',lv);tag.textContent=lv?'LIVE':'REPLAY';if(on)rpBar();}
  window.ssReplay=id=>{try{initAudio();}catch(e){}if(rpNg()){rpNgSay();return Promise.resolve();}return tx('readonly',s=>s.get(id)).then(d=>{if(!d)return;if(rpNg()){rpNgSay();return;}rpStart(d,0);});};   // 押した瞬間に音を使える状態にする（iPhoneは押した時しか音を出せない）。読み込みの間に対戦が見つかった時も始めない
- const sr0=window.showResult;window.showResult=function(win){if(RP){RP.end=true;rpBar();return;}try{if(!DEMO&&phase==='over')rpWin(!!win);}catch(e){}return sr0.apply(this,arguments);};
+ const sr0=window.showResult;window.showResult=function(win){if(RP){if(phase!=='over')return;RP.end=true;rpBar();return;}   // リプレイ：仮の終わりの後に点数の合わせ直し（z）でサーブへ戻っていたら、その時の予約では終えない（12/28、Codex の指摘）
+ try{if(!DEMO&&phase==='over')rpWin(!!win);}catch(e){}return sr0.apply(this,arguments);};
  const gh0=window.goHome;window.goHome=function(){if(RP&&!RP._out){const r=RP;r._out=1;RP=null;window.__RP=null;if(keep){Object.assign(TU,keep.tu);SEQX=keep.sx;keep=null;}if(NET&&NET.stub)NET=null;rpUI(false);}REC=null;return gh0.apply(this,arguments);};
 
  /* ===== 動画の書き出し（60fps・MP4・1280×720）=====
@@ -9134,6 +9142,13 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   if(m?.t==='bld')peerTitle(m);
   if(m&&m.t==='sc'){
    if(NET&&(NET.judge||m.jMatch!=null)&&m.jMatch!==NET.jMatch)return;
+   /* 部屋を作った側の点数を正とする。こちらがもう試合の終わり（over）でも、結果の画面を出す前（RSH が 0）なら合わせ直す（2026-12-28）：
+      ・相手も終わった（o）：相手の点数と勝ち負けで結果を出し直す
+      ・相手は続いている：こちらの最後の1点は相手に届いていなかった。点数を合わせて試合に戻る（前の点のころの古い知らせ＝点の合計が少ない物では戻さない） */
+   try{if(NET&&!NET.host&&!NET.multi&&NET.started&&Array.isArray(m.p)&&phase==='over'&&scPend()){const a0=m.p[1]|0,a1=m.p[0]|0,sv=m.sv?0:1,ch=pts[0]!==a0||pts[1]!==a1;
+    if(m.o){const w=m.w?0:1,mw=pts[0]>pts[1]?0:1;if(ch||w!==mw){RSQ++;pts[0]=a0;pts[1]=a1;server=sv;try{updScore();}catch(e){}say(w===0?'あなたの勝ち！':'相手の勝ち',1400);}else RSQ++;resLater(()=>{try{showResult(w===0);}catch(e){}},ch||w!==mw?1500:300);}
+    else if(ch&&a0+a1>=pts[0]+pts[1]){RSQ++;pts[0]=a0;pts[1]=a1;server=sv;try{updScore();}catch(e){}B.live=false;toServe();}
+    return;}}catch(e){}
    try{if(NET&&!NET.host&&!NET.multi&&NET.started&&Array.isArray(m.p)&&phase!=='over'){const a0=m.p[1]|0,a1=m.p[0]|0,sv=m.sv?0:1,ch=pts[0]!==a0||pts[1]!==a1||server!==sv;
     if(ch){pts[0]=a0;pts[1]=a1;server=sv;try{updScore();}catch(e){}
      if(m.o){phase='over';B.live=false;const w=m.w?0:1;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);resLater(()=>{try{showResult(w===0);}catch(e){}},1500);}
@@ -9277,7 +9292,9 @@ if(m&&m.t==='ffend'){try{
   if(NET&&NET.ok&&NET.host&&!NET.multi&&NET.started)NET.send({t:'sc',jMatch:NET.jMatch,p:[pts[0],pts[1]],sv:server?1:0,o:phase==='over'?1:0,w:phase==='over'&&pts[0]<pts[1]?1:0});}catch(e){}}
  {const ep0=window.endPoint;window.endPoint=function(w,paired){const r=ep0.apply(this,arguments);
    // 通常の点は pt を記録したコマで確定する。先に sc で上書きしない。次のサーブ時の同期は残す。
-   if(!paired)scSend();return r;};
+   // 試合が終わった点だけは、照らし合わせの点でもすぐ送る（2026-12-28）：終わった後はサーブが無いので、ほかに点数を合わせる時が無い。
+   // 前は送っておらず、最後の1点で相手の返球が遅れて届くと、こちらは勝ちで終わり、相手の画面では試合が続いて相手が一人で点を取り、両方が勝ちになっていた
+   if(!paired||phase==='over')scSend();return r;};
   const ts0=window.toServe;window.toServe=function(){const r=ts0.apply(this,arguments);scSend();return r;};}
  /* 通信がとぎれたら試合を止める（2026-12-12）：相手の信号が1秒来なければ、球も選手も止めて待つ。止まっている間は点が入らない。
     戻ったら、部屋を作った側がそのラリーをサーブからやり直す（相手にも合図を送る）。15秒とぎれたら、これまでどおり抜けた扱い */
