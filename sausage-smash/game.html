@@ -2624,7 +2624,7 @@ function startMatch(sv){
  document.body.classList.remove('menu');if(NET&&!NET.stub&&!NET.tn&&!window.__RP&&!window.SCR&&!DEMO&&window.enUse)enUse();   // 人との試合はエナジーを1使う
  if(window.SCR&&window.scrReset)scrReset();if(!window.__RP&&!window.SCR)for(const q of P)if(q)q.ace=false;if(!NET&&!DEMO&&!window.__RP&&!window.SCR){const L=cpuLv();for(const q of P)if(q)q.cl=null;const LD=DBL&&MODE==='cpu'?cpuLvD():null;for(const i of[1,3])if(P[i]&&P[i].ai)lvSet(P[i],LD?LD[i===1?1:2]:L);if(P[2]){if(LD&&P[2].ai)lvSet(P[2],LD[0]);else{P[2].lv=1;P[2].pro=false;P[2].ace=false;}}}pts=window.SCR?SCR.def.start.slice():[0,0];MS={shots:0,perf:0,jsN:0,smPts:0,rally:0,maxR:0};$('res').classList.add('hide');for(const q of P)q.sta=1;SVP=NET&&NET.multi?(NET.seat&1?[[nL(1),nL(3)],[nL(0),nL(2)]]:[[nL(0),nL(2)],[nL(1),nL(3)]]):[[0,2],[1,3]];server=DBL?SVP[sv||0][0]:(sv||0);bdApply();updScore();$('score').classList.remove('hide');if(!DEMO)$('hint').classList.remove('hide');toServe();}
 
-const SMD=window.SMD={far:0,lock:0.34,bz:0,ba:0,bj:0,lockJ:0.42,rd:0,rda:0};const DRP=t=>t==='drop'||t==='sdrop'||t==='cut';const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,sdrop:.12,cut:.12,net:.08,spinnet:.08,stop:.06,block:.08,cblock:.08,serve:.15,miss:.3};
+const SMD=window.SMD={far:0,lock:0.34,bz:0,ba:0,bj:0,lockJ:0.42,rd:0,rda:0};const QLT=t=>t==='clear'||t==='lift'||t==='highlift';const DRP=t=>t==='drop'||t==='sdrop'||t==='cut';const LOCK_J=0.5;const LOCK={smash:.42,halfsmash:.2,kill:.28,clear:.24,lift:.22,highlift:.24,drive:.2,push:.15,drop:.1,sdrop:.12,cut:.12,net:.08,spinnet:.08,stop:.06,block:.08,cblock:.08,serve:.15,miss:.3};
 const RCV=['smash','halfsmash','kill','push'];   // 叩かれた球は受ける球として扱う（届く範囲が広い）
 /* フェイント：振るふりをして、相手を釣る（1球に1回） */
 function feint(i){const pl=P[i],o=foe(i);if(pl.sw&&!pl.sw.done||pl.feintB===B.fireT)return;pl.feintB=B.fireT;pl.feintT=T;if(NET&&NET.ok&&i===0)NET.send({t:'f'});
@@ -2699,8 +2699,8 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
  if(ex&&ex.kind){if(ex.kind==='hb')st*=Math.min(1,0.72+RKF.hb(pl));if(ex.kind==='slide')st*=0.6;if(ex.kind==='rth')st*=0.92;if(ex.kind==='bk')st*=0.88;if(ex.kind==='ft')st*=0.62;if(ex.stretch>1.0)st*=1-(ex.stretch-1.0)*1.1;}   // 踏み込みで届く範囲は質を落とさない（走る速さは崩れ度で数える）
  const js=type==='smash'&&inAir(pl)&&qk>0.5;if(js)st=Math.max(st,0.9);
  spend(pl,(STC.shot[type]??STC.shot._)+(js?STC.js:0));   // 打つたびにスタミナが減る（強い球ほど多い）
- const DG=window.CHF&&pl.gr&&CHF.dog?CHF.dog(pl,type,js):0,DK=DG===2?CHC.dgL:0,DX=DG?pl.chS.dk|0:0;   // ホットドッグ：1＝ケチャップの強打（速く重い） 2＝マスタードの軽い球（低く沈む） 3＝番と合わない球（少し弱い）
- SIMG=(hasT(pl,'sink')?TEC.sink.g:1)*(type==='drop'||type==='cut'?BALT.dG:1)*(DK?(DRP(type)?CHC.dgG:CHC.dgGn)[DX]:DG===1&&(type==='drive'||type==='push')?CHC.dgGd[DX]:1);if(DG)SIMG=Math.min(1.4,SIMG);SIMCX=0;const cutS=hasT(pl,'cutsm')&&type==='cut',SX=sxShot(pl,type,js,ex&&ex.sc!=null?ex.sc:70,ax);const BC=bdShot(i,type,js,ex,ax,p0),bK=(window.GRF&&pl.gr?GRF.spd(pl,type,js):1)*(DG?pl.chS.dV:1)*FLK(pl,type)*BC.spd*SX.spd*RKF.spd(pl,type,js,ex)*(LP?LP.spd*(js||type==='smash'||type==='halfsmash'?LP.sm:1):1)*(hasT(pl,'sink')&&(js||['smash','halfsmash','drive','push','kill'].includes(type))?TEC.sink.spd:1),SA=(a,b,c,d)=>{if(DG!==1)return solveAngle(a,b,c,d*bK);let g=null;for(let k=1;k*pl.chS.dV>=1;k-=0.06){const q=solveAngle(a,b,c,d*bK*k);if(netOK(q)&&Math.abs(q.land.z)<HL-0.05&&q.land.z*c>0&&(!g||q.land.t<g.land.t))g=q;}return g||solveAngle(a,b,c,d*bK/pl.chS.dV);},FK_=FLK(pl,type),bKs=['lift','highlift','clear'].includes(type)?bK/FK_*(1+(FK_-1)*BALT.lb.fk):bK,SS=(a,b,c,d)=>solveSpeed(a,b,c,Math.max(-20,d-(bKs-1)*45)),SN=(a,b,c,h)=>solveNet(a,b,c,NETH+(h-NETH)*(DK?1-(1-CHC.dgN[DX])*DK:DG===3?CHC.dgWn:1)*SX.net*bdMod(pl,'netH')*RKF.net(pl,type)*(hasT(pl,'hairpin')&&(type==='net'||type==='spinnet')?TEC.hairpin.net:1));   // ソースとトッピングで球の速さ・ネット前の高さが変わる
+ const DG=window.CHF&&pl.gr&&CHF.dog?CHF.dog(pl,type,js):0,DK=DG===2?CHC.dgL:0,DX=DG?pl.chS.dk|0:0;   // ホットドッグ：1＝ケチャップの強打（速く重い） 2＝マスタードの軽い球（低く沈む） 4＝ソースを残した球（ふつう） 5＝こぼれた球（甘い）
+ SIMG=(hasT(pl,'sink')?TEC.sink.g:1)*(type==='drop'||type==='cut'?BALT.dG:1)*(DK?(DRP(type)?CHC.dgG:CHC.dgGn)[DX]:DG===1&&(type==='drive'||type==='push')?CHC.dgGd[DX]:1);if(DG)SIMG=Math.min(1.4,SIMG);SIMCX=0;const cutS=hasT(pl,'cutsm')&&type==='cut',SX=sxShot(pl,type,js,ex&&ex.sc!=null?ex.sc:70,ax);const BC=bdShot(i,type,js,ex,ax,p0),bK=(window.GRF&&pl.gr?GRF.spd(pl,type,js):1)*(DG?pl.chS.dV:1)*FLK(pl,type)*BC.spd*SX.spd*RKF.spd(pl,type,js,ex)*(LP?LP.spd*(js||type==='smash'||type==='halfsmash'?LP.sm:1):1)*(hasT(pl,'sink')&&(js||['smash','halfsmash','drive','push','kill'].includes(type))?TEC.sink.spd:1),SA=(a,b,c,d)=>{if(DG!==1)return solveAngle(a,b,c,d*bK);let g=null;for(let k=1;k*pl.chS.dV>=1;k-=0.06){const q=solveAngle(a,b,c,d*bK*k);if(netOK(q)&&Math.abs(q.land.z)<HL-0.05&&q.land.z*c>0&&(!g||q.land.t<g.land.t))g=q;}return g||solveAngle(a,b,c,d*bK/pl.chS.dV);},FK_=FLK(pl,type),bKs=['lift','highlift','clear'].includes(type)?bK/FK_*(1+(FK_-1)*BALT.lb.fk):bK,SS=(a,b,c,d)=>solveSpeed(a,b,c,Math.max(-20,d-(bKs-1)*45)),SN=(a,b,c,h)=>solveNet(a,b,c,NETH+(h-NETH)*(DK?1-(1-CHC.dgN[DX])*DK:1)*SX.net*bdMod(pl,'netH')*RKF.net(pl,type)*(hasT(pl,'hairpin')&&(type==='net'||type==='spinnet')?TEC.hairpin.net:1));   // ソースとトッピングで球の速さ・ネット前の高さが変わる
 
  const Q=DG===5?Math.min(CHC.dgB,cl(qk*st,0.2,1)):cl(DK?1-(1-qk*st)*(1-(1-CHC.dgQ)*DK):qk*st,0.2,1),QL=DG===5?Q:['lift','highlift','clear'].includes(type)?cl(qk*st*(1-0.35*press*(sc>=85?BALT.lb.pk:sc>=55?BALT.lb.gk:1))/Math.max(0.01,1-0.35*press),0.2,1):Q,sig=0.06+(1-Q)*0.8,gs=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.15;
  const qf=sc>=85?(100-sc)/150:sc>=55?0.1+0.5*(85-sc)/30:0.6+0.4*(55-sc)/55;   // GOODはブレを大きく減らし、PERFECTはブレなし（アウトしない）
@@ -2713,7 +2713,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
   tx=SVC*u;}
  const dp=(power??0.5)-0.5;const OB=B.live&&inc(i)&&DRP(B.type)?cl((press-BALT.ob.p0)/BALT.ob.w,0,1):0;   // 調整（12/19）：ドロップ・カットをぎりぎりで取った度合い   // 前後：短く払うと浅く、長く払うと深く
  const lErr=LP&&type!=='long'&&type!=='short'&&Math.random()<LP.err,lLong=lErr&&['clear','lift','highlift','drive','push'].includes(type)&&Math.random()<0.5;if(lErr&&!lLong)tx=Math.sign(tx||ax||1)*(HW+0.25+Math.random()*0.35);   // 弱い段階の自分のミス：サイドアウトか奥へのアウト
- const rkDz=RKF.dz(pl,type)+(LP&&(type==='clear'||type==='lift'||type==='highlift')?LP.dz:0)-(lLong?1.3:0),rkCz=RKF.cz(pl,type),Z=d0=>{const d=rkCz?Math.min(HL-0.2,d0+rkCz):d0;return dir*Math.max(0.55,d-(DK?DRP(type)||type==='block'||type==='cblock'?CHC.dgZ:CHC.dgZn:DG===4?CHC.dgCz:DG===3&&DRP(type)?-CHC.dgWz:0)-SX.short-rkDz+(LN&&d>HL-1.3?SXC.lineZ:0));};
+ const rkDz=RKF.dz(pl,type)+(LP&&(type==='clear'||type==='lift'||type==='highlift')?LP.dz:0)-(lLong?1.3:0),rkCz=RKF.cz(pl,type),Z=d0=>{const d=rkCz?Math.min(HL-0.2,d0+rkCz):d0;return dir*Math.max(0.55,d-(DK?DRP(type)||type==='block'||type==='cblock'?CHC.dgZ:CHC.dgZn[DX]:DG>=4&&QLT(type)?CHC.dgCz[DG-4]:0)-SX.short-rkDz+(LN&&d>HL-1.3?SXC.lineZ:0));};
  if(js)r=SA(p0,tx,Z(3.3+1.0*power+e*0.5),(60+16*power)*(0.8+0.2*Q)*(1+0.12*cl((sc-80)/20,0,1))*window.__JK);
  else if(type==='smash')r=SA(p0,tx,Z(4.3+1.3*power+e),(36+12*power)*(0.68+0.32*Q)*(1+0.15*cl((sc-80)/20,0,1))*window.__SK*(1+SMD.far*cl((Math.abs(p0.z)-3.5)/2.5,0,1)));   // 後ろから打つほど打ち出しを速くして、山なりにならないようにする
  else if(type==='clear')r=SS(p0,tx,Z(Math.min(HL-0.35,HL-0.45-(1-QL)*2.6+Math.min(0,dp)*3.4+Math.max(0,dp)*0.2)+e),(hasT(pl,'dclear')?TEC.dclear.ang:20)+BALT.lb.cA-RKF.clr(pl)+(1-QL)*10);   // 調整（12/19）：PERFECT・GOODのクリアは追い込まれても浅くなりにくい・少し高く   // クリア：攻めのクリアは低く速く奥へ
@@ -2733,10 +2733,9 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;B.netK=SHORT[t
  else if(type==='block'||type==='cblock'){const cx=type==='cblock'?-(p0.x>0?1:-1)*(HW-0.7):tx,bq=B.live&&RCV.includes(B.type)&&inc(i)?Math.max(cl((85-sc)/30,0,1),B.js?SMD.bj:0):0;r=SS(p0,cx,Z(1.15+0.4+dp*0.8+(1-Q)*1.2+e*0.4+SMD.bz*bq),38+8-(1-Q)*10+SMD.ba*bq);}   // 叩かれた球のブロック：PERFECTで受けた時だけネット際に沈む。それ以外は浮いて長くなる
  else if(type==='long')r=SS(p0,tx,dir*((DBL?HL-1.15:HL-0.4)+svZ),45);            // ロングサーブ：奥のラインの近くへ（一番高い所 約5.4m）
  else r=SN(p0,tx,dir*(2.15+svZ),NETH+0.18);                       // ショートサーブ：白帯すれすれ、ショートサービスラインのすぐ先へ
- if(!js&&(type==='push'||type==='drive')&&(DG===1||DG===3)){const t0=r.land.t,z0=r.land.z,b0=type==='push'?6:18;let g=null;   // ホットドッグ：赤＝白帯すれすれのいちばん速い軌道、黄＝ふわっと遅い軌道
-  if(DG===1){for(let a=b0;a>=-22;a-=2){const q=solveSpeed(p0,tx,z0,a);if(q.netY!==null&&q.netY>=NETH+0.05&&Math.abs(q.land.z)<HL-0.15&&(!g||q.land.t<g.land.t))g=q;}}
-  else for(let a=0;a<=40;a+=3){const q=solveSpeed(p0,tx,z0,a);if(q.netY!==null&&q.netY>=NETH+0.1&&Math.abs(q.land.z)<HL-0.15){g=q;if(q.land.t>=t0*CHC.dgSl)break;}}
-  if(g&&(DG===3||g.land.t<t0))r=g;}
+ if(!js&&(type==='push'||type==='drive')&&DG===1){const t0=r.land.t,z0=r.land.z;let g=null;   // ケチャップのプッシュ・ドライブ：白帯すれすれで、いちばん早く落ちる軌道
+  for(let a=type==='push'?6:18;a>=-22;a-=2){const q=solveSpeed(p0,tx,z0,a);if(q.netY!==null&&q.netY>=NETH+0.05&&Math.abs(q.land.z)<HL-0.15&&(!g||q.land.t<g.land.t))g=q;}
+  if(g&&g.land.t<t0)r=g;}
  const weak=q==='LATE'||(ex&&ex.kind==='slide')||Q<0.45||press>(DK?0.6+(CHC.dgW-0.6)*DK:0.6);
  if(weak&&!js&&(type==='net'||type==='spinnet'||type==='stop')){r=SN(p0,tx,Z(Math.min(Math.abs(r.land.z)+0.3,1.6)),NETH+0.7+0.35*press);}   // 崩れたネットは白帯の上に浮く（遠くへは飛ばない）
  else if(weak&&!js&&['spinnet','block','cblock','drop','sdrop','cut'].includes(type)&&true){const z0=Math.abs(r.land.z);r=SS(p0,tx,Z(Math.min(z0+0.9,2.8)),45);}
@@ -2904,7 +2903,7 @@ function planAI(i){if(window.SCR&&!scrWillHit(i)){const pl=P[i];pl.plan={tgt:toL
  if(pl.ace){{const s2=aceSc();pl.plan={sc:s2,ace:1,jump:best.p.y>=1.95,tgt:best.tgt,id:best.id,t0:B.t+0.06*BS,tc:best.p.t,p:best.p,g:'up',ax:0,q:scCat(s2,Math.random()<0.5),power:0.8};}return;}
  if(pl.pro){const c=proPick(i,best.p,best.mg),s2=proSc();pl.plan={sc:s2,jump:c.jump,tgt:best.tgt,id:best.id,t0:B.t+0.12*BS,tc:best.p.t,p:best.p,g:c.g,ax:c.ax,q:scCat(s2,Math.random()<0.5),power:c.power};return;}
  if(g==='up'&&y>=1.9&&Math.random()<0.5)best.jump=true;pl.plan={sc,jump:best.jump,tgt:best.tgt,id:best.id,t0:B.t+react*BS,tc:best.p.t,p:best.p,g,ax:cl(away*(0.45+Math.random()*0.5),-1,1),q,power:0.3+Math.random()*0.6};}
-function aiStep(i,dt){const pl=P[i];if(pl.retAt&&T>=pl.retAt&&!(pl.sw&&!pl.sw.done)){pl.retAt=0;pl.tgt=DBL&&pl.form?pl.form:pl.ace&&pl.aceBase?pl.aceBase:[0,0.2];pl.lgDone=true;}
+function aiStep(i,dt){const pl=P[i];if(pl.retAt&&T>=pl.retAt&&!(pl.sw&&!pl.sw.done)){pl.retAt=0;pl.tgt=DBL&&pl.form?pl.form:pl.ace&&pl.aceBase?pl.aceBase:[0,0.2];if(window.dgLean)pl.tgt=dgLean(i,pl.tgt);pl.lgDone=true;}
  if(phase==='serve'){if(i===server&&serveT>0.6&&!pl.sw){const st=window.SCR&&window.scrServe?scrServe(i):null;gesture(i,st?(st==='long'?'up':'side'):(Math.random()<0.55?'up':'side'),0,0.3);}return;}
  if(phase!=='rally')return;const pn=pl.plan;
  if(B.live&&inc(i)&&pn){if(!pn.started&&B.t>=pn.t0){pn.started=true;if(pn.tgt){const C=toL(pl,pl.x,pl.z);pl.tgt=pn.tgt;pl.lgDone=false;pl.accK=pl.pro?1.3:1.15;pl.stepGT=T+0.3;pl.accT=0.3;spend(pl,STC.dash0+STC.dashD*Math.hypot(pn.tgt[0]-C[0],pn.tgt[1]-C[1]));}}
@@ -3819,7 +3818,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28hd17（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28hd18（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
@@ -6797,7 +6796,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   {k:'frank',n:'フランクフルト',c:'#c8782a',a:'焼き加減',d:'ラリー中にだんだん焼けて、レア→ミディアム→ウェルダンと球が速く重くなる。軽い球を打つと少し冷める',w:'焼きすぎて「焦げ」になると、球が遅くなりミスも増える'},
   {k:'wiener',n:'ウインナー',c:'#f0a35e',a:'パリッ',d:'ネット前で触ると肉汁が1滴たまる（最大3滴）。ためた分だけ次の1打が大きく曲がる',w:'奥から打つと皮が破れて、肉汁がリセットされる'},
   {k:'bologna',n:'ボロニア',c:'#e98a9a',a:'輪切り',d:'',w:''},
-  {k:'hotdog',n:'ホットドッグ',c:'#f0a52a',a:'2色のソース',d:'打つたびにマスタードとケチャップが入れ替わる。マスタードの番はネット前とドロップが低く沈み、ケチャップの番はスマッシュやドライブが速く重くなる',w:'番と合わない球は弱くなる。次の番は、足元の色で相手にも見える'}];
+  {k:'hotdog',n:'ホットドッグ',c:'#f0a52a',a:'2色のソース',d:'1球ごとに、スマッシュが強い番とドロップが強い番が入れ替わる。使わなかったソースは残り、次の1球はどちらも強い「両がけ」になる',w:'次に強い球が、足元の色で相手にも見える。両がけで攻めないと、こぼれて甘い球になる'}];
  const CH_ON=true;
  const CH_SOON={bologna:1,hotdog:1};   /* 近日公開（まだ買えない） */
  /* ボロニアの作り直し（お試し）：持ち主の端末でだけ、新しい説明文にする。ほかの人には元の説明と「近日公開」のまま */
@@ -9498,7 +9497,7 @@ window.DOG=/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ�
 (function(){
  if(!window.GRF){setTimeout(arguments.callee,200);return;}
  const G=window.GRF,O={...G},cid=pl=>pl&&pl.gr?pl.gr.ch|0:0,S=pl=>pl.chS||(pl.chS={heat:0,lv:0,j:0,sl:[]});
- const CHC={chSta:0.028,chRegen:0.8,fUp:14,fDn:18,fLv:[30,60,100],fSpd:[1,1.08,1.16],fBurnSpd:0.9,fBurnSc:1.5,wMag:[0,0.6,1.0,1.4],bMax:2,bRun:0.07,bSpd:0.05,bR:1.0,bPop:8.5,bPick:0.5,bPickT:1.2,bSpike:1.45,bSpikeT:2.2,bThick:1.35,bThickT:1.6,bH:2.2,bTv:2.5,bQd:2.2,bSy:7.6,bSd:2.4,bAgeT:3,bAgeM:1.7,bDbl:2.0,dgL:1,dgG:[1.05,1.4],dgGn:[1,1.2],dgGd:[1.1,1.4],dgN:[0.6,0.3],dgQ:1,dgZ:0.1,dgZn:-0.25,dgW:0.6,dgWn:2.2,dgWz:0.6,dgV:[[1.25,1.1],[1.9,1.5]],dgVw:0.78,dgSl:1.3,dgP:[0,0.45],dgF:0.7,dgS:0.6,dgCz:1.2,dgB:0.2,dgC:[0,0xff2a1a,0xffc400]};
+ const CHC={chSta:0.028,chRegen:0.8,fUp:14,fDn:18,fLv:[30,60,100],fSpd:[1,1.08,1.16],fBurnSpd:0.9,fBurnSc:1.5,wMag:[0,0.6,1.0,1.4],bMax:2,bRun:0.07,bSpd:0.05,bR:1.0,bPop:8.5,bPick:0.5,bPickT:1.2,bSpike:1.45,bSpikeT:2.2,bThick:1.35,bThickT:1.6,bH:2.2,bTv:2.5,bQd:2.2,bSy:7.6,bSd:2.4,bAgeT:3,bAgeM:1.7,bDbl:2.0,dgL:1,dgG:[1.05,1.4],dgGn:[1,1.3],dgGd:[1.1,1.4],dgN:[0.6,0.2],dgQ:1,dgZ:0.1,dgZn:[-0.25,-0.1],dgW:0.6,dgV:[[1.3,1.12],[1.9,1.5]],dgP:[0.1,0.8],dgF:0.7,dgS:0.6,dgCz:[0.3,1.3],dgR:0.8,dgRz:[-0.6,0.7],dgB:0.22,dgC:[0,0xff2a1a,0xffc400]};
  window.CHC=CHC;
  const at=pl=>V(pl.x,1.9,pl.z),cp=(pl,t,c)=>{try{window.POPFEET===false?pop(t,c,at(pl)):popP(pl,t,c,1.9,30);}catch(e){}};
  const SMx=t=>['smash','halfsmash','kill','drive','push','clear','long','highlift'].includes(t),LTx=t=>['drop','sdrop','cut','net','spinnet','stop','block','cblock'].includes(t);
@@ -9553,16 +9552,15 @@ window.DOG=/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ�
    landM.position.x=r.land.x;landM.position.z=r.land.z;cp(P[1],'BOUNCE','#ffb3c1');
   },
   /* ウインナー：ネット前で触ると肉汁が1滴（最大3）。ためた分だけ次の1打が曲がる。奥から打つとこぼれる */
-  /* ホットドッグ：打つたびにマスタード（dm=1）とケチャップ（dm=0）が入れ替わる。サーブでは替わらず、ラリーの最初の1打はマスタード。
-     追いソース：クリアとロブを打つと番が残り、次の強い球がもっと強くなる（重ねるのは1回まで。重ねる球は少し浅くなる。相手にも二重の輪で見える）。
-     マスタードの番＝ドロップ・ネット前・ブロックが低く沈む。ケチャップの番＝スマッシュ・プッシュ・ドライブが速く重い。
-     番と合わない球は弱く、重ねたソースも消える */
-  dog(pl,type,js){if(cid(pl)!==5||type==='long'||type==='short')return 0;const s=S(pl),m=s.dm|0,hi=js||DGH.includes(type),lo=!hi&&DGL.includes(type);s.dT=T;s.dV=1;s.dk=0;
-   if(s.dc&&!(hi&&!m||lo&&m)&&CHC.dgB){s.dc=0;if(hi||lo)s.dm=1-m;cp(pl,'こぼれた！','#ffd9a0');try{sfx('h1',0.6,0.6);}catch(e){}return 5;}   // ×2のまま番と合わない球を打つ（またクリアで逃げるのも）と、こぼれて甘い球が浮く
-   if(!hi&&!lo){if(!s.dc){s.dc=1;try{sfx('h1',0.35,1.5);}catch(e){}return 4;}return 0;}   // 追いソース：クリアとロブは番が替わらず、次の強い球がもっと強くなる（1回まで）
-   const k=s.dc?1:0;s.dc=0;s.dm=1-m;
-   if(hi){if(m){s.dV=type==='push'||type==='drive'?1:CHC.dgVw;return 3;}s.dk=k;s.dV=js?CHC.dgV[k][1]:type==='smash'||type==='halfsmash'?CHC.dgV[k][0]:1;dgSplash(pl,1);return 1;}
-   if(lo&&m){s.dk=k;dgSplash(pl,2);return 2;}return lo?3:0;},
+  /* ホットドッグ：1球打つたびに、ケチャップの番（dm=0）とマスタードの番（dm=1）が必ず入れ替わる。サーブでは替わらず、ラリーの最初の1打はマスタード。
+     ケチャップ＝スマッシュ・プッシュ・ドライブが強い。マスタード＝ドロップ・ネット前・ブロックが強い。
+     使わなかったソースは残る（dc=1）：番に逆らう球やクリア・ロブは、ふつうの強さのまま。次の1球は「両がけ」で、どちらの球も強い（dk=1）
+     両がけのままクリア・ロブで逃げると、こぼれて甘い球になる。足元の輪で相手にも見える（両がけは2色の輪）。
+     ねらい：色どおり＝強いが読まれる、逆らう＝ふつうの球で裏をかき、読めない1球を作る */
+  dog(pl,type,js){if(cid(pl)!==5||type==='long'||type==='short')return 0;const s=S(pl),m=s.dm|0,b=s.dc|0,hi=js||DGH.includes(type),lo=!hi&&DGL.includes(type);s.dT=T;s.dV=1;s.dk=0;s.dm=1-m;
+   if(hi&&(b||!m)||lo&&(b||m)){s.dc=0;s.dk=b;if(hi)s.dV=js?CHC.dgV[b][1]:type==='smash'||type==='halfsmash'?CHC.dgV[b][0]:1;dgSplash(pl,hi?1:2);return hi?1:2;}
+   if(b){s.dc=0;cp(pl,'こぼれた！','#ffd9a0');try{sfx('h1',0.6,0.6);}catch(e){}return 5;}
+   s.dc=1;try{sfx('h1',0.35,1.5);}catch(e){}return 4;},
   /* 相手が打った時：打った後の番（0/1）と、効いた色が届く */
   dogIn(pl,v){if(!pl||cid(pl)!==5||!(v>=0&&v<16))return;const s=S(pl);s.dm=v&1;s.dc=v>>3;s.dT=T;const k=v>>1&3;if(k===1||k===2){for(const m of trail)m.material.color.set(CHC.dgC[k]);dgSplash(pl,k);}},
   bend(pl,type,r){if(cid(pl)!==3)return 0;const s=S(pl),az=Math.abs(pl.z);
@@ -9630,16 +9628,17 @@ window.DOG=/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ�
    dgMx.scale.set(r,r*h,r);dgMx.updateMatrix();q.a.setMatrixAt(i,dgMx.matrix);const e=r?r+0.012:0;dgMx.scale.set(e,r?r*h+0.006:0,e);dgMx.updateMatrix();q.b.setMatrixAt(i,dgMx.matrix);}
   q.a.instanceMatrix.needsUpdate=q.b.instanceMatrix.needsUpdate=true;}
  function dgRing(pl){if(typeof THREE==='undefined')return;if(cid(pl)!==5||phase==='menu'){if(pl.dgM)pl.dgM.visible=false;return;}
-  if(!pl.dgM){if(!DGG){DGG=[new THREE.RingGeometry(0.41,0.61,40),new THREE.RingGeometry(0.44,0.58,40)];for(const g of DGG)g.rotateX(-Math.PI/2);}const g=new THREE.Group();[[0,0x170a2e,0.75],[1,0xffffff,0.95]].forEach(([k,c,o],n)=>{const m=new THREE.Mesh(DGG[k],new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}));m.position.y=n*0.004;m.renderOrder=n;g.add(m);});{const h=new THREE.Mesh(DGG[1],g.children[1].material);h.scale.set(1.4,1,1.4);h.position.y=0.004;h.renderOrder=1;g.add(h);}scene.add(g);pl.dgM=g;}
-  const s=S(pl),g=pl.dgM,a=Math.max(0,1-(T-(s.dT??-9))/0.25);g.visible=true;g.position.set(pl.x,0.024,pl.z);g.scale.setScalar(1+0.4*a);g.children[1].material.color.setHex(CHC.dgC[(s.dm|0)+1]);g.children[2].visible=!!s.dc;}   // 追いソース中は輪が二重になる
- /* CPU：ホットドッグ自身は番に合う球を選びやすい */
- window.dgReply=(i,g,p)=>{if(DBL||!p)return g;const me=P[i],hi=h=>DGH.includes(shotType(h,p,i));
-  if(cid(me)===5){const m=S(me).dm|0;if(Math.random()>CHC.dgF)return g;const st=!S(me).dc&&Math.random()<CHC.dgS;if(m&&hi(g))return st?'clear':'down';if(!m&&!hi(g)){if(p.y>(Math.abs(p.z)>3?1.95:1.45)&&hi('up'))return'up';if(st)return'clear';}return g;}
-  return g;};
+  if(!pl.dgM){if(!DGG){DGG=[new THREE.RingGeometry(0.41,0.61,40),new THREE.RingGeometry(0.44,0.58,40)];for(const g of DGG)g.rotateX(-Math.PI/2);}const g=new THREE.Group();[[0,0x170a2e,0.75],[1,0xffffff,0.95]].forEach(([k,c,o],n)=>{const m=new THREE.Mesh(DGG[k],new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}));m.position.y=n*0.004;m.renderOrder=n;g.add(m);});{const h=new THREE.Mesh(DGG[1],new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,depthWrite:false}));h.scale.set(1.36,1,1.36);h.position.y=0.004;h.renderOrder=1;g.add(h);}scene.add(g);pl.dgM=g;}
+  const s=S(pl),g=pl.dgM,a=Math.max(0,1-(T-(s.dT??-9))/0.25);g.visible=true;g.position.set(pl.x,0.024,pl.z);g.scale.setScalar(1+0.4*a);g.children[1].material.color.setHex(CHC.dgC[(s.dm|0)+1]);g.children[2].visible=!!s.dc;g.children[2].material.color.setHex(CHC.dgC[2-(s.dm|0)]);}   // 両がけは2色の輪
+ /* CPU：相手がホットドッグなら色を見て構える（赤＝後ろ寄り、黄＝前寄り、両がけ＝読めないのでいつもの所）。ホットドッグ自身は、色どおり・逆らう・両がけの打ち分けを混ぜる */
+ window.dgLean=(i,t)=>{if(DBL||window.SCR)return t;const f=foes(i)[0];if(!f||cid(f)!==5)return t;const s=S(f);if(s.dc||Math.random()>CHC.dgR)return t;return[t[0],t[1]+CHC.dgRz[s.dm|0]];};
+ window.dgReply=(i,g,p)=>{if(DBL||!p||cid(P[i])!==5)return g;const s=S(P[i]),R=Math.random,hi=h=>DGH.includes(shotType(h,p,i)),up=p.y>(Math.abs(p.z)>3?1.95:1.45)&&hi('up'),K=()=>up?'up':hi('side')?'side':g;
+  if(R()>CHC.dgF)return g;if(s.dc)return up&&R()<0.5?'up':'down';
+  if(R()<CHC.dgS)return s.dm?(up?'up':'clear'):(R()<0.6?'down':'clear');return s.dm?'down':K();};
  setInterval(()=>{try{for(let j=0;j<2;j++){const h=document.getElementById(j?'tvB':'tvA');if(!h)continue;let e=h.querySelector('.dgz');const pl=P[j],on=!!pl&&cid(pl)===5&&phase!=='menu';
    if(!on){if(e)e.style.display='none';continue;}
    if(!e){e=document.createElement('div');e.className='dgz';e.style.cssText='position:absolute;'+(j?'left:8px':'right:8px')+';bottom:7px;padding:0 7px;border:2px solid #170a2e;border-radius:9px;color:#170a2e;pointer-events:none;font-size:11px;line-height:15px;font-weight:900';h.appendChild(e);}
-   const m=S(pl).dm|0,c=S(pl).dc|0;e.style.display='block';if(e.__k===m+2*c)continue;e.__k=m+2*c;e.innerHTML='<span>'+(m?'マスタード':'ケチャップ')+'</span>'+(c?'<b> ×2</b>':'');e.style.background=m?'#ffc400':'#ff5a4a';}}catch(x){}},80);
+   const m=S(pl).dm|0,c=S(pl).dc|0;e.style.display='block';if(e.__k===m+2*c)continue;e.__k=m+2*c;e.textContent=c?'両がけ':m?'マスタード':'ケチャップ';e.style.background=c?'linear-gradient(100deg,#ff5a4a 50%,#ffc400 50%)':m?'#ffc400':'#ff5a4a';}}catch(x){}},80);
  /* 見た目：輪切り（床に立てた薄い円盤）とフランクフルトの焼け色 */
  let SLG=null,SLM=null,SLO=null,SLR=null,SLRM=null,SLRIM=null,SLRIMM=null,SLDOT=null,SLDOTM=null;const SLDP=[[0.1,0.05],[-0.12,0.1],[-0.04,-0.14],[0.15,-0.11],[-0.17,-0.05],[0.02,0.17]];
  function slOff(pl){if(pl.chM){for(const m of pl.chM)scene.remove(m);pl.chM=null;}}
