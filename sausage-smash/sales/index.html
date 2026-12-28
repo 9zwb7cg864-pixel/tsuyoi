@@ -51,14 +51,14 @@ const yen=n=>'¥'+(n|0).toLocaleString('ja-JP');
 const KEEP=0.85,net=n=>Math.floor(n*KEEP);   // 手取りの目安：Apple の手数料 15%（App Store Small Business Program）を引いた額
 const jst=t=>new Date(t*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const jday=t=>new Date(t*1000+9*3600e3).toISOString().slice(0,10);
-let L=[],seen=-1,timer=0;
+let L=[],OLD=null,seen=-1,timer=0;
 async function load(quiet){
  if(!quiet)$('msg').textContent='読み込み中…';
  let j={};try{const r=await fetch(API+'iaplist',{method:'POST',body:JSON.stringify({code:PW})});j=await r.json().catch(()=>({}));j._s=r.status;}catch(e){$('msg').textContent='つながりませんでした';return;}
  if(j._s===401||j._s===429){PW='';$('login').hidden=false;$('main').hidden=true;$('err').textContent=j._s===429?'15分後にお試しください':'合言葉がちがいます';clearInterval(timer);timer=0;return;}
  if(!j.list){$('msg').textContent='読み込めませんでした';return;}
  $('err').textContent='';$('login').hidden=true;$('main').hidden=false;
- const n=j.list.filter(x=>!x.sb).length,fresh=seen>=0?n-seen:0;seen=n;L=j.list;draw(fresh);
+ const n=j.list.filter(x=>!x.sb).length,fresh=seen>=0?n-seen:0;seen=n;L=j.list;OLD=j.old||null;draw(fresh);
  $('msg').textContent='更新 '+new Date().toLocaleTimeString('ja-JP')+'（開いている間は30秒ごとに自動で更新）';
  if(fresh>0){document.title='（'+fresh+'件）課金がありました';try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}
  if(!timer)timer=setInterval(()=>load(true),30000);
@@ -66,7 +66,7 @@ async function load(quiet){
 function draw(fresh){
  const R=L.filter(x=>!x.sb),now=Date.now()/1000,d=jday(now),m=d.slice(0,7);
  const s=a=>a.reduce((v,x)=>v+(x.yen|0),0),T=R.filter(x=>jday(x.t)===d),M=R.filter(x=>jday(x.t).slice(0,7)===m);
- $('sum').innerHTML=[['今日',T],['今月',M],['これまで',R]].map(([t,a])=>'<div class="box"><span>'+t+'</span><b>'+yen(s(a))+'</b><span>手取り 約'+yen(net(s(a)))+'・'+a.length+'件</span></div>').join('');
+ $('sum').innerHTML=[['今日',T,[0,0]],['今月',M,OLD&&OLD.m[m]||[0,0]],[OLD?'これまで':'新しい500件',R,OLD?[OLD.n,OLD.yen]:[0,0]]].map(([t,a,o])=>'<div class="box"><span>'+t+'</span><b>'+yen(s(a)+o[1])+'</b><span>手取り 約'+yen(net(s(a)+o[1]))+'・'+(a.length+o[0])+'件</span></div>').join('');
  const A=(($('tst').checked?L:R).slice()).reverse();let k=0;
  $('list').innerHTML=A.map(x=>{const f=!x.sb&&k++<(fresh|0);
   const pr=x.pr!=null&&x.cur&&x.cur!=='JPY'?'<br><span style="font-weight:400;font-size:12px;color:var(--sub)">'+esc(x.pr/1000)+' '+esc(x.cur)+'</span>':'';

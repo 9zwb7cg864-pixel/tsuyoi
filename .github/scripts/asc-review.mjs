@@ -35,6 +35,38 @@ const show = async () => { const V = await versions(); console.log('--- 版'); f
   const I = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50&fields[inAppPurchases]=productId,state'); if (I.ok) { console.log('--- アプリ内課金'); for (const x of I.d) console.log(' ', x.attributes.productId, x.attributes.state); }
   return { V, Bs, S }; };
 if (mode === 'status') { await show(); process.exit(0); }
+// iapnew … iap-new.json の商品を1つ登録する（種類・名前・値段・売る国・審査用の画像）。もうある物は作り直さず、足りない所だけ入れる。審査にはまだ出さない
+if (mode === 'iapnew') {
+  const N = JSON.parse(fs.readFileSync(new URL('./iap-new.json', import.meta.url), 'utf8'));
+  const r = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50'); if (!r.ok) die('商品が読めません', r);
+  let x = r.d.find(y => y.attributes.productId === N.productId);
+  if (!x) { const c = await api('../v2/inAppPurchases', 'POST', { data: { type: 'inAppPurchases', attributes: { name: N.name, productId: N.productId, inAppPurchaseType: 'CONSUMABLE', reviewNote: N.reviewNote }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }); if (!c.ok) die('商品を作れません', c); x = c.d; console.log('OK  商品を作りました', N.productId); }
+  const own = { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: x.id } } };
+  const L = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseLocalizations?limit=50'); if (!L.ok) die('文が読めません', L);
+  for (const [locale, t] of Object.entries(N.loc)) { if (L.d.some(l => l.attributes.locale === locale)) continue; const c = await api('inAppPurchaseLocalizations', 'POST', { data: { type: 'inAppPurchaseLocalizations', attributes: { locale, name: t[0], description: t[1] }, relationships: own } }); if (!c.ok) die('[' + locale + '] の文を入れられません', c); console.log('OK  文', locale); }
+  const S = await api('inAppPurchasePriceSchedules/' + x.id + '/manualPrices?limit=5');
+  if (!S.ok || !S.d.length) { const P = await api('../v2/inAppPurchases/' + x.id + '/pricePoints?filter[territory]=JPN&limit=8000'); if (!P.ok) die('値段の一覧が読めません', P);
+    const pt = P.d.find(y => +y.attributes.customerPrice === N.yen); if (!pt) die('日本の ' + N.yen + ' 円がありません');
+    const c = await api('inAppPurchasePriceSchedules', 'POST', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id: x.id } }, baseTerritory: { data: { type: 'territories', id: 'JPN' } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p}' }] } } },
+      included: [{ type: 'inAppPurchasePrices', id: '${p}', attributes: { startDate: null }, relationships: { inAppPurchaseV2: own.inAppPurchaseV2, inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }] }); if (!c.ok) die('値段を入れられません', c); console.log('OK  値段', N.yen, '円'); }
+  const V = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseAvailability');
+  if (!V.ok || !V.d) { const T = await api('territories?limit=200'); if (!T.ok) die('国の一覧が読めません', T); const c = await api('inAppPurchaseAvailabilities', 'POST', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id: x.id } }, availableTerritories: { data: T.d.map(t => ({ type: 'territories', id: t.id })) } } } }); if (!c.ok) die('売る国を入れられません', c); console.log('OK  売る国', T.d.length); }
+  const I = await api('../v2/inAppPurchases/' + x.id + '/appStoreReviewScreenshot');
+  if (!I.d) { const f = fs.readFileSync(new URL('./' + N.shot, import.meta.url)); const c = await api('inAppPurchaseAppStoreReviewScreenshots', 'POST', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', attributes: { fileName: N.shot, fileSize: f.length }, relationships: own } }); if (!c.ok) die('画像を入れられません', c);
+    for (const o of c.d.attributes.uploadOperations) { const u = await fetch(o.url, { method: o.method, headers: Object.fromEntries(o.requestHeaders.map(h => [h.name, h.value])), body: f.subarray(o.offset, o.offset + o.length) }); if (!u.ok) die('画像を送れません ' + u.status); }
+    const d = await api('inAppPurchaseAppStoreReviewScreenshots/' + c.d.id, 'PATCH', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', id: c.d.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(f).digest('hex') } } }); if (!d.ok) die('画像を確定できません', d); console.log('OK  審査用の画像'); await sleep(15000); }
+}
+// iapshow … アプリ内課金の商品の設定（種類・名前・値段・売る国の数・審査用の画像の有無）を見るだけ
+if (mode === 'iapshow' || mode === 'iapnew') {
+  const r = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50'); if (!r.ok) die('商品が読めません', r);
+  for (const x of r.d) { console.log('---', x.attributes.productId, JSON.stringify(x.attributes));
+    const L = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseLocalizations?limit=50'); for (const l of L.d || []) console.log('  文', JSON.stringify(l.attributes));
+    const P = await api('inAppPurchasePriceSchedules/' + x.id + '/manualPrices?include=inAppPurchasePricePoint,territory&limit=50'); console.log('  値段', P.ok ? (P.j.included || []).map(y => y.type === 'territories' ? y.id : JSON.stringify(y.attributes)).join(' ') : P.s + ' ' + P.e);
+    const B = await api('inAppPurchasePriceSchedules/' + x.id + '/baseTerritory'); console.log('  基準の国', B.d && B.d.id);
+    const V = await api('../v2/inAppPurchases/' + x.id + '/inAppPurchaseAvailability?include=availableTerritories&limit[availableTerritories]=50'); console.log('  売る国', V.ok ? JSON.stringify(V.d.attributes) + ' ' + JSON.stringify(((V.d.relationships || {}).availableTerritories || {}).meta || {}) + ' 例 ' + (V.j.included || []).slice(0, 5).map(y => y.id).join() : V.s + ' ' + V.e);
+    const I = await api('../v2/inAppPurchases/' + x.id + '/appStoreReviewScreenshot'); console.log('  審査用の画像', I.d ? JSON.stringify({ n: I.d.attributes.fileName, st: I.d.attributes.assetDeliveryState && I.d.attributes.assetDeliveryState.state }) : 'なし'); }
+  process.exit(0);
+}
 // reviews … 新しいレビューを見るだけ（題名・星・日付・返事の有無。本文は先頭だけ）
 // reply   … review-reply.json の題名（title）と本文の書き出し（starts）が合うレビュー1件に、body の文で返事を出す。もう返事があれば出さない（12/21）
 if (mode === 'reviews' || mode === 'reply') {
@@ -130,6 +162,11 @@ if (mode === 'submit') {
   if (!S) { const r = await api('reviewSubmissions', 'POST', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } } }); if (!r.ok) die('審査の申し込みを作れません', r); S = { id: r.d.id }; console.log('OK  審査の申し込みを作りました'); }
   { const have = await api('reviewSubmissions/' + S.id + '/items?include=appStoreVersion&limit=20'); const inIt = have.ok && (have.d || []).some(x => x.relationships && x.relationships.appStoreVersion && x.relationships.appStoreVersion.data && x.relationships.appStoreVersion.data.id === v.id);
     if (!inIt) { const r = await api('reviewSubmissionItems', 'POST', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: S.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } }); if (!r.ok) die('版を審査の申し込みに入れられません', r); console.log('OK  版 ' + ver + ' を申し込みに入れました'); } }
+  { const f = new URL('./iap-new.json', import.meta.url);   // 新しい商品（iap-new.json）が「出せる」状態なら、版より先に商品も審査に出す
+    if (fs.existsSync(f)) { const pid = JSON.parse(fs.readFileSync(f, 'utf8')).productId, r = await api('apps/' + app.id + '/inAppPurchasesV2?limit=50'), x = (r.d || []).find(y => y.attributes.productId === pid); if (!x) die('商品 ' + pid + ' が見つかりません', r);
+      if (x.attributes.state === 'READY_TO_SUBMIT') { const c = await api('inAppPurchaseSubmissions', 'POST', { data: { type: 'inAppPurchaseSubmissions', relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: x.id } } } } }); if (!c.ok) die('商品 ' + pid + ' を審査に出せません（版もまだ出していません）', c); console.log('OK  商品 ' + pid + ' を審査に出しました'); }
+      else if (['WAITING_FOR_REVIEW', 'IN_REVIEW', 'APPROVED'].includes(x.attributes.state)) console.log('商品 ' + pid + ' は出してあります: ' + x.attributes.state);
+      else die('商品 ' + pid + ' は出せない状態です: ' + x.attributes.state); } }
   { const r = await api('reviewSubmissions/' + S.id, 'PATCH', { data: { type: 'reviewSubmissions', id: S.id, attributes: { submitted: true } } }); if (!r.ok) die('審査に出せません', r); console.log('OK  審査に出しました: ' + (r.d && r.d.attributes && r.d.attributes.state)); }
   await sleep(4000); await show(); process.exit(0);
 }
