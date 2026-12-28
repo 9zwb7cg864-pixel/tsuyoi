@@ -3277,7 +3277,7 @@ function mkNet(host,code,hk){hk=hk||{};try{window.ssIceChk&&ssIceChk();}catch(e)
    if(m.t==='ping'){try{c.send({t:'pong',a:m.a,b:nxNow()});}catch(e){}return;}
    if(m.t==='pong')nxPong(c.px,m);
    if(m.t==='againReq'){if(n.rand){if(NET===n)agIn(c.seat);return;}if(phase==='over'){$('res').classList.add('hide');n.send({t:'again'});startMatch(0);}return;}
-   if(m.t==='hit'&&n.started&&NET===n){if(!mhOK(m)||twoHit(m))return;hUse(m.pb);}   // 番号は届いた時に使う（打球の処理は次のコマなので、同じコマに2つ届くと両方通っていた。Codex の指摘）
+   if(m.t==='hit'&&n.started&&NET===n){if(!mhOK(m)||twoHit(m)){rbDrop(n,m,c);return;}hUse(m.pb);}   // 番号は届いた時に使う（打球の処理は次のコマなので、同じコマに2つ届くと両方通っていた。Codex の指摘）
      // 確かめを通らない打球は、ほかの人へ回さない（2026-12-21）
    if(['p','j','jd','hit','bld','f','card'].includes(m.t))n.send(nxRly(m,c),c);   // ほかの人へ回す（jd＝ジャンプ中の向き変えも回す）
    onNet(m);});
@@ -3617,6 +3617,10 @@ function acPos(o,np,m){if(window.ACFIX===false)return np;const q=o.acL;
 let hitN=0,HUSED=[];const hUse=k=>{if(k!=null&&!HUSED.includes(k)){HUSED.push(k);if(HUSED.length>8)HUSED.shift();}};
 function hitId(sv){B.pid=sv?null:B.sid??null;hUse(B.pid);B.sid=(NET.seat|0)+'.'+(++hitN);}
 const twoHit=m=>window.THFIX!==false&&m.pb!=null&&HUSED.includes(m.pb);
+/* 2026-12-28：部屋を作った人が打球を捨てた時（二重打ち・確かめで外れた）も、その打球で送った人のラケットが壊れていたら（rb）、送った人はもう自分の画面で負けている。
+   捨てると rb がほかの3人に届かず試合が続いたので、ここで負けにして、ほかの人へ rkb で知らせる。rb は送った本人の負けにしかならない（席は届いた接続で確かめる） */
+const RKPH=['rally','serve','point'];
+function rbDrop(n,m,c){try{if(window.RKSEND===false||!m.rb||!n.multi||c.seat==null||(m.hs??c.seat)!==c.seat||!RKPH.includes(phase))return;const hi=nL(c.seat);if(!P[hi])return;rkLose(tm(hi));n.send({t:'rkb',s:c.seat});}catch(e){}}
 function mhOK(m){if(window.MHFIX===false)return true;
  if(![m.p?.x,m.p?.y,m.p?.z,m.v?.x,m.v?.y,m.v?.z].every(Number.isFinite))return false;
  const fs=m.fs||0,hi=nL(m.hs??fs),fl=nFlip(fs),p0=fl?flp(m.p):m.p,v=fl?flp(m.v):m.v;if(!P[hi])return false;
@@ -3651,6 +3655,7 @@ function onNet(m){if(!m||!m.t)return;nxFin(m);if(m.t==='lobby'){NET.multi=true;N
  if(m.t==='againReq'&&NET&&NET.host&&!NET.multi&&agOn()){agIn(1);return;}
  if(m.t==='againRdy'){const r=Array.isArray(m.r)?m.r:[];AG.op=NET.multi?r.some(q=>(q&1)!==(NET.seat&1)):r.includes(0);agUI();return;}
  const MU=!!(NET&&NET.multi),fs=m.fs||0,o=MU?P[nL(fs)]:P[1];if(MU&&(!o||!DBL))return;
+ if(m.t==='rkb'){if(MU&&!NET.host&&fs===0&&window.RKSEND!==false&&RKPH.includes(phase)){const hi=nL(m.s|0);if(hi!==0&&P[hi])rkLose(tm(hi));}return;}   // 部屋を作った人から：この席の人のラケットが壊れて負け（その打球は二重打ちで捨てた）。自分の席の知らせは受けない（本当に壊れたなら自分の画面でもう負けている＝部屋を作った人の知らせだけで本人を負けにしない）
  if(m.t==='again'){agReset();$('res').classList.add('hide');if(MU&&Array.isArray(m.h)&&m.h.length===4)NET.human=m.h.map(v=>v?1:0);startMatch(MU?(NET.seat&1):(NET.host?0:1));}   // m.h：部屋を作った人から見た、いま人がいる席（抜けた人の席は0。前は始めの1回しか届かず、入った側は抜けた人に気づけなかった）
  else if(m.t==='ping')NET.send({t:'pong',a:m.a,b:nxNow()});
  else if(m.t==='pong'){const x=Math.min(0.3,(performance.now()-m.a)/2000);NET.lat=NET.latN?NET.lat*0.7+x*0.3:x;NET.latN=(NET.latN||0)+1;NET.ms=Math.round(NET.lat*2000);}
@@ -3804,7 +3809,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28nx2';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28nx3';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
  for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
