@@ -3653,7 +3653,7 @@ function onNet(m){if(!m||!m.t)return;nxFin(m);if(m.t==='lobby'){NET.multi=true;N
  if(m.t==='againReq'&&NET&&NET.host&&!NET.multi&&agOn()){agIn(1);return;}
  if(m.t==='againRdy'){const r=Array.isArray(m.r)?m.r:[];AG.op=NET.multi?r.some(q=>(q&1)!==(NET.seat&1)):r.includes(0);agUI();return;}
  const MU=!!(NET&&NET.multi),fs=m.fs||0,o=MU?P[nL(fs)]:P[1];if(MU&&(!o||!DBL))return;
- if(m.t==='rkb'){if(MU&&!NET.host&&fs===0&&window.RKSEND!==false&&RKPH.includes(phase)){const hi=nL(m.s|0);if(P[hi])rkLose(tm(hi));}return;}   // 部屋を作った人から：この席の人のラケットが壊れて負け（その打球は二重打ちで捨てた）
+ if(m.t==='rkb'){if(MU&&!NET.host&&fs===0&&window.RKSEND!==false&&RKPH.includes(phase)){const hi=nL(m.s|0);if(hi!==0&&P[hi])rkLose(tm(hi));}return;}   // 部屋を作った人から：この席の人のラケットが壊れて負け（その打球は二重打ちで捨てた）。自分の席の知らせは受けない（本当に壊れたなら自分の画面でもう負けている＝部屋を作った人の知らせだけで本人を負けにしない）
  if(m.t==='again'){agReset();$('res').classList.add('hide');if(MU&&Array.isArray(m.h)&&m.h.length===4)NET.human=m.h.map(v=>v?1:0);startMatch(MU?(NET.seat&1):(NET.host?0:1));}   // m.h：部屋を作った人から見た、いま人がいる席（抜けた人の席は0。前は始めの1回しか届かず、入った側は抜けた人に気づけなかった）
  else if(m.t==='ping')NET.send({t:'pong',a:m.a,b:nxNow()});
  else if(m.t==='pong'){const x=Math.min(0.3,(performance.now()-m.a)/2000);NET.lat=NET.latN?NET.lat*0.7+x*0.3:x;NET.latN=(NET.latN||0)+1;NET.ms=Math.round(NET.lat*2000);}
