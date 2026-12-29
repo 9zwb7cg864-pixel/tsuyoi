@@ -22,7 +22,7 @@ function join(o,m){
  try{window.srStop&&srStop();window.dqQuit&&dqQuit();}catch(e){}
  if(typeof phase!=='undefined'&&phase!=='menu')goHome();if(NET){try{NET.close();}catch(e){}NET=null;}
  if(window.PRAC){window.PRAC=null;document.body.classList.remove('prac');}
- const host=!!m.host,info={id:o.id,gi:m.gi,fixed:o.fixed,t:Date.now()};let k=0;
+ const host=!!m.host,info={id:o.id,gi:m.gi,fixed:o.fixed,kit:o.fixed&&o.kit||null,t:Date.now()};let k=0;
  const open=()=>{const n=mkNet(host,m.code,{onErr:e=>{if(NET!==n||n.started)return;try{n.close();}catch(x){}NET=null;if(R!==o||++k>24)return;setTimeout(()=>{if(R===o&&!NET)open();},e&&e.type==='unavailable-id'?2500:1300);},onClose:()=>{if(NET===n&&!n.started&&!host){try{n.close();}catch(x){}NET=null;setTimeout(()=>{if(R===o&&!NET&&++k<=24)open();},1300);}}});
   n.tn=info;n.opNm=o.sg?o.r[1-o.seat]:undefined;if(!o.sg){n.dq={code:m.code,r:o.r.slice()};if(host){n.multi=true;n.seat=0;n.roster=o.r.slice();}else window.DQSQ=o.seat;}NET=n;};open();}
 // 待っている間は4秒おきに「来た」と伝え、組めたら部屋を作る／入る。25秒つながらなければ聞き直す
@@ -48,10 +48,13 @@ const h0=window.goHome;window.goHome=function(){const n=NET;if(!n||!n.tn||window
  back(n,phase==='over'?pts[0]>pts[1]:!n.ok,[pts[0]|0,pts[1]|0]);};
 // 15秒なにも届かなければ、切れたとみなす
 setInterval(()=>{const n=NET;if(n&&n.tn&&n.started&&n.ok&&phase!=='over'&&phase!=='menu'&&n.rxAt&&!document.hidden&&(!n.multi||!n.host)&&Date.now()-n.rxAt>15000){n.ok=false;say('相手との接続が切れました',2000);setTimeout(()=>{if(NET===n)goHome();},1500);}},2000);
-// ---- 全員そろえるビルド：自分も相手も最初の装備にする ----
-const fx=()=>NET&&NET.tn&&NET.tn.fixed,base=g=>g?{...g,sh:0,gt:0,it:0,ch:'sausage',cs:''}:g;
-{const f=window.grMine;if(f)window.grMine=()=>{const g=f();return fx()?base(g):g;};const t=window.tkMine;window.tkMine=()=>fx()?[null]:t();const r=window.rkApply;if(r)window.rkApply=function(){r.apply(this,arguments);if(fx()){rkUse(P[0],0);P[0].rkSp=null;}};
- const o=window.onNet;window.onNet=function(m){if(m&&m.t==='tnend'){const n=NET;if(n&&n.tn&&n.multi&&!n.host&&n.started&&(m.fs|0)===0&&Array.isArray(m.p)&&phase!=='over'&&phase!=='menu'){const f=n.seat&1;pts[0]=m.p[f]|0;pts[1]=m.p[1-f]|0;phase='over';B.live=false;try{updScore();}catch(e){}say(pts[0]>pts[1]?'あなたの勝ち！':'相手の勝ち',1400);resLater(()=>showResult(pts[0]>pts[1]),1500);}return;}if(m&&m.t==='bld'&&fx()){m.tk=[null];m.rk=0;m.rs=null;m.b=null;m.gr=base(m.gr);}return o.apply(this,arguments);};}
+// ---- 全員そろえるビルド：自分も相手も、開いた人が決めた同じ装備にする（決めていなければ最初の装備）。持っているかどうかは関係ない ----
+// ステータス（全員同じ合計を無料で振り直せる）は本人のまま。衣装は見た目だけなので、そのキャラの物なら着たまま出られる
+const CHN=['sausage','chorizo','frank','wiener','bologna','hotdog'],fx=()=>NET&&NET.tn&&NET.tn.fixed,kit=()=>{const k=NET.tn.kit||{},G=window.__grDbg?.LIST||{},n=(t,v)=>G[t]?.[v|0]?v|0:0;
+  return{ch:Math.max(0,CHN.indexOf(k.ch)),rk:window.RKD?.[k.rk|0]?k.rk|0:0,sh:n('sh',k.sh),gt:n('gt',k.gt),it:n('it',k.it),so:k.so&&TECHS.some(t=>t.id===k.so)?k.so:null};},
+ base=g=>{if(!g)return g;const k=kit(),c=window.grFix?.({...g,ch:k.ch});return{...g,sh:k.sh,gt:k.gt,it:k.it,ch:k.ch,cs:c?.cs|0};};
+{const f=window.grMine;if(f)window.grMine=()=>{const g=f();return fx()?base(g):g;};const t=window.tkMine;window.tkMine=()=>fx()?[kit().so]:t();const r=window.rkApply;if(r)window.rkApply=function(){r.apply(this,arguments);if(fx()){rkUse(P[0],kit().rk);P[0].rkSp=null;}};
+ const o=window.onNet;window.onNet=function(m){if(m&&m.t==='tnend'){const n=NET;if(n&&n.tn&&n.multi&&!n.host&&n.started&&(m.fs|0)===0&&Array.isArray(m.p)&&phase!=='over'&&phase!=='menu'){const f=n.seat&1;pts[0]=m.p[f]|0;pts[1]=m.p[1-f]|0;phase='over';B.live=false;try{updScore();}catch(e){}say(pts[0]>pts[1]?'あなたの勝ち！':'相手の勝ち',1400);resLater(()=>showResult(pts[0]>pts[1]),1500);}return;}if(m&&m.t==='bld'&&fx()){m.tk=[kit().so];m.rk=kit().rk;m.rs=null;m.b=null;m.gr=base(m.gr);}return o.apply(this,arguments);};}
 // ---- 観戦：試合をしている人の端末から記録を受け取る（今ある観戦と同じ仕組み） ----
 setInterval(()=>{const w=watchOn;if(!w)return;const on=window.ssLive&&ssLive.on;if(on){w.on=1;try{if(NET&&NET.stub&&!NET.opNm)NET.opNm=w.n2;}catch(e){}}if(w.on?!on:Date.now()-w.t>12000){watchOn=null;window.__tnW=0;vis(true);T()?.seen(w,!!w.on);}},300);
 // ---- ホーム：入口のボタンと、試合の呼び出し ----
@@ -69,8 +72,11 @@ function pill(){let b=$('tnP');const t=mine.find(x=>x.call&&!x.call.hold&&(!x.pe
   b.innerHTML='<span></span><span style="background:#ffb400;color:#170a2e;border:2px solid #170a2e;border-radius:14px;padding:6px 12px;font-size:13px">コートへ</span>';b.addEventListener('click',e=>{e.stopPropagation();TNT.open(b.dataset.id);});for(const k of['pointerdown','touchstart'])b.addEventListener(k,e=>e.stopPropagation());document.body.appendChild(b);}
  b.dataset.id=t.id;const s=t.call.until-now();b.firstChild.textContent=t.per?t.call.foe+' さんが待っています':'大会の試合です　あと '+Math.max(0,Math.floor(s/60))+':'+String(Math.max(0,s)%60).padStart(2,'0');}
 setInterval(pill,1000);
-window.TNT={live:1,call:async(a,b)=>{const j=await call(a,b);if(j&&j.gem!=null&&D()){try{D().refresh();}catch(e){}}return j;},mode:()=>mode,setMine:l=>{mine=l;pill();},bv:()=>typeof BALV!=='undefined'?BALV:0,now,
+window.TNT={live:1,call:async(a,b)=>{const j=await call(a,b);if(j&&(j.gem!=null||!j.err&&(a==='tnmk'&&b.fee||a==='tnstop'))&&D()){try{D().refresh();}catch(e){}}return j;},mode:()=>mode,setMine:l=>{mine=l;pill();},bv:()=>typeof BALV!=='undefined'?BALV:0,now,
  me:()=>{const w=D()&&D().W||{};return{gem:w.gem|0,rt:w.rt||1000,drt:w.drt||1000,nm:String(PRF.name||'').slice(0,12),ch:chOf(),fig:'',lv:PRF.lv|0};},
+ // 全員そろえる装備の選択肢（番号・名前・レア度）。限定のラケットと、近日公開のキャラは出さない
+ kits:()=>{const G=window.__grDbg?.LIST||{},soon=D()?.W?.soon||['bologna','hotdog'],L=a=>(a||[]).map((x,i)=>x&&!x.lim?{v:i,n:x.n,r:x.r||'N'}:null).filter(Boolean);
+  return{ch:CHN.map((v,i)=>({v,n:['ソーセージ','チョリソー','フランクフルト','ウインナー','ボロニア','ホットドッグ'][i],r:'N'})).filter(x=>!soon.includes(x.v)),rk:L(window.RKD),sh:L(G.sh),gt:L(G.gt),it:L(G.it),so:[{v:'',n:'なし',r:'N'},...TECHS.map(t=>({v:t.id,n:t.n,r:'N'}))]};},
  friends:()=>{try{return __frDbg.FR.filter(f=>f&&!f.p&&/^\d{8}$/.test(String(f.id))).map(f=>({id:String(f.id),n:String(f.n||f.id),on:__frDbg.ST[f.id]?.s&&__frDbg.ST[f.id].s!=='off'?1:0}));}catch(e){return[];}},
  link:id=>(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?'https://sausagesmash.com/game':location.origin+location.pathname)+'?cup='+id,
  snd(k,v,r,d){try{window.sfx?.(k,v,r,d);}catch(e){}},

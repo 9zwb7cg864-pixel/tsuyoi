@@ -6449,6 +6449,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
       '<div style="height:12px;border:2.5px solid '+INK+';border-radius:7px;background:#1a0d33;overflow:hidden;margin-top:2px"><i style="display:block;height:100%;width:'+Math.min(100,g.p*100/CG_TEN)+'%;background:linear-gradient(90deg,#ffd23f,#ff7ad9)"></i></div></div>'+
     '</div></div>'+
    ((W&&W.ctk10|0)>0?cgBtn('t10','<img src="ui/xm_ctk10.webp?v=1" style="height:30px">'+'<span class="uo2">10連券で10連（あと '+(W.ctk10|0)+' 枚）</span>','ub','width:100%;height:46px;font-size:15px'):'')+
+   ((W&&W.ctk1|0)>0?cgBtn('t1','<img src="ui/ctk1.webp?v=1" style="height:30px">'+'<span class="uo2">1回券で引く（あと '+(W.ctk1|0)+' 枚）</span>','ub','width:100%;height:46px;font-size:15px'):'')+   // 大会の賞品
    '<div style="display:flex;gap:10px;width:100%">'+    cgBtn('g1','<img src="ui/ic_gem.webp?v=1" style="width:22px;height:22px">'+'<span class="uo2">1回 '+CG_GEM+'</span>','uk','flex:1;'+(gem<CG_GEM?'opacity:.6':''))+cgBtn('g10','<img src="ui/ic_gem.webp?v=1" style="width:22px;height:22px">'+'<span class="uo2">10連 '+CG_GEM*10+'</span>'+'<b style="position:absolute;top:-11px;right:-6px;padding:1px 8px;border-radius:9px;border:2px solid '+INK+';background:#ffe066;color:'+INK+';font-size:11px;white-space:nowrap">レア以上1つ確定</b>','uk','flex:1;box-shadow:0 0 14px #ff7ad9aa,0 4px 0 '+INK+';'+(gem<CG_GEM*10?'opacity:.6':''))+
    '</div>'+(CG_DEMO?cgBtn('demo10','<span class="uo2">お試し10連（試し見だけ・ジェムを使わない）</span>','ugy','width:100%;height:40px;font-size:14px'):'')+'<div class="uo1" style="font-size:11px;color:#e4dcff">持っているジェム '+gem.toLocaleString()+'　かぶった衣装はコインになります</div>');}
  async function cgAct(k){if(String(k).startsWith('sel:')){window.__cgSel=+String(k).slice(4);cgDraw();if(window.__spBody)__spBody();return;}const g=cgS(),G=$('cgG'),ch=cgCh();
@@ -6473,16 +6474,16 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
      cgBtn(n===10?'y10':'y1','<span>引く</span>','uy','width:200px;height:44px;color:'+INK)+cgBtn('back','<span class="uo2">やめる</span>','ugy','width:140px;height:36px;font-size:13px;margin-top:4px')+'</div>';return;}}
   // ここより下へ g1・g10 で進むのは、確認の「引く」（y1・y10）を押した時だけ
   if(k==='y1'||k==='y10'){if(G.dataset.v!=='ask')return;if(G.dataset.inl){delete G.dataset.inl;cgClose();}else{G.dataset.v='main';cgDraw();}k=k==='y1'?'g1':'g10';}   // 「引く」を押した：確認を閉じて、下の引く流れへ
-  if(k==='g1'||k==='g10'||k==='t10'||k==='resume'){const W=cgW(),pr=cgPend(W),pq=pr&&pr.q;
+  if(k==='g1'||k==='g10'||k==='t10'||k==='t1'||k==='resume'){const W=cgW(),pr=cgPend(W),pq=pr&&pr.q;
    if(k==='resume'&&!pq)return;
-   const n=k==='resume'?pq.n:k==='g1'?1:10,tk=k==='resume'?(pq.tk?1:0):k==='t10'?1:0;
+   const n=k==='resume'?pq.n:k==='g1'||k==='t1'?1:10,tk1=k==='t1',tk=k==='resume'?(pq.tk||pq.tk1?1:0):k==='t10'||tk1?1:0;
    if(k!=='resume'){if(pq&&pq.rq){cgToast('前の回の結果を受け取っています');cgAct('resume');return;}
-    if(tk){if(!W||!(W.ctk10>0)){cgToast('10連券がありません');return;}}else if(!W){cgToast('ジェムが足りません');return;}else if((W.gem|0)<CG_GEM*n){spNoGem(CG_GEM*n,cgClose);return;}}   // ジェムの数は、ジェムで引く時だけ見る（10連券の時は見ない。券があるのに「ジェムが足りません」と出ていた、12/27）
+    if(tk){if(!W||!((tk1?W.ctk1:W.ctk10)>0)){cgToast(tk1?'1回券がありません':'10連券がありません');return;}}else if(!W){cgToast('ジェムが足りません');return;}else if((W.gem|0)<CG_GEM*n){spNoGem(CG_GEM*n,cgClose);return;}}   // ジェムの数は、ジェムで引く時だけ見る（10連券の時は見ない。券があるのに「ジェムが足りません」と出ていた、12/27）
    if(!W||G.dataset.busy)return;if(window.__pfLock){cgToast('データを読み込み直しています');return;}G.dataset.busy=1;
    const C=PRF.cos&&typeof PRF.cos==='object'?PRF.cos:(PRF.cos={own:{},eq:{}});C.own=C.own||{};const own0=k==='resume'?Object.fromEntries((pr.o||[]).map(q=>[q,1])):Object.assign({},C.own);   // 送り直しの時は、引く前に持っていた衣装で判定する（開き直しで当たりが同期されても、かぶりにしない）
    // rq：この1回の番号。通信が切れたら同じ番号で1回だけ送り直す（サーバーは同じ番号なら前の結果を返し、二重に引かない）
    // 答えが来なかった回は番号を端末に残し、次にガチャを開いた時に同じ番号で受け取り直す（かぶりのコインも失わない）
-   const rq=k==='resume'?pq.rq:Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36),q=k==='resume'?pq:tk?{n,ch,tk:1,rq}:{n,ch,rq};
+   const rq=k==='resume'?pq.rq:Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36),q=k==='resume'?pq:tk1?{n,ch,tk1:1,rq}:tk?{n,ch,tk:1,rq}:{n,ch,rq};
    const PK=cgPK(W,rq);try{if(k!=='resume')localStorage.setItem(PK,JSON.stringify({q,o:Object.keys(own0)}));}catch(e){}
    // 引いたアカウントのままで、読み込み直し（保存が止まる）も始まっていない時だけ、送り直しと結果の反映をする
    const same=()=>{const w=cgW();return !!w&&w.id===W.id&&!window.__pfLock;};
@@ -6490,7 +6491,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
    // 待っている間にアカウントが変わった・読み込み直しが始まった時は、結果は使わず記録を残し、元のアカウントで次に開いた時に同じ番号で受け取る
    if(!same()){cgToast('データが切り替わりました。結果は元のアカウントであとで受け取れます');return;}
    if(j&&j.err!=='net'){try{localStorage.removeItem(PK);}catch(e){}}   // この回の記録だけを消す（別のタブの記録はキーが違うので残る）
-   if(!j||!j.id||!Array.isArray(j.got)){cgToast(!j||j.err==='net'?'通信が切れました。次にガチャを開くと結果を受け取れます':j&&j.err==='gem'?'ジェムが足りません':j&&j.err==='tk'?'10連券がありません':j&&j.err==='soon'?'このキャラの衣装は準備中です':'うまくいきませんでした');return;}
+   if(!j||!j.id||!Array.isArray(j.got)){cgToast(!j||j.err==='net'?'通信が切れました。次にガチャを開くと結果を受け取れます':j&&j.err==='gem'?'ジェムが足りません':j&&j.err==='tk'?(n===1?'1回券がありません':'10連券がありません'):j&&j.err==='soon'?'このキャラの衣装は準備中です':'うまくいきませんでした');return;}
    {const Wc=cgW();if(Wc&&Wc!==W)Object.assign(Wc,j);}Object.assign(W,j);const res=[],seen={};let back=0;   // 待つ間に財布が読み直されていたら、今の財布にも反映する
    for(const [key,rr,sd] of j.got){const x=COSD.find(y=>y&&y.k===key);if(!x)continue;const dup=!!sd||!!own0[key]||!!seen[key];   // sd：サーバーから見たかぶり（別の端末で引いた分も入る）
    seen[key]=1;C.own[key]=1;if(dup)back+=CG_DUPE[rr]||0;res.push({x,r:rr,dup});}
@@ -10008,5 +10009,5 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
 })();
 </script>
 <script src="rk/names.js?v=3"></script><script src="rk/live.js?v=5"></script>
-<script src="tn/live.js?v=5"></script>
+<script src="tn/live.js?v=6"></script>
 </body></html>
