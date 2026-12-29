@@ -3544,9 +3544,13 @@ function shotId(n=bdN){return NET.jMatch+'/'+(pts[0]+pts[1])+'/'+n;}
 /* 2026-12-21：サーブとして届いた打球が、本物のサーブの形かを確かめる（p0・v はこちらの向きに直した物、hi＝打った人）。
    本物のサーブは、打った人の側のコートで腰の高さ（0.85m）から上向きに打ち出す。ジャンプスマッシュの印も付かない。
    前は形を見ずに受けていて、改造した端末から「サーブ」として上から叩き下ろす速い球（画面ではスマッシュ）を送れた */
-function svShape(m,hi,p0,v){if(window.SVSHAPE===false)return true;const pl=P[hi];if(!pl||m.js||m.jr)return false;
- if(!(p0.y>=0.5&&p0.y<=1.25)||p0.z*pl.side<=0.3||Math.abs(p0.x)>HW+0.6||Math.abs(p0.z)>HL+0.6)return false;
- const h=Math.hypot(v.x,v.z),sp=Math.hypot(h,v.y);return v.y>0&&Math.atan2(v.y,h)>=5*Math.PI/180&&sp<=170;}
+function svShape(m,hi,p0,v){if(window.SVSHAPE===false)return true;const pl=P[hi];if(!pl||m.js||m.jr)return acRj('svf');
+ if(!(p0.y>=ACCF.svlo&&p0.y<=ACCF.svhi)||p0.z*pl.side<=0.3||Math.abs(p0.x)>HW+0.6||Math.abs(p0.z)>HL+0.6)return acRj('svp');
+ const h=Math.hypot(v.x,v.z),sp=Math.hypot(h,v.y);if(!(v.y>0&&Math.atan2(v.y,h)>=ACCF.sva*Math.PI/180&&sp<=ACCF.svv))return acRj('svv');
+ /* 2026-12-27（版12/27oc の中身）：サーブも球の動き方の数（sg・st・ct・cx）を確かめる。本物のサーブはどれも付かない（st・ct・cx＝0、sg は acParm の範囲）。
+    サーバーの設定 sv で入り切り（12/29。ひろとさんの確認の前は切り＝数えるだけ） */
+ if(window.ACFIX!==false&&window.ACHT!==false&&((+m.st||0)||(+m.ct||0)||(+m.cx||0)||!acParm(m,p0,v))){if(!ACCF.sv){acRj('svm',1);return true;}return acRj('svm');}
+ return true;}
 /* 2026-12-27：動きの記録（「Vex」さんの件、ひろとさんの決定「動きの記録を取って確かめる」。処分には使わない）。
    1対1のオンラインで、自分の画面から見た相手の動きと自分の動きを数え、試合の終わりにサーバーへ送る（ob:相手の番号 に残る）。
    相手の端末が古い版でも、こちらの画面で測るので取れる。数えるのは：
@@ -3554,7 +3558,7 @@ function svShape(m,hi,p0,v){if(window.SVSHAPE===false)return true;const pl=P[hi]
    pf＝PERFECT の割合、rc＝打った所と選手の間の距離、rl＝点を取ったラリーの打球の数。どれも数・平均・ばらつき・最小を送る */
 let OBS=null;
 function obsOn(){return !!(NET&&NET.ok&&!NET.multi&&!DEMO&&!window.__RP&&window.OBSOFF!==true);}
-function obsNew(){OBS=obsOn()?{t0:T,fm:NET.fm||'',op:NET.opId||'',o:{av:[],mv:[],rc:[],pf:0,n:0,rl:[]},s:{av:[],mv:[],rc:[],pf:0,n:0,rl:[]},w:[null,null],sh:0,pt:[pts[0],pts[1]]}:null;}
+function obsNew(){for(const k in ACRJ)delete ACRJ[k];OBS=obsOn()?{t0:T,fm:NET.fm||'',op:NET.opId||'',o:{av:[],mv:[],rc:[],pf:0,n:0,rl:[]},s:{av:[],mv:[],rc:[],pf:0,n:0,rl:[]},w:[null,null],sh:0,pt:[pts[0],pts[1]]}:null;}
 function obsOp(m){try{if(!OBS||!obsOn()||m.type==='long'||m.type==='short')return;const o=OBS.o;o.n++;if(m.q==='PERFECT')o.pf++;if(m.__bt!=null&&o.av.length<300)o.av.push(+m.__bt.toFixed(3));const L=P[1].acL;if(L){const p=flp(m.p);o.rc.length<300&&o.rc.push(+Math.hypot(p.x-L.x,p.z-L.z).toFixed(2));}OBS.sh++;OBS.w[0]={t:T,x:P[0].x,z:P[0].z};OBS.w[1]=null;}catch(e){}}
 function obsMe(pl,q,bt,p0){try{if(!OBS||!obsOn()||pl!==P[0])return;const o=OBS.s;o.n++;if(q==='PERFECT')o.pf++;if(bt>0&&o.av.length<300)o.av.push(+bt.toFixed(3));o.rc.length<300&&o.rc.push(+Math.hypot(p0.x-pl.x,p0.z-pl.z).toFixed(2));OBS.sh++;OBS.w[1]={t:T,x:P[1].x,z:P[1].z};OBS.w[0]=null;}catch(e){}}
 function obsTick(){try{if(!OBS)return;if(!obsOn()){OBS=null;return;}if((NET.fm||'')!==OBS.fm&&OBS.fm)return obsNew();
@@ -3563,7 +3567,7 @@ function obsTick(){try{if(!OBS)return;if(!obsOn()){OBS=null;return;}if((NET.fm||
 function obsSum(o){const S=(a,k,r)=>{const n=a.length;if(!n)return;const m=a.reduce((x,y)=>x+y,0)/n,sd=Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/n),so=a.slice().sort((x,y)=>x-y);r[k+'n']=n;r[k+'m']=+m.toFixed(3);r[k+'s']=+sd.toFixed(3);r[k+'l']=so[0];r[k+'q']=so[Math.floor(n*0.1)];r[k+'h']=so[n-1];};
  const r={n:o.n,pf:o.n?+(o.pf/o.n).toFixed(3):0};S(o.av,'av',r);S(o.mv,'mv',r);S(o.rc,'rc',r);S(o.rl,'rl',r);if(o.rl.length)r.rl2=+(o.rl.filter(x=>x<=3).length/o.rl.length).toFixed(3);return r;}
 function obsSend(win){try{if(!OBS||!window.ssObs)return;const O=OBS;OBS=null;const op=O.op||NET.opId||'';if(!op||O.o.n+O.s.n<4)return;
- window.ssObs({op,m:O.fm||NET.fm||'',o:obsSum(O.o),s:obsSum(O.s),x:{v:'ob1',app:window.SSAPP?1:0,ms:NET.ms|0,du:Math.round(T-O.t0),a:pts[0]|0,b:pts[1]|0,w:win?1:0,nx:NET.nx?1:0}});}catch(e){}}
+ window.ssObs({op,m:O.fm||NET.fm||'',o:obsSum(O.o),s:obsSum(O.s),x:{v:'ob2',...Object.fromEntries(Object.entries(ACRJ).map(([k,v])=>['r'+k,v])),app:window.SSAPP?1:0,ms:NET.ms|0,du:Math.round(T-O.t0),a:pts[0]|0,b:pts[1]|0,w:win?1:0,nx:NET.nx?1:0}});}catch(e){}}
 function acceptShot(m){
  if(![m.p?.x,m.p?.y,m.p?.z,m.v?.x,m.v?.y,m.v?.z].every(Number.isFinite))return false;
  const sv=m.type==='long'||m.type==='short';
@@ -3581,9 +3585,10 @@ function acceptShot(m){
  if(window.REACHFIX!==false&&B.traj&&B.traj.pts){const p=flp(m.p),near=tr=>{let bd=1e9,bt=0,by=p.y;for(const q of tr.pts){const d=(q.x-p.x)**2+(q.y-p.y)**2+(q.z-p.z)**2;if(d<bd){bd=d;bt=q.t;by=q.y;}}return[bd,bt,by];};
   const[bd,bt,by]=near(B.traj);m.__py=by;m.__bt=bt;
   /* 球を跳ね上げる技（bpop）で通り道が変わった直後は、相手がその前の通り道で振り始めていた打球も届く（12/20 Codex の指摘）。前の通り道の上なら通す */
-  if(bd>0.35*0.35||bt>B.t+0.15){const pv=B.trPrev;if(!(pv&&pv.pts&&near(pv)[0]<=0.35*0.35))return false;}}
- if(window.ACFIX!==false&&(!acWho(m)||Math.hypot(m.v.x,m.v.y,m.v.z)>AC_V))return false;
- if(!acHit(flp(m.p),flp(m.v),m.__py,m))return false;
+  if(bd>ACCF.rt*ACCF.rt||bt>B.t+0.15){const pv=B.trPrev;if(!(pv&&pv.pts&&near(pv)[0]<=ACCF.rt*ACCF.rt)&&!acRj('path'))return false;}}
+ if(window.ACFIX!==false&&!acWho(m)&&!acRj('who'))return false;
+ if(window.ACFIX!==false&&Math.hypot(m.v.x,m.v.y,m.v.z)>AC_V&&!acRj('spd'))return false;
+ if(!acHit(flp(m.p),flp(m.v),m.__py,m)&&!acRj('hit'))return false;
  obsOp(m);
  return true;
 }
@@ -3591,7 +3596,23 @@ function acceptShot(m){
    改造した端末から、こちらのコートの中（打った直後の所）や、相手の選手から何mも離れた所から打ち返したことにできた。
    ・打った所が打った人の側のコート（ネットから AC_NET より向こう）か
    ・相手から最後に届いた位置（遅れの分だけ進めた所）から、届く距離（AC_R＋遅れの間に動ける分）の中か */
-const AC_NET=0.1,AC_R=5.2,AC_V=190,AC_YMAX=4.6,AC_YLO=1.45,AC_TLO=0.42;
+let AC_NET=0.1,AC_R=5.2,AC_V=190,AC_YMAX=4.6,AC_YLO=1.45,AC_TLO=0.42;
+/* 2026-12-29：チート対策の強さを、サーバーの設定（me などの答えの ac）で後から変えられるようにする（ひろとさん「チート対策は強めれるようにして」）。
+   ゲームやアプリを出し直さなくても、サーバーの数を変えるだけで強める・弱める・止められる。始めの値は今までと同じ。
+   ・どの値も決まった幅の中だけ（まちがえて極端な値を入れても、ふつうの人を断りすぎない）
+   ・off＝1 で確かめを全部止める（まちがって本物を断っていると分かった時の非常止め）
+   ・dry＝確かめの名前の一覧。そこに入れた確かめは断らずに数えるだけ（新しい確かめは、まず数えるだけで出して、本物の試合で 0 に近いのを見てから断る側にする）
+   断った数・数えた数は ACRJ に数え、試合の後の動きの記録（x.rj）でサーバーに届く */
+const ACD={v:190,r:5.2,ym:4.6,rt:0.35,old:1.5,s:3.6,k:1.25,svv:170,svlo:0.5,svhi:1.25,sva:5,sv:0,off:0,dry:[]};
+const ACW={v:[150,250],r:[3.5,8],ym:[4,6],rt:[0.2,0.6],old:[0.6,3],s:[2.5,6],k:[1,2],svv:[120,250],svlo:[0.3,0.7],svhi:[1.05,1.6],sva:[0,15]};
+let ACCF=Object.assign({},ACD);const ACRJ={};
+function acRj(k,dry){ACRJ[k]=(ACRJ[k]|0)+1;return !!(dry||ACCF.dry.includes(k));}   // 断る所で呼ぶ：数えて、dry なら true（通す）、ちがえば false（断る）
+function acCfg(c,keep){try{if(!c||typeof c!=='object')c={};const n=Object.assign({},ACD);
+  for(const k in ACW){const x=+c[k];if(Number.isFinite(x))n[k]=Math.max(ACW[k][0],Math.min(ACW[k][1],x));}
+  n.sv=c.sv?1:0;n.off=c.off?1:0;n.dry=Array.isArray(c.dry)?c.dry.filter(x=>typeof x==='string').slice(0,30):[];
+  ACCF=n;AC_V=n.v;AC_R=n.r;AC_YMAX=n.ym;AC_S=n.s;AC_K=n.k;if(n.off){window.ACFIX=false;window.__acOff=1;}else if(window.__acOff){window.ACFIX=undefined;window.__acOff=0;}
+  if(!keep)try{localStorage.setItem('ss-ac',JSON.stringify(c));}catch(e){}}catch(e){}}
+window.acCfg=acCfg;try{acCfg(JSON.parse(localStorage.getItem('ss-ac')||'null'),1);}catch(e){}
 /* 2026-12-27：打った高さで確かめる（97844077 の件の続き）。
    ・届く高さ：地上で 2.75m、二段ジャンプでも 約4.4m（intercept の上限）。AC_YMAX より高い所の球は打てない。
    ・低い所（AC_YLO 未満）では、スマッシュ・カット・叩き（どれも 1.5m 以上で打つ球）は出ず、ドライブ・プッシュ・ロブなどだけ。
@@ -3617,7 +3638,7 @@ function acHit(p,v,py,m){if(window.ACFIX===false||window.ACHT===false)return tru
 function acWho(m){return acNear(P[1],flp(m.p));}
 /* 2026-12-27：打った人 o が、こちらの向きの位置 p から打てたか（1対1は acWho、4人の部屋は mhOK から） */
 function acNear(o,p){if(!o)return false;if(p.z*o.side<AC_NET)return false;
- const np=o.acL;if(!np||T-np.at>1.5)return true;const a=(np.ag||0)+Math.max(0,T-(np.at||T)),x=np.x+(np.vx||0)*Math.min(a,0.2),z=np.z+(np.vz||0)*Math.min(a,0.2);
+ const np=o.acL;if(!np||T-np.at>ACCF.old)return true;const a=(np.ag||0)+Math.max(0,T-(np.at||T)),x=np.x+(np.vx||0)*Math.min(a,0.2),z=np.z+(np.vz||0)*Math.min(a,0.2);
  return Math.hypot(p.x-x,p.z-z)<=AC_R+VMAX*1.1*a;}
 /* 2026-12-26：相手の位置の知らせで、走れる速さを超える飛びは入れない（改造した端末なら一瞬でどこへでも動けた）。ラリー中の1対1だけ。
    動ける距離は「ため」で見る: 届いた間隔×VMAX×1.4 ずつたまり（上限 AC_B）、動いた分だけ減る。
@@ -3629,7 +3650,7 @@ const AC_B=VMAX*1.4*0.5+1;
    ・ためはその時刻の経過×VMAX×AC_K、最大 AC_S（スライディング1回の距離＋ゆとり）。ラグでまとめて届いても、送った時刻では普通の速さなので止めない
    ・ふつうの速さを超える動き（スライディングなど）の後 AC_CD 秒はためない（本物はスライディングの後に動けない）
    新しい通信でない相手（古い版）は前のとおり。4人の部屋でも、人の位置（p）に使う */
-const AC_K=1.25,AC_S=3.6,AC_CD=0.35;
+let AC_K=1.25,AC_S=3.6,AC_CD=0.35;
 function acPos(o,np,m){if(window.ACFIX===false)return np;const q=o.acL;
  if(m&&m.el!=null)o.acNx=1;const nx=window.ACTS!==false&&(o.acNx||!!(NET&&!NET.multi&&NET.px&&NET.px.nx)),ts=nx?T-Math.max(0,Math.min(1.5,+(m&&(m.ea??m.el))||0)):null;let b=AC_B,cd=q?q.cd||0:0,bs=AC_S;
  if(q&&phase==='rally'&&B.live){const dx=np.x-q.x,dz=np.z-q.z,d=Math.hypot(dx,dz);
@@ -3851,7 +3872,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28ap18';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28ap19';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -6858,7 +6879,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(a==='me'&&(epoch!==iapEpoch||account!==A))return {_s:0,err:'superseded'};
   if(a==='me'&&j.lunch)lxReceive(account,j.lunch);
   try{const P2=a==='rff'?j.rateProt:j.prot;if(P2&&typeof P2==='object')window.__protObj={s:P2.s|0,d:P2.d|0};}catch(e){}   // 調整の後のレート保護の残り（12/19）
-  if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn&&!APP)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
+  if(j.ac&&window.acCfg)acCfg(j.ac);if(j.fx)FXR=j.fx;if(j.rg!=null)RG=j.rg;if(j.rfn&&!APP)rfnChk(j.rfn);if(j.cwg){if(typeof W!=='undefined'&&W&&j.gem!=null)W.gem=j.gem;setTimeout(()=>{toast('クラン戦の勝利ボーナス：ジェム10個');try{draw();}catch(e){}},400);}return j;}catch(e){return {_s:0,err:'net'};}};
  const setA=a=>{A=a;try{localStorage.setItem(AK,JSON.stringify(a));}catch(e){}};
  /* 12/23：別のタブが開いたままの時の守り（75138326 の件。サイトの保存が消えた後、開いたままのタブが進みだけを書き戻し、
     開き直した側が鍵の無いまま新しいアカウントを作っていた＝ジェム60・レート1000から。12/21〜22 に1人で8アカウント）。
