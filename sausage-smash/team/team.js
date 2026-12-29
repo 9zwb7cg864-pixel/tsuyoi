@@ -45,7 +45,7 @@ bench:()=>{const i=won.length,out=benchOf(i),oo=[0,1,2,3,4].filter(k=>!OO[i].inc
  <div class="bench bL" id="bl" style="bottom:96px">${out.map(k=>fig(ME[k])).join('')}</div><div class="bench bR" style="bottom:96px">${oo.map(k=>fig(OP[k])).join('')}</div>
  <div class="swb" id="sbt">${sbtn()}</div><div class="bar up" id="pb">${pbar()}</div>`},
 end:()=>`<div class="ctr uo3 pop" style="top:20px;font-size:46px;color:#ffe066">ふくやま組の勝ち！</div><div class="ctr uo3" style="top:84px;font-size:34px">2 - 1</div>
- <div class="ctr" style="bottom:84px;height:170px;display:flex;gap:6px;align-items:flex-end">${[...new Set([0,1,2].flatMap(k=>[...OD[k],...on(k)]))].map(k=>fig(ME[k],'height:160px')).join('')}</div><div class="up ud gift"><span class="uo1">勝ったクランだけの<br>限定ピンズ</span>${pic(11,72)}</div><div class="bt">${btn('もう一度見る','again','ub','')}</div>`};
+ <div class="ctr" style="bottom:104px;height:155px;display:flex;gap:6px;align-items:flex-end">${[...new Set([0,1,2].flatMap(k=>[...OD[k],...on(k)]))].map(k=>fig(ME[k],'height:150px')).join('')}</div><div class="up ud gift"><span class="uo1">勝ったクランだけの<br>限定ピンズ</span>${pic(11,72)}</div><div class="bt">${btn('もう一度見る','again','ub','')}</div>`};
 const later=(f,ms)=>T.push(setTimeout(f,ms));
 function draw(e=1){if(e)T.splice(0).forEach(clearTimeout);st.innerHTML=`<div class="scr ${V==='open'||V==='end'?'bgE':''} ${e?'ent':''}">${S[V]()}</div>`;if(e&&V==='bench')rally();}
 function fly(p,side,n){const b=st.querySelectorAll(side?'.bR .pp':'.bL .pp')[n];if(!b)return;const d=document.createElement('div');d.className='fly';d.innerHTML=pic(p,86);d.style.cssText=`left:${b.parentNode.offsetLeft+b.offsetLeft+4}px;bottom:200px`;$('.scr').append(d);setTimeout(()=>d.remove(),1900);}
