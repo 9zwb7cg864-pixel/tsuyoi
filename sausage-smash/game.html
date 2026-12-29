@@ -2609,6 +2609,12 @@ function resLater(f,ms){const q=MSQ,r=RSQ;return setTimeout(()=>{if(q===MSQ&&r==
 /* 1対1で部屋に入った側が、最後の1点を自分の画面だけで決めた時（自分の打った球が相手のコートに落ち、相手から「返さなかった」の知らせが来ないまま待ち時間で決めた）は、
    結果の画面を出すのを少し待つ。部屋を作った側の画面ではその球が返っていて、試合が続いていることがある。その時は部屋を作った側の点数の知らせ（sc）で試合に戻る（2026-12-28）。
    前はすぐ結果を出していて、部屋を作った側は止まった相手から一人で点を取り続け、両方の画面が自分の勝ち（11-9 と 12-10 など）になり、レートがどちらも動かなかった */
+/* 2026-12-29（のろさんの指摘 高203・254）：相手を探しながらの CPU戦。決着から結果の画面までの1.5秒の間に相手が見つかると、結果の画面が出ないまま次の試合になり、CPU戦の報酬が消えていた。
+   また、ダブルスの4人がそろって通信の準備（まだ始まっていない NET）がある間に結果の画面が出ると、CPU戦が対人戦として数えられることがあった。
+   CPU戦の結果は、まだ始まっていない通信を外して出す。対戦へ切り替わる時に CPU戦の結果がまだなら、その場で出す */
+function cpuMatch(){try{return !(NET&&NET.started&&!NET.stub)&&!window.__RP&&!window.DEMO;}catch(e){return false;}}
+function cpuRes(f){const n=NET;if(!n||n.stub||n.started){f();return;}NET=null;try{f();}finally{if(NET===null)NET=n;}}
+function cpuFlush(){try{const p=window.__cpuPend;window.__cpuPend=null;if(!p||p.q!==MSQ||phase!=='over')return;cpuRes(()=>showResult(p.w));$('res').classList.add('hide');}catch(e){}}
 function scHold(){try{if(NET&&NET.ok&&NET.started&&!NET.host&&!NET.multi&&NET.judge&&!NET.stub&&!window.__RP&&B.hitter===0&&!B.confirmed)return 6000;}catch(e){}return 1500;}
 /* 入った側の「点数で終わった」が、まだ部屋を作った側の点数で決め直せる間か。サーバーの切断の判定（ffd）で決まった試合・通信が切れた試合は決め直さない（Codex の指摘）。
    この間はリプレイの記録も閉じない（試合に戻った時に、続きと本当の決着まで残すため） */
@@ -2909,7 +2915,7 @@ function aiStep(i,dt){const pl=P[i];if(pl.retAt&&T>=pl.retAt&&!(pl.sw&&!pl.sw.do
    else{if(pn.ace&&!window.SCR){const c=aceChoose(i,pn.p,bw(pn.tc),!!pn.jumped);if(c){pn.g=c.g;pn.ax=c.ax;pn.power=c.power;}}beginSwing(i,pn.g,pn.ax,pn.power,pn.p,T+bw(pn.tc),pn.q,shotType(pn.g,pn.p,i),pn.sc);}}}}}
 function endPoint(w){if(window.PRAC){window.pracPoint(w);return;}hitFx.visible=true;hitFx.position.set(B.pos.x,0.3,B.pos.z);hitFx.userData.t=0;hitFx.material.color.set(0xffd23f);shake=Math.max(shake,0.1);phase='point';endT=0;B.live=false;bdReset();if(MS){MS.maxR=Math.max(MS.maxR,MS.rally);if(w===0&&B.hitter===0&&(B.js||['smash','halfsmash','kill'].includes(B.type)))MS.smPts++;}pts[w]++;if(DBL){if(w===tm(server))SVP[w].reverse();else server=SVP[w][pts[w]%2===0?0:1];}else server=w;updScore();/* ダブルス：サーブ側が取れば同じ人が逆のコートから、受け側が取れば点の偶奇に合うコートの人がサーブ */landM.visible=false;
  if(window.scrPoint)scrPoint(w);const WN=window.scrWin?scrWin():11;const win=pts[w]>=WN&&(pts[w]-pts[1-w]>=2||pts[w]>=(WN===21?30:15));
- if(win){phase='over';PTO=MSQ;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);resLater(()=>showResult(w===0),scHold());if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
+ if(win){phase='over';PTO=MSQ;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);const cpu=cpuMatch(),cp=cpu?{w:w===0,q:MSQ}:null;if(cp)window.__cpuPend=cp;resLater(()=>{if(cp){if(window.__cpuPend!==cp)return;/* もう出した（対戦へ切り替わる時に cpuFlush で） */window.__cpuPend=null;cpuRes(()=>showResult(w===0));}else showResult(w===0);},scHold());if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
  else{say(w===0?'あなたの得点':'相手の得点',900);}}
 
 /* ---------- 操作：タップ＝そこへ動く、フリック＝振る ---------- */
@@ -3338,7 +3344,7 @@ function netStart(){
  /* 2026-12-19：通信対戦が始まったら、裏で動いているほかの相手探しは必ず止める。前はダブルスを探したままシングルスの試合が始まると、
     試合の途中でダブルスの4人がそろって別の試合に入れ替わり、前の試合は抜けた扱いで負けになっていた */
  try{if(SR.on)srStop();}catch(e){}try{if(!NET.dq&&window.dqQuit)dqQuit();}catch(e){}
- agReset();const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.tn?'tn':NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
+ cpuFlush();agReset();const mu=!!NET.multi;dblSet(mu);initAudio();$('start').classList.add('hide');NET.started=true;MODE=NET.tn?'tn':NET.rand?'rand':'friend';RM=0;$('nst').textContent='';
  if(mu){for(let q=0;q<4;q++){const pl=P[nL(q)];pl.netPos=null;if(q===NET.seat){pl.ai=false;pl.isNet=false;}else if(NET.human[q]){pl.ai=false;pl.isNet=true;}else{pl.ai=!!NET.host;pl.isNet=!NET.host;if(NET.host)lvSet(pl,(NET.clv||[])[q]!=null?NET.clv[q]:cpuLv());}}startMatch(NET.seat&1);}
  else{P[1].ai=false;P[1].isNet=true;startMatch(NET.host?0:1);
   NET.send({t:'ping',a:performance.now()});}}   // 最初のラリーから片道の見積もりを使う
@@ -3370,10 +3376,13 @@ let PRF,MODE='cpu',MS=null,RM=0;
 function pfSave(){if(window.__pfLock)return;if(window.__acctGuard&&!window.__acctGuard())return;try{localStorage.setItem('ss-prof',JSON.stringify(PRF));}catch(e){}}   // __pfLock：サーバーのデータを読み込んで開き直すまでの間は書かない（画面が持っている古いデータで、読み込んだばかりのデータを上書きしていた。2026-12-13）
 function pfLoad(){try{PRF=JSON.parse(localStorage.getItem('ss-prof')||'null');}catch(e){}PRF=Object.assign({name:'ソーセージ',lv:1,xp:0,lp:0,coin:0,wins:0,games:0},PRF||{});if(ngBad(PRF.name))PRF.name='ソーセージ';
  msRoll();pfSave();}
+/* 2026-12-29（のろさんの指摘 高303）：同じ端末で同じアカウントのタブを2つ開いている時、片方で増えたコインなどを、もう片方の古い中身で上書きしていた
+   （古いタブが何かを保存すると、その古い中身がサーバーにも送られ、新しいタブを閉じた後だと増えた分が消えた）。ほかのタブが保存したら、この画面の中身もそれに合わせる */
+addEventListener('storage',e=>{try{if(e.storageArea!==localStorage||e.key!=='ss-prof'||!e.newValue||window.__pfLock)return;const o=JSON.parse(e.newValue);if(!o||typeof o!=='object')return;pfLoad();if(typeof homeDraw==='function')homeDraw();}catch(x){}});
 /* 毎日のミッション：日付（日本時間）が変わったら入れ替える。12/19：端末の日付ではなくサーバーの時計で決める。
    開いた直後はまだ時計を合わせていないので、前の一覧がある間は入れ替えを待ち、合わせ終わった時（ss-clock）に見直す */
 function msRoll(){const ds=jstDs();if(PRF.ms&&PRF.ms.list&&(PRF.ms.d===ds||!ssSure()))return false;
- try{let r=0;for(const m of (PRF.ms&&PRF.ms.list)||[]){const D=MPOOL.find(x=>x.id===m.id);if(D&&!m.c&&m.p>=D.g){m.c=1;PRF.msN=(PRF.msN||0)+1;PRF.coin+=D.r;addXp(D.r);r+=D.r;}}   // 12/28：達成して受け取っていないまま日が変わった分は、入れ替える前に渡す（前は消えていた）
+ try{let r=0;for(const m of (PRF.ms&&PRF.ms.list)||[]){const D=MPOOL.find(x=>x.id===m.id);if(D&&!m.c&&m.p>=D.g){m.c=1;PRF.msN=(PRF.msN||0)+1;PRF.coin+=D.r;addXp(D.r);r+=D.r;}}if(r>0&&window.__dTick)window.__dTick();   /* 12/29（高137）：パスのポイントも入れ替える前に付ける（前は1秒ごとの見回りより先に一覧が入れ替わると消えた） */   // 12/28：達成して受け取っていないまま日が変わった分は、入れ替える前に渡す（前は消えていた）
   if(r>0)setTimeout(()=>{try{window.ssToast&&ssToast('きのうのミッションのごほうび：コイン +'+r);}catch(e){}},1500);}catch(e){}
  let h=0;for(const c of ds)h=(h*31+c.charCodeAt(0))>>>0;const pool=MPOOL.slice(),L=[];while(L.length<3){h=(h*1103515245+12345)>>>0;L.push(pool.splice(h%pool.length,1)[0].id);}PRF.ms={d:ds,list:L.map(id=>({id,p:0,c:0}))};return true;}
 addEventListener('ss-clock',()=>{try{if(typeof PRF!=='undefined'&&PRF&&msRoll()){pfSave();if(typeof homeDraw==='function')homeDraw();}}catch(e){}});
@@ -3381,7 +3390,7 @@ function addXp(n){const l0=PRF.lv;PRF.xp+=n;while(PRF.xp>=xpNeed(PRF.lv)){PRF.xp
 function homeDraw(){$('pName').textContent=PRF.name;$('pLv').textContent='Lv'+PRF.lv;$('pXp').style.width=Math.round(100*PRF.xp/xpNeed(PRF.lv))+'%';$('pRing').style.strokeDashoffset=(97.4*(1-PRF.xp/xpNeed(PRF.lv))).toFixed(1);
  const i=lgOf(PRF.lp),nx=LG[i+1];$('pLg').textContent=LG[i][0];$('pLp').textContent=PRF.lp+' LP'+(nx?'・あと'+(nx[1]-PRF.lp)+'で'+nx[0]:'');$('pCoin').textContent=PRF.coin;
  $('msList').innerHTML=PRF.ms.list.map((m,k)=>{const D=MPOOL.find(x=>x.id===m.id),ok=m.p>=D.g;return '<div class="mi'+(m.c?' done':'')+'"><span class="mt">'+D.t+'</span><span class="mp">'+Math.min(m.p,D.g)+'/'+D.g+'</span>'+(m.c?'<span class="mp">済</span>':ok?'<button data-k="'+k+'">受け取る</button>':'<span class="mp"><img src="ui/coin.webp?v=1" style="width:16px;height:16px;vertical-align:middle">'+D.r+'</span>')+'</div>';}).join('');
- bdHome();for(const b of $('msList').querySelectorAll('button'))b.onclick=()=>{const m=PRF.ms.list[+b.dataset.k],D=MPOOL.find(x=>x.id===m.id);if(m.c||m.p<D.g)return;m.c=1;PRF.msN=(PRF.msN||0)+1;PRF.coin+=D.r;addXp(D.r);pfSave();homeDraw();};}
+ bdHome();for(const b of $('msList').querySelectorAll('button'))b.onclick=()=>{const m=PRF.ms.list[+b.dataset.k],D=MPOOL.find(x=>x.id===m.id);if(m.c||m.p<D.g)return;m.c=1;PRF.msN=(PRF.msN||0)+1;PRF.coin+=D.r;addXp(D.r);try{window.__dTick&&__dTick();}catch(e){}pfSave();homeDraw();};}
 /* ---------- ビルドの装備画面と解放 ---------- */
 // 最初から使えるもの以外は、ミッションの達成数（ms）かリーグ（lg）で増える
 const BD_REQ={may:0,bpp:0,ter:0,gar:0,vin:{ms:2},ket:{ms:7},swc:{ms:15},mus:{lg:2},dev:{lg:4},bbq:{lg:6},was:{lg:8},hmu:{lg:9},
@@ -3464,7 +3473,7 @@ const srSleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);SR.end=()=>{clearTime
 /* 2026-12-19：つながった部屋を試合にするのは、いま探している部屋（SR.n）だけ。探すのをやめた後の部屋・前の探しの部屋・通信対戦の最中は false を返し、
    呼んだ側（mkNet）がその部屋を閉じる。前はどの部屋でもつながった時点で試合に入れ替えていて、試合の途中で別の人との試合が始まり、前の試合が負けになっていた */
 function srBind(n){if(!SR.on||SR.n!==n||(NET&&NET!==n&&NET.started&&!NET.stub))return false;
- SR.on=0;SR.n=null;srPill();
+ SR.on=0;SR.n=null;srPill();cpuFlush();
  if(window.PRAC){window.PRAC=null;document.body.classList.remove('prac');}
  if(NET&&NET!==n){try{NET.close();}catch(e){}}
  B.live=false;$('res').classList.add('hide');P[0].ai=false;NET=n;say('対戦相手が見つかりました！',2200);return true;}
@@ -3840,7 +3849,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28ap17';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/28ap18';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -7095,13 +7104,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const d=Math.min(PRF.lp|0,15*n);PRF.lp=Math.max(0,(PRF.lp|0)-15*n);pfSave();try{draw();}catch(e){}toast('途中で抜けた試合が負けになりました（ランク −'+(15*n)+'）');try{push();}catch(e){}}catch(e){lqBusy=false;}}
  window.__lqCheck=lqCheck;
  function netLost(j){return !j||j.err==='net'||!j._s||j._s>=500;}   /* 12/28：返事が届かなかった（切れた・502 など）。サーバーでは通っていることがある */
+ let refSq=0,refOk=0;
  async function refresh(){
-  const epoch=iapEpoch,account=A;
+  const epoch=iapEpoch,account=A,sq=++refSq;
   const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});
   if(!j.id||epoch!==iapEpoch||account!==A||!A||j.id!==A.id)return null;
+  if(sq<refOk)return null;refOk=sq;   /* 2026-12-29（高163）：同時に2つ問い合わせた時、後から届いた古い返事で新しい W を上書きしない */
   W=j;own();draw();return j;}
  const LBC=[0,50,60,70,80,90,100];   // ログインボーナスのコイン（1〜6日目）。7日目は10ジェム
  async function daily(){if(lxBusy)return setTimeout(daily,1500);const j=await call('daily');if(!j.id)return;W=j;const s=j.streak|0;
+  if(j.err==='done'){draw();return;}   /* 12/29：ほかのタブ・端末がもう受け取っていた（サーバーは done で今の中身を返す）。前はここでもコインを足していて、2つのタブで2回入った */
   if(s>=1&&s<=6&&typeof PRF!=='undefined'){PRF.coin=(PRF.coin|0)+LBC[s];if(typeof pfSave==='function')pfSave();if(typeof homeDraw==='function')try{homeDraw();}catch(e){}}
   draw();lbShow(s,j.got|0);}
  /* ログインボーナスの画面（その日初めて開いた時） */
@@ -9748,6 +9760,7 @@ if(m&&m.t==='ffend'){try{
  function dailyTick(){const L=PRF.ms&&PRF.ms.list;if(!L)return;const B=bp();if(B.dn.d!==PRF.ms.d)B.dn={d:PRF.ms.d,n:L.filter(m=>m.c).length,a:L.every(m=>m.c)?1:0};
   const c=L.filter(m=>m.c).length;if(c>B.dn.n){const k=c-B.dn.n;B.dn.n=c;addP(15*k,'ミッション達成');}
   if(c===L.length&&!B.dn.a){B.dn.a=1;addP(15,'今日のミッション全部達成');}}
+ window.__dTick=()=>{try{dailyTick();}catch(e){}};
  function dClaim(k){const m=PRF.ms.list[k],Dm=MPOOL.find(x=>x.id===m.id);if(!m||m.c||m.p<Dm.g)return;m.c=1;PRF.msN=(PRF.msN||0)+1;PRF.coin+=Dm.r;addXp(Dm.r);pfSave();dailyTick();try{homeDraw();}catch(e){}draw();}
  function reroll(k){const M=PRF.ms;if(M.rr===M.d){toast('入れ替えは1日1回です');return;}const m=M.list[k];if(!m||m.c)return;{const D=MPOOL.find(x=>x.id===m.id);if(D&&m.p>=D.g){dClaim(k);return;}}   /* 12/29：達成して受け取っていないミッションは入れ替えない（前はごほうびごと別のミッションになった）。入替の札も出さない */
   const used=M.list.map(x=>x.id),pool=MPOOL.filter(x=>!used.includes(x.id));if(!pool.length)return;
