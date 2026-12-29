@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head>
-<meta charset="utf-8"><!-- 試作ページ（pages.dev）だけ：開けない時に、どこで止まったかを画面に文字で出す。本番に出す前に消す -->
-<script>(function(){if(!/pages\.dev$|^localhost$/.test(location.hostname)||!/[?&]dog/.test(location.search))return;var E=[],t0=Date.now(),b;
- addEventListener('error',function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?'読めない:'+String(t.src||t.href).split('/').pop():String(e.message)+' @'+e.lineno);},true);
- addEventListener('unhandledrejection',function(e){E.push('rej '+String(e.reason&&(e.reason.message||e.reason)));});
- var h=setInterval(function(){try{var d=document,o=d.getElementById('op'),s=Date.now()-t0,ok=d.readyState==='complete'&&d.body&&!o&&d.getElementById('cv');
-  var c=d.getElementById('cv'),q=c&&c.getBoundingClientRect(),off=q&&(q.right<9||q.bottom<9||q.width<9);
-  if(ok&&!off){if(b)b.remove();clearInterval(h);return;}
-  if(s<5000)return;if(!b){b=d.createElement('div');b.style.cssText='position:fixed;left:8px;right:8px;top:90px;z-index:2147483647;background:#fff;color:#000;font:14px/1.5 sans-serif;padding:10px;white-space:pre-wrap;word-break:break-all';d.documentElement.appendChild(b);}
-  b.textContent='開くのに時間がかかっています（この画面を撮って送ってください）\n'+Math.round(s/1000)+'秒 / '+d.readyState+' / '+d.documentElement.className+' / op:'+!!o+' '+(window.__opCur|0)+'%\n画面 '+innerWidth+'x'+innerHeight+' 見える '+(window.visualViewport?Math.round(visualViewport.width)+'x'+Math.round(visualViewport.height):'-')+'\nbody '+(d.body?d.body.style.cssText:'なし')+'\n絵 '+(q?[q.left,q.top,q.width,q.height].map(Math.round).join(','):'なし')+'\n部品 '+[typeof THREE,typeof window.RKL,typeof window.CHF].join(',')+'\n'+E.slice(0,6).join('\n');}catch(x){}},500);})();</script>
-<script>
+<meta charset="utf-8"><script>
 (function(){
  const url=new URL(location.href);
  if(url.searchParams.has('owner')){
@@ -3848,7 +3839,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/29hd28（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/29hd';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -9528,7 +9519,7 @@ if(m&&m.t==='ffend'){try{
 /* ===== キャラの能力（チョリソー・フランクフルト・ウインナー・ボロニア） =====
    ビルドの ch（0ソーセージ 1チョリソー 2フランクフルト 3ウインナー 4ボロニア）で決まる。CPU と古いリプレイは 0 なので何も変わらない。
    持ち物と同じく GRF の各所に上乗せする。状態は pl.chS に持ち、点が終わるたびに戻す。 */
-window.DOG=/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ（?dog）：自分のキャラをホットドッグにする。CPU戦と練習だけ
+window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ（?dog）：自分のキャラをホットドッグにする。CPU戦と練習だけ
 (function(){
  if(!window.GRF){setTimeout(arguments.callee,200);return;}
  const G=window.GRF,O={...G},cid=pl=>pl&&pl.gr?pl.gr.ch|0:0,S=pl=>pl.chS||(pl.chS={heat:0,lv:0,j:0,sl:[]});
@@ -9999,6 +9990,6 @@ window.DOG=/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ�
     if(on){poll();if(phase==='over'){send();on=false;}else if(phase==='menu')on=false;}}catch(e){}},25);}catch(e){}
 })();
 </script>
-<script src="rk/names.js?v=2"></script><script src="rk/live.js?v=5"></script>
+<script src="rk/names.js?v=3"></script><script src="rk/live.js?v=5"></script>
 <script src="tn/live.js?v=5"></script>
 </body></html>
