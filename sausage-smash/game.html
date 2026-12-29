@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ja"><head>
-<meta charset="utf-8"><script>
+<meta charset="utf-8"><!-- 試作ページ（pages.dev）だけ：開けない時に、どこで止まったかを画面に文字で出す。本番に出す前に消す -->
+<script>(function(){if(!/pages\.dev$|^localhost$/.test(location.hostname)||!/[?&]dog/.test(location.search))return;var E=[],t0=Date.now(),b;
+ addEventListener('error',function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?'読めない:'+String(t.src||t.href).split('/').pop():String(e.message)+' @'+e.lineno);},true);
+ addEventListener('unhandledrejection',function(e){E.push('rej '+String(e.reason&&(e.reason.message||e.reason)));});
+ var h=setInterval(function(){try{var d=document,o=d.getElementById('op'),s=Date.now()-t0,ok=d.readyState==='complete'&&d.body&&!o&&d.getElementById('cv');
+  var c=d.getElementById('cv'),q=c&&c.getBoundingClientRect(),off=q&&(q.right<9||q.bottom<9||q.width<9);
+  if(ok&&!off){if(b)b.remove();clearInterval(h);return;}
+  if(s<5000)return;if(!b){b=d.createElement('div');b.style.cssText='position:fixed;left:8px;right:8px;top:90px;z-index:2147483647;background:#fff;color:#000;font:14px/1.5 sans-serif;padding:10px;white-space:pre-wrap;word-break:break-all';d.documentElement.appendChild(b);}
+  b.textContent='開くのに時間がかかっています（この画面を撮って送ってください）\n'+Math.round(s/1000)+'秒 / '+d.readyState+' / '+d.documentElement.className+' / op:'+!!o+' '+(window.__opCur|0)+'%\n画面 '+innerWidth+'x'+innerHeight+' 見える '+(window.visualViewport?Math.round(visualViewport.width)+'x'+Math.round(visualViewport.height):'-')+'\nbody '+(d.body?d.body.style.cssText:'なし')+'\n絵 '+(q?[q.left,q.top,q.width,q.height].map(Math.round).join(','):'なし')+'\n部品 '+[typeof THREE,typeof window.RKL,typeof window.CHF].join(',')+'\n'+E.slice(0,6).join('\n');}catch(x){}},500);})();</script>
+<script>
 (function(){
  const url=new URL(location.href);
  if(url.searchParams.has('owner')){
@@ -161,7 +170,8 @@ html,body{margin:0;height:100%;overflow:hidden;-webkit-touch-callout:none;backgr
 :root{--sat:env(safe-area-inset-top);--sar:env(safe-area-inset-right);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left)}
 /* 縦のままでも横長に描く：全体を90度回す。切り欠きの余白も向きに合わせて付け替える */
 html.rot{--sat:env(safe-area-inset-right);--sar:env(safe-area-inset-bottom);--sab:env(safe-area-inset-left);--sal:env(safe-area-inset-top)}
-html.rot body{position:fixed;top:0;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
+/* left・幅・高さは下の台本でも入れるが、入る前に止まると画面の外（左）に描かれて背景だけになるので、最初から書いておく */
+html.rot body{position:fixed;top:0;left:100vw;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
 /* 回した画面（縦持ち）では、ブラウザ（Android の Chrome・Instagram の中など）が touch-action の向きを回す前の画面の向きで見る。
    pan-y だと、横長の画面での「上下になぞる」（縦持ちでは左右）が止められて、設定などの一覧がスクロールしなかった（12/27 Instagram の中で設定から動けない報告）。
    回した時は向きを決めずに、どちらのなぞりも一覧のスクロールに回す（つまんで拡大はさせない） */
@@ -3839,7 +3849,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/29hd26（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/29hd27（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
