@@ -177,6 +177,8 @@ def main():
     ap.add_argument('--cape', action='store_true', help='腰より下の長いマント・すそを残す（脚とくつだけ捨てる。残した分は胴=0について動く）')
     ap.add_argument('--shoulder', type=float, default=None, help='肩あて・大きなえり・ケープの肩：胴の半幅からここ(--hw)まで、胴と上腕のあいだで少しずつ動かす（値＝胴の半幅。甲冑0.12 12/16）。腕をまっすぐ細くするのは --hw より外だけ')
     ap.add_argument('--capeaway', type=float, default=None, help='--shoulder と一緒に：腕の芯(y,z)からこの距離より離れた布は胴について動く（名探偵のケープ 0.08）')
+    ap.add_argument('--capeawayx', type=float, default=None, help='--capeaway が効くのを胴の中心からここまでにする（手袋まで胴に残って手が崩れたら。鏡もち 0.25）')
+    ap.add_argument('--basearm', action='store_true', help='ふくらんだ服（鏡もち）用：Tripoの腕と手を捨て、sausage3の腕と手袋に差し替える。腕の跡の穴は服の色でふさぎ、服は全部胴について動く')
     ap.add_argument('--armtop', type=float, default=0.8, help='これより上は腕にしない（はちまきの結び目など頭の横の飾りが腕に引っぱられて伸びたら下げる）')
     ap.add_argument('--armbot', type=float, default=0.0, help='肩から先でこれより下は腕にしない（腕の下になびくマフラーが腕に引っぱられたら上げる）')
     ap.add_argument('--armbotside', type=int, default=0, help='--armbot を片側だけに：1=+x側、-1=-x側、0=両側')
@@ -226,6 +228,10 @@ def main():
     arm = (np.abs(P[:, 0]) > hw) & (np.abs(P[:, 1] - ARM_Y) < 0.16) & (P[:, 1] < a.armtop)
     armlow = (P[:, 1] < a.armbot) & (np.abs(P[:, 0]) > hw + 0.04) & ((a.armbotside == 0) | (np.sign(P[:, 0]) == a.armbotside))     # 腕の下になびく飾り（パイロットのマフラーなど）は胴について動く
     arm &= ~armlow
+    if a.basearm: arm[:] = False
+    if a.capeawayx:   # ふくらんだ服（鏡もち）：腕の芯から離れた所は服。そでを細くする処理で押しつぶさない
+        zc = np.median(P[(np.abs(P[:, 0]) > 0.28) & (np.abs(P[:, 0]) < 0.36), 2])
+        arm &= ~((np.abs(P[:, 0]) < a.capeawayx) & (np.hypot(P[:, 1] - ARM_Y, P[:, 2] - zc) > a.capeaway + 0.015))
     for sd in (-1, 1):
         m = arm & (np.sign(P[:, 0]) == sd)
         if not m.any(): continue
@@ -374,13 +380,42 @@ def main():
             P = np.r_[P, P[k]]; UV = np.r_[UV, np.tile(UV[red[0]], (len(k), 1))]; I[T] = nm[I[T]]
             print(f'背中のV字 {len(T)}面をマントの色に')
 
+    if a.basearm:
+        tw = np.asarray(img); th_, tw_ = tw.shape[:2]
+        cv = tw[np.clip((UV[:, 1] * th_).astype(int), 0, th_ - 1), np.clip((UV[:, 0] * tw_).astype(int), 0, tw_ - 1)].astype(float)
+        ax_ = np.abs(P[:, 0]); zone = (P[:, 1] > 0.6) & (P[:, 1] < 0.8)
+        lg = (ax_ > 0.27) & (ax_ < 0.33) & zone; acol = np.median(cv[lg], 0) if lg.sum() > 5 else np.array([75, 28, 10.])
+        zc = np.median(P[(ax_ > 0.27) & (ax_ < 0.4) & zone, 2]); dc = lambda Q: np.hypot(Q[:, 1] - ARM_Y, Q[:, 2] - zc)   # 腕の芯からの距離
+        off = zone & ((ax_ > 0.225) | ((ax_ > 0.15) & (dc(P) < 0.045)))
+        print('腕の芯 z', round(float(zc), 3), '捨てる点', int(off.sum()))
+        I = I[~off[I].any(1)]
+        # 穴のふち：位置で溶接して輪をたどり、真ん中へ扇形に張る（色はフードの後ろ＝服の色1色）
+        k = weld_key(P); F = k[I]; rep = np.zeros(k.max() + 1, int); rep[k] = np.arange(len(P))
+        cnt = {}
+        for f in F:
+            for p, q in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): cnt.setdefault((min(p, q), max(p, q)), []).append((p, q))
+        C = {}
+        for e, l in cnt.items():
+            if len(l) == 1:
+                p, q = l[0]
+                if all(np.abs(P[rep[v], 0]) > 0.13 and dc(P[rep[v]][None])[0] < 0.1 for v in (p, q)): C.setdefault(int(np.sign(P[rep[p], 0])), []).append((q, p))
+        px = np.array([tw[int(v_ * (th_ - 1)), int(u_ * (tw_ - 1))] for u_, v_ in UV[I].mean(1)], float)     # 面の真ん中の色（ふちのにじみを避ける）
+        fc = P[I].mean(1); nr = np.where((np.abs(fc[:, 0]) > 0.13) & (dc(fc) < 0.11) & (px.min(1) > 130))[0]       # 穴のまわりの服の面
+        uvc = UV[I[nr[np.argmin(np.linalg.norm(px[nr] - np.mean(px[nr], 0), axis=1))]]].mean(0)
+        for sd_, ed in C.items():
+            vs = sorted({v for e in ed for v in e}); m_ = {v: len(P) + i for i, v in enumerate(vs)}; q = P[[rep[v] for v in vs]]
+            P = np.r_[P, q, [q.mean(0)]]; UV = np.r_[UV, np.tile(uvc, (len(vs) + 1, 1))]
+            I = np.r_[I, np.array([[m_[x], m_[y], len(P) - 1] for x, y in ed], I.dtype)]
+            print('腕の跡をふさいだ', sd_, len(ed), '辺', q.mean(0).round(3))
+
     # 骨の印
     BN = np.zeros(len(P), np.float32)
     axp = np.abs(P[:, 0]); sd = (P[:, 0] > 0).astype(int)
     isarm = (axp > hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop) & ~((P[:, 1] < a.armbot) & (axp > hw + 0.04) & ((a.armbotside == 0) | (np.sign(P[:, 0]) == a.armbotside)))
     BN[isarm] = np.where(axp[isarm] < EL[0], 1, 2) + sd[isarm] * 2
+    if a.basearm: BN[:] = 0
     B2 = BW = None
-    if a.shoulder:   # 胴の半幅〜hw：上腕(1/3)と胴(0)を混ぜる。肩あてが腕と一緒に回りつつ、胴から裂けない
+    if a.shoulder and not a.basearm:   # 胴の半幅〜hw：上腕(1/3)と胴(0)を混ぜる。肩あてが腕と一緒に回りつつ、胴から裂けない
         zone = (axp > a.shoulder) & (axp <= hw) & (P[:, 1] > 0.6) & (P[:, 1] < a.armtop)
         B2 = np.zeros(len(P), np.float32); BW = np.ones(len(P), np.float32)
         BN[zone] = 1 + sd[zone] * 2
@@ -391,8 +426,9 @@ def main():
         BW[edge] = 0.85 + 0.15 * sm((axp[edge] - hw) / 0.03); B2[edge] = 0
         if a.capeaway:   # 腕の芯から離れた布（ケープのすそ・肩あての下）は胴に寄せる
             d = np.hypot(P[:, 1] - ARM_Y, P[:, 2] - SH[2])
-            c = sm((d - a.capeaway) / 0.05)
+            c = sm((d - a.capeaway) / (0.015 if a.capeawayx else 0.05))   # ふくらんだ服は、腕のすぐ外から服（腕につられて角が出た）
             m = (zone | isarm) & (BN > 0)
+            if a.capeawayx: m &= axp < a.capeawayx
             BW[m] = BW[m] * (1 - c[m]); B2[m] = 0
         print(f'肩のまぜ {zone.sum()}点')
     if a.hembone and not a.cape:   # 腰より下にのばしたすそ（短パンの筒）は、もも（骨5/7）について動く
@@ -406,11 +442,14 @@ def main():
     bI = base_I[lo[base_I].any(1)]
     knot = (bP[:, 1] > 0.25) & (bP[:, 2] > 0.012)              # sausage3のお尻の結び目は持ってこない（脚だけ）
     bI = bI[~knot[bI].any(1)]
+    bax = np.abs(bP[:, 0]); barm = (bax > 0.108) & (bP[:, 1] > 0.6) & (bP[:, 1] < 0.8)
+    if a.basearm: bI = np.r_[bI, base_I[barm[base_I].any(1)]]
     bu = np.unique(bI); br = -np.ones(len(bP), int); br[bu] = np.arange(len(bu))
     LP = bP[bu]; LN = base_A['NORMAL'][bu]; LUV = base_A['TEXCOORD_0'][bu].astype(np.float64); LI = br[bI]
     lsd = (LP[:, 0] > 0).astype(int)
     LB = np.where(LP[:, 1] > 0.228, 5, np.where(LP[:, 1] > 0.075, 6, 9)) + np.where(LP[:, 1] > 0.075, lsd * 2, lsd)
     LB = np.where(LP[:, 1] >= HIP_Y, 0, LB)
+    if a.basearm: LB = np.where(barm[bu], np.where(np.abs(LP[:, 0]) < 0.21, 1, 2) + lsd * 2, LB)
 
     # 5) テクスチャ：左 2048×2048＝Tripo、右 1024×2048＝足の部分を切り抜いて拡大
     W = 3072; H = 2048

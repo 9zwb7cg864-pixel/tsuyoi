@@ -124,7 +124,7 @@ if (mode === 'spin') {
   await wear(key);
   const G = '#ff00ff';   // マゼンタで抜く（緑だとラケットのふちまで抜けた）
   const raw = path.join(tmp, 'g.png');
-  fs.writeFileSync(raw, await shot({ yaw: -10, d: 5.4, y: 1.25, ly: 0.8, fov: 26 }, G));
+  fs.writeFileSync(raw, await shot({ yaw: -10, d: +(process.env.TD || 5.4), y: 1.25, ly: +(process.env.TY || 0.8), fov: 26 }, G));
   // 背景色を抜いて、まわりを切って正方形に
   for (const [name, px] of [[`cos_${key}.webp`, 160], [`cos_${key}_big.webp`, 480]]) {
     const out = path.join(outDir, name);
