@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=86;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=88;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3380,6 +3380,8 @@ function pfLoad(){try{PRF=JSON.parse(localStorage.getItem('ss-prof')||'null');}c
 /* 毎日のミッション：日付（日本時間）が変わったら入れ替える。12/19：端末の日付ではなくサーバーの時計で決める。
    開いた直後はまだ時計を合わせていないので、前の一覧がある間は入れ替えを待ち、合わせ終わった時（ss-clock）に見直す */
 function msRoll(){const ds=jstDs();if(PRF.ms&&PRF.ms.list&&(PRF.ms.d===ds||!ssSure()))return false;
+ try{let r=0;for(const m of (PRF.ms&&PRF.ms.list)||[]){const D=MPOOL.find(x=>x.id===m.id);if(D&&!m.c&&m.p>=D.g){m.c=1;PRF.msN=(PRF.msN||0)+1;PRF.coin+=D.r;addXp(D.r);r+=D.r;}}   // 12/28：達成して受け取っていないまま日が変わった分は、入れ替える前に渡す（前は消えていた）
+  if(r>0)setTimeout(()=>{try{window.ssToast&&ssToast('きのうのミッションのごほうび：コイン +'+r);}catch(e){}},1500);}catch(e){}
  let h=0;for(const c of ds)h=(h*31+c.charCodeAt(0))>>>0;const pool=MPOOL.slice(),L=[];while(L.length<3){h=(h*1103515245+12345)>>>0;L.push(pool.splice(h%pool.length,1)[0].id);}PRF.ms={d:ds,list:L.map(id=>({id,p:0,c:0}))};return true;}
 addEventListener('ss-clock',()=>{try{if(typeof PRF!=='undefined'&&PRF&&msRoll()){pfSave();if(typeof homeDraw==='function')homeDraw();}}catch(e){}});
 function addXp(n){const l0=PRF.lv;PRF.xp+=n;while(PRF.xp>=xpNeed(PRF.lv)){PRF.xp-=xpNeed(PRF.lv);PRF.lv++;}return PRF.lv>l0;}
@@ -3845,7 +3847,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/29hk';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/29hm';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -4543,7 +4545,7 @@ requestAnimationFrame(frame);
  let rpLast=null;   // いちばん新しく残した試合。結果の画面が出た時に、本当の勝ち負けで直す（前は点数の大小で決めていて、点で勝っている時にラケットが2本とも壊れて負けると win になっていた。相手が抜けて勝った時は逆。12/17）
  function rpWin(win){const L=rpLast;rpLast=null;if(!L||Date.now()-L.at>15000||typeof win!=='boolean'||L.rec.sum.win===win)return;L.rec.sum.win=win;tx('readwrite',s=>s.put(L.rec)).catch(e=>console.warn('rp win',e));}
  function save(d){try{const sum={pts:pts.slice(),win:pts[0]>pts[1],maxR:MS?MS.maxR:0,shots:MS?MS.shots:0,perf:MS?MS.perf:0,smPts:MS?MS.smPts:0,opp:names(d)};const o=Object.assign({},d);delete o.ls;delete o.lk;delete o.done;delete o.lz;delete o.lf;
-   const id=d.at+'-'+Math.floor(RR()*1e6),rec=Object.assign({id,sum},o);rpLast={rec,at:Date.now()};tx('readwrite',s=>s.put(rec)).then(()=>tx('readonly',s=>s.getAllKeys())).then(ks=>{ks.sort();const old=ks.slice(0,Math.max(0,ks.length-50));if(old.length)tx('readwrite',s=>{old.forEach(k=>s.delete(k));});}).catch(e=>console.warn('rp save',e));}catch(e){console.warn('rp save',e);}}
+   const id=d.at+'-'+Math.floor(RR()*1e6),rec=Object.assign({id,sum},o);try{const A0=window.__spDbg&&__spDbg.A;if(A0&&A0.id)rec.ac=A0.id;}catch(e){}/* 12/28：どのアカウントの試合か（預ける時に、ほかのアカウントの試合を混ぜない） */rpLast={rec,at:Date.now()};tx('readwrite',s=>s.put(rec)).then(()=>tx('readonly',s=>s.getAllKeys())).then(ks=>{ks.sort();const old=ks.slice(0,Math.max(0,ks.length-50));if(old.length)tx('readwrite',s=>{old.forEach(k=>s.delete(k));});}).catch(e=>console.warn('rp save',e));}catch(e){console.warn('rp save',e);}}
  window.ssHist=()=>tx('readonly',s=>s.getAll()).then(a=>(a||[]).sort((x,y)=>y.at-x.at));
  /* ほかの端末から受け取った履歴を足す（同じ試合は足さない・新しい50試合だけ残す）。足した数を返す */
  window.ssHistAdd=a=>tx('readonly',s=>s.getAllKeys()).then(ks=>{const have=new Set(ks||[]);const nw=(Array.isArray(a)?a:[]).filter(r=>r&&typeof r.id==='string'&&/^\d{13}-\d+$/.test(r.id)&&!have.has(r.id)&&Array.isArray(r.ev)&&Array.isArray(r.pl));if(!nw.length)return 0;
@@ -5054,7 +5056,7 @@ requestAnimationFrame(frame);
   if(j&&j.m){DQS.on=0;dqGo(j.m);return;}
   if(j&&j.err==='ver'){dqStop(true);try{window.ssToast&&ssToast('2人組の相手とゲームの版がちがいます。2人とも新しい版にしてから探してください');}catch(e){}return;}   // 12/19：調整の版がちがう2人組はサーバーが組まない
   clearTimeout(DQS.tk);DQS.tk=setTimeout(dqPoll,2000);}
- function dqStop(tell){if(!DQS.on)return;DQS.on=0;clearTimeout(DQS.tk);dqCall({x:1});dqPill();
+ let dqRt=0;function dqStop(tell){dqRt++;if(!DQS.on)return;DQS.on=0;clearTimeout(DQS.tk);dqCall({x:1});dqPill();
   if(tell)dqTell();}
  function dqTell(){if(DQS.gn===2&&PT.on){if(PT.lead){for(const id in PT.cs){try{PT.cs[id].send({t:'pdqx'});}catch(e){}}}else if(PT.lc){try{PT.lc.send({t:'pdqx'});}catch(e){}}}}
  /* 12/27：2人組の片方がやめた知らせ（pdqx）。前は「探している」間しか止めず、そろうのを待っている間（そろっています…）にやめると、相方はそろわないまま探し直し続けていた */
@@ -5071,7 +5073,7 @@ requestAnimationFrame(frame);
   if(window.PRAC){window.PRAC=null;document.body.classList.remove('prac');}
   DQS.st='そろっています…';DQS.t0=Date.now();const gid=DQS.gid=(DQS.gid|0)+1;dqPill();if(typeof say==='function')say('対戦相手が見つかりました！',2200);   // gid＝この集まりの番号。前の集まりの入り直し・やり直しが、後の集まりや試合に手を出さないように（2026-12-19）
   const info={code,r:Array.isArray(m.r)?m.r.map(x=>ngSafe(String(x||'').slice(0,12))):[null,null,null,null]};
-  const fail=()=>{if(!DQS.st||DQS.gid!==gid)return;const g=DQS.g,gn=DQS.gn;dqAbort();if(gn===2&&!PT.on){if(typeof say==='function')say('パーティが解散したので、探すのをやめました',2600);return;}if(typeof say==='function')say('そろわなかったので、もう一度探します',2400);setTimeout(()=>dqStart(g,gn),800);};   // 12/27：パーティが無くなった2人組は探し直さない（相方は探していないので、そろわないまま探し続けていた）
+  const fail=()=>{if(!DQS.st||DQS.gid!==gid)return;const g=DQS.g,gn=DQS.gn;dqAbort();if(gn===2&&!PT.on){if(typeof say==='function')say('パーティが解散したので、探すのをやめました',2600);return;}if(typeof say==='function')say('そろわなかったので、もう一度探します',2400);const rt=++dqRt;setTimeout(()=>{if(rt===dqRt&&!(NET&&!NET.stub))dqStart(g,gn);},800);};   // 12/28：待つ0.8秒の間にやめた・別の部屋に入った時は探し直さない   // 12/27：パーティが無くなった2人組は探し直さない（相方は探していないので、そろわないまま探し続けていた）
   const live=()=>!!(NET&&NET.started&&!NET.stub);   // 本物の試合が始まった（リプレイ用の仮の NET は started でも数えない。数えると、そろわない時に並び直さず「そろっています…」のまま残っていた。2026-12-20）
   DQS.tk2=setTimeout(()=>{if(!live())fail();},35000);
   /* 4人のうち、知らせを受け取りに来ない人がいれば（探すのをやめた・閉じた）、35秒待たずに並び直す（2026-12-13） */
@@ -6755,11 +6757,12 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
  const adTo=(p,ms)=>Promise.race([p,new Promise((ok,ng)=>setTimeout(()=>ng(new Error('timeout')),ms))]);   // 12/27：広告の部品が返事をしない時に、ずっと待たない（前はボタンが押せないままになった）
  async function appShow(reward){if(busy)return;busy=true;let got=false,gone=null,h=null;
   try{if(!adInit){await adTo(adN('initialize',{maxAdContentRating:'ParentalGuidance'}),15000);adInit=1;}
-   await adTo(adN('prepareRewardVideoAd',{adId:ADU,npa:true,isTesting:await adIsTest()}),20000);}catch(e){busy=false;let c='';try{c=String((e&&(e.code||e.message))||'').slice(0,40);}catch(x){}say('今は広告がありません。少したってからお試しください'+(c?'（'+c+'）':''));return;}
-  try{const P=window.Capacitor.Plugins.AdMob;if(P&&P.addListener)gone=new Promise(ok=>{h=P.addListener('onRewardedVideoAdDismissed',()=>ok());});}catch(e){}
+   await adTo(adN('prepareRewardVideoAd',{adId:ADU,npa:true,isTesting:await adTo(adIsTest(),3000).catch(()=>false)}),20000);}catch(e){busy=false;let c='';try{c=String((e&&(e.code||e.message))||'').slice(0,40);}catch(x){}say('今は広告がありません。少したってからお試しください'+(c?'（'+c+'）':''));return;}
+  let rw=false,h2=null;try{const P=window.Capacitor.Plugins.AdMob;if(P&&P.addListener){gone=new Promise(ok=>{h=P.addListener('onRewardedVideoAdDismissed',()=>ok());});h2=P.addListener('onRewardedVideoAdReward',()=>{rw=true;});}}catch(e){}   // 12/28：見終わった知らせも受ける（2分を過ぎてから見終わっても渡す）
   try{if(window.ssAdPause)ssAdPause(true);}catch(e){}
-  try{const r=await adTo(adN('showRewardVideoAd',{}),120000);got=!!r;}catch(e){}
-  if(got&&gone)await Promise.race([gone,new Promise(r=>setTimeout(r,90000))]);   // 広告を閉じてから渡す（お知らせが広告の下に隠れないように）
+  let late=false;try{const r=await adTo(adN('showRewardVideoAd',{}),120000);got=!!r;}catch(e){late=String(e&&e.message)==='timeout';}
+  if((got||late)&&gone)await Promise.race([gone,new Promise(r=>setTimeout(r,90000))]);   // 2分たっても広告が開いたまま：閉じるまで（さらに90秒まで）待つ。その間は押せない
+  got=got||rw;try{const x=await h2;if(x&&x.remove)x.remove();}catch(e){}   // 広告を閉じてから渡す（お知らせが広告の下に隠れないように）
   try{const x=await h;if(x&&x.remove)x.remove();}catch(e){}
   try{if(window.ssAdPause)ssAdPause(false);}catch(e){}busy=false;
   if(got)reward();else say('最後まで見るともらえます');}
@@ -6847,7 +6850,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   if(APP&&(a==='xclaim'||a==='xshare'))return {err:'forbidden'};
   const epoch=iapEpoch,account=A;try{
   // 復帰・付与中の通信が途切れたままでも次の確認を止めない。
-  const signal=(a.startsWith('lunch')||(a==='save'&&lxBusy)||a==='adel'||a==='passcheck'||a==='code'||a==='peek'||a==='take'||(APP&&(a==='iap'||a==='iapchk'||a==='me')))?window.AbortSignal?.timeout?.(20000):undefined;   // 12/19：引き継ぎ（code・peek・take）も20秒まで。前は上限が無く、サーバーが混むと「確認中…」のまま止まって見えた
+  const signal=(a.startsWith('lunch')||(a==='save'&&lxBusy)||a==='adel'||a==='passcheck'||a==='code'||a==='peek'||a==='take'||(APP&&(a==='iap'||a==='iapchk'||a==='me')))?window.AbortSignal?.timeout?.(20000):window.AbortSignal?.timeout?.(a==='rhput'||a==='rhget'?60000:30000);   // 12/28：ほかの通信も30秒まで（買う・招待・広告のコインなどで、返事が来ないと「押せない」ままだった）   // 12/19：引き継ぎ（code・peek・take）も20秒まで。前は上限が無く、サーバーが混むと「確認中…」のまま止まって見えた
   const r=await fetch(API+a,{method:'POST',signal,body:JSON.stringify(Object.assign({},A?{id:A.id,sec:A.sec}:{},b||{}))});
   let j={};try{j=await r.json();}catch(e){return {_s:0,err:'net'};}j._s=r.status;if(window.RKL)RKL.in(a,j);
   try{const sn=+(j.tnow||(j.xmas&&j.xmas.now));if(sn>0&&window.ssNowSet)ssNowSet(sn*1000);}catch(e){}   // サーバーの時計に合わせる（12/19。日付で決まる物を端末の日付に左右されないようにする）。tnow が無いサーバーの間は、イベントの表示用の時刻で合わせる
@@ -6950,14 +6953,16 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
  const rhB64=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);};
  const rhSt=()=>{try{const o=JSON.parse(localStorage.getItem('ss-rh')||'{}')||{};return A&&o.id===A.id?o:{id:A&&A.id,t:0,got:0,ids:[]};}catch(e){return {id:A&&A.id,t:0,got:0,ids:[]};}};   // ss-rh：端末の中だけ（預けない）。アカウントが変わったら最初から
  const rhPut=o=>{try{localStorage.setItem('ss-rh',JSON.stringify(o));}catch(e){}};
- async function rhUp(force){try{if(!A||typeof CompressionStream==='undefined'||!window.ssHist)return;const a=await ssHist();if(!a.length)return;const u=rhSt(),kn=new Set(u.ids||[]);
+ /* 印（ac）の無い前の試合の持ち主：この版で初めて開いた時のアカウントとみなす（それより後に切りかえた先へは預けない） */
+ const rhOwn=()=>{try{let o=localStorage.getItem('ss-rhown');if(!o&&A&&A.id){o=A.id;localStorage.setItem('ss-rhown',o);}return o||'';}catch(e){return '';}};
+ async function rhUp(force){try{if(!A||typeof CompressionStream==='undefined'||!window.ssHist)return;const own=rhOwn(),a=(await ssHist()).filter(r=>r&&(r.ac?r.ac===A.id:own===A.id));if(!a.length)return;/* 12/28：このアカウントの試合だけ預ける（前は、アカウントを切りかえると前の人の試合まで預け、ほかの端末にも広がった） */const u=rhSt(),kn=new Set(u.ids||[]);
   if(!force&&(a.every(r=>kn.has(r.id))||Date.now()-(u.t||0)<6*3600e3))return;   // 向こうがまだ知らない試合があるときだけ
   const d=rhB64(new Uint8Array(await new Response(new Blob([JSON.stringify(a)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));if(d.length>1250000)return;
   const j=await call('rhput',{d,n:a.length,dv:DV});if(j.t){const v=rhSt();v.t=Date.now();v.got=j.t;v.ids=a.map(r=>r.id);rhPut(v);}}catch(e){console.warn('rh up',e);}}
  async function rhSync(){try{if(!A||!W)return;const u=rhSt();
   if(W.rht&&W.rht>(u.got||0)&&typeof DecompressionStream!=='undefined'&&window.ssHistAdd){const j=await call('rhget',{});
    if(j.d&&j.dv!==DV){const bin=atob(j.d),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
-    const a=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());const n=await ssHistAdd(a);
+    const a=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());if(Array.isArray(a))for(const r of a)if(r&&typeof r==='object')r.ac=A.id;const n=await ssHistAdd(a);
     const kn=new Set([...(u.ids||[]),...(Array.isArray(a)?a:[]).map(r=>r&&r.id)]);u.ids=[...kn].filter(Boolean).slice(-120);   // 受け取った分は預け直さない
     if(n>0)toast('ほかの端末のバトル履歴を受け取りました（'+n+'試合）');}
    if(j.t||j.none){u.got=j.t||W.rht;rhPut(u);}}
@@ -7101,6 +7106,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
    const j=await call('lqa',{});lqBusy=false;if(!j||!Array.isArray(j.q))return;W.lq=0;const dn=new Set(lqDone()),n=Math.min(5,j.q.filter(m=>!dn.has(m)).length);if(!n||reloading||window.__pfLock)return;
    const d=Math.min(PRF.lp|0,15*n);PRF.lp=Math.max(0,(PRF.lp|0)-15*n);pfSave();try{draw();}catch(e){}toast('途中で抜けた試合が負けになりました（ランク −'+(15*n)+'）');try{push();}catch(e){}}catch(e){lqBusy=false;}}
  window.__lqCheck=lqCheck;
+ function netLost(j){return !j||j.err==='net'||!j._s||j._s>=500;}   /* 12/28：返事が届かなかった（切れた・502 など）。サーバーでは通っていることがある */
  async function refresh(){
   const epoch=iapEpoch,account=A;
   const j=await call('me',{fid:((window.__frDbg&&__frDbg.ME)||(typeof PRF!=='undefined'&&PRF.fid)||''),nm:(typeof PRF!=='undefined'&&PRF.name)||''});
@@ -7474,7 +7480,7 @@ const rkI=id=>{if(!rkOw())return '';try{return window.rkInfo?window.rkInfo(id):'
   nyBusy=true;const account=A,q={k,rq:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
   try{let j=await call('nybuy',q);if(j.err==='net'||j._s>=500)j=await call('nybuy',q);if(!sameAccount(account))return;
    if(j.id&&j.bought){W=j;own();push(true);nySnd('lx_reveal',.7);toast(k==='rk'?'ラケット「初日の出」を手に入れました。ビルドで装備できます':k==='title'?'称号を付けました':k==='fuda'?'札を1枚もらいました':'受け取りました');}
-   else{toast(j.err==='ended'?'お正月おみくじは終わりました':j.err==='kob'?'小判がたりません':'うまくいきませんでした。もう一度お試しください');await refresh();}
+   else{toast(netLost(j)?'通信が切れました。持ち物を確かめてください':j.err==='ended'?'お正月おみくじは終わりました':j.err==='kob'?'小判がたりません':'うまくいきませんでした。もう一度お試しください');await refresh();}
    nyRender();if($('vNy')?.querySelector('.nyO.sh'))nyShop();}finally{nyBusy=false;}}
  async function nyWear(){if(nyBusy)return;if(NYD){toast('試し見では称号を付けられません');return;}nyBusy=true;const on=W.ny.tt;try{const j=await call('tput',{key:on?(W.ny.hn?'holyNight':''):'hatsumode'});if(j.err)toast('うまくいきませんでした。もう一度お試しください');await refresh();nyRender();if($('vNy')?.querySelector('.nyO.sh'))nyShop();}finally{nyBusy=false;}}
  /* 筒を振る→棒が出る→紙が開く。画面をさわると先へ進む */
@@ -7497,12 +7503,12 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   function nyAsk(n){const V=$('vNy'),x=W.ny;V.querySelector('.nyO')?.remove();const m=document.createElement('div');m.className='nyO';
    m.innerHTML='<div class="nyRl" style="width:min(420px,92%)"><div class="uo3" style="font-size:20px;color:#ffe066">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0"><span style="font-size:20px;font-weight:900;color:#3a1608;-webkit-text-stroke:0;text-shadow:none">'+(n===10?'10連':'1回')+'</span>'+gemI(22)+'<span style="font-size:22px;font-weight:900;color:#3a1608;-webkit-text-stroke:0;text-shadow:none">'+x.cost*n+'</span></div><div style="display:flex;gap:10px;justify-content:center"><div role="button" class="nyLq g tp" data-nyok="'+n+'" style="min-width:120px">引く</div><div role="button" class="nyLq tp" data-nyx style="min-width:100px">やめる</div></div></div>';
    m.onclick=e=>{e.stopPropagation();if(e.target.closest('[data-nyok]')){m.remove();nyPull('gem',n,true);return;}if(e.target===m||e.target.closest('[data-nyx]'))m.remove();};V.append(m);}
-  async function nyPull(pay,n,sure){if(nyBusy||!nyO())return;const x=W.ny;if(pay==='gem'&&!sure&&!NYD&&(W.gem|0)>=x.cost*n){nyAsk(n);return;}if(NYD){nyBusy=true;const o=nyShake();setTimeout(()=>{nyBusy=false;nyShow(nyDG(n),o);},300);return;}if(pay==='gem'&&(W.gem|0)<x.cost*n){spNoGem(x.cost*n,()=>{});return;}
+  async function nyPull(pay,n,sure){if(nyBusy||!nyO())return;const x=W.ny;if(W.ban&&!NYD){try{window.ssBanAsk&&ssBanAsk();}catch(e){}return;}if(pay==='gem'&&!sure&&!NYD&&(W.gem|0)>=x.cost*n){nyAsk(n);return;}if(NYD){nyBusy=true;const o=nyShake();setTimeout(()=>{nyBusy=false;nyShow(nyDG(n),o);},300);return;}if(pay==='gem'&&(W.gem|0)<x.cost*n){spNoGem(x.cost*n,()=>{});return;}
   nyBusy=true;const account=A,V=$('vNy'),o=nyShake();let shown=0;V.classList.add('busy');const q={pay,n,own:Object.keys(PRF?.cos?.own||{}).filter(k=>!(W.cos||[]).includes(k)),rq:Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
   try{let j=await call('nyga',q);if(j.err==='net'||j._s>=500)j=await call('nyga',q);
    if(!sameAccount(account))return;
    if(j.id&&j.got){W=j;own();push(true);shown=1;nyShow(j.got,o);}
-   else{toast(j.err==='ended'?'お正月おみくじは終わりました':j.err==='free'?'今日の無料はもう引きました':j.err==='gem'?'ジェムが足りません':'うまくいきませんでした。もう一度お試しください');await refresh();nyRender();}
+   else{toast(netLost(j)?'通信が切れました。持ち物を確かめてください':j.err==='ended'?'お正月おみくじは終わりました':j.err==='free'?'今日の無料はもう引きました':j.err==='gem'?'ジェムが足りません':'うまくいきませんでした。もう一度お試しください');await refresh();nyRender();}
   }finally{nyBusy=false;V.classList.remove('busy');if(!shown){clearInterval(o.iv);o.remove();}}}
  function nyOpen(){if(!nyO())return;nyLd();let V=$('vNy');if(!V){V=document.createElement('div');V.id='vNy';V.className='uv';$('u2s').append(V);
    V.onclick=e=>{const b=e.target.closest('[data-back],[data-pull],[data-odds],[data-shop]');if(!b||nyBusy)return;e.stopPropagation();if(b.hasAttribute('data-back')){u2Show('H');return;}if(b.hasAttribute('data-odds')){nyOdds();return;}if(b.hasAttribute('data-shop')){nyShop();return;}if(b.dataset.pull){const[p,n]=b.dataset.pull.split(':');nyPull(p,+n);}};}
@@ -8441,7 +8447,8 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   if(!window.__grDbg)return [];__grDbg.inv();const own=PRF.gr[k].own;return (__grDbg.LIST[k]||[]).filter(x=>!x.std&&!own[x.id]&&!xmGear(k,x.id));}
 
  let gaBusy=0;
- async function act(k,el){if(/^(gy:|gc:|gtk$|gtk10$)/.test(k)){if(gaBusy)return;gaBusy=1;setTimeout(()=>{gaBusy=0;},2500);}   // ガチャは連打で何回も引かれないように（ga: は確認を出すだけになったので、引く gy: で止める。12/19）
+ async function act(k,el){if(W&&W.ban&&/^(bpup$|buy:|ga:|gy:|gc:|gtk$|gtk10$|ob:|cb:|ct:|gx:|cy:)/.test(k)){banAsk(1);return;}   // 12/28：ガチャ・おすすめ・キャラ・ギア・衣装も（サーバーは保存を断るので、使っても残らなかった）   // 停止中は買えない（使えない物を売らない）
+ if(/^(gy:|gc:|gtk$|gtk10$)/.test(k)){if(gaBusy)return;gaBusy=1;setTimeout(()=>{gaBusy=0;},2500);}   // ガチャは連打で何回も引かれないように（ga: は確認を出すだけになったので、引く gy: で止める。12/19）
   if(k==='x'){close();return;}
   if(k.startsWith('iv:')){ivAct(k.slice(3));return;}
   if(k==='iapHelp'){close();window.ssBug();return;}
@@ -8467,7 +8474,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
    modal('<div class="uo3" style="font-size:20px">ジェムを使って引きますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0"><span class="uo3" style="font-size:20px">'+(n===10?'10連':'1回')+'</span>'+gemI(22)+'<span class="uo3" style="font-size:22px">'+cost+'</span></div>'+btn('引く','gy:'+n,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
  if(k.startsWith('ga:')){const n=+k.slice(3),g=gk;if(!W)return;if(!useTk&&(W.gem|0)<(n===10?400:40)){toast('ジェムが足りません');tab='gem';body();return;}
    const own0=g==='rk'?Object.assign({},(PRF.rk&&PRF.rk.own)||{}):(__grDbg.inv(),Object.assign({},PRF.gr[g].own));
-   const j=await call('gacha',useTk?{kind:g,n,tk:1}:{kind:g,n});if(!j.id){toast(j.err==='gem'?'ジェムが足りません':j.err==='tk'?'チケットがありません':'うまくいきませんでした');return;}
+   const j=await call('gacha',useTk?{kind:g,n,tk:1}:{kind:g,n});if(!j.id){if(netLost(j)){toast('通信が切れました。持ち物を確かめてください');refresh().catch(()=>{});return;}toast(j.err==='gem'?'ジェムが足りません':j.err==='tk'?'チケットがありません':'うまくいきませんでした');return;}   /* 12/28：返事だけ届かない時はサーバーで引けていることがある。「うまくいきませんでした」で押し直すともう1回分引かれるので、持ち物を確かめてもらう */
    W=j;const L=g==='rk'?(window.RKD||[]):__grDbg.LIST[g],DP={N:35,R:105,SR:280},seen={};let coin=0;
    const res=j.got.map(([id,r])=>{const x=L.find(y=>String(y.id)===String(id));const dup=!!own0[id]||!!seen[id];seen[id]=1;if(dup)coin+=DP[r]||0;return {x,r,dup};});
    own();if(coin){PRF.coin=(PRF.coin|0)+coin;pfSave();}push(true);
@@ -8495,7 +8502,6 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   if(k==='hikitsugi'){modal(HK());return;}
   if(k==='vtY'){vtSend(1);return;}if(k==='v2A'){v2Send(1);return;}if(k==='v2B'){v2Send(2);return;}if(k==='vtN'){vtSend(0);return;}if(k==='gLogin'){gOpen();return;}if(k==='annBp'){close();if(window.bpOpen){bpOpen();setTimeout(()=>{try{const S=document.getElementById('bpSc'),im=S&&[...S.querySelectorAll('img')].find(i=>i.src.includes('cos_sausage_santa'));if(im){let x=0,e=im;while(e&&e!==S&&e.offsetParent){x+=e.offsetLeft;if(e.offsetParent===S)break;e=e.offsetParent;}S.scrollTo({left:Math.max(0,x-S.clientWidth/2+60),behavior:'smooth'});}}catch(e){}},500);}return;}if(k==='aLogin'){if(APP)aGo();else awGo();return;}if(k==='gaLogin'){gaGo();return;}if(k==='hkMore'){const o=$('hkOther');if(o){const on=o.style.display==='none';o.style.display=on?'flex':'none';el.textContent=on?'ほかの方法で引き継ぐ ▲':'ほかの方法で引き継ぐ ▼';}return;}if(k==='gGo'){const j=gPend;gPend=null;if(j)gUse(j);return;}if(k==='gKeep'){const j=gPend;gPend=null;if(j&&j.id&&j.sec&&(!A||j.id!==A.id)){let pr={};try{pr=JSON.parse((j.p||{})['ss-prof']||'{}')||{};}catch(e){}const L=prevList().filter(x=>x.id!==j.id);L.unshift({id:j.id,sec:j.sec,nm:pr.name||'',lv:pr.lv|0,t:Date.now()});prevSave(L);}gAuth(1);return;}   // 12/13：Googleにつながっていた方も消えないように、③「前のアカウントに戻す」に残す
   if(k==='terms'){window.ssTerms();return;}
-  if(W&&W.ban&&(k==='bpup'||k.startsWith('buy:'))){banAsk(1);return;}   // 停止中は買えない（使えない物を売らない）
   if(k==='bpup'){try{window.bpUpBuy&&window.bpUpBuy();}catch(e){}return;}   // 年齢を選んだ後、パスのアップグレードの購入に戻る
   if(k.startsWith('age:')){const j=await call('age',{band:k.slice(4)});if(j.id){W=j;close();if(el&&el.dataset.next)act(el.dataset.next);}return;}
   if(k.startsWith('buy:')){const pk=k.slice(4);if(!W)return;
@@ -8511,7 +8517,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
     modal('<div class="uo3" style="font-size:20px">買いますか？</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[o.r]+'">'+(o.kind==='rk'?thumbRk(x.id):'<span style="font-size:52px">'+giI(o.kind)+'</span>')+'</div><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[o.r]+'・2割引</div>'+gDs(o.kind,x)+'<div style="display:flex;align-items:center;gap:6px;margin:6px 0">'+(o.cur==='gem'?gemI(22):'<i class="ucn" style="width:22px;height:22px"></i>')+'<span class="uo3" style="font-size:22px">'+o.price+'</span></div>'+btn('買う','ob:'+i,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('ob:')){const i=+k.slice(3),o=(W.of||[])[i];if(!o)return;
    if(o.cur==='coin'){if((PRF.coin|0)<o.price){close();toast('コインが足りません（あと '+(o.price-(PRF.coin|0))+'）');return;}PRF.coin-=o.price;if(o.kind==='rk'){if(!PRF.rk)PRF.rk={own:{0:1},eq:0};PRF.rk.own[o.id]=1;}else{__grDbg.inv();PRF.gr[o.kind].own[o.id]=1;}pfSave();try{if(typeof homeDraw==='function')homeDraw();}catch(e){}close();toast('買いました！ ビルドで装備できます');push(true);body();return;}
-   const j=await call('buy',{kind:'of',k:i});close();if(j.id){W=j;own();toast('買いました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
+   const j=await call('buy',{kind:'of',k:i});close();if(j.id){W=j;own();toast('買いました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');}else if(j.err==='have'){own();}else if(netLost(j)){toast('通信が切れました。持ち物を確かめてください');refresh().catch(()=>{});}else toast('うまくいきませんでした');body();return;}
   if(k.startsWith('cd:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;const have=chHave(c.k),eq=chEq()===c.k;
    const L='<div style="display:flex;flex-direction:column;align-items:center;width:132px;flex:none"><img src="ui/ch_'+c.k+'.webp?v=1" style="width:126px;height:126px;border-radius:16px;border:3px solid '+INK+';background:'+c.c+'"><div class="uo3" style="font-size:20px;margin-top:6px;white-space:nowrap">'+c.n+'</div><div class="up uk uc uo1" style="padding:1px 10px;border-radius:10px;font-size:12px;box-shadow:none;margin-top:3px">'+c.a+'</div></div>',
     bs=eq?btn('使用中','x','ud',230):have?btn('使う','use:'+c.k,'ub',230):CH_SOON[c.k]?btn('近日公開','x','ud',230):btn('CPU戦で試す（無料）','cq:'+c.k,'ub',230)+btn(gemI(16)+'300 で買う','ch:'+c.k,'uy',230)+(W&&(W.gem|0)<300?'<div class="uo1" style="font-size:12px;color:#e4dcff;margin-top:5px">いま '+(W.gem|0)+' ジェム（あと '+(300-(W.gem|0))+'）</div>':'')+(W&&W.cht>0?btn('キャラ引換券で解放（'+W.cht+'枚）','ct:'+c.k,'ug',230,36,13):'');
@@ -8531,14 +8537,14 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   if(k.startsWith('use:')){const c=k.slice(4);if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};if(c==='sausage'||PRF.ch.own[c]||chHave(c)){if(c!=='sausage')PRF.ch.own[c]=1;PRF.ch.eq=c;pfSave();push(true);close();toast(c==='sausage'?'ソーセージに戻しました':(CH.find(x=>x.k===c)||{}).n+'を使います');body();}return;}
   if(k.startsWith('ch:')){const c=CH.find(x=>x.k===k.slice(3));if(!c)return;if(CH_SOON[c.k]){toast(c.n+'は近日公開です');return;}
    modal('<div class="uo3" style="font-size:20px">'+c.n+'を買いますか？</div><div style="display:flex;align-items:center;gap:6px;margin:10px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">300</span></div>'+btn('買う','cb:'+c.k,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
-  if(k.startsWith('ct:')){const j=await call('buy',{kind:'ch',k:k.slice(3),tk:1});close();if(j.id){W=j;own();if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='tk')toast('キャラ引換券がありません');else toast('うまくいきませんでした');body();return;}   // バトルパスのキャラ引換券
-  if(k.startsWith('cb:')){const j=await call('buy',{kind:'ch',k:k.slice(3)});close();if(j.id){W=j;own();PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}body();return;}
+  if(k.startsWith('ct:')){const j=await call('buy',{kind:'ch',k:k.slice(3),tk:1});close();if(j.id){W=j;own();if(!PRF.ch)PRF.ch={own:{},eq:'sausage'};PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='tk')toast('キャラ引換券がありません');else if(netLost(j)){toast('通信が切れました。持ち物を確かめてください');refresh().catch(()=>{});}else toast('うまくいきませんでした');body();return;}   // バトルパスのキャラ引換券
+  if(k.startsWith('cb:')){const j=await call('buy',{kind:'ch',k:k.slice(3)});close();if(j.id){W=j;own();PRF.ch.eq=k.slice(3);pfSave();toast(CH.find(x=>x.k===k.slice(3)).n+'が仲間になりました！');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}else if(netLost(j)){toast('通信が切れました。持ち物を確かめてください');refresh().catch(()=>{});}body();return;}
   if(k.startsWith('xmBuy:')){const[,g,id]=k.split(':');return xmBuy(g,id);}
   if(k.startsWith('gb:')){const[,g,id]=k.split(':'),x=gearList(g).find(y=>String(y.id)===id);if(!x)return;if(GDE()){if(g==='rk')rkM('ラケットの能力',x,RN[x.r],'','','とじる');else modal('<div class="uo3" style="font-size:20px">'+x.n+'</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[x.r]+'"><span style="font-size:52px">'+giI(g)+'</span></div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[x.r]+'</div>'+gDs(g,x)+btn('とじる','x','ugy',140,34,13));return;}
    if(g==='rk'){rkM('解放しますか？',x,RN[x.r],'<div style="display:flex;align-items:center;gap:6px;margin-top:4px">'+gemI(20)+'<span class="uo3" style="font-size:20px">'+GEM[x.r]+'</span></div>',btn('解放する','gx:'+g+':'+id,'uy',130,40,15));return;}
    modal('<div class="uo3" style="font-size:20px">解放しますか？</div><div class="up uc" style="width:120px;height:120px;margin:10px 0;background:'+RBG[x.r]+'">'+(g==='rk'?thumbRk(x.id):'<span style="font-size:52px">'+giI(g)+'</span>')+'</div><div class="uo3" style="font-size:18px">'+x.n+'</div><div class="uo1" style="font-size:12px;color:#e4dcff">'+RN[x.r]+'</div>'+gDs(g,x)+'<div style="display:flex;align-items:center;gap:6px;margin:6px 0">'+gemI(22)+'<span class="uo3" style="font-size:22px">'+GEM[x.r]+'</span></div>'+btn('解放する','gx:'+g+':'+id,'uy',200)+btn('やめる','x','ugy',140,34,13));return;}
   if(k.startsWith('try:')){close();try{if(window.u2Show)u2Show('H');}catch(e){}setTimeout(()=>{try{window.rkTry(+k.slice(4));}catch(e){}},50);return;}   // ショップのラケット：試し打ち
-  if(k.startsWith('gx:')){const[,g,id]=k.split(':');const j=await call('buy',{kind:g,k:id});close();if(j.id){W=j;own();toast('解放しました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}else if(j.err==='have'){own();}else toast('うまくいきませんでした');body();return;}
+  if(k.startsWith('gx:')){const[,g,id]=k.split(':');const j=await call('buy',{kind:g,k:id});close();if(j.id){W=j;own();toast('解放しました！ ビルドで装備できます');push(true);}else if(j.err==='gem'){toast('ジェムが足りません（あと '+j.need+'）');tab='gem';}else if(j.err==='have'){own();}else if(netLost(j)){toast('通信が切れました。持ち物を確かめてください');refresh().catch(()=>{});}else toast('うまくいきませんでした');body();return;}
   if(k==='loutGo'){if(delBusy)return;delBusy=true;const j=await call('lout');delBusy=false;close();toast(j&&j.ok?'ほかの端末をログアウトしました':'うまくいきませんでした。もう一度お試しください');return;}
   if(k==='delCheck'||k==='delGo'){
    if(delBusy)return;
@@ -8592,9 +8598,13 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   if(k.startsWith('kcUse:')){const i=prevList().findIndex(x=>x.id===k.slice(6));if(i<0)return;k='hkBack:'+i;el=el||document.createElement('div');el.dataset.ok='1';}
   if(k.startsWith('hkBack:')){const L=prevList(),p=L[+k.slice(7)];if(!p)return;
    if(!el.dataset.ok){el.dataset.ok='1';el.querySelector('span')&&(el.querySelector('span').textContent='もう一度押すと戻します');return;}
-   await push(true);const cur=A;setA({id:p.id,sec:p.sec});const j=await call('me',{});
-   if(!j.id){setA(cur);toast('戻せませんでした');return;}
-   prevAdd(cur,1);prevDel(p.id);applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast('前のアカウントに戻しました。読み込み直します…');setTimeout(()=>location.reload(),900);return;}
+   /* 12/28：前は、今の保存が失敗しても進み、戻り先の鍵を先に書いてから確かめていた。返事を待つ間にもう一度押すと、今のアカウントの中身を戻り先へ保存できた。
+      今の保存が通ってから、保存を止めて（reloading）、戻り先は確かめ終わるまで覚えない。押せるのは1回だけ */
+   if(hkBackBusy||reloading)return;hkBackBusy=1;
+   try{const ok=await push(true);if(!ok&&canon(snap())!==lastSave){toast('今のデータを保存できませんでした。通信を確かめて、もう一度押してください');return;}
+    const cur=A;reloading=true;A={id:p.id,sec:p.sec};let j={};try{j=await call('me',{});}catch(e){}
+    if(!j||!j.id){A=cur;reloading=false;toast('戻せませんでした');return;}
+    setA(A);prevAdd(cur,1);prevDel(p.id);applySnap(j.p);adopted();setPT(j.pt);reloading=true;lastSave='';toast('前のアカウントに戻しました。読み込み直します…');setTimeout(()=>location.reload(),900);return;}finally{hkBackBusy=0;}}
  }
  /* ---- Google と連携：データを Google アカウントにひもづけ、ほかの端末では「Googleでログイン」で同じデータを読み込む（引き継ぎと同じく、サーバーのデータをそのまま読み込んでから開き直すので、ずれない）。アプリ版は「Appleでサインイン」（12/14〜。同じ決まりで、どちらのデータも消さない） ---- */
  const GCID='468117021162-36727fupsucv55kqbqg986pcr9pr3u37.apps.googleusercontent.com';
@@ -8678,6 +8688,7 @@ const NYSE=['furu','bo','kami','dai','dd'],nyRat=()=>nySnd('ny_furu',.7),nyLd=()
   return 'コードか合言葉が違います';};
  const hkCopy=t=>{if(!t)return;const ok=()=>toast('コードをコピーしました'),ng=()=>toast('コードを長押しでコピーしてください'),old=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-999px;top:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const r=document.execCommand('copy');ta.remove();r?ok():ng();}catch(e){ng();}};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,old);else old();}catch(e){old();}};
+ let hkBackBusy=0;   // 「前のアカウントに戻す」を待つ間は押せない（12/28）
  const prevList=()=>{try{return JSON.parse(localStorage.getItem('ss-acct-prev')||'[]')||[];}catch(e){return [];}};
  const prevSave=L=>{try{localStorage.setItem('ss-acct-prev',JSON.stringify(L.slice(0,5)));}catch(e){}};
  function prevAdd(a,keep){a=a||A;if(!a||!a.id)return;const L=prevList().filter(x=>x.id!==a.id);L.unshift({id:a.id,sec:a.sec,nm:(typeof PRF!=='undefined'&&PRF.name)||'',lv:(typeof PRF!=='undefined'&&PRF.lv)|0,t:Date.now()});prevSave(L);}
@@ -9500,7 +9511,7 @@ if(m&&m.t==='ffend'){try{
  let banSeen=0;function banAsk(force){if(!W||!W.ban)return false;if(!force&&(banSeen||(typeof phase!=='undefined'&&phase!=='menu')))return false;const Mo=$('spM');if(!force&&Mo&&Mo.style.display==='flex')return false;banSeen=1;
   const E=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),d=new Date((W.ban.t|0)*1000);
   modal('<div class="uo3" style="font-size:19px;text-align:center">このアカウントは停止されています</div><div class="uo1" style="font-size:12.5px;line-height:19px;color:#e4dcff;text-align:center;white-space:normal;margin-top:8px"><div><span>停止した日</span>：<span data-nt="1">'+d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+'</span></div><div><span>理由</span>：<span>'+(W.ban.m?E(W.ban.m):'利用規約に違反する行為が確認されたため')+'</span></div><div style="margin-top:6px">停止の間は、ジェムやアイテムを使えず、購入もできません。</div><div>納得できない時は、フレンド番号をそえて、次の連絡先に申し出てください。</div><div data-nt="1" style="color:#ffe066;user-select:text;-webkit-user-select:text">bocchgame@outlook.jp</div></div><div style="display:flex;gap:10px;justify-content:center;margin-top:10px">'+btn('利用規約を読む','terms','ub',170,40,14)+btn('とじる','x','ugy',120,40,14)+'</div>',440);return true;}
- setInterval(()=>{try{banAsk();}catch(e){}},2000);
+ setInterval(()=>{try{banAsk();}catch(e){}},2000);window.ssBanAsk=()=>banAsk(1);
  window.ssToast=(t)=>{try{toast(t);}catch(e){}};window.__spDbg={get W(){return W;},get A(){return A;},refresh,push,call,open,CH,pull,ageAsk:n=>{if(W&&!W.age)ageAsk(n);}};
 })();
 
@@ -9893,7 +9904,7 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
    '<div class="up uk uc" style="padding:4px 14px;border-radius:12px;box-shadow:none;font-size:14px"><span class="uo2">ジェムにすると約'+o.val.toLocaleString()+'個分'+(window.SSAPP?'':'（960円で買えるジェムの約'+x+'倍）')+'</span></div>'+
    '<div style="display:flex;gap:10px;margin-top:2px"><div class="up uy uc tp" data-k="upgo" style="height:46px;padding:0 22px;font-size:17px;color:'+INK+'">'+IM('ic2_star',26)+'<span>'+(window.SSAPP?((window.__iapP&&window.__iapP.bp960)||'')+' で':'960円で')+'アップグレード</span></div><div class="up ugy uc tp" data-k="upx" style="height:46px;padding:0 18px;font-size:15px"><span class="uo2">とじる</span></div></div>'+
    '<div class="uo1" style="font-size:10px;color:#c9bff0">限定の衣装・限定ラケットは、ジェムの計算に入れていません</div></div></div>');}
- async function upBuy(){if(upg())return;if(!W()){toast('読み込み中です');return;}if(!W().age){if(D().ageAsk){D().ageAsk('bpup');return;}toast('先にショップで年齢を選んでください');try{D().open&&D().open('gem');}catch(e){}return;}   /* 2026-12-15：その場で年齢を選んでもらい、選んだらパスの購入に進む。前はジェムの売り場に移していて、年齢を選ぶにはジェムを押すしかなく、選ぶとそのままそのジェムの購入に進んでいた */
+ async function upBuy(){if(upg())return;if(!W()){toast('読み込み中です');return;}if(W().ban){try{window.ssBanAsk&&ssBanAsk();}catch(e){}return;}/* 12/28：停止中はパスの画面からも買えない */if(!W().age){if(D().ageAsk){D().ageAsk('bpup');return;}toast('先にショップで年齢を選んでください');try{D().open&&D().open('gem');}catch(e){}return;}   /* 2026-12-15：その場で年齢を選んでもらい、選んだらパスの購入に進む。前はジェムの売り場に移していて、年齢を選ぶにはジェムを押すしかなく、選ぶとそのままそのジェムの購入に進んでいた */
   if(window.SSAPP){if(window.ssIapBuy)await window.ssIapBuy('bp960');return;}   // アプリ：Apple のアプリ内課金
   const j=await call('link',{pack:'bp960'});if(j&&j.url){location.href=j.url;return;}
   if(j&&j.err==='already'){toast('アップグレード済みです');try{D().refresh&&D().refresh();}catch(e){}return;}
