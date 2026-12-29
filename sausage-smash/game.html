@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=84;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=85;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -6818,7 +6818,7 @@ function cosSpinGo(el,x){if(!el)return;const cv=el.querySelector('canvas'),g=cv.
   {k:'bologna',n:'ボロニア',c:'#e98a9a',a:'輪切り',d:'',w:''},
   {k:'hotdog',n:'ホットドッグ',c:'#f0a52a',a:'2色のソース',d:'1球ごとに、スマッシュやドライブが強い番と、ドロップやヘアピンが強い番が入れ替わる。クリアとロブでは番が替わらない',w:'番と違う球は少し弱い。次に強い球は、足元の色で相手にも見える'}];
  const CH_ON=true;
- const CH_SOON={bologna:1,hotdog:1};   /* 近日公開（まだ買えない） */
+ const CH_SOON=new Proxy({},{get:(_,k)=>W&&Array.isArray(W.soon)?W.soon.includes(k):k==='bologna'||k==='hotdog'});   /* 近日公開（まだ買えない）。サーバーが決める（soon）ので、ブラウザ版とアプリ版で同時に出せる */
  /* ボロニアの作り直し（お試し）：持ち主の端末でだけ、新しい説明文にする。ほかの人には元の説明と「近日公開」のまま */
  /* ボロニアの説明文は作り直しが決まるまで出さない（2026-12-11） */
 const rkM=(ti,x,sub,price,buy,end)=>modal('<div class="uo3" style="font-size:18px">'+ti+'</div><div style="display:flex;gap:14px;align-items:center;justify-content:center;width:100%;margin-top:6px"><div style="display:flex;flex-direction:column;align-items:center;width:150px;flex:none"><div class="up uc" style="width:84px;height:84px;background:'+RBG[x.r]+'">'+thumbRk(x.id)+'</div><div class="uo3" style="font-size:15px;line-height:18px;margin-top:4px;text-align:center">'+x.n+'</div><div class="uo1" style="font-size:11px;color:#e4dcff">'+sub+'</div>'+(price||'')+'</div>'+(rkOw()?'<div style="flex:1;min-width:0">'+rkI(x.id)+'</div>':'')+'</div><div style="display:flex;gap:8px;margin-top:8px">'+(buy||'')+(rkOw()?btn('試し打ち','try:'+x.id,'ub',buy?130:160,40,15):'')+btn(end||'やめる','x','ugy',100,40,13)+'</div>',rkOw()?560:360);   // ラケットの確認画面：絵と能力を横に並べる（横向きの小さい画面でもはみ出さない）
@@ -9635,11 +9635,11 @@ window.DOG=/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ�
    if(e.__k!==k){e.__k=k;const t=e.firstChild,u=e.querySelector('u');t.textContent=LBJ[l];t.style.color=c;u.style.width=w+'%';u.style.background=c;}}}catch(x){}},120);
  /* ホットドッグ：足元の輪（次に打つ球の色）と、名前の欄の表示。どちらも相手にも見える */
  let DGG=null;
- /* 打った瞬間に、番の色のソースが足元に少しだけ垂れる。球・相手・ネットの近くには出さない（見づらくしないため）。位置は打った時刻（T）から毎回計算するので、覚えておく物は少ない。*/
+ /* 打った瞬間に、番の色のソースが足元に少しだけ垂れる。Math.random は使わない（使うと、エフェクトを切った人の再生で試合の中身がずれる）。球・相手・ネットの近くには出さない（見づらくしないため）。位置は打った時刻（T）から毎回計算するので、覚えておく物は少ない。*/
  const DGN=7,dgMx=typeof THREE!=='undefined'?new THREE.Object3D():null;
  function dgSplash(pl,k){try{if(!dgMx||fxOff(P.indexOf(pl))||typeof LITE!=='undefined'&&LITE>=2)return;
   if(!pl.dgS){const g=new THREE.SphereGeometry(1,10,8),mk=(c,side)=>{const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:c,side}),DGN);m.frustumCulled=false;m.visible=false;scene.add(m);return m;};pl.dgS={a:mk(0xffffff,THREE.FrontSide),b:mk(0x170a2e,THREE.BackSide),d:[],t:-9};}
-  const q=pl.dgS,n=k===1?DGN:5,R=Math.random;q.t=T;q.d=[];q.a.material.color.setHex(CHC.dgC[k]);
+  const q=pl.dgS,n=k===1?DGN:5;let sd=(T*997)%1;const R=()=>(sd=(sd*9301+0.49297)%1);q.t=T;q.d=[];q.a.material.color.setHex(CHC.dgC[k]);
   for(let i=0;i<n;i++){const a=(i+R()*0.7)/n*6.283,c=Math.cos(a),z=Math.sin(a),u=0.35+R()*0.45;q.d.push({x:pl.x+c*0.3,y:0.45,z:pl.z+z*0.3,vx:c*u,vy:0.5+R()*0.5,vz:z*u,r:0.03+R()*0.025});}}catch(e){}}
  function dgDrops(pl){const q=pl.dgS;if(!q)return;const t=T-q.t,on=t>=0&&t<1.25&&phase!=='menu';q.a.visible=q.b.visible=on;if(!on)return;
   for(let i=0;i<DGN;i++){const d=q.d[i];let r=0,h=1;if(d){const g=9.8,tl=(d.vy+Math.sqrt(d.vy*d.vy+2*g*(d.y-0.03)))/g,u=Math.min(t,tl);dgMx.position.set(d.x+d.vx*u,t<tl?d.y+d.vy*u-g*u*u/2:0.03,d.z+d.vz*u);r=d.r*Math.min(1,(1.25-t)/0.3);if(t>=tl){h=0.14;r*=1.7;}}   // 床に落ちたら平たくつぶれて、少しして消える
