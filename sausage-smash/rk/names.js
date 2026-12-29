@@ -65,6 +65,7 @@ window.TTLN=[
 ["host32",8,"主催者","自分の大会に32人集める","Host"],
 ["holyNight",9,"聖夜のスマッシャー","クリスマスに雪の結晶を100個集める","Holy Night Smasher",9],
 ["newYear",9,"初打ち","元日に勝つ","New Year Hit",9],
+["hatsumode",9,"初詣スマッシャー","小判の屋台で交換する","New Year Smasher",9],   // お正月のお店だけの称号（数えて付けることはない）
 ["loss100",9,"負けて強くなる","通算100敗","Stronger by Losing"],
 ["serve100",9,"サーブ一閃","サーブで100点取る","Serve Flash"]
 ];
