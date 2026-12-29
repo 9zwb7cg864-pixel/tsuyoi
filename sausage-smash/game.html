@@ -3386,7 +3386,9 @@ function pfLoad(){try{PRF=JSON.parse(localStorage.getItem('ss-prof')||'null');}c
  msRoll();pfSave();}
 /* 2026-12-29（のろさんの指摘 高303）：同じ端末で同じアカウントのタブを2つ開いている時、片方で増えたコインなどを、もう片方の古い中身で上書きしていた
    （古いタブが何かを保存すると、その古い中身がサーバーにも送られ、新しいタブを閉じた後だと増えた分が消えた）。ほかのタブが保存したら、この画面の中身もそれに合わせる */
-addEventListener('storage',e=>{try{if(e.storageArea!==localStorage||e.key!=='ss-prof'||!e.newValue||window.__pfLock)return;const o=JSON.parse(e.newValue);if(!o||typeof o!=='object')return;pfLoad();if(typeof homeDraw==='function')homeDraw();}catch(x){}});
+addEventListener('storage',e=>{try{if(e.storageArea!==localStorage||e.key!=='ss-prof'||!e.newValue||window.__pfLock)return;const o=JSON.parse(e.newValue);if(!o||typeof o!=='object'||Array.isArray(o)||!PRF)return;pfSync(PRF,o);if(typeof homeDraw==='function')homeDraw();}catch(x){}});
+/* 中身は入れ物ごと置きかえず、今の PRF（と中の入れ物）に書き写す。返事を待っている処理（衣装ガチャの const C=PRF.cos など）が持っている入れ物も、同じ物のまま新しい中身になる（Codex の指摘） */
+function pfSync(d,o){for(const k of Object.keys(d))if(!(k in o))delete d[k];for(const k of Object.keys(o)){const v=o[k],c=d[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&c&&typeof c==='object'&&!Array.isArray(c))pfSync(c,v);else d[k]=v;}}
 /* 毎日のミッション：日付（日本時間）が変わったら入れ替える。12/19：端末の日付ではなくサーバーの時計で決める。
    開いた直後はまだ時計を合わせていないので、前の一覧がある間は入れ替えを待ち、合わせ終わった時（ss-clock）に見直す */
 function msRoll(){const ds=jstDs();if(PRF.ms&&PRF.ms.list&&(PRF.ms.d===ds||!ssSure()))return false;
