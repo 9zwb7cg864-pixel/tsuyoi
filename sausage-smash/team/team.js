@@ -5,8 +5,11 @@ const TS=['第1ダブルス','第2ダブルス','シングルス'],NEED=[2,2,1];
 const fig=(p,s='')=>`<div class="pp" style="${s}"><img src="${p[1]==='me'?'../tn/img/me':'../ui/cos_'+p[1]+'_big'}.webp" alt=""><span class="uo1">${p[0]}</span></div>`;
 const mk=(i,z)=>`<i class="mk" style="width:${z}px;height:${z}px;--p:${i%6*20}% ${(i/6|0)*100/3}%"></i>`,cr=(o,s)=>`<div class="crest ${o?'cR':'cB'} ${s?'cs':''}"${o?` style="background:${CL[pk][2]}"`:''}>${mk(o?CL[pk][1]:3,s?22:70)}</div>`;
 const btn=(t,a,c='uy',l='l')=>`<div class="up ug btn ${c} ${l}" data-a="${a}"><span class="uo2">${t}</span></div>`,pt=o=>won.filter(x=>x===o).length;
-const OO=[[0,1],[3,4],[2]],PIN=[['ナイス！','sausage','#ffb400'],['よろしく！','frank','#4ad8ff'],['ドンマイ！','wiener','#7dff9a'],['おつかれ！','chorizo','#ff6bb0']];
-const pin=(p,i)=>`<div class="pin" data-a="pin" data-i="${i}" style="--c:${p[2]}"><img src="../tn/img/ch_${p[1]}.webp" alt=""><b class="uo1">${p[0]}</b></div>`;
+const OO=[[0,1],[3,4],[2]],PIN=[0,1,2,3],PN=['ナイス','よろしく','ありがとう','やった','号泣','激おこ','びっくり','余裕','もえてる','ねむい','くらくら','王者'];let SH=0;const own=new Set(PIN);
+// ピンズ：team/pins.webp（4列×3行）。はじめの4つは無料、ほかはショップ
+const pic=(p,z)=>`<i class="pn" style="width:${z}px;height:${z}px;background-position:${p%4*100/3}% ${(p>>2)*50}%"></i>`,pin=p=>`<div class="pin" data-a="pin" data-i="${p}">${pic(p,64)}</div>`;
+const pbar=()=>[...own].map(pin).join('')+'<div class="pin pl2 uo3" data-a="shop">＋</div>';
+const shop=()=>`<div class="mod"><div class="up pop" style="width:690px;gap:8px;padding:12px 16px"><div class="row"><span class="uo3" style="font-size:22px">ピンズ</span><span class="sp"></span>${btn('とじる','shut','ub','s')}</div><div class="pg">${PN.map((n,k)=>`<div class="up flat ud">${pic(k,62)}<span class="uo1">${n}</span>${own.has(k)?'<span class="uo1 sky" style="font-size:12px;line-height:26px">持っている</span>':`<div class="up flat uy" data-a="buy" data-i="${k}" style="height:26px;border-width:2px;border-radius:9px;padding:0 14px;font-size:13px;line-height:22px;cursor:pointer"><span class="uo1">買う</span></div>`}</div>`).join('')}</div></div></div>`;
 // 募集中のクラン：[名前, マーク, 色, 順位, いつ, ひとこと]
 const CL=[['ミッドナイト',10,'#e0364c',9,'今すぐ','だれでもどうぞ！'],['羽根まつり',1,'#1fae5b',15,'今すぐ','はじめての団体戦です'],['Iron Net',21,'#5b6bd8',4,'今日 21:00','強い相手をさがしてます'],['もちもち連合',15,'#f08a24',28,'今日 22:30','楽しくやりましょう'],['ドラゴン部',8,'#8a3fd1',11,'明日 20:00','シングルスに自信あり']];
 const WH=['今すぐ','今日 21:00','今日 22:00','明日 21:00'],WO=['ひとことなし','だれでもどうぞ！','強い相手をさがしてます','はじめてです'];let HR=0,hw=0,ho=1,pk=0;
@@ -37,16 +40,16 @@ bench:()=>{const i=won.length,out=ME.map((m,k)=>k).filter(k=>OD.flat().includes(
  return`<div class="crt"></div><div class="sb up ud">${cr(0,1)}<span class="uo2">${OD[i].map(k=>ME[k][0]).join('・')}</span><span class="uo3 yel" style="font-size:26px" id="sc">9 - 9</span><span class="uo2">${OO[i].map(k=>OP[k][0]).join('・')}</span>${cr(1,1)}</div>
  <div class="ctr uo1" style="top:62px;font-size:13px;z-index:4">${TS[i]}　クランの勝ち数 ${pt(0)} - ${pt(1)}</div>
  <div class="bench bL" style="bottom:96px">${out.map(k=>fig(ME[k])).join('')}</div><div class="bench bR" style="bottom:96px">${oo.map(k=>fig(OP[k])).join('')}</div>
- <div class="bar up">${PIN.map(pin).join('')}</div>`},
+ <div class="bar up" id="pb">${pbar()}</div>`},
 end:()=>`<div class="ctr uo3 pop" style="top:20px;font-size:46px;color:#ffe066">ふくやま組の勝ち！</div><div class="ctr uo3" style="top:84px;font-size:34px">2 - 1</div>
  <div class="ctr" style="bottom:70px;height:190px;display:flex;gap:6px;align-items:flex-end">${OD.flat().map((k,j)=>fig(ME[k],`height:${j===4?190:160}px`)).join('')}</div><div class="bt">${btn('もう一度見る','again','ub','')}</div>`};
 const later=(f,ms)=>T.push(setTimeout(f,ms));
 function draw(e=1){if(e)T.splice(0).forEach(clearTimeout);st.innerHTML=`<div class="scr ${V==='open'||V==='end'?'bgE':''} ${e?'ent':''}">${S[V]()}</div>`;if(e&&V==='bench')rally();}
-function fly(p,side,n){const b=st.querySelectorAll(side?'.bR .pp':'.bL .pp')[n];if(!b)return;const d=document.createElement('div');d.className='fly';d.innerHTML=pin(p,0);d.style.cssText=`left:${b.parentNode.offsetLeft+b.offsetLeft+4}px;bottom:200px`;$('.scr').append(d);setTimeout(()=>d.remove(),1900);}
+function fly(p,side,n){const b=st.querySelectorAll(side?'.bR .pp':'.bL .pp')[n];if(!b)return;const d=document.createElement('div');d.className='fly';d.innerHTML=pic(p,86);d.style.cssText=`left:${b.parentNode.offsetLeft+b.offsetLeft+4}px;bottom:200px`;$('.scr').append(d);setTimeout(()=>d.remove(),1900);}
 // 決まった点の流れ：1試合目は勝ち、2試合目は負け、3試合目は勝ち
 function rally(){const i=won.length,r=[0,1,0][i],Q=r?[[9,10],[10,10],[10,11]]:[[10,9],[10,10],[11,10]];
- later(()=>fly(PIN[0],0,1),900);later(()=>fly(PIN[1],1,0),1500);
- Q.forEach((q,k)=>later(()=>{$('#sc').textContent=q.join(' - ');const w=k===1?1-r:r;fly(PIN[0],w,0);later(()=>fly(PIN[k===1?2:0],w?0:1,1),500);},2800+k*2600));
+ later(()=>fly(1,0,1),900);later(()=>fly(1,1,0),1500);
+ Q.forEach((q,k)=>later(()=>{$('#sc').textContent=q.join(' - ');const w=k===1?1-r:r;fly([3,5,7][k],w,0);later(()=>fly(k===1?4:3,w?0:1,1),500);},2800+k*2600));
  later(()=>{won.push(r);V=won.length===3?'end':'open';draw();},11200);}
 st.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
  if(a==='slot'){if(cur===i)OD[i]=[];cur=i;return draw(0);}
@@ -54,7 +57,8 @@ st.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.datas
  if(a==='open'&&OD.flat().length<5)return;if(a==='no')return;
  if(a==='hw'||a==='ho'){if(a==='hw')hw=i;else ho=i;return draw(0);}if(a==='post'||a==='stop'){HR=a==='post'?1:0;V='list';return draw(0);}
  if(a==='pick'){pk=i;V='pick';return draw(0);}if(a==='list'||a==='hire'){V=a;return draw(0);}
- if(a==='pin')return fly(PIN[i],0,2);
+ if(a==='shop'||a==='shut'||a==='buy'){if(a==='buy')own.add(i);document.getElementById('sh')?.remove();if(a!=='shut'){const d=document.createElement('div');d.id='sh';d.innerHTML=shop();$('.scr').append(d);}$('#pb').innerHTML=pbar();return;}
+ if(a==='pin')return fly(i,0,2);
  if(a==='again'){won=[];OD=[[],[],[]];cur=0;V='list';HR=0;return draw();}
  V=a;draw();};
 const fit=()=>{const w=innerWidth,h=innerHeight,R=h>w*1.05,a=R?h:w,b=R?w:h,W=Math.max(720,Math.min(940,390*a/b)),k=Math.min(a/W,b/390),x=(a-W*k)/2,y=(b-390*k)/2;st.style.width=W+'px';st.style.transform=R?`translate(${b-y}px,${x}px) rotate(90deg) scale(${k})`:`translate(${x}px,${y}px) scale(${k})`;};
