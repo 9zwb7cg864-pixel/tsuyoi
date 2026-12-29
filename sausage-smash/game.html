@@ -3508,7 +3508,7 @@ async function randomMatch(){if(SR.on)return;if(window.ssUpBlock&&ssUpBlock())re
  if(SR.run)return;SR.run=1;try{await srLoop();}finally{SR.run=0;}}
 async function srLoop(){
  while(SR.on){let m=null,qok=!!(window.__spDbg&&__spDbg.A);
-  if(qok){while(SR.on){const j=await srLate(sqCall({}),15000);if(j&&j.late)continue;if(j&&j.m){m=j.m;window.__casQ=ssCas();break;}if(j&&j.err==='lv'&&!j.cs0){await srSleep(400);continue;}   /* ランク戦を断られた（サーバーのレベルが5未満）：カジュアルで探し直す。古い探し方に切りかえない */
+  if(qok){while(SR.on){const c0=ssCas(),j=await srLate(sqCall({}),15000);if(j&&j.late)continue;if(j&&j.m){m=j.m;window.__casQ=j.err==='lv'?true:c0;/* 12/29（高270）：組まれたのは送った時の種別。返事を待つ間に種別を変えても、送った時の種別で数える */break;}if(j&&j.err==='lv'&&!j.cs0){await srSleep(400);continue;}   /* ランク戦を断られた（サーバーのレベルが5未満）：カジュアルで探し直す。古い探し方に切りかえない */
    if(j&&('w' in j))window.__sqOk=1;
    if(!j||j.err||!('w' in j)){await srSleep(2500);continue;}await srSleep(1800);}   /* 12/22：列の問い合わせが失敗しても、古い待ち合わせ部屋（r0〜r5）に切りかえず聞き直す。古い部屋で会った試合はサーバーに組んだ記録が無く、1.0.6 のサーバーでは勝ってもレートも勝ち数も残らなかった。12/20：列で探せるサーバーと話せた後・カジュアルの時は、通信の失敗で古い探し方に切りかえない（古い探し方はランク戦とカジュアルを分けられない）。聞き直す */
    if(!SR.on){sqCall({x:1});return;}
