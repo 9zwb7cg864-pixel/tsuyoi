@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ja"><head>
-<meta charset="utf-8"><script>
+<meta charset="utf-8"><!-- 試作ページ（pages.dev）だけ：開けない時に、どこで止まったかを画面に文字で出す。本番に出す前に消す -->
+<script>(function(){if(!/pages\.dev$|^localhost$/.test(location.hostname)||!/[?&](dog|bol)/.test(location.search))return;var E=[],t0=Date.now(),b;
+ addEventListener('error',function(e){var t=e.target;E.push(t&&t!==window&&(t.src||t.href)?'読めない:'+String(t.src||t.href).split('/').pop():String(e.message)+' @'+e.lineno);},true);
+ addEventListener('unhandledrejection',function(e){E.push('rej '+String(e.reason&&(e.reason.message||e.reason)));});
+ var h=setInterval(function(){try{var d=document,o=d.getElementById('op'),s=Date.now()-t0,ok=d.readyState==='complete'&&d.body&&!o&&d.getElementById('cv');
+  var c=d.getElementById('cv'),q=c&&c.getBoundingClientRect(),off=q&&(q.right<9||q.bottom<9||q.width<9);
+  if(ok&&!off){if(b)b.remove();clearInterval(h);return;}
+  if(s<5000)return;if(!b){b=d.createElement('div');b.style.cssText='position:fixed;left:8px;right:8px;top:90px;z-index:2147483647;background:#fff;color:#000;font:14px/1.5 sans-serif;padding:10px;white-space:pre-wrap;word-break:break-all';d.documentElement.appendChild(b);}
+  b.textContent='開くのに時間がかかっています（この画面を撮って送ってください）\n'+Math.round(s/1000)+'秒 / '+d.readyState+' / '+d.documentElement.className+' / op:'+!!o+' '+(window.__opCur|0)+'%\n画面 '+innerWidth+'x'+innerHeight+' 見える '+(window.visualViewport?Math.round(visualViewport.width)+'x'+Math.round(visualViewport.height):'-')+'\nbody '+(d.body?d.body.style.cssText:'なし')+'\n絵 '+(q?[q.left,q.top,q.width,q.height].map(Math.round).join(','):'なし')+'\n部品 '+[typeof THREE,typeof window.RKL,typeof window.CHF].join(',')+'\n'+E.slice(0,6).join('\n');}catch(x){}},500);})();</script>
+<script>
 (function(){
  const url=new URL(location.href);
  if(url.searchParams.has('owner')){
@@ -2763,7 +2772,7 @@ function fire(i,p0,type,ax,power,q,ex){const pl=P[i],dir=-pl.side;if(OBS&&i===0&
 SIMCX=0;SIMCUT=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<NETH))&&Math.abs(r2.land.x-r.land.x)<0.15){r=r2;cxA=a;}}
  const wbN=0;
  B.sg=SIMG;B.cx=cxA;B.stN=stN;B.wbN=wbN;B.ctN=ctN;SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;
- B.traj=r;B.trPrev=null;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.confirmed=false;B.fireT=T;B.js=js;B.zb=!!(js&&znOK(pl)&&window.FLOWFIX!==false&&(pl.zn||0)>=TEC.flow.zn);B.weak=weak;B.press=press;B.opPress=DG===1?Math.min(1,(BC.opPress||0)+CHC.dgP):BC.opPress;B.dg=DG;if(MS){MS.rally++;if(i===0&&type!=='long'&&type!=='short'){MS.shots++;if(sc>=85)MS.perf++;if(js)MS.jsN++;}}B.wait=0;B.type=type;B.svc=type==='long'||type==='short'?SVC:0;hist.length=0;phase='rally';bdRally();for(const f of foes(i))bdOppShot(f,press);if(type!=='long'&&type!=='short'){pl.drC=DRP(type)?(pl.drC||0)+1:0;for(const f of foes(i))f.rdN=DRP(type)?Math.min(3,pl.drC-1):0;}   // ドロップを続けるほど、相手は前への出足が速くなる（読まれる）。別の球を挟むと戻る
+ B.traj=r;B.trPrev=null;B.t=0;B.live=true;B.landFx=0;B.hitter=i;B.confirmed=false;B.fireT=T;B.js=js;B.zb=!!(js&&znOK(pl)&&window.FLOWFIX!==false&&(pl.zn||0)>=TEC.flow.zn);B.weak=weak;B.press=press;B.opPress=DG===1?Math.min(1,(BC.opPress||0)+CHC.dgP):window.BOL&&pl.chS&&pl.chS.boT===T?Math.min(1,(BC.opPress||0)+CHC.boP):window.BOL&&pl.chS&&pl.chS.bHit===T?Math.min(1,(BC.opPress||0)+0.3):BC.opPress;B.dg=DG;if(MS){MS.rally++;if(i===0&&type!=='long'&&type!=='short'){MS.shots++;if(sc>=85)MS.perf++;if(js)MS.jsN++;}}B.wait=0;B.type=type;B.svc=type==='long'||type==='short'?SVC:0;hist.length=0;phase='rally';bdRally();for(const f of foes(i))bdOppShot(f,press);if(type!=='long'&&type!=='short'){pl.drC=DRP(type)?(pl.drC||0)+1:0;for(const f of foes(i))f.rdN=DRP(type)?Math.min(3,pl.drC-1):0;}   // ドロップを続けるほど、相手は前への出足が速くなる（読まれる）。別の球を挟むと戻る
  
  const base=js?SMD.lockJ:type==='smash'?SMD.lock:(LOCK[type]||LOCK.serve);   // 跳ばないスマッシュは、打ったあとすぐ動ける（ジャンプスマッシュは強いが硬直が長い）
  pl.lockBase=ex&&ex.kind==='slide'?1.0:js&&pl.jmp&&pl.jmp.side?0.95:base*(0.6+0.8*power);pl.lockBase+=press*0.4;pl.lockBase*=BC.lockK;if(js&&hasT(pl,'rejump'))pl.lockBase*=TEC.rejump.lock;pl.lock=Math.max(pl.lock,pl.lockBase);
@@ -2776,7 +2785,7 @@ SIMCX=0;SIMCUT=0;if(r2&&(r2.netY===null||r2.netY>=NETH||(r.netY!==null&&r.netY<N
  landM.position.x=r.land.x;landM.position.z=r.land.z;landM.visible=tm(i)===1&&!P[0].ai;landM.material.color.set(DBL&&oi!==0?0x7fe3ff:0xffd23f);   // ダブルス：味方の担当の球は水色
  const FXo=fxOff(i);if(!FXo){hitFx.visible=true;hitFx.position.set(p0.x,p0.y,p0.z);hitFx.userData.t=0;hitFx.material.color.set(type==='smash'?0xff4a4a:type==='halfsmash'||type==='kill'?0xff7a4a:type==='clear'||type==='lift'?0xffd23f:type==='drive'?0x5ab8ff:0x6dff9a);}
  // 手応え：打つ瞬間に止める（PERFECTは長く）、PERFECTのジャンプスマッシュは直後をスローに、カメラを一瞬寄せる
- const PF=q==='PERFECT';if((js||dgBm(DG,type))&&!FXo)boomShow(p0,PF,dgBm(DG,type));B.jr=JRc;if(JRc){if(window.GRF&&pl.gr)GRF.jrHit(pl);pl.glowT=T;B.opPress=Math.min(1,(B.opPress||0)+TEC.jr.press*JRc);sfx('h0',0.9,0.82+0.06*(JRc-1));if(window.POPFEET===false)pop(JRc>1?'COUNTER x'+JRc:'COUNTER','#6ac4ff',V(p0.x,p0.y+0.75,p0.z));else popP(pl,JRc>1?'COUNTER x'+JRc:'COUNTER','#6ac4ff',2.3,30);}
+ const PF=q==='PERFECT';if((js||dgBm(DG,type)||window.BOL&&pl.chS&&(pl.chS.bHit===T||pl.chS.boT===T)&&(type==='smash'||type==='halfsmash'))&&!FXo)boomShow(p0,PF||!!(pl.chS&&pl.chS.boT===T),dgBm(DG,type));B.jr=JRc;if(JRc){if(window.GRF&&pl.gr)GRF.jrHit(pl);pl.glowT=T;B.opPress=Math.min(1,(B.opPress||0)+TEC.jr.press*JRc);sfx('h0',0.9,0.82+0.06*(JRc-1));if(window.POPFEET===false)pop(JRc>1?'COUNTER x'+JRc:'COUNTER','#6ac4ff',V(p0.x,p0.y+0.75,p0.z));else popP(pl,JRc>1?'COUNTER x'+JRc:'COUNTER','#6ac4ff',2.3,30);}
  stopT=Math.max(shotPause(type,PF,js,JRc),DG===1&&!FXo?0.08:0);
  const sh0=shake,ck0=camKick;if(JRc){shake=Math.max(shake,0.4);camKick=0.7;}else if(js){shake=Math.max(shake,PF?0.9:0.7);camKick=PF?1:0.8;if(PF){slowT=SLOWD;}}
  else if(type==='smash'){shake=Math.max(shake,PF?0.38:0.26);camKick=PF?0.7:0.45;}
@@ -2798,6 +2807,7 @@ function gesture(i,g,ax,power,buf){if(window.INTRO&&phase==='serve')return;const
   beginSwing(i,g,ax||0,power??0.3,c,T+(type==='long'?0.22:0.20),'GOOD',type);pl.sw.serve=true;return;}   // 試験版：サーブもはじいた向き・長さで狙う
  if(phase!=='rally')return;
  if(DBL&&B.live&&B.svc&&B.rcvr>=0&&i!==B.rcvr)return;   // ダブルス：サーブを返せるのはレシーバーだけ
+ if(window.BOL&&window.CHF&&B.live&&inc(i)&&CHF.clHit(i,g,ax,power,buf))return;   // 分身の所へ来た球
  if(B.live&&inc(i)){const sjI=pl.jmp&&pl.jmp.side?interceptR(i,REACH+0.45):null,I0=sjI||intercept(i),I=I0&&I0.low&&window.LOWFIX!==false&&Math.abs(bw(I0.low.tc)-IDEAL)<Math.abs(bw(I0.tc)-IDEAL)?I0.low:I0;if(I){const dt=bw(I.tc);   // 高い所で早く触る点と、低い所で拾う点の、振った瞬間に近いほうで判定する
 
    const rv=RCV.includes(B.type),RX=pl.jmp&&pl.jmp.read&&Math.abs(I.p.z)<3?0.55:0,RCH=REACH+RX+(pl.jmp&&pl.jmp.side?0.45:0)+(rv?0.35+(sxOf(pl)==='kabe'?SXC.kabeR*(pl.sx||0):0):0);if(buf&&dt>IDEAL+0.06)return;if(!buf&&!rv&&pl.jmp&&dt>IDEAL+0.06&&inc(i)){pl.buf={g,ax,power,t:T};return;}if((I.d<=RCH||(I.d<=RCH+1&&dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)&&BdEv(pl,'REACH',{over:I.d-RCH}).ok))&&dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)){   // 届かなくても、トッピングが届かせることがある
@@ -2921,7 +2931,7 @@ function aiStep(i,dt){const pl=P[i];if(pl.retAt&&T>=pl.retAt&&!(pl.sw&&!pl.sw.do
  if(B.live&&inc(i)&&pn){if(!pn.started&&B.t>=pn.t0){pn.started=true;if(pn.tgt){const C=toL(pl,pl.x,pl.z);pl.tgt=pn.tgt;pl.lgDone=false;pl.accK=pl.pro?1.3:1.15;pl.stepGT=T+0.3;pl.accT=0.3;spend(pl,STC.dash0+STC.dashD*Math.hypot(pn.tgt[0]-C[0],pn.tgt[1]-C[1]));}}
   if(pn.jump&&!window.__NOJ&&!pn.jumped&&B.t>=pn.tc-JDUR*(JC+(1-JC)*0.5)*BS){pn.jumped=true;doJump(pl);}
   if(pn.p&&!pn.used&&B.t>=pn.tc-0.26*BS){const d=Math.hypot(pn.p.x-pl.x,pn.p.z-pl.z);if(B.t>pn.tc-0.02*BS)pn.used=true;if(d<=REACH+(pn.rv?0.45:0.25)||window.SCR){pn.used=true;const ss=window.SCR&&window.scrShot?scrShot():null;if(ss&&ss.by===i){const GT={smash:'up',halfsmash:'up',kill:'up',drive:'up',push:'up',clear:'clear',lift:'clear',highlift:'clear',drop:'down',sdrop:'hdown',cut:'side',net:'down',spinnet:'hdown',stop:'tap',block:'tap',cblock:'hdown'};beginSwing(i,GT[ss.t]||'up',ss.x||0,0.6,pn.p,T+bw(pn.tc),'PERFECT',ss.t,100);}
-   else{if(pn.ace&&!window.SCR){const c=aceChoose(i,pn.p,bw(pn.tc),!!pn.jumped);if(c){pn.g=c.g;pn.ax=c.ax;pn.power=c.power;}}if(window.dgReply&&!window.SCR)pn.g=dgReply(i,pn.g,pn.p);beginSwing(i,pn.g,pn.ax,pn.power,pn.p,T+bw(pn.tc),pn.q,shotType(pn.g,pn.p,i),pn.sc);}}}}}
+   else{if(pn.ace&&!window.SCR){const c=aceChoose(i,pn.p,bw(pn.tc),!!pn.jumped);if(c){pn.g=c.g;pn.ax=c.ax;pn.power=c.power;}}if(window.dgReply&&!window.SCR)pn.g=dgReply(i,pn.g,pn.p);if(window.BOL&&!window.SCR)clReply(i,pn);beginSwing(i,pn.g,pn.ax,pn.power,pn.p,T+bw(pn.tc),pn.q,shotType(pn.g,pn.p,i),pn.sc);}}}}}
 function endPoint(w){if(window.PRAC){window.pracPoint(w);return;}hitFx.visible=true;hitFx.position.set(B.pos.x,0.3,B.pos.z);hitFx.userData.t=0;hitFx.material.color.set(0xffd23f);shake=Math.max(shake,0.1);phase='point';endT=0;B.live=false;bdReset();if(MS){MS.maxR=Math.max(MS.maxR,MS.rally);if(w===0&&B.hitter===0&&(B.js||['smash','halfsmash','kill'].includes(B.type)))MS.smPts++;}pts[w]++;if(DBL){if(w===tm(server))SVP[w].reverse();else server=SVP[w][pts[w]%2===0?0:1];}else server=w;updScore();/* ダブルス：サーブ側が取れば同じ人が逆のコートから、受け側が取れば点の偶奇に合うコートの人がサーブ */landM.visible=false;
  if(window.scrPoint)scrPoint(w);const WN=window.scrWin?scrWin():11;const win=pts[w]>=WN&&(pts[w]-pts[1-w]>=2||pts[w]>=(WN===21?30:15));
  if(win){phase='over';PTO=MSQ;say(w===0?'あなたの勝ち！':'相手の勝ち',1400);const cpu=cpuMatch(),cp=cpu?{w:w===0,q:MSQ}:null;if(cp)window.__cpuPend=cp;resLater(()=>{if(cp){if(window.__cpuPend!==cp)return;/* もう出した（対戦へ切り替わる時に cpuFlush で） */window.__cpuPend=null;cpuRes(()=>showResult(w===0));}else showResult(w===0);},scHold());if(DEMO)setTimeout(()=>{if(phase==='over')startMatch(w);},3000);}
@@ -3421,7 +3431,7 @@ function bdPick(k){const t=tkMine(),cur=t[k];
  for(const x of $('bdList').querySelectorAll('button:not([disabled])'))x.onclick=()=>{const nt=tkMine();nt[k]=x.dataset.id||null;const ex={curve:'slice',slice:'curve'}[nt[k]];PRF.tech=nt;pfSave();$('bdPick').classList.add('hide');bdHome();};}
 $('bdX').onclick=()=>$('bdPick').classList.add('hide');
 /* 試合に持ち込む：自分はホームで選んだビルド、CPUは付けない、オンラインの相手は相手から届いたもの */
-function bdApply(){if(window.rkApply)rkApply();for(const q of P)if(q&&!q.isNet)q.gr=null;P[0].gr=!DEMO&&window.grMine?grMine():null;if(P[0].gr&&window.chTryOn&&chTryOn()){P[0].gr.ch=__chTry;P[0].gr.cs=0;}if(window.DOG&&P[0].gr&&!(NET&&NET.ok)){P[0].gr.ch=5;P[0].gr.cs=0;}P[0].bld=null;P[0].tech=DEMO?[]:tkMine().filter(Boolean);if(!P[1].isNet){P[1].bld=null;P[1].tech=[];}if(NET&&NET.ok)NET.send({t:'bld',titleKey:window.ssTitleKey?.(),jv:NET.multi?undefined:1,b:null,tk:P[0].tech,rk:P[0].rkt|0,rs:P[0].rkSp!=null?P[0].rkSp:null,gr:P[0].gr||null});bdReset();}   // 今はお試しの技だけ。前のソースとトッピングは止めてある
+function bdApply(){if(window.rkApply)rkApply();for(const q of P)if(q&&!q.isNet)q.gr=null;P[0].gr=!DEMO&&window.grMine?grMine():null;if(P[0].gr&&window.chTryOn&&chTryOn()){P[0].gr.ch=__chTry;P[0].gr.cs=0;}if(window.DOG&&P[0].gr&&!(NET&&NET.ok)){P[0].gr.ch=5;P[0].gr.cs=0;}if(window.BOL&&P[0].gr&&!(NET&&NET.ok)){P[0].gr.ch=4;P[0].gr.cs=0;}P[0].bld=null;P[0].tech=DEMO?[]:tkMine().filter(Boolean);if(!P[1].isNet){P[1].bld=null;P[1].tech=[];}if(NET&&NET.ok)NET.send({t:'bld',titleKey:window.ssTitleKey?.(),jv:NET.multi?undefined:1,b:null,tk:P[0].tech,rk:P[0].rkt|0,rs:P[0].rkSp!=null?P[0].rkSp:null,gr:P[0].gr||null});bdReset();}   // 今はお試しの技だけ。前のソースとトッピングは止めてある
 
 
 pfLoad();homeDraw();if(!DEMO&&!DBG){document.body.classList.add('menu');$('start').classList.add('hs');}
@@ -3881,11 +3891,11 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/30pn3';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/30bo5（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
- for(const pl of P)drawRig(pl,raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
+ for(const pl of P)drawRig(pl,raw);if(window.BOL&&window.CHF)CHF.clDraw(raw);if(window.HX)for(const q of window.HX)drawRig(q,raw);   // パーティの仲間（ホームで横に立つ）
  // シャトル
  const shown=drawShuttlePosition(raw);const v=V(B.vel.x,B.vel.y,B.vel.z);if(v.lengthSq()>0.01)shut.quaternion.setFromUnitVectors(UP,v.normalize());
  const shadowPos=B.live?shown:B.pos;shShadow.position.x=shadowPos.x;shShadow.position.z=shadowPos.z;shShadow.material.opacity=0.3*cl(1-shadowPos.y/7,0.25,1);
@@ -3894,7 +3904,7 @@ if(OBS)obsTick();
  trail.forEach((m,i)=>{const h=hist[(i+1)*2-1];if(h&&B.live&&fastB>1){m.visible=true;m.position.set(h.x,h.y,h.z);const pk=B.press||0,nT=Math.max(2,Math.round(trail.length*(1-0.7*pk)));if(i>=nT){m.visible=false;return;}m.material.opacity=0.7*(1-0.65*pk)*(1-i/nT);m.scale.setScalar((1.25-i*0.11)*(1-0.45*pk));}else m.visible=false;});
  // 打つゲージ：落下点の輪に重ねる。近づいていなくても出す（届かない位置にいる間は灰色）
  tRing.visible=false;
- if(B.live&&tm(B.hitter)===1&&(!DBL||B.own===0)&&phase==='rally'&&!P[0].ai&&landM.visible&&!(P[0].sw&&!P[0].sw.done)){const I=intercept(0);if(I){const dt=bw(I.tc),e=dt-IDEAL;if(e>-0.08){
+ if(B.live&&tm(B.hitter)===1&&(!DBL||B.own===0)&&phase==='rally'&&!P[0].ai&&landM.visible&&!(P[0].sw&&!P[0].sw.done)){const I=(window.BOL&&window.CHF&&CHF.clRing())||intercept(0);if(I){const dt=bw(I.tc),e=dt-IDEAL;if(e>-0.08){
    const ok=I.d<=REACH;tRing.visible=true;tRing.position.x=landM.position.x;tRing.position.z=landM.position.z;tRing.scale.setScalar(1+Math.min(Math.max(0,e),1.2)*4);
    tRing.material.color.set(!ok?0x9a9aa8:Math.abs(e)<0.05?0xffffff:0xffd23f);tRing.material.opacity=ok?0.9:0.55;}}}
  for(let k=0;k<3;k++){const m=BOOM[k];if(!m.visible)continue;m.userData.t+=raw;const u=m.userData.t/0.42;if(u>=1){m.visible=false;continue;}if(u<0){m.material.opacity=0;continue;}m.scale.setScalar((0.5+2.6*Math.sqrt(u))*m.userData.big*(1-0.22*k));m.material.opacity=Math.pow(1-u,1.4);}
@@ -3903,7 +3913,7 @@ if(OBS)obsTick();
  // カメラ
  const cx=P[0].x*0.12;if(window.INTRO&&window.introCam&&introCam(camera)){}else if(window.STND&&STND.on&&window.__RP){STND.cam(camera,raw);}else if(EDIT){const q=P[0],a=EDIT.yaw*Math.PI/180,pt=EDIT.pit*Math.PI/180,D=EDIT.dist;const rx=Math.cos(a),rz=-Math.sin(a),off=EDIT.off;const tx=q.x+rx*off,tz=q.z+rz*off;camera.position.set(tx+Math.sin(a)*Math.cos(pt)*D,(EDIT.ly||1)+Math.sin(pt)*D,tz+Math.cos(a)*Math.cos(pt)*D);camera.lookAt(tx,EDIT.ly||1,tz);if(Math.abs(camera.fov-40)>0.01){camera.fov=40;camera.updateProjectionMatrix();}}
  else if(phase==='menu'&&!DEMO&&!EDIT&&!window.__CAMPV){const q=P[0],sw=Math.sin(T*0.35)*0.5;if(Math.abs(q.x)>1e-3||Math.abs(q.z-q.side*3.5)>1e-3||q.jmp||q.dip)homePose();camera.position.set(q.x+0.4+sw,1.4,q.z-2.75);camera.lookAt(q.x,1.12,q.z);if(Math.abs(camera.fov-46)>0.01){camera.fov=46;camera.updateProjectionMatrix();}}
- else if(CAM){const q=P[0];camera.position.set(q.x+(CAM==='f'?-2.2:2.6),1.9,q.z+(CAM==='f'?-3.6:3.4));camera.lookAt(q.x,1.15,q.z-0.2);}else{shake*=Math.pow(0.0006,raw);const qx=(Math.random()-.5)*shake,qy=(Math.random()-.5)*shake;if(LAND){const C0=window.__CAMP||[4.0,6.0,-5.0],C=DBL?[C0[0]+0.6,C0[1]+1.2,C0[2]]:C0;camZ+=(P[0].z-camZ)*Math.min(1,raw*3.5);const lx=P[0].x*(DBL?0.45:0.3);/* ダブルスは少し引いて、横にもよく付いていく */{const tx=lx*0.8+qx,ty=camL*0.7+qy,tz=camZ+C[2]-camL*0.3,px=lx+qx,pz=camZ+C[1]+camL*0.5,ya=(window.__CAMY??CAMY)*Math.PI/180,dx=px-tx,dz=pz-tz;camera.position.set(tx+dx*Math.cos(ya)+dz*Math.sin(ya),C[0]+qy+camL*0.5,tz-dx*Math.sin(ya)+dz*Math.cos(ya));camera.lookAt(tx,ty,tz);}const fv=(window.__CAMF||46)+camL*6-camKick*7;if(Math.abs(camera.fov-fv)>0.01){camera.fov=fv;camera.updateProjectionMatrix();}
+ else if(CAM){const q=P[0];camera.position.set(q.x+(CAM==='f'?-2.2:2.6),1.9,q.z+(CAM==='f'?-3.6:3.4));camera.lookAt(q.x,1.15,q.z-0.2);}else{shake*=Math.pow(0.0006,raw);const qx=(Math.random()-.5)*shake,qy=(Math.random()-.5)*shake;if(LAND){const C0=window.__CAMP||[4.0,6.0,-5.0],C=DBL?[C0[0]+0.6,C0[1]+1.2,C0[2]]:C0;camZ+=((window.BOL&&window.CHF?CHF.clCam(P[0].z):P[0].z)-camZ)*Math.min(1,raw*3.5);const lx=P[0].x*(DBL?0.45:0.3);/* ダブルスは少し引いて、横にもよく付いていく */{const tx=lx*0.8+qx,ty=camL*0.7+qy,tz=camZ+C[2]-camL*0.3,px=lx+qx,pz=camZ+C[1]+camL*0.5,ya=(window.__CAMY??CAMY)*Math.PI/180,dx=px-tx,dz=pz-tz;camera.position.set(tx+dx*Math.cos(ya)+dz*Math.sin(ya),C[0]+qy+camL*0.5,tz-dx*Math.sin(ya)+dz*Math.cos(ya));camera.lookAt(tx,ty,tz);}const fv=(window.__CAMF||46)+camL*6-camKick*7;if(Math.abs(camera.fov-fv)>0.01){camera.fov=fv;camera.updateProjectionMatrix();}
   camera.updateMatrixWorld();if(B.live){const f=sample(B.traj,Math.min(B.traj.land.t,B.t+0.4*BS)),v1=V(B.pos.x,B.pos.y+0.2,B.pos.z).project(camera),v2=V(f.x,f.y+0.2,f.z).project(camera),v={y:Math.max(v1.y,v2.y)};if(v.y>0.62)camL=Math.min(4.5,camL+(v.y-0.62)*raw*55);else if(v.y<0.45)camL=Math.max(0,camL-raw*1.8);}else camL=Math.max(0,camL-raw*3);}else{camera.position.set(cx+qx,10.5+qy,11.5);camera.lookAt(cx*0.8+qx,0+qy,1.5);}}
  renderer.render(scene,camera);}
 if(DBG||DEMO){$('start').classList.add('hide');if(DEMO)startMatch();else{phase='menu';$('score').classList.add('hide');}}
@@ -5722,7 +5732,7 @@ requestAnimationFrame(frame);
    for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;const menu=typeof phase!=='undefined'&&phase==='menu';let id=i===0&&menu?(me?inv().sh.eq|0:0):pl.gr?pl.gr.sh|0:0;if(!SH[id]||!SH[id].pal)id=0;
     if(i===0&&menu&&$('gHi')&&$('gHi').dataset.s!==''+id){const u=sthumb(id);if(u){$('gHi').src=u;$('gHi').dataset.s=''+id;}}if(i===0&&menu&&$('gHr')&&window.rkThumb){const r=rkEqId();if($('gHr').dataset.s!==''+r){$('gHr').src=rkThumb(r);$('gHr').dataset.s=''+r;}}if((R.sau.shId|0)===id&&R.sau.shM===R.sau.M)continue;let nt=chShoe(R.sau.M,id);if(!nt){R.sau.shF=(R.sau.shF|0)+1;if(R.sau.shF<6)continue;nt=R.sau.M&&R.sau.M.tex||SAU.tex;}else R.sau.shF=0;   // 靴の絵が作れない時は少し待って作り直す。だめなら靴はふつうの色のまま（体が黒くならないように）
     R.sau.shM=R.sau.M;const old=R.sau.m.material.map;if(old===nt){R.sau.shId=id;continue;}R.sau.m.material.map=nt;R.sau.m.material.needsUpdate=true;if(old&&old!==SAU.tex&&!(R.sau.M&&old===R.sau.M.tex)&&!(old.userData&&old.userData.keep))old.dispose();R.sau.shId=id;}}catch(e){}},400);
- setInterval(()=>{try{if(typeof P==='undefined'||!window.sauSwap)return;const menu=typeof phase!=='undefined'&&phase==='menu';for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau)continue;const me=i===0&&menu&&!window.DEMO,c=me?(window.DOG?5:chMine()):pl.gr?pl.gr.ch|0:0,cs=window.DEMO&&i===0?0:me?(window.DOG?0:cosMine(c)):pl.gr?pl.gr.cs|0:0;const ce=cs&&COSD[cs];sauSwap(R,ce&&!ce.wip&&ce.ch===CHK[c]?'cos_'+ce.k:CHK[c]||'sausage');}}catch(e){}},300);
+ setInterval(()=>{try{if(typeof P==='undefined'||!window.sauSwap)return;const menu=typeof phase!=='undefined'&&phase==='menu';for(let i=0;i<P.length;i++){const pl=P[i],R=pl&&pl.rig;if(!R||!R.sau)continue;const me=i===0&&menu&&!window.DEMO,c=me?(window.BOL?4:window.DOG?5:chMine()):pl.gr?pl.gr.ch|0:0,cs=window.DEMO&&i===0?0:me?(window.BOL||window.DOG?0:cosMine(c)):pl.gr?pl.gr.cs|0:0;const ce=cs&&COSD[cs];sauSwap(R,ce&&!ce.wip&&ce.ch===CHK[c]?'cos_'+ce.k:CHK[c]||'sausage');}}catch(e){}},300);
  document.head.appendChild(css);
  let tab='st',sel=0,selC=null;
  /* ---------- スキン（被り物の欄）：今のキャラの衣装と被り物をここで選ぶ ---------- */
@@ -9574,11 +9584,14 @@ if(m&&m.t==='ffend'){try{
 /* ===== キャラの能力（チョリソー・フランクフルト・ウインナー・ボロニア） =====
    ビルドの ch（0ソーセージ 1チョリソー 2フランクフルト 3ウインナー 4ボロニア）で決まる。CPU と古いリプレイは 0 なので何も変わらない。
    持ち物と同じく GRF の各所に上乗せする。状態は pl.chS に持ち、点が終わるたびに戻す。 */
+window.BOL=/[?&]bol(=|&|$)/.test(location.search)&&!/(^|\.)sausagesmash\.com$/.test(location.hostname)?1:0;   // 試作のページ（?bol）：自分のキャラを作り直し中のボロニアにする。CPU戦と練習だけ
 window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&|$)/.test(location.search)?1:0;   // 試作のページ（?dog）：自分のキャラをホットドッグにする。CPU戦と練習だけ
 (function(){
  if(!window.GRF){setTimeout(arguments.callee,200);return;}
  const G=window.GRF,O={...G},cid=pl=>pl&&pl.gr?pl.gr.ch|0:0,S=pl=>pl.chS||(pl.chS={heat:0,lv:0,j:0,sl:[]});
  const CHC={chSta:0.028,chRegen:0.8,fUp:14,fDn:18,fLv:[30,60,100],fSpd:[1,1.08,1.16],fBurnSpd:0.9,fBurnSc:1.5,wMag:[0,0.6,1.0,1.4],bMax:2,bRun:0.07,bSpd:0.05,bR:1.0,bPop:8.5,bPick:0.5,bPickT:1.2,bSpike:1.45,bSpikeT:2.2,bThick:1.35,bThickT:1.6,bH:2.2,bTv:2.5,bQd:2.2,bSy:7.6,bSd:2.4,bAgeT:3,bAgeM:1.7,bDbl:2.0,dgL:1,dgG:1.2,dgGn:1.15,dgGd:1.3,dgN:0.4,dgQ:1,dgZ:0.1,dgZn:-0.2,dgW:0.6,dgV:[1.6,1.25],dgP:0.35,dgVw:0.79,dgWn:1.9,dgWz:0.5,dgSl:1.2,dgWs:1.2,dgR:0.8,dgRz:[-0.6,0.7],dgF:0.7,dgS:0.3,dgC:[0,0xff2a1a,0xffc400]};
+ /* ボロニアの試作：boV 円の中で打った強い球の速さ boP 受ける相手の崩れやすさ */
+ Object.assign(CHC,{boV:1.3,boP:0.4});if(window.BOL)CHC.bR=1.45;
  window.CHC=CHC;
  const at=pl=>V(pl.x,1.9,pl.z),cp=(pl,t,c)=>{try{window.POPFEET===false?pop(t,c,at(pl)):popP(pl,t,c,1.9,30);}catch(e){}};
  const SMx=t=>['smash','halfsmash','kill','drive','push','clear','long','highlift'].includes(t),LTx=t=>['drop','sdrop','cut','net','spinnet','stop','block','cblock'].includes(t);
@@ -9603,14 +9616,68 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
  window.chHome=pl=>{const s=pl&&pl.chS;if(!s)return;s.heat=s.lv=s.j=s.burnt=s.cut=s.spk=s.thk=0;s.sl=[];slOff(pl);};   // ホームに戻った時：焼き加減・肉汁・置いた輪切りを消す
  G.tick=function(pl){O.tick(pl);const s=S(pl);if(cid(pl)===5||pl.dgM){dgRing(pl);dgDrops(pl);}if(!B.live&&phase!=='rally'){s.dm=1;if(s.heat||s.j||s.sl.length||s.burnt||s.cut){s.heat=0;s.j=0;s.burnt=0;s.lv=0;s.cut=0;s.spk=0;s.thk=0;slOff(pl);s.sl=[];}}
   /* ボロニア：輪切りは拾えない。コートに置けるのは同時に bMax 枚まで、跳ね上げに使った分はまた置ける */
-  else if(cid(pl)===4&&s.sl.length&&mineB(pl)){bAir(pl);}};
+  else if(cid(pl)===4&&!window.BOL&&s.sl.length&&mineB(pl)){bAir(pl);}if(window.BOL&&cid(pl)===4)clTick(pl);};
+ /* ===== ボロニアの試作「仕掛け」（?bol） =====
+    左のダブルタップで、今いる場所に輪切りを置く（2か所まで。3枚目は一番古い1枚を置き直す）。ふだんは床にあるだけで、打つ瞬間に分身が飛び出して打ち、消える。
+    ・置いた深さで役目が変わる：前＝ネット前の浮いた球を叩き込む／中＝腰から胸の高さの球を低く速く返す／奥＝上がった球をスマッシュ。役目の外の高さの球は打てない
+    ・自分も届く球は自分が打つ。球を打つのはどちらか1人で、1回だけ。向きは、自分がはじいた向き
+     ・仕掛け：分身が返すと、残っている輪切りが金色になる。金色の円の中で自分が強い球を打つと、速く重い決め球になる（使うと消える）。置いただけでは強くならない＝2枚を先に置いて、1枚に来させるのが仕掛け
+    弱い所：本体は足が少し遅く、強い球が軽く、跳べない。置く間は足が止まり、スタミナも使う。1回使うと消え、次に置けるのは自分が1回打ってから。相手のゾーン中のジャンプスマッシュが近くに落ちると壊れる */
+ Object.assign(CHC,{clR:1.45,clRun:1,clPow:1,clSc:62,clOp:0,clStop:0.16,clN:2,clZ:[2.5,4.5],
+  clRole:[{n:'FRONT',c:0xff6a5a,y:[0.5,2.3],r:1.7,t:'net',g:'down'},{n:'MIDDLE',c:0xff9fd0,y:[0.55,1.85],r:1.4,t:'drive',g:'up'},{n:'BACK',c:0x5ab8ff,y:[1.6,2.7],r:1.5,t:'drop',g:'down'}]});
+ let CQ=null;const clAs=(i,f)=>{const pl=P[i],Q=CQ;for(const k of['gr','chS','tech','bld','sta','zn','rkt','rkSp','lv'])Q[k]=pl[k];P[i]=Q;try{return f(Q);}finally{P[i]=pl;pl.sta=Q.sta;pl.zn=Q.zn;}};
+ const clOk=pl=>pl===P[0]&&!DBL&&!(NET&&NET.ok),clRoleAt=z=>{const a=Math.abs(z);return a<CHC.clZ[0]?0:a<CHC.clZ[1]?1:2;};
+ const boInc=pl=>B.live&&!B.svc&&B.hitter>=0&&(B.hitter&1)!==(P.indexOf(pl)&1);
+ const boIn=(pl,q)=>!q.br&&Math.hypot(q.x-pl.x,q.z-pl.z)<=CHC.clRole[q.k].r;
+ /* 足元の小さな輪切り：ピンク＝今置ける、灰色＝自分で1球打つまで置けない（自分だけに見える） */
+ let boG=null;function boFoot(){const pl=P[0],on=!!pl&&cid(pl)===4&&phase==='rally'&&clOk(pl);if(!boG){if(!on||!SLG)return;boG=new THREE.Mesh(SLG,new THREE.MeshBasicMaterial({color:0xe98a9a}));const o=new THREE.Mesh(SLG,SLO);o.scale.set(1.16,1.5,1.16);boG.add(o);boG.scale.set(0.5,0.6,0.5);scene.add(boG);}
+  boG.visible=on;if(!on)return;boG.position.set(pl.x+pl.side*0.62,0.04,pl.z);boG.material.color.setHex(S(pl).can?0xff8fa6:0x7d7a86);}
+ function clPut(pl){const s=S(pl);if(phase!=='rally'||!clOk(pl)||pl.sw&&!pl.sw.done&&pl.sw.hit)return;if(!s.can)return;
+  const k=clRoleAt(pl.z),near=s.sl.findIndex(q=>Math.hypot(q.x-pl.x,q.z-pl.z)<1);if(near>=0)s.sl.splice(near,1);else if(s.sl.length>=CHC.clN)s.sl.splice(Math.max(0,s.sl.findIndex(q=>!q.au)),1);
+  s.sl.push({x:pl.x,z:pl.z,t:T,k});slOn(pl);s.pop=T;pl.lock=Math.max(pl.lock,CHC.clStop);try{sfx('h0',0.45,0.8);spend(pl,STC.jump);}catch(e){}}
+ const selfCan=i=>{const I=intercept(i);return!!I&&I.d<=REACH+(RCV.includes(B.type)?0.35:0);};
+ /* この輪切りの分身が打てる点（役目の高さで、届く所）。t0＝今の球の時刻 */
+ const clAt=(q,sd,pts,t0)=>{const y=CHC.clRole[q.k].y;let t1=-1;for(const p of pts){if(p.z*sd<NETMIN)continue;if(t1<0)t1=p.t+(q.k?0.08:0.01)*BS;if(p.t<t0-0.02||p.t<t1)continue;if(p.y<y[0]||p.y>y[1])continue;const d=Math.hypot(p.x-q.x,p.z-q.z);if(d<=CHC.clRole[q.k].r)return{d,p,tc:p.t,q};}return null;};
+ const clI=i=>{const pl=P[i],s=S(pl);if(!B.live||!inc(i)||B.svc)return null;let b=null;for(const q of s.sl){if(q.br||q.au)continue;const I=clAt(q,pl.side,B.traj.pts,B.t);if(I&&(!b||I.tc<b.tc))b=I;}return b;};
+ const clBusy=()=>!!(CQ&&CQ.sw&&CQ.sw.hit&&!CQ.sw.done);
+ function clSwing(i,I,ax,power,sc,q){const pl=P[i],s=S(pl),R=CHC.clRole[I.q.k];if(!CQ){CQ=mkPlayer(pl.side,0xffb3c1,0xe98a9a,0xffffff);CQ.isCl=1;CQ.ai=false;CQ.tech=[];}
+  const Q=CQ,dx=I.p.x-I.q.x,dz=I.p.z-I.q.z,d=Math.hypot(dx,dz),k=d>0.7?(d-0.7)/d:0;Q.side=pl.side;resetPl(Q);Q.bx0=pl.bx0;Q.bz0=pl.bz0;Q.bx=pl.bx;Q.bz=pl.bz;Q.x=I.q.x+dx*k;Q.z=I.q.z+dz*k;{const L=toL(Q,Q.x,Q.z);Q.lx=L[0];Q.lz=L[1];}for(const f of Q.ft)f.p=[f.p[0]+Q.lx,f.p[1]+Q.lz];   // 輪切りから飛び出して、球の近くまで出る
+  const dt=bw(I.tc),y=I.p.y,type=R.t==='kill'&&y<1.3?'push':R.t;
+  clAs(i,()=>{beginSwing(i,R.g,ax,power,I.p,T+Math.max(0.02,dt),q,type,sc);Q.sw.late=false;Q.sw.type=type;});s.cl={t:T,end:0,q:I.q};s.sl=s.sl.filter(q=>q!==I.q);s.can=0;slOn(pl);if(!s.sl.length)slOff(pl);}
+ function clHit(i,g,ax,power,buf){const pl=P[i];if(i!==0||pl.isCl||cid(pl)!==4||buf||pl.jmp||clBusy())return clBusy()&&!pl.isCl&&i===0;if(selfCan(i))return false;const I=clI(i);if(!I)return false;const rv=RCV.includes(B.type),dt=bw(I.tc);
+  if(!(dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)))return false;const e=dt-IDEAL,sc=Math.min(CHC.clSc,tScore(e,rv?(B.type==='push'?BALT.pR:0.4):1));clSwing(i,I,ax,power,sc,scCat(sc,e<0));return true;}   // 分身の球は甘め（決めるのは自分）
+ function clRing(){const pl=P[0];return cid(pl)===4&&!pl.jmp&&!clBusy()&&!selfCan(0)?clI(0):null;}
+ function clSpd(pl,type,js){const s=S(pl);if(pl.isCl){s.bHit=T;s.bOp=CHC.clOp;s.bBoom=type==='smash';return 1;}s.can=1;if(!['smash','halfsmash','kill','drive','push'].includes(type))return 1;
+  /* 輪切りの円の中で、自分で強い球を打つ：速く重くなる。その輪切りは使い切る（分身は出ない） */
+  const k=s.sl.findIndex(q=>q.au&&boIn(pl,q));if(k<0)return CHC.clPow;s.sl.splice(k,1);slOn(pl);if(!s.sl.length)slOff(pl);s.boT=T;shake=Math.max(shake,0.4);return CHC.boV;}
+ function clTick(pl){const s=S(pl),i=P.indexOf(pl);if(i!==0||pl.isCl)return;const Q=CQ;
+  if(phase!=='rally'){if(phase==='serve'){s.cl=null;s.can=0;s.ft=null;if(Q)Q.sw=null;}return;}if(s.ft==null){s.can=1;s.ft=1;}for(const q of s.sl){if(boInc(pl)&&q.t<B.fireT)q.rd=1;q.gl=q.au?1:0;}boFoot();
+  if(s.cl&&Q&&Q.sw&&!Q.sw.done&&T>=Q.sw.tc){clAs(i,()=>swingStep(i));s.cl.end=T+0.34;/* 仕掛けが決まった：分身が返すと、残りの輪切りが金色になる。その円の中で自分が強い球を打つと決め球 */{const G=s.sl.filter(q=>!q.br&&!q.au);for(const q of G)q.au=T;if(G.length){s.pop=T;try{sfx('h0',0.5,1.25);}catch(e){}window.__cS&&(__cS.au=(__cS.au||0)+1);}}window.__cS&&(__cS.hit++,__cS.r[s.cl.q.k]++);}
+  if(s.cl&&s.cl.end&&T>s.cl.end)s.cl=null;
+  /* 壊れる：相手のゾーン中のジャンプスマッシュが近くに落ちる時 */
+  if(B.live&&inc(i)&&B.zb&&B.js&&s.bz!==B.fireT){s.bz=B.fireT;const L=B.traj.land;for(const q of s.sl)if(Math.hypot(q.x-L.x,q.z-L.z)<CHC.clR)q.br=T+0.18;}
+  if(s.sl.some(q=>q.br&&T>q.br)){s.sl=s.sl.filter(q=>!(q.br&&T>q.br));slOn(pl);if(!s.sl.length)slOff(pl);cp(pl,'BROKEN','#ff8a7a');try{sfx('h4',0.5,0.7);}catch(e){}window.__cS&&__cS.br++;}
+  if(pl.chM&&s.sl.length){const I=!clBusy()&&clI(i),a=Math.max(0,1-(T-(s.pop??-9))/0.25);for(const m of pl.chM){const q=m.__q;if(!q)continue;const h=I&&I.q===q,c=q.au?0xffc83a:CHC.clRole[q.k].c;if(m.__fl||m.__rg){m.scale.setScalar(CHC.clRole[q.k].r/CHC.bR);m.material.color.setHex(h?0xffffff:c);m.material.opacity=m.__fl?(h?0.4:q.au?0.34:0.16):(h||q.au?1:0.8);}else if(q===s.sl[s.sl.length-1])m.position.y=0.06+0.5*a;}}
+  /* CPU が使う時（試し用）：打った場所に置き、空いた方を守り、自分が届かない球は分身で返す */
+  if(pl.ai&&!window.__noCl){const g=s.sl.find(q=>q.au&&!q.br);if(g&&B.live&&!inc(i)&&T-B.fireT>0.12&&!(pl.sw&&!pl.sw.done))pl.tgt={x:g.x,z:g.z};   /* CPU：金色の円へ戻って待つ */
+   if(s.can&&B.live&&!inc(i)&&s.aT!==B.fireT&&T-B.fireT>0.05){s.aT=B.fireT;const k=clRoleAt(pl.z);if(!s.sl.some(q=>q.k===k&&Math.hypot(q.x-pl.x,q.z-pl.z)<1.3)){clPut(pl);window.__cS&&__cS.put++;}}
+   if(!inc(i)&&s.sl.length&&B.live&&T-B.fireT>0.35&&!(pl.sw&&!pl.sw.done)){let x=0,z=0;for(const q of s.sl){const L=toL(pl,q.x,q.z);x+=L[0];z+=L[1];}pl.tgt=[-x/s.sl.length*0.45,cl(-z/s.sl.length*0.5,-1.4,1)];}
+   if(B.live&&inc(i)&&!clBusy()&&!(pl.sw&&!pl.sw.done)&&s.aH!==B.fireT){const I=clI(i);if(I&&!selfCan(i)){pl.plan={tgt:null,t0:1e9,tc:1e9};pl.tgt=null;if(bw(I.tc)<=IDEAL+0.03){s.aH=B.fireT;const o=foes(i)[0],sc=CHC.clSc-Math.random()*12;clSwing(i,I,(o.x>0?-1:1)*0.75,0.6,sc,scCat(sc,false));}}}}}
+ /* CPU の相手：余裕がある時は、分身が打てる球を避ける */
+ const clNear=(f,tr)=>S(f).sl.some(q=>!q.br&&!q.au&&clAt(q,f.side,tr.pts,0));
+ window.clReply=(i,pn)=>{try{if(DBL||pn.rv||!pn.p)return;const f=foes(i)[0],pl=P[i];if(!f||cid(f)!==4||!S(f).sl.length)return;const calm=Math.hypot(pl.lvx||0,pl.lvz||0)<4;if(Math.random()>(calm?0.8:0.1))return;
+   const bad=(g,ax)=>{const r=aShot(i,pn.p,shotType(g,pn.p,i),ax,pn.power??0.5,false);return !r||!aOK(r)||clNear(f,r);};if(!bad(pn.g,pn.ax))return;window.__cS&&__cS.dodge++;const C=[[pn.g,-pn.ax]];for(const g of['clear','down','hdown','up','side'])for(const a of[pn.ax,-pn.ax,0])C.push([g,a]);for(const[g,a]of C)if(!bad(g,a)){pn.g=g;pn.ax=a;return;}}catch(e){}};
+ function clDraw(raw){const Q=CQ;if(!Q)return;const pl=P[0],c=pl&&S(pl).cl,on=!!c&&phase!=='menu'&&phase!=='serve'&&cid(pl)===4,R=Q.rig;
+  if(!on){if(!Q.off){Q.off=1;Q.x=Q.bx=400;Q.lx=0;drawRig(Q,0.016);}return;}Q.off=0;sauSwap(R,'bologna');drawRig(Q,raw);
+  const up=Math.min(1,(T-c.t)/0.1),dn=c.end?Math.max(0,(c.end-T)/0.2):1,k=Math.min(up,dn,1),y=-1.7*(1-k)*(1-k);if(R.sau&&R.sau.m){R.sau.m.position.y=R.sau.o.position.y=y;R.sau.m.material.color.setRGB(1.35,1.05,1.2);}if(R.rhead)R.rhead.position.y+=y;}   // 床から飛び出し、打ったら沈む
+
  /* チョリソー：当たるたびに相手のスタミナを削る（受けた側で動く） */
  G.press=function(pl,p){p=O.press(pl,p);if(B.live&&B.hitter>=0&&P[B.hitter]&&(B.hitter&1)!==(P.indexOf(pl)&1)&&cid(P[B.hitter])===1&&typeof spend==='function')spend(pl,CHC.chSta);return p;};
  /* チョリソー：PERFECTを1回決めたあとは、PERFECT以外でもゾーンへの数が消えない */
  G.znMiss=function(pl,z0){const r=O.znMiss(pl,z0);return cid(pl)===1&&z0>0&&z0<TEC.flow.zn?z0:r;};
  G.mul=function(pl,k){let m=O.mul(pl,k);const c=cid(pl);
   if(c===1&&k==='regen')m*=CHC.chRegen;
-  if(c===4&&(k==='acc'||k==='side'||k==='fb'))m*=1+CHC.bRun*(S(pl).cut||0);
+  if(c===4&&window.BOL){if(k==='side'||k==='fb')m*=CHC.clRun;}else if(c===4&&(k==='acc'||k==='side'||k==='fb'))m*=1+CHC.bRun*(S(pl).cut||0);
   return m;};
  /* フランクフルト：強い球で焼け、軽い球で冷める。ボロニア：切るほど球が軽い */
  G.spd=function(pl,type,js){let m=O.spd(pl,type,js);const c=cid(pl);
@@ -9618,13 +9685,15 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
    if(s.heat>CHC.fLv[2])s.burnt=1;else if(s.burnt&&s.heat<=85)s.burnt=0;const l1=fLv(s);if(l1!==l0)cp(pl,FL[l1],FC[l1]);s.lv=l1;
    m*=s.burnt?CHC.fBurnSpd:CHC.fSpd[Math.min(2,l1)];
    if(l1===2&&!s.burnt&&(js||SMx(type)))wdHit(pl);}
-  if(c===4){const s=S(pl);m*=1-CHC.bSpd*(s.cut||0);
+  if(c===4&&window.BOL)m*=clSpd(pl,type,js);
+  else if(c===4){const s=S(pl);m*=1-CHC.bSpd*(s.cut||0);
    /* 見せ場：輪切りが跳ね上げた球を叩く（ミートスパイク）／拾い直した直後に叩く（厚切りスマッシュ） */
    if(type==='smash'||type==='halfsmash'){if(s.spk>T){const mm=s.spkM||CHC.bSpike;m*=mm;s.spk=0;s.thk=0;bigHit(pl,s.dbl?'DOUBLE STACK!!':mm>=CHC.bAgeM-0.01?'WELL DONE SPIKE!!':'MEAT SPIKE!!');s.dbl=false;}else if(s.thk>T){m*=CHC.bThick;s.thk=0;bigHit(pl,'THICK CUT!');}}}
   return m;};
  G.sc=function(pl,sc){sc=O.sc(pl,sc);if(sc!=null&&cid(pl)===2&&S(pl).burnt)sc=Math.max(0,100-(100-sc)*CHC.fBurnSc);return sc;};
 
  window.CHF={
+  clHit,clRing,clDraw,clAt,clNear,clCam:z=>{const s=S(P[0]);let m=s.cl&&CQ&&!CQ.off?CQ.z-0.7:-9;for(const q of s.sl)m=Math.max(m,q.z-0.9);return Math.max(z,m);},   // 輪切りが後ろにある間は、画面に入るまでカメラを引く
   // 新版では跳ね上げも hit・pt と同じ順番で記録し、別の打球への適用を防ぐ。
   onPop(m){
    if(!NET||NET.multi||phase!=='rally'||!m.p||!m.v)return;
@@ -9648,14 +9717,14 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
    if(!s.j||['stop','long','short'].includes(type))return 0;
    const mg=CHC.wMag[s.j];s.j=0;const f=foes(P.indexOf(pl)).filter(Boolean)[0],d=Math.sign((r&&r.land?r.land.x:0)-(f?f.x:0))||1;cp(pl,'CURVE','#ffd27a');return d*mg;},
   /* ボロニア：ジャンプの代わりに輪切りを置く */
-  jump(pl,fs,dir){if(cid(pl)!==4)return false;if(phase!=='rally')return true;if(NET&&NET.ok&&!NET.multi&&pl!==P[0])return true;   // オンラインのシングルス：相手の輪切りは、相手から届く位置の一覧（bsl）で置く（二重に置かない）
+  jump(pl,fs,dir){if(cid(pl)!==4)return false;if(phase!=='rally')return true;if(window.BOL){clPut(pl);return true;}if(NET&&NET.ok&&!NET.multi&&pl!==P[0])return true;   // オンラインのシングルス：相手の輪切りは、相手から届く位置の一覧（bsl）で置く（二重に置かない）
    const s=S(pl);if(s.sl.length>=CHC.bMax)return true;
    s.sl.push({x:pl.x,z:pl.z,t:T});s.cut=s.sl.length;slOn(pl);cp(pl,'SLICE '+s.cut,'#ffb3c1');slSend(pl);
    if(NET&&NET.ok&&(pl===P[0]||(NET.multi&&NET.host&&pl.ai)))NET.send({t:'j',q:NET.host?P.indexOf(pl):NET.seat,sd:fs||0,d:dir||null});
    try{spend(pl,STC.jump);}catch(e){}return true;},
   /* ボロニア：球が輪切りの近くに落ちる時、輪切りが1回だけ真上に跳ね上げる（返しはしない。自分で走って打つ）。ジャンプスマッシュも跳ね上げる */
-  canSave(L,r){try{const pl=P[r];if(!pl||cid(pl)!==4)return false;const s=S(pl);return !!(s&&s.sl&&s.sl.some(q=>Math.hypot(q.x-L.x,q.z-L.z)<CHC.bR));}catch(e){return true;}},   // 輪切りで跳ね上がるかもしれない球か（消費しない。通信がとぎれた時の「決まっていた球」の判定で使う）
-  save(L){if(!B.live||B.svc||B.hitter<0)return false;const h=P[B.hitter];if(!h||L.z*h.side>0||Math.abs(L.x)>HW+0.02||Math.abs(L.z)>HL+0.02)return false;
+  canSave(L,r){if(window.BOL)return false;try{const pl=P[r];if(!pl||cid(pl)!==4)return false;const s=S(pl);return !!(s&&s.sl&&s.sl.some(q=>Math.hypot(q.x-L.x,q.z-L.z)<CHC.bR));}catch(e){return true;}},   // 輪切りで跳ね上がるかもしれない球か（消費しない。通信がとぎれた時の「決まっていた球」の判定で使う）
+  save(L){if(window.BOL||!B.live||B.svc||B.hitter<0)return false;const h=P[B.hitter];if(!h||L.z*h.side>0||Math.abs(L.x)>HW+0.02||Math.abs(L.z)>HL+0.02)return false;
    for(let i=0;i<P.length;i++){const pl=P[i];if(!pl||cid(pl)!==4||(i&1)===(B.hitter&1))continue;if(NET&&NET.ok&&pl!==P[0])continue;const s=S(pl);
     const again=B.bpTr&&B.traj===B.bpTr;let bi=-1,bd=CHC.bR;s.sl.forEach((q,k)=>{if(again&&T-(q.t||T)<CHC.bAgeT)return;const d=Math.hypot(q.x-L.x,q.z-L.z);if(d<bd){bd=d;bi=k;}});if(bi<0)continue;
     const t0=s.sl[bi].t;s.sl.splice(bi,1);s.cut=s.sl.length;slOn(pl);slSend(pl);
@@ -9715,15 +9784,15 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
   if(R()>CHC.dgF)return g;
   if(R()<CHC.dgS)return s.dm?(up?'up':'clear'):(R()<0.6?'down':'clear');return s.dm?'down':K();};
  /* 見た目：輪切り（床に立てた薄い円盤）とフランクフルトの焼け色 */
- let SLG=null,SLM=null,SLO=null,SLR=null,SLRM=null,SLRIM=null,SLRIMM=null,SLDOT=null,SLDOTM=null;const SLDP=[[0.1,0.05],[-0.12,0.1],[-0.04,-0.14],[0.15,-0.11],[-0.17,-0.05],[0.02,0.17]];
+ let SLG=null,SLFL=null,SLM=null,SLO=null,SLR=null,SLRM=null,SLRIM=null,SLRIMM=null,SLDOT=null,SLDOTM=null;const SLDP=[[0.1,0.05],[-0.12,0.1],[-0.04,-0.14],[0.15,-0.11],[-0.17,-0.05],[0.02,0.17]];
  function slOff(pl){if(pl.chM){for(const m of pl.chM)scene.remove(m);pl.chM=null;}}
  /* 輪切りのまわりの円ゲージ：置いてから bAgeT 秒で満タン（2段階目）。満タンで金色になり、輪切りに焼き色がつく */
  const SLGN=36,SLGC=[];function slGeo(k){if(!SLGC[k]){const len=Math.max(0.001,k/SLGN*Math.PI*2),g=new THREE.RingGeometry(0.4,0.5,48,1,Math.PI/2-len,len);g.rotateX(-Math.PI/2);SLGC[k]=g;}return SLGC[k];}
- function slGauge(pl){const s=pl&&pl.chS;if(!s||!s.sl)return;for(const q of s.sl){if(!q.g)continue;const a=Math.max(0,Math.min(1,(T-(q.t||T))/CHC.bAgeT)),k=Math.round(a*SLGN);if(k===q.gs)continue;q.gs=k;q.g.geometry=slGeo(k);const full=k>=SLGN;q.g.material.color.setHex(full?0xffc83a:0xffffff);if(q.m)q.m.material.color.setHex(full?0xb8623a:0xe98a9a);}}
+ function slGauge(pl){const s=pl&&pl.chS;if(!s||!s.sl)return;for(const q of s.sl){if(!q.g)continue;const a=window.BOL?(q.gl?1:0):Math.max(0,Math.min(1,(T-(q.t||T))/CHC.bAgeT)),k=Math.round(a*SLGN);if(k===q.gs)continue;q.gs=k;q.g.geometry=slGeo(k);const full=k>=SLGN;q.g.material.color.setHex(full?0xffc83a:0xffffff);if(q.m)q.m.material.color.setHex(full?0xb8623a:0xe98a9a);}}
  function slOn(pl){slOff(pl);if(typeof THREE==='undefined')return;if(!SLG){SLG=new THREE.CylinderGeometry(0.3,0.3,0.07,32);SLM=new THREE.MeshBasicMaterial({color:0xe98a9a});SLRIM=new THREE.CylinderGeometry(0.308,0.308,0.058,32,1,true);SLRIMM=new THREE.MeshBasicMaterial({color:0xb23a55});SLDOT=new THREE.CircleGeometry(0.032,10);SLDOT.rotateX(-Math.PI/2);SLDOTM=new THREE.MeshBasicMaterial({color:0xf8cdd5});SLO=new THREE.MeshBasicMaterial({color:0x170a2e,side:THREE.BackSide});}
-  if(!SLR){SLR=new THREE.RingGeometry(CHC.bR-0.05,CHC.bR,56);SLR.rotateX(-Math.PI/2);SLRM=new THREE.MeshBasicMaterial({color:0xffb3c1,transparent:true,opacity:0.45,depthWrite:false,side:THREE.DoubleSide});}
+  if(!SLR){SLR=new THREE.RingGeometry(CHC.bR-(window.BOL?0.11:0.05),CHC.bR,56);SLR.rotateX(-Math.PI/2);SLRM=new THREE.MeshBasicMaterial({color:0xffb3c1,transparent:true,opacity:0.45,depthWrite:false,side:THREE.DoubleSide});}
   pl.chM=[];for(const q of S(pl).sl){const m=new THREE.Mesh(SLG,SLM.clone()),o=new THREE.Mesh(SLG,SLO);q.m=m;o.scale.set(1.09,1.5,1.09);m.add(o);m.add(new THREE.Mesh(SLRIM,SLRIMM));for(const d of SLDP){const dm=new THREE.Mesh(SLDOT,SLDOTM);dm.position.set(d[0],0.037,d[1]);m.add(dm);}m.position.set(q.x,0.06,q.z);scene.add(m);pl.chM.push(m);
-   const r=new THREE.Mesh(SLR,SLRM);r.position.set(q.x,0.022,q.z);scene.add(r);pl.chM.push(r);
+   m.__q=q;const r=new THREE.Mesh(SLR,window.BOL?SLRM.clone():SLRM);r.__rg=1;r.__q=q;if(window.BOL){const d=new THREE.Mesh(SLFL||(SLFL=new THREE.CircleGeometry(CHC.bR,48).rotateX(-Math.PI/2)),SLRM.clone());d.__fl=1;d.__q=q;d.position.set(q.x,0.02,q.z);scene.add(d);pl.chM.push(d);}r.position.set(q.x,0.022,q.z);scene.add(r);pl.chM.push(r);
    const g=new THREE.Mesh(slGeo(0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,depthWrite:false,side:THREE.DoubleSide}));g.position.set(q.x,0.03,q.z);scene.add(g);pl.chM.push(g);q.g=g;q.gs=-1;}slGauge(pl);}   // 輪切りと、届く範囲の輪（自分にも相手にも同じに見える）
  const COL=[[1,1,1],[0.92,0.86,0.8],[0.78,0.66,0.55],[0.42,0.34,0.3]];
  setInterval(()=>{try{if(typeof P==='undefined')return;for(const pl of P){slGauge(pl);const R=pl&&pl.rig;if(!R||!R.sau||!R.sau.m)continue;const c=cid(pl)===2&&B.live?COL[fLv(S(pl))]:COL[0],mc=R.sau.m.material.color;if(mc.r!==c[0]||mc.g!==c[1])mc.setRGB(c[0],c[1],c[2]);}}catch(e){}},120);
