@@ -7,7 +7,7 @@ let F=null,shown=false,mode=0,mine=[],R=null,watchOn=null;
 const Q=[],raf=window.requestAnimationFrame.bind(window);let hold=false;window.requestAnimationFrame=cb=>hold?(Q.push(cb),0):raf(cb);
 const vis=on=>{shown=on;if(F)F.style.display=on?'block':'none';hold=on;if(on)F.focus();else for(const c of Q.splice(0))raf(c);pill();};
 const T=()=>F&&F.contentWindow.TN;
-const chOf=()=>{try{const k=PRF.ch&&PRF.ch.eq;return['sausage','chorizo','frank','wiener','bologna'].includes(k)?k:'sausage';}catch(e){return'sausage';}};
+const chOf=()=>{try{const k=PRF.ch&&PRF.ch.eq;return['sausage','chorizo','frank','wiener','bologna','hotdog'].includes(k)?k:'sausage';}catch(e){return'sausage';}};
 // ---- 結果の報告：届くまで送り直す。閉じても次に開いた時に続きを送る ----
 const PK='ss-tnres',getP=()=>{try{const v=JSON.parse(localStorage.getItem(PK)||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}},setP=v=>{try{v.length?localStorage.setItem(PK,JSON.stringify(v.slice(-20))):localStorage.removeItem(PK);}catch(e){}};
 const same=(a,b)=>a.id===b.id&&a.gi===b.gi;

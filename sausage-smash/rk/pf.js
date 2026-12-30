@@ -2,7 +2,7 @@
 window.PF=(()=>{
 const o=(n,t,x='')=>`<span class="uo${n}" style="${x}">${t}</span>`,num=n=>n.toLocaleString();
 const REC=['ジャンスマ','勝ち','PERFECT','最長の連勝','カウンター','最長のラリー','壊したラケット','大会の優勝'];
-const CHN={sausage:'ソーセージ',chorizo:'チョリソー',frank:'フランクフルト',wiener:'ウインナー',bologna:'ボロニア'};
+const CHN={sausage:'ソーセージ',chorizo:'チョリソー',frank:'フランクフルト',wiener:'ウインナー',bologna:'ボロニア',hotdog:'ホットドッグ'};
 let tab=0,peer=0,show=[null,null,null],who=null,my=null;   // 飾っている称号（3枚まで）。who＝見ているほかの人（なければ自分）
 const at=k=>k?TTL.at(k):-1,big=(ch,cs)=>cs?`../ui/cos_${cs}.webp`:`../ui/ch_${CHN[ch]?ch:'sausage'}.webp`,E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const spot=r=>r.pos&&r.pos<=1000?`全国 ${r.pos}位`:r.lv?`${r.lv}部${r.no?` ${r.no}組`:''}`:'まだ部がありません';
