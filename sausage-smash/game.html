@@ -3638,6 +3638,9 @@ function acParm(m,p,v){const sg=m.sg==null?1:+m.sg,st=+m.st||0,ct=+m.ct||0,cx=+m
  if(cx){const g=SIMG,c0=SIMCX,s0=SIMSTOP,u0=SIMCUT;let r;try{SIMG=sg;SIMCX=cx;SIMSTOP=st;SIMCUT=ct;r=sim(p,v);}finally{SIMG=g;SIMCX=c0;SIMSTOP=s0;SIMCUT=u0;}
   const t=r.land?r.land.t:0;if(Math.abs(cx)*t*t>8*TEC.curve.bulge*2+1)return false;}
  return true;}
+/* 2026-12-31：届いた打球の「ジャンプスマッシュ」の印（js）と「ゾーンの数」（zn）を、そのまま使っていた。この2つがそろうと、PERFECT 以外で受けた側のラケットに傷が入る（2回で予備、予備も壊れたら負け）。改造した端末なら、ロブにも js を付け、zn を大きくして、ラケットを壊せた。js はスマッシュの時だけ。zn は、その人の前の数から1打で1つしか増えない（PERFECT の時だけ。PERFECT 以外ではゾーンの手前まで（砂・チョリソーで残る分）、カウンター（jr）の時はゾーンの数まで）。合わない分は数えて（ACRJ.js・ACRJ.zn）、球はそのまま通し、傷だけ付けない（ZBFIX=false＝前のまま） */
+function acJs(m){if(!m.js)return m.js;if(window.ZBFIX===false||m.type==='smash')return m.js;ACRJ.js=(ACRJ.js|0)+1;return 0;}
+function acZn(o,m){const z=m.zn|0;if(window.ZBFIX===false||!o)return z;if(m.type==='long'||m.type==='short')return Math.min(z,o.zn|0);const mx=Math.max(m.q==='PERFECT'?(o.zn|0)+1:Math.min(o.zn|0,TEC.flow.zn-1),m.jr?TEC.flow.zn:0);if(z<=mx)return z;ACRJ.zn=(ACRJ.zn|0)+1;return mx;}
 function acHit(p,v,py,m){if(window.ACFIX===false||window.ACHT===false)return true;
  if(m&&!acParm(m,p,v))return false;
  const yh=Math.max(p.y,py??p.y),yl=Math.min(p.y,py??p.y);if(yh>AC_YMAX)return false;
@@ -3734,7 +3737,7 @@ function onNet(m){if(!m||!m.t)return;nxFin(m);if(m.t==='lobby'){NET.multi=true;N
  else if(m.t==='f'){if(o!==P[0]||!MU){o.feintT=T;o.prepC={x:.3,y:2.2,z:.3};}}
  else if(m.t==='hit'&&MU){if(phase!=='rally'&&phase!=='serve')return;if(!mhOK(m))return;const hi=nL(m.hs??fs),fl=nFlip(fs),p0=fl?flp(m.p):m.p,v=fl?flp(m.v):m.v;if(hi===0)return;const re=m.pb!=null&&B.hitter===0&&B.pid===m.pb;B.pid=m.pb??null;B.sid=m.sid??null;hUse(B.pid);if(m.type!=='long'&&m.type!=='short')rkHit(hi,m.q==='PERFECT');if(m.rb&&window.RKSEND!==false&&phase!=='over'&&(hi===nL(fs)||(fs===0&&P[hi].ai)))rkLose(tm(hi));if(phase==='over')return;if(m.rk!=null&&window.rkUse&&P[hi]&&(P[hi].rkt|0)!==(m.rk|0))rkUse(P[hi],m.rk);SIMG=m.sg||1;SIMCX=(fl?-1:1)*(m.cx||0);SIMSTOP=+m.st||0;SIMCUT=+m.ct||0;const r=sim(p0,v);SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(m.wb)wobTraj(r,(fl?-1:1)*TEC.wob.a);
   if(window.NXFIX!==false&&m.type==='stop')stopTraj(r,-P[hi].side,fl?-1:1);   // ストップの横の揺れ。打った側は付けているのに、4人の部屋の受ける側には無くて、落ちる場所が人によって違っていた
-  const sv=m.type==='long'||m.type==='short';B.traj=r;B.t=cuSet(r,Math.min(r.land.t*0.5,nxEl(m)*BS));B.live=true;B.hitter=hi;B.fireT=T;B.type=m.type;B.jr=m.jr|0;if(P[hi]&&m.zn!=null)P[hi].zn=m.zn|0;if(m.dg!=null&&window.CHF&&CHF.dogIn)CHF.dogIn(P[hi],m.dg|0);B.zb=!!(m.js&&window.FLOWFIX!==false&&(m.zn|0)>=TEC.flow.zn);if(B.jr)P[1].glowT=T;if(B.jr&&P[hi])P[hi].glowT=T;B.js=m.js;B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=sv?SVC:0;B.rcvr=sv?RCVR:-1;B.wait=0;hist.length=0;phase='rally';if(MS&&!re)MS.rally++;
+  const sv=m.type==='long'||m.type==='short';B.traj=r;B.t=cuSet(r,Math.min(r.land.t*0.5,nxEl(m)*BS));B.live=true;B.hitter=hi;B.fireT=T;B.type=m.type;B.jr=m.jr|0;const zc=acZn(P[hi],m);if(P[hi]&&m.zn!=null)P[hi].zn=zc;if(m.dg!=null&&window.CHF&&CHF.dogIn)CHF.dogIn(P[hi],m.dg|0);B.zb=!!(acJs(m)&&window.FLOWFIX!==false&&zc>=TEC.flow.zn);if(B.jr)P[1].glowT=T;if(B.jr&&P[hi])P[hi].glowT=T;B.js=m.js;B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=sv?SVC:0;B.rcvr=sv?RCVR:-1;B.wait=0;hist.length=0;phase='rally';if(MS&&!re)MS.rally++;
   if(!re)bdRally();for(const f of foes(hi)){bdOppShot(f,m.pr||0);f.split=0.24;f.plan=null;}
   const oi=ownerOf(hi);B.own=oi;if(P[oi].ai)planAI(oi);formAfter(hi,m.type,m.js);   // 部屋を作った人の端末では、CPUの担当ならCPUが取りに行く
   landM.position.x=r.land.x;landM.position.z=r.land.z;landM.visible=tm(hi)===1;landM.material.color.set(oi!==0?0x7fe3ff:0xffd23f);
@@ -3742,7 +3745,7 @@ function onNet(m){if(!m||!m.t)return;nxFin(m);if(m.t==='lobby'){NET.multi=true;N
   hitFxShow(p0,m.type,m.q,m.js,m.dg>>1);if(!re)hitSound(m.type,m.q,0.7,m.js);}
  else if(m.t==='hit'){if(NET.judge){if(!acceptShot(m))return;if(m.jk){const a=NET.hjA||(NET.hjA=[]);a.push(m.jk);if(a.length>8)a.shift();}if(m.xp)NET.xpN=(NET.xpN|0)+1;}if(m.type!=='long'&&m.type!=='short')rkHit(1,m.q==='PERFECT');if(m.rb&&window.RKSEND!==false&&phase!=='over')rkLose(tm(1));if(phase==='over')return;if(m.rk!=null&&window.rkUse&&(P[1].rkt|0)!==(m.rk|0))rkUse(P[1],m.rk);const p0=flp(m.p),v=flp(m.v);SIMG=m.sg||1;SIMCX=-(m.cx||0);SIMSTOP=+m.st||0;SIMCUT=+m.ct||0;const r=sim(p0,v);SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(m.wb)wobTraj(r,-TEC.wob.a);
   if(NET.judge&&m.type==='stop')stopTraj(r,1,-1);
-  B.traj=r;B.trPrev=null;B.t=cuSet(r,Math.min(r.land.t*0.5,nxEl(m)*BS));B.live=true;B.hitter=1;B.fireT=T;B.type=m.type;B.jr=m.jr|0;B.js=m.js;if(m.zn!=null)P[1].zn=m.zn|0;if(m.dg!=null&&window.CHF&&CHF.dogIn)CHF.dogIn(P[1],m.dg|0);B.zb=!!(m.js&&window.FLOWFIX!==false&&(m.zn|0)>=TEC.flow.zn);B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=m.type==='long'||m.type==='short'?SVC:0;B.rcvr=B.svc?RCVR:-1;if(!B.svc){P[1].drC=DRP(m.type)?(P[1].drC||0)+1:0;P[0].rdN=DRP(m.type)?Math.min(3,P[1].drC-1):0;}if(m.wf){P[0].wfT=T+m.wf;P[0].wfK=0.35;}bdRally();bdOppShot(P[0],m.pr||0);B.wait=0;hist.length=0;phase='rally';if(MS)MS.rally++;   /* 相手が打った球もラリーに数える（前は自分の球だけで、オンラインの1対1では「20回以上続くラリー」のミッションに40回かかっていた。12/17） */
+  B.traj=r;B.trPrev=null;B.t=cuSet(r,Math.min(r.land.t*0.5,nxEl(m)*BS));B.live=true;B.hitter=1;B.fireT=T;B.type=m.type;B.jr=m.jr|0;B.js=acJs(m);const zc=acZn(P[1],m);if(m.zn!=null)P[1].zn=zc;if(m.dg!=null&&window.CHF&&CHF.dogIn)CHF.dogIn(P[1],m.dg|0);B.zb=!!(B.js&&window.FLOWFIX!==false&&zc>=TEC.flow.zn);B.weak=m.weak;B.press=m.pr||0;B.opPress=m.op||0;B.svc=m.type==='long'||m.type==='short'?SVC:0;B.rcvr=B.svc?RCVR:-1;if(!B.svc){P[1].drC=DRP(m.type)?(P[1].drC||0)+1:0;P[0].rdN=DRP(m.type)?Math.min(3,P[1].drC-1):0;}if(m.wf){P[0].wfT=T+m.wf;P[0].wfK=0.35;}bdRally();bdOppShot(P[0],m.pr||0);B.wait=0;hist.length=0;phase='rally';if(MS)MS.rally++;   /* 相手が打った球もラリーに数える（前は自分の球だけで、オンラインの1対1では「20回以上続くラリー」のミッションに40回かかっていた。12/17） */
   P[0].split=0.24;landM.position.x=r.land.x;landM.position.z=r.land.z;landM.visible=true;
   if(!(o.sw&&!o.sw.done)){beginSwing(1,'up',0,0.6,{x:p0.x,y:p0.y,z:p0.z},T+0.03,'GOOD',m.type);o.sw.hit=false;}
   hitFxShow(p0,m.type,m.q,m.js,m.dg>>1);if(NET.judge)syncShot(m,r);hitSound(m.type,m.q,0.7,m.js);}
@@ -3881,7 +3884,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31tn';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31zb';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -4241,7 +4244,7 @@ requestAnimationFrame(frame);
  /* 結果の画面 */
  const R=document.createElement('div');R.id='u2r';R.className='ubg';R.innerHTML='<div class="u2s" id="u2rs">'+
   '<div class="ua ucl" style="left:calc(max(14px,var(--sal)) + 6px);top:44px;width:min(330px,calc(100% - 432px - max(14px,var(--sal)) - max(14px,var(--sar))));gap:26px"><div class="uo5" id="rT2" style="font-size:76px;line-height:84px;transform:rotate(-5deg);font-weight:400"></div>'+
-   /* 名前の札は2つとも同じ幅まで（長い名前は「…」）。前は相手の名前に幅の上限が無く、スマホの横画面で右の枠の下に隠れていた（版12/31rn） */
+   /* 名前の札は2つとも同じ幅まで（長い名前は「…」）。前は相手の名前に幅の上限が無く、スマホの横画面で右の枠の下に隠れていた（版12/31zb） */
    '<div class="uc" id="rN2" style="gap:8px;width:100%"><div class="up ug" style="padding:2px 8px;font-size:14px;min-width:0;flex:0 1 auto"><span class="uo2 uel unm" style="display:block;max-width:92px;white-space:nowrap"></span></div><div class="up uc uw" style="flex:none;height:50px;border-radius:12px;overflow:hidden;font-size:34px;color:'+INK+';font-weight:400"><span class="uy uc" id="rA2" style="min-width:54px;height:100%;padding:0 4px"></span><span class="uc" id="rB2" style="min-width:54px;height:100%;padding:0 4px;border-left:3px solid '+INK+'"></span></div><div class="up ug" style="padding:2px 8px;font-size:14px;min-width:0;flex:0 1 auto"><span class="uo2 uel" id="rO2" style="display:block;max-width:92px;white-space:nowrap"></span></div></div></div>'+
   '<div class="ua" id="rS2" style="right:max(14px,var(--sar));top:22px;width:412px;display:flex;gap:8px"></div>'+
   '<div class="up ua ug" id="rG2" style="right:max(14px,var(--sar));top:104px;width:412px;height:124px;padding:10px 14px;display:flex;flex-direction:column;justify-content:space-around"></div>'+
