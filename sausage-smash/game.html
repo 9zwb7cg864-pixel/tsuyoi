@@ -49,7 +49,7 @@ if(/[#&]mig=/.test(location.hash))addEventListener('DOMContentLoaded',clearOldPa
    ・画面に出た文字（文字の節・入力欄の例・キャンバスの文字）を辞書で置きかえる。元の日本語は節に残し、textContent で読むと元の日本語が返る（ゲームの判定をこわさない）
    ・辞書は lang/<言語>.json（d=言葉、r=数字などの入る言い回し、p=全角の記号を半角に直す） */
 (function(){
- const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=89;
+ const LS=[['ja','日本語'],['en','English'],['id','Bahasa Indonesia'],['zh-TW','繁體中文'],['ko','한국어'],['th','ไทย'],['vi','Tiếng Việt']],OK=LS.map(x=>x[0]),HAVE=OK,VER=90;
  let st=null;try{st=localStorage.getItem('ss-lang');}catch(e){}
  const qm=location.search.match(/[?&]lang=([\w-]+)/);if(qm&&OK.includes(qm[1])){st=qm[1];try{localStorage.setItem('ss-lang',st);}catch(e){}}
  const nav=(navigator.language||'ja').toLowerCase(),auto=nav.startsWith('ja')?'ja':nav.startsWith('id')||nav.startsWith('in')?'id':nav.startsWith('zh')?'zh-TW':nav.startsWith('ko')?'ko':nav.startsWith('th')?'th':nav.startsWith('vi')?'vi':'en';
@@ -3881,7 +3881,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31rn';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31tn';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -4292,12 +4292,12 @@ requestAnimationFrame(frame);
   const LD=cpuLvD();$('uTd').style.display=pm==='cpu'?'flex':'none';$('uTd').innerHTML='<div class="uo2" style="font-size:14px;margin-right:4px">ダブルスのCPU</div>'+['味方','相手1','相手2'].map((n,k)=>'<div class="up ug '+(k?'uk':'ub')+' uc tp" data-a="lvd:'+k+'" style="width:176px;height:40px;font-size:15px;gap:6px"><span class="uo1" style="font-size:12px">'+n+'</span><span class="uo2">'+LVN[LD[k]]+'</span></div>').join('')+'<div class="uo1" style="font-size:11px;opacity:.75">押すと変わる</div>';}
  function drawY(){const L=$('uYl');L.innerHTML='<div class="uo1 umid" style="position:relative;font-size:15px;margin-top:40px">読み込み中…</div>';if(!window.ssHist)return;
   window.ssHist().then(a=>{if(!a.length){L.innerHTML='<div class="uo2" style="font-size:17px;text-align:center;margin-top:60px">まだ試合がありません</div><div class="uo1" style="font-size:13px;text-align:center;margin-top:8px">試合をすると、ここに残ります</div>';return;}
-   const MN={cpu:'CPU',rand:'ランダム',friend:'フレンド'},f2=n=>String(n).padStart(2,'0');
+   const MN={cpu:'CPU',rand:'ランダム',friend:'フレンド',tn:'大会'},f2=n=>String(n).padStart(2,'0');   // tn＝大会の試合（前は表に無く、種類が空になっていた。12/31）
    L.innerHTML=a.map(d=>{const m=d.sum||{},t=new Date(d.at),w=m.win,dt=(t.getMonth()+1)+'/'+t.getDate()+' '+f2(t.getHours())+':'+f2(t.getMinutes()),sec=Math.round((d.ticks||0)/120),ln=Math.floor(sec/60)+'分'+f2(sec%60)+'秒';
     return '<div class="up ug" style="flex:none;height:62px;display:flex;align-items:center;gap:12px;padding:0 10px 0 12px"><div class="uc '+(w?'uy':'ugy')+'" style="width:52px;height:40px;border:3px solid '+INK+';border-radius:10px;font-size:16px;flex:none;color:'+(w?INK:'#fff')+'">'+(w?'勝ち':'負け')+'</div>'+
      '<div style="flex:none;width:96px"><div class="uo2" style="font-size:13px;line-height:17px">'+dt+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#cfc6f2">'+(MN[d.mode]||'')+'・'+(d.dbl?'ダブルス':'シングルス')+'</div></div>'+
      '<div class="uo3" style="flex:none;width:86px;font-size:26px;text-align:center">'+(m.pts||[0,0]).join('-')+'</div>'+
-     '<div style="flex:1;min-width:0"><div class="uo2 uel" style="font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis">vs '+(m.opp||'')+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#cfc6f2">最長ラリー '+(m.maxR||0)+'　PERFECT '+(m.perf||0)+'　'+ln+'</div></div>'+
+     '<div style="flex:1;min-width:0"><div class="uo2 uel" style="font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis">vs '+rpOpp(d)+'</div><div class="uo1" style="font-size:11px;line-height:15px;color:#cfc6f2">最長ラリー '+(m.maxR||0)+'　PERFECT '+(m.perf||0)+'　'+ln+'</div></div>'+
      '<div class="up ug ub uc tp" data-a="rp:'+d.id+'" style="flex:none;width:118px;height:44px;font-size:16px"><span class="uo2">リプレイ</span></div></div>';}).join('');}).catch(()=>{L.innerHTML='<div class="uo2" style="font-size:15px;text-align:center;margin-top:60px">履歴を読み込めませんでした</div>';});}
  function drawCm(){const C=camGet(),yl=v=>v>1?'左うしろ '+Math.round(v)+'°':v<-1?'右うしろ '+Math.round(-v)+'°':'真うしろ',sg=k=>k==='y'?-1:1;
   const R=(l,k,a,b,s,f)=>'<div style="display:flex;align-items:center;gap:6px;width:50%;box-sizing:border-box;padding:0 6px;height:32px"><span class="uo2" style="flex:none;width:74px;font-size:13px;text-align:left;white-space:nowrap">'+l+'</span><input data-k="'+k+'" type="range" min="'+a+'" max="'+b+'" step="'+s+'" value="'+C[k]*sg(k)+'" style="flex:1;min-width:0;height:28px;accent-color:#ffd23f;touch-action:none"><span class="uo2" data-n="'+k+'" style="flex:none;width:76px;text-align:right;font-size:12px;color:#ffe066;white-space:nowrap">'+f(C[k])+'</span></div>';
@@ -4579,7 +4579,8 @@ requestAnimationFrame(frame);
  let DB=null;const db=()=>DB||(DB=new Promise((ok,ng)=>{try{const r=indexedDB.open('ss-replay',1);r.onupgradeneeded=()=>r.result.createObjectStore('m',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error);}catch(e){ng(e);}}));
  const tx=(m,f)=>db().then(d=>new Promise((ok,ng)=>{const t=d.transaction('m',m),s=t.objectStore('m'),r=f(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ng(t.error);}));
  window.rpClear=()=>tx('readwrite',s=>s.clear());   // アカウントを消した時：この端末に残した試合（バトル履歴・リプレイ）も消す。次に遊ぶ人に前の人の履歴を見せない（12/27）
- function names(d){const me=d.me||'YOU';if(d.net&&d.net.multi){const r=d.net.roster||[];return r.filter((x,i)=>x&&i!==d.net.seat).join('・')||'FRIEND';}if(d.net)return d.mode==='rand'?'ランダムの相手':'フレンド';return 'CPU';}
+ function names(d){const me=d.me||'YOU';if(d.net&&d.net.multi){const r=d.net.roster||[];return r.filter((x,i)=>x&&i!==d.net.seat).join('・')||'FRIEND';}if(d.net){if(d.mode==='tn')return (typeof NET!=='undefined'&&NET&&NET.opNm)||'大会の相手';return d.mode==='rand'?'ランダムの相手':'フレンド';}return 'CPU';}
+ window.rpOpp=d=>{const m=(d&&d.sum)||{},o=d&&d.mode==='tn'&&m.opp==='フレンド'&&!(d.net&&d.net.multi)?'大会の相手':String(m.opp||'');return /^(CPU|FRIEND|フレンド|ランダムの相手|大会の相手)$/.test(o)?o:'<span data-nt>'+o.replace(/[<>&"']/g,'')+'</span>';};   // 12/31 より前に残した大会の試合は、相手が「フレンド」で残っている。見せる時に直す。人の名前は訳さない（訳すと「ソーセージ太郎」が「Sausage太郎」になる）
  let rpLast=null;   // いちばん新しく残した試合。結果の画面が出た時に、本当の勝ち負けで直す（前は点数の大小で決めていて、点で勝っている時にラケットが2本とも壊れて負けると win になっていた。相手が抜けて勝った時は逆。12/17）
  function rpWin(win){const L=rpLast;rpLast=null;if(!L||Date.now()-L.at>15000||typeof win!=='boolean'||L.rec.sum.win===win)return;L.rec.sum.win=win;tx('readwrite',s=>s.put(L.rec)).catch(e=>console.warn('rp win',e));}
  function save(d){try{const sum={pts:pts.slice(),win:pts[0]>pts[1],maxR:MS?MS.maxR:0,shots:MS?MS.shots:0,perf:MS?MS.perf:0,smPts:MS?MS.smPts:0,opp:names(d)};const o=Object.assign({},d);delete o.ls;delete o.lk;delete o.done;delete o.lz;delete o.lf;
@@ -5252,14 +5253,14 @@ requestAnimationFrame(frame);
  function act(k){if(k==='win'){sel.clear();for(const d of list)if(d.sum&&d.sum.win)sel.add(d.id);}else if(k==='new'){sel.clear();for(const d of list)if(!sent[d.id])sel.add(d.id);}else if(k==='none')sel.clear();
   else if(k==='out'){out();return;}else if(k.startsWith('t:')){const id=k.slice(2);if(sel.has(id))sel.delete(id);else sel.add(id);}rows();}
  function draw(){const L=$('uZl');L.innerHTML='<div class="uo1" style="text-align:center;margin-top:40px">読み込み中…</div>';(window.ssHist?window.ssHist():Promise.resolve([])).then(a=>{list=a;for(const id of [...sel])if(!a.some(d=>d.id===id))sel.delete(id);rows();});}
- function rows(){const L=$('uZl'),f2=n=>String(n).padStart(2,'0'),MN={cpu:'CPU',rand:'ランダム',friend:'フレンド'};$('uZn').textContent=sel.size+'試合を選択中';
+ function rows(){const L=$('uZl'),f2=n=>String(n).padStart(2,'0'),MN={cpu:'CPU',rand:'ランダム',friend:'フレンド',tn:'大会'};$('uZn').textContent=sel.size+'試合を選択中';
   if(!list.length){L.innerHTML='<div class="uo2" style="font-size:17px;text-align:center;margin-top:50px">まだ試合がありません</div>';return;}
   L.innerHTML=list.map(d=>{const m=d.sum||{},t=new Date(d.at),on=sel.has(d.id),dt=(t.getMonth()+1)+'/'+t.getDate()+' '+f2(t.getHours())+':'+f2(t.getMinutes());
    return '<div class="up ug tp" data-z="t:'+d.id+'" style="flex:none;height:54px;display:flex;align-items:center;gap:12px;padding:0 12px;'+(on?'outline:3px solid #ffe066;outline-offset:-3px':'')+'">'+
     '<div class="uc '+(on?'uy':'ugy')+'" style="width:30px;height:30px;border:3px solid '+INK+';border-radius:8px;flex:none;font-size:18px;color:'+INK+'">'+(on?'✓':'')+'</div>'+
     '<div class="uc '+(m.win?'uy':'ugy')+'" style="width:52px;height:34px;border:3px solid '+INK+';border-radius:10px;font-size:15px;flex:none;color:'+(m.win?INK:'#fff')+'">'+(m.win?'勝ち':'負け')+'</div>'+
     '<div class="uo2" style="flex:none;width:96px;font-size:13px">'+dt+'</div><div class="uo3" style="flex:none;width:80px;font-size:22px;text-align:center">'+(m.pts||[0,0]).join('-')+'</div>'+
-    '<div class="uo1" style="flex:1;min-width:0;font-size:12px;color:#cfc6f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(MN[d.mode]||'')+'・'+(d.dbl?'ダブルス':'シングルス')+'・vs '+(m.opp||'')+'</div>'+
+    '<div class="uo1" style="flex:1;min-width:0;font-size:12px;color:#cfc6f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(MN[d.mode]||'')+'・'+(d.dbl?'ダブルス':'シングルス')+'・vs '+rpOpp(d)+'</div>'+
     '<div class="uo1" style="flex:none;width:64px;font-size:12px;text-align:right;color:'+(sent[d.id]?'#5dff8a':'#8a80a8')+'">'+(sent[d.id]?'送った':'')+'</div></div>';}).join('');}
  const getRec=id=>new Promise((ok,ng)=>{const q=indexedDB.open('ss-replay');q.onerror=ng;q.onsuccess=()=>{try{const g=q.result.transaction('m').objectStore('m').get(id);g.onsuccess=()=>ok(g.result);g.onerror=ng;}catch(e){ng(e);}};});
  async function out(){if(!sel.size){$('uZn').textContent='試合を選んでください';return;}$('uZn').textContent='まとめています…';
