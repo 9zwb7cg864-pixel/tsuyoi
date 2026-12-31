@@ -3638,9 +3638,9 @@ function acParm(m,p,v){const sg=m.sg==null?1:+m.sg,st=+m.st||0,ct=+m.ct||0,cx=+m
  if(cx){const g=SIMG,c0=SIMCX,s0=SIMSTOP,u0=SIMCUT;let r;try{SIMG=sg;SIMCX=cx;SIMSTOP=st;SIMCUT=ct;r=sim(p,v);}finally{SIMG=g;SIMCX=c0;SIMSTOP=s0;SIMCUT=u0;}
   const t=r.land?r.land.t:0;if(Math.abs(cx)*t*t>8*TEC.curve.bulge*2+1)return false;}
  return true;}
-/* 2026-12-31：届いた打球の「ジャンプスマッシュ」の印（js）と「ゾーンの数」（zn）を、そのまま使っていた。この2つがそろうと、PERFECT 以外で受けた側のラケットに傷が入る（2回で予備、予備も壊れたら負け）。改造した端末なら、ロブにも js を付け、zn を大きくして、ラケットを壊せた。js はスマッシュの時だけ。zn は、その人の前の数から1打で1つしか増えない（PERFECT の時だけ。PERFECT 以外ではゾーンの手前まで（砂・チョリソーで残る分）、カウンター（jr）の時はゾーンの数まで）。合わない分は数えて（ACRJ.js・ACRJ.zn）、球はそのまま通し、傷だけ付けない（ZBFIX=false＝前のまま） */
+/* 2026-12-31：届いた打球の「ジャンプスマッシュ」の印（js）と「ゾーンの数」（zn）を、そのまま使っていた。この2つがそろうと、PERFECT 以外で受けた側のラケットに傷が入る（2回で予備、予備も壊れたら負け）。改造した端末なら、ロブにも js を付け、zn を大きくして、ラケットを壊せた。js はスマッシュの時だけ。zn は、その人の前の数から1打で1つしか増えない（カウンター（jr）の時はゾーンの数まで）。12/31zb2：PERFECT の印では見ない（ラケットの振りの良さで、GOOD の印でも数が増える。zb では本物の人も数えていた）。合わない分は数えて（ACRJ.js・ACRJ.zn）、球はそのまま通し、傷だけ付けない（ZBFIX=false＝前のまま） */
 function acJs(m){if(!m.js)return m.js;if(window.ZBFIX===false||m.type==='smash')return m.js;ACRJ.js=(ACRJ.js|0)+1;return 0;}
-function acZn(o,m){const z=m.zn|0;if(window.ZBFIX===false||!o)return z;if(m.type==='long'||m.type==='short')return Math.min(z,o.zn|0);const mx=Math.max(m.q==='PERFECT'?(o.zn|0)+1:Math.min(o.zn|0,TEC.flow.zn-1),m.jr?TEC.flow.zn:0);if(z<=mx)return z;ACRJ.zn=(ACRJ.zn|0)+1;return mx;}
+function acZn(o,m){const z=m.zn|0;if(window.ZBFIX===false||!o)return z;if(m.type==='long'||m.type==='short')return Math.min(z,o.zn|0);const mx=Math.max((o.zn|0)+1,m.jr?TEC.flow.zn:0);if(z<=mx)return z;ACRJ.zn=(ACRJ.zn|0)+1;return mx;}
 function acHit(p,v,py,m){if(window.ACFIX===false||window.ACHT===false)return true;
  if(m&&!acParm(m,p,v))return false;
  const yh=Math.max(p.y,py??p.y),yl=Math.min(p.y,py??p.y);if(yh>AC_YMAX)return false;
@@ -3884,7 +3884,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31zb';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31zb2';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
