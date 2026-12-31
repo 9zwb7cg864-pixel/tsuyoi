@@ -3892,7 +3892,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31bo6（試作）';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版12/31bo7（試作）';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -9621,8 +9621,8 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
  /* ===== ボロニアの試作「仕掛け」（?bol） =====
     左のダブルタップで、今いる場所に輪切りを置く（1個だけ。もう一度置くと、そこへ置き直す）。ふだんは床にあるだけで、打つ瞬間に分身が飛び出して打ち、消える。
     ねらい：組み立てに使う。自分が打つのと同時に置くと足が止まらない＝打った場所は分身に任せて、自分は次に来る場所へ先に動ける
-    ・置いた深さで役目が変わる：前＝ネット前／中＝低く速く返す／奥＝上がった球を落とす。役目の外の高さの球は打てない
-    ・自分も届く球は自分が打つ。球を打つのはどちらか1人で、1回だけ。向きは、自分がはじいた向き
+    ・分身の球は、自分で打つ時と同じはじき方で、球種も向きも打ち分ける。置いた深さ（前・中・奥）で、分身が打てる球の高さが変わる
+    ・自分も届く球は自分が打つ。球を打つのはどちらか1人で、1回だけ
     弱い所：跳べない。打つのと同時でない時に置くと足が止まる。置くたびにスタミナを使う。1回使うと消え、次に置けるのは自分が1回打ってから。相手のゾーン中のジャンプスマッシュが近くに落ちると壊れる */
  Object.assign(CHC,{clR:1.45,clRun:1,clPow:1,clSc:62,clOp:0,clPn:0.7,clPol:1,clGo:1,clSh:0.4,clStop:0.16,clN:1,clTie:0.3,clZ:[2.5,4.5],
   clRole:[{n:'FRONT',c:0xff6a5a,y:[0.5,2.3],r:1.7,t:'net',g:'down'},{n:'MIDDLE',c:0xff9fd0,y:[0.55,1.85],r:1.4,t:'drive',g:'up'},{n:'BACK',c:0x5ab8ff,y:[1.6,2.7],r:1.5,t:'drop',g:'down'}]});
@@ -9643,12 +9643,13 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
  const clAt=(q,sd,pts,t0)=>{const y=CHC.clRole[q.k].y;let t1=-1;for(const p of pts){if(p.z*sd<NETMIN)continue;if(t1<0)t1=p.t+(q.k?0.08:0.01)*BS;if(p.t<t0-0.02||p.t<t1)continue;if(p.y<y[0]||p.y>y[1])continue;const d=Math.hypot(p.x-q.x,p.z-q.z);if(d<=CHC.clRole[q.k].r)return{d,p,tc:p.t,q};}return null;};
  const clI=i=>{const pl=P[i],s=S(pl);if(!B.live||!inc(i)||B.svc)return null;let b=null;for(const q of s.sl){if(q.br||q.au)continue;const I=clAt(q,pl.side,B.traj.pts,B.t);if(I&&(!b||I.tc<b.tc))b=I;}return b;};
  const clBusy=()=>!!(CQ&&CQ.sw&&CQ.sw.hit&&!CQ.sw.done);
- function clSwing(i,I,ax,power,sc,q){const pl=P[i],s=S(pl),R=CHC.clRole[I.q.k];if(!CQ){CQ=mkPlayer(pl.side,0xffb3c1,0xe98a9a,0xffffff);CQ.isCl=1;CQ.ai=false;CQ.tech=[];}
+ function clSwing(i,I,ax,power,sc,q,g){const pl=P[i],s=S(pl),R=CHC.clRole[I.q.k];if(!CQ){CQ=mkPlayer(pl.side,0xffb3c1,0xe98a9a,0xffffff);CQ.isCl=1;CQ.ai=false;CQ.tech=[];}
   const Q=CQ,dx=I.p.x-I.q.x,dz=I.p.z-I.q.z,d=Math.hypot(dx,dz),k=d>0.7?(d-0.7)/d:0;Q.side=pl.side;resetPl(Q);Q.bx0=pl.bx0;Q.bz0=pl.bz0;Q.bx=pl.bx;Q.bz=pl.bz;Q.x=I.q.x+dx*k;Q.z=I.q.z+dz*k;{const L=toL(Q,Q.x,Q.z);Q.lx=L[0];Q.lz=L[1];}for(const f of Q.ft)f.p=[f.p[0]+Q.lx,f.p[1]+Q.lz];   // 輪切りから飛び出して、球の近くまで出る
-  const dt=bw(I.tc),y=I.p.y,type=R.t==='kill'&&y<1.3?'push':R.t;
-  clAs(i,()=>{beginSwing(i,R.g,ax,power,I.p,T+Math.max(0.02,dt),q,type,sc);Q.sw.late=false;Q.sw.type=type;});s.cl={t:T,end:0,q:I.q};s.sl=s.sl.filter(q=>q!==I.q);s.can=0;slOn(pl);if(!s.sl.length)slOff(pl);}
+  const dt=bw(I.tc),y=I.p.y,type=g?shotType(g,I.p,i):R.t==='kill'&&y<1.3?'push':R.t;   // 自分が使う時：球種も、自分のはじき方どおりに打ち分ける（g が無いのは CPU＝場所ごとの決まった球）
+ 
+  clAs(i,()=>{beginSwing(i,g||R.g,ax,power,I.p,T+Math.max(0.02,dt),q,type,sc);Q.sw.late=false;Q.sw.type=type;});s.cl={t:T,end:0,q:I.q};s.sl=s.sl.filter(q=>q!==I.q);s.can=0;slOn(pl);if(!s.sl.length)slOff(pl);}
  function clHit(i,g,ax,power,buf){const pl=P[i];if(i!==0||pl.isCl||cid(pl)!==4||buf||pl.jmp||clBusy())return clBusy()&&!pl.isCl&&i===0;if(selfCan(i))return false;const I=clI(i);if(!I)return false;const rv=RCV.includes(B.type),dt=bw(I.tc);
-  if(!(dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)))return false;const e=dt-IDEAL,sc=Math.min(CHC.clSc,tScore(e,rv?(B.type==='push'?BALT.pR:0.4):1));clSwing(i,I,ax,power,sc,scCat(sc,e<0));return true;}   // 分身の球は甘め（決めるのは自分）
+  if(!(dt>(rv?-0.14:-0.09)&&dt<(rv?0.75:0.42)))return false;const e=dt-IDEAL,sc=Math.min(CHC.clSc,tScore(e,rv?(B.type==='push'?BALT.pR:0.4):1));clSwing(i,I,ax,power,sc,scCat(sc,e<0),g);return true;}   // 分身の球は甘め（決めるのは自分）
  function clRing(){const pl=P[0];return cid(pl)===4&&!pl.jmp&&!clBusy()&&!selfCan(0)?clI(0):null;}
  function clSpd(pl,type,js){const s=S(pl);if(pl.isCl){s.bHit=T;s.bOp=CHC.clOp;s.bBoom=type==='smash';return 1;}s.can=1;if(!['smash','halfsmash','kill','drive','push'].includes(type))return 1;
   /* 輪切りの円の中で、自分で強い球を打つ：速く重くなる。その輪切りは使い切る（分身は出ない） */
