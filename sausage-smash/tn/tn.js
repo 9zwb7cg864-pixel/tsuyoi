@@ -25,7 +25,8 @@ const bo=(r)=>{const n=D.teams.length?Math.ceil(Math.log2(D.teams.length)):Math.
 const toast=t=>{document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast pop uo1';d.textContent=t;st.append(d);setTimeout(()=>d.remove(),2300);};
 const ERR={pw:'合言葉がちがいます',rate:'レートが上限をこえているので参加できません',low:'レートが足りないので参加できません',full:'もう満員です',daily:'大会を開けるのは1日1回までです',self:'自分が出た試合の勝ち負けは変えられません',started:'次の試合が始まっているので変えられません',name:'その名前は使えません',ver:'新しい版に更新してください',lv:'レベルが足りません',hostlv:'大会を開けるのは、レベル5からです',open:'前に開いた大会が終わるまで、次は開けません',off:'大会は今お休み中です',mate:'その人とはペアを組めません',joined:'もう参加しています',closed:'この大会はもう終わりました',net:'通信がうまくいきませんでした。もう一度お試しください',ban:'このアカウントでは使えません',time:'日時をえらび直してください',match:'この試合はもう決まっています',host:'大会を開いた人だけの操作です',mode:'大会は今お休み中です'};
 const box=(h,w=380)=>`<div class="mod" data-a="close"><div class="up pop" data-a="none" style="width:${w}px">${h}</div></div>`;
-const ask=(t,s,a,l,c='uy')=>modal=box(`<div class="uo2" style="font-size:18px;text-align:center">${t}</div>${s?`<div class="uo1 dim" style="font-size:13px;text-align:center;line-height:1.55">${s}</div>`:''}<div class="row" style="justify-content:center">${btn('やめる','close','ugy')}${btn(l,a,c)}</div>`);
+// 確かめの窓。n＝閉じる方のボタン（前はいつも「やめる」で、「入力をやめますか？」では2つとも「やめる」になっていた。12/31）
+const ask=(t,s,a,l,c='uy',n='もどる')=>modal=box(`<div class="uo2" style="font-size:18px;text-align:center">${t}</div>${s?`<div class="uo1 dim" style="font-size:13px;text-align:center;line-height:1.55">${s}</div>`:''}<div class="row" style="justify-content:center">${btn(n,'close','ugy')}${btn(l,a,c)}</div>`);
 const go=async(v,id)=>{V=v;modal='';if(id!==undefined)ID=id;clearTimeout(tm);if(V!=='ready')parent.TNT?.stop?.();if(ID&&!['list','make','ops'].includes(v)){const d=await api('tnget',{id:ID});if(d.err){toast(ERR[d.err]||ERR.net);if(D&&D.id===ID)return draw();V='list';v='list';}else D=d;}if(v==='list'||v==='ops'){const j=await api('tnls',{q});if(j.err)toast(ERR.net);L=j.list;MD=j.mode??2;}draw();};
 const openT=async id=>{const d=await api('tnget',{id});if(d.err){toast(ERR[d.err]||ERR.net);if(!L.length)go('list');return;}D=d;ID=id;go(D.st==='open'?(D.me!=null||D.isHost?'wait':'info'):D.st==='live'?'brk':D.st==='done'?'end':'dead');};
 
@@ -144,7 +145,7 @@ mkok(){grab();if(!MK.n.trim()){step=1;draw();toast('大会名を入れてくだ�
  const d=new Date();d.setDate(d.getDate()+MK.day);d.setHours(Math.floor(MK.hour/2),MK.hour%2*30,0,0);MK.t0=Math.floor(d/1000);if(MK.t0<=now()+60){step=1;draw();toast('開始の時刻が過ぎています');return;}
  ask(`「${N_(MK.n)}」を開きますか？`,`${dayT(MK)} ${Math.floor(MK.hour/2)}:${MK.hour%2?'30':'00'}・${MK.sg?'シングルス':'ダブルス'}・${MK.cap}${MK.sg?'人':'ペア'}まで<br>大会を開けるのは1日1回、同時に1つまでです`,'mk','開く');draw();},
 async mk(){if(busy)return;const M=MK,rd=Math.ceil(Math.log2(M.cap));const j=await api('tnmk',{...M,deadlines:M.way?Array.from({length:rd},(_,i)=>M.t0+(i+1)*M.per*86400):[],pw:M.hasPw?M.pw:''});if(say(j)){modal='';draw();toast(ERR[j.err]||ERR.net);return;}await go('wait',j.id);toast('大会を開きました！');},
-quit(){ask('入力をやめますか？','ここまでの設定は消えます','list','やめる','ur');draw();},
+quit(){ask('入力をやめますか？','ここまでの設定は消えます','list','入力をやめる','ur','入力に戻る');draw();},
 
 };
 st.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const [k,...a]=t.dataset.a.split(':');if(e.target.closest('input,textarea'))return;A[k]?.(...a);});
