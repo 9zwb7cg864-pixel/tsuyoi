@@ -3884,7 +3884,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版1/1ta';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版1/1hd';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
@@ -9720,6 +9720,8 @@ window.DOG=/(^|\.)pages\.dev$|^localhost$/.test(location.hostname)&&/[?&]dog(=|&
  function dgRing(pl){if(typeof THREE==='undefined')return;if(cid(pl)!==5||phase==='menu'){if(pl.dgM)pl.dgM.visible=false;return;}
   if(!pl.dgM){if(!DGG){DGG=[new THREE.RingGeometry(0.41,0.61,40),new THREE.RingGeometry(0.44,0.58,40)];for(const g of DGG)g.rotateX(-Math.PI/2);}const g=new THREE.Group();[[0,0x170a2e,0.75],[1,0xffffff,0.95]].forEach(([k,c,o],n)=>{const m=new THREE.Mesh(DGG[k],new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}));m.position.y=n*0.004;m.renderOrder=n;g.add(m);});scene.add(g);pl.dgM=g;}
   const s=S(pl),g=pl.dgM,dt=T-(s.dT??-9),a=dt>=0&&dt<0.25?1-dt/0.25:0;g.visible=true;g.position.set(pl.x,0.024,pl.z);g.scale.setScalar(1+0.4*a);g.children[1].material.color.setHex(CHC.dgC[(s.dm|0)+1]);}
+ /* ホットドッグの輪とソースを消すのは dgRing・dgDrops（G.tick の中）だけで、G.tick は持ち物（gr）のある人にしか呼ばれない。そのため、ホットドッグの相手とのオンライン対戦やリプレイの後にCPU戦（CPUは gr なし）をすると、前の試合の輪とソースが消えずにコートに残っていた。ダブルスの後のシングルスで外れた2人（PX）も同じ。ここで、今ホットドッグで試合に出ている人のほかは消す */
+ setInterval(()=>{try{if(typeof P==='undefined')return;const px=typeof PX!=='undefined'&&PX||[];for(const pl of P.concat(px)){if(!pl||(P.includes(pl)&&cid(pl)===5&&phase!=='menu'))continue;if(pl.dgM&&pl.dgM.visible)pl.dgM.visible=false;const q=pl.dgS;if(q&&(q.a.visible||q.b.visible)){q.a.visible=q.b.visible=false;q.t=-9;}}}catch(e){}},120);
  /* CPU：相手がホットドッグなら色を見て構える（赤＝後ろ寄り、黄＝前寄り）。ただし最近の打ち方のクセ（dh＝色どおりに打った割合）を覚えて、色と逆に打つ人には逆に構える。ホットドッグ自身は、色どおりと違う色を混ぜる */
  window.dgLean=(i,t)=>{if(DBL||window.SCR)return t;const f=foes(i)[0];if(!f||cid(f)!==5)return t;const s=S(f);if(Math.random()>CHC.dgR)return t;return[t[0],t[1]+CHC.dgRz[s.dm|0]*(2*(s.dh??1)-1)];};
  window.dgReply=(i,g,p)=>{if(DBL||!p||cid(P[i])!==5)return g;const s=S(P[i]),R=Math.random,hi=h=>DGH.includes(shotType(h,p,i)),up=p.y>(Math.abs(p.z)>3?1.95:1.45)&&hi('up'),K=()=>up?'up':hi('side')?'side':g;
