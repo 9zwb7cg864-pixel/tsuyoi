@@ -1,7 +1,7 @@
 // ランキング・称号・プロフィールの画面。中身はサーバーの答え（rk・lb・prof・ttl）。約束は bocch の RANKING.md と relay/TITLES.md
 {const st=document.getElementById('stage'),$=i=>document.getElementById(i),N_=s=>'\u2060'+E(s)+'\u2060',E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),PG=parent.RKL;
 const o=(n,t,x='')=>`<span class="uo${n}" style="${x}">${t}</span>`,btn=(t,a,c='',cl='',x='')=>`<div class="up ug btn ${c} ${cl}" data-a="${a}" style="${x}"><span class="uo2">${t}</span></div>`;
-const CHS=['sausage','chorizo','frank','wiener','bologna'],chk=c=>CHS.includes(c)?c:'sausage';
+const CHS=['sausage','chorizo','frank','wiener','bologna','hotdog'],chk=c=>CHS.includes(c)?c:'sausage';
 // 人の絵：衣装を着ていれば全身、なければキャラ（ソーセージだけ全身がある）。読めなければ顔の絵にする
 const big=x=>x.cs?`../ui/cos_${x.cs}_big.webp`:chk(x.ch)==='sausage'?'../tn/img/me.webp':`../tn/img/ch_${chk(x.ch)}.webp`,sm=x=>x.cs?`../ui/cos_${x.cs}.webp`:`../ui/ch_${chk(x.ch)}.webp`;
 const fig=(x,a='')=>`<img ${x.cs||chk(x.ch)==='sausage'?a:a.replace('class="','class="fc ')} src="${big(x)}" alt="" onerror="this.onerror=null;this.src='../ui/ch_${chk(x.ch)}.webp'">`;
