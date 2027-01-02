@@ -3109,8 +3109,9 @@ function ptMove(e){if(window.__RP||window.__PZ)return;if(EDIT)return;if(e.pointe
  if(!TP.on||e.pointerId!==TP.id||P[0].ai)return;const dx=e.clientX-TP.sx,dy=e.clientY-TP.sy,len=Math.hypot(dx,dy),S=Math.min(innerWidth,innerHeight);
  if(TP.jmp){const pl=P[0],now=performance.now();if(pl.jmp||now-TP.jt0<250){if(!TP.steer&&len>=16&&pl.jmp&&!pl.jmp.side&&now-TP.jt0<200){TP.steer=true;jSteer(pl,[dx/len,-dy/len]);}return;}   // まん中寄りの指で跳んだ：空中の間は、左の指と同じく、すぐ動かした向きへ跳ぶだけ
   TP.jmp=0;TP.conv=1;TP.sx=e.clientX;TP.sy=e.clientY;TP.t0=e.timeStamp||now;TP.fired=false;TP.kind='';TP.pts=[];TP.bd=0;TP.aim=null;TP.mx=0;return;}   // 着地した（または跳べなかった）：押したままの指を、ここから振る指に戻す（今の場所からはじけば振る。離してもタップには数えない）
- if(TP.fired&&TP.aim&&(P[0].buf||(P[0].sw&&!P[0].sw.done))){const G=flickG(dx,dy,TP.held);if(G[0]!==TP.aim[0]||Math.abs(G[1]-TP.aim[1])>0.05){swAim(0,G[0],G[1]);TP.aim=G;}TP.mx=Math.max(TP.mx||0,len);if(len<TP.mx*0.9)TP.aim=null;}
- if(!TP.fired){if(len>=18){TP.fired=true;TP.held=(e.timeStamp||performance.now())-TP.t0>=170;TP.kind=flick(0,dx,dy,len,TP.held);TP.aim=TP.kind==='swing'&&hasT(P[0],'curve')&&phase==='rally'?flickG(dx,dy,TP.held):null;}}
+ if(TP.fired&&TP.aim&&window.AIMALL!==false){TP.mx=Math.max(TP.mx||0,len);if(len<TP.mx*0.9)TP.aim=null;else if(P[0].buf||(P[0].sw&&!P[0].sw.done)){const G=flickG(dx,dy,TP.held);if(G[0]!==TP.aim[0]||Math.abs(G[1]-TP.aim[1])>0.05){swAim(0,G[0],G[1]);TP.aim=G;}}}   // 指を戻し始めたら（いちばん伸ばした所の9割より短い）、そこで決め直しをやめる。前は決め直せない間は伸ばした長さを数えず、戻す指の向き（逆）で決め直すことがあった
+ else if(TP.fired&&TP.aim&&(P[0].buf||(P[0].sw&&!P[0].sw.done))){const G=flickG(dx,dy,TP.held);if(G[0]!==TP.aim[0]||Math.abs(G[1]-TP.aim[1])>0.05){swAim(0,G[0],G[1]);TP.aim=G;}TP.mx=Math.max(TP.mx||0,len);if(len<TP.mx*0.9)TP.aim=null;}   // AIMALL=false：前のまま（レモンだけ）
+ if(!TP.fired){if(len>=18){TP.fired=true;TP.held=(e.timeStamp||performance.now())-TP.t0>=170;TP.kind=flick(0,dx,dy,len,TP.held);TP.aim=TP.kind==='swing'&&(hasT(P[0],'curve')||window.AIMALL!==false)&&phase==='rally'?flickG(dx,dy,TP.held):null;if(window.AIMALL!==false)TP.mx=len;}}   /* 2027-01-01：はじく向きは、振った後も打つ瞬間までは指全体の向きで決め直す（前はレモンの時だけ）。はじいた向きは、指が動き出して 18px（数ミリ）の向きで決まっていた。速く続けて打つと、前のはじきから戻る指の動き（左や下）が出だしに残り、右上へはじいても右へ飛ばなかった（jtr さん「連続で打つと右に飛ばない」）。AIMALL=false＝前のまま */
  else if(TP.kind==='swing'&&P[0].sw&&!P[0].sw.done){swPow(0,cl(len/S/0.45,0.15,1));if(hasT(P[0],'curve')&&len>30){let m=0;for(const q of TP.pts){const d=(dx*(q[1]-TP.sy)-dy*(q[0]-TP.sx))/len;if(Math.abs(d)>Math.abs(m))m=d;}const v=Math.round(cl(-m/(S*0.12),-1,1)*20)/20;if(v!==TP.bd){TP.bd=v;swBend(0,v);}}}
  if(TP.pts&&TP.pts.length<80)TP.pts.push([e.clientX,e.clientY]);}
 function ptUp(e){if(window.__RP||window.__PZ)return;if(e.pointerType==='mouse'&&e.button===2&&rpUp(e))return;if(EDIT)return;const rec=e.pointerType==='mouse'?null:PTS.get(e.pointerId);
@@ -3890,7 +3891,7 @@ function drawShuttlePosition(dt){
  return out;
 }
 function frame0(now){SIMG=1;SIMCX=0;SIMSTOP=0;SIMCUT=0;if(false&&SB0){for(const [el,q] of [[SB0,P[0]],[SB1,P[1]]]){const v=q.sta??1;el.style.width=(v*100).toFixed(1)+'%';el.style.opacity=v<0.3?0.55+0.45*Math.abs(Math.sin(now/120)):1;}}const raw=Math.min(NET&&NET.started&&NET.ok&&!EDIT?0.25:0.05,(now-last)/1000||0.016)*(EDIT?EDIT.speed:1);   // 対人戦は、コマ数が落ちても実際の時間どおりに進める（重い端末だけ球が遅くなって、相手の画面で「落ちた球が返ってくる」のを防ぐ）
- fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版1/2ch';fpsN=0;fpsT=now;}last=now;
+ fpsN++;if(now-fpsT>=1000){if(fpsT)liteTick(fpsN,now);$('fps').textContent=fpsN+' fps 軽'+LITE+' 版1/2fa';fpsN=0;fpsT=now;}last=now;
  camKick=Math.max(0,camKick-raw*3.2);
 if(OBS)obsTick();
  if(phase!=='menu'||DBG){if(window.SIMT&&!DBG)matchTicks(raw);else if(stopT>0)stopT-=raw;else{let r=raw;if(slowT>0){const k=slowRate();slowT-=raw;r=raw*k;}while(r>1e-5){const h=Math.min(r,1/120);step(h);r-=h;}}}
